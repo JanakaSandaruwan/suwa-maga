@@ -1,0 +1,256 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:suwa_maga/app/theme.dart';
+import 'package:suwa_maga/core/contracts/contracts.dart';
+import 'package:suwa_maga/features/assessment/home_screen.dart';
+import 'package:suwa_maga/features/emergency/call_1990_button.dart';
+import 'package:suwa_maga/features/onboarding/profile_screen.dart';
+
+import '../../fakes/fakes.dart';
+import 'onboarding_test_support.dart';
+
+void main() {
+  /// Opens the app signed in, so it starts on the profile (A3), or on home
+  /// if [profile] is saved; then opens the profile.
+  Future<InMemoryProfileStore> openProfile(
+    WidgetTester tester, {
+    Profile? profile,
+    InMemoryProfileStore? store,
+  }) async {
+    final profiles = store ?? InMemoryProfileStore(profile);
+    await launch(
+      tester,
+      onboarding: fakeOnboarding(signedIn: signedIn, profiles: profiles),
+    );
+    if (profile != null) {
+      GoRouter.of(tester.element(find.byType(HomeScreen))).push('/profile');
+      await tester.pumpAndSettle();
+    }
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    return profiles;
+  }
+
+  Future<void> answerName(WidgetTester tester, String name) async {
+    expect(find.text(english.profile_name_title), findsOneWidget);
+    await typeIn(tester, name);
+    await tapText(tester, english.profile_next);
+  }
+
+  Future<void> answerBirthYear(WidgetTester tester, int year) async {
+    expect(find.text(english.profile_birth_year_title), findsOneWidget);
+    await typeIn(tester, '$year');
+    await tapText(tester, english.profile_next);
+  }
+
+  /// The question on screen and the 1990 button with it (E1), with at most
+  /// one field (UX principle 1).
+  void expectOneQuestion(WidgetTester tester, String title) {
+    expect(find.text(title), findsOneWidget);
+    expect(find.byType(TextField).evaluate().length, lessThanOrEqualTo(1));
+    expect(find.byType(Call1990Button), findsOneWidget);
+  }
+
+  testWidgets('a new profile asks one question per screen, then saves and '
+      'goes home (A3, P2)', (tester) async {
+    final store = await openProfile(tester);
+
+    expectOneQuestion(tester, english.profile_name_title);
+    expect(find.text(english.profile_stays_on_phone), findsOneWidget);
+    await answerName(tester, '  Kamala Wijesinghe ');
+
+    expectOneQuestion(tester, english.profile_birth_year_title);
+    await answerBirthYear(tester, thisYear - 30);
+
+    expectOneQuestion(tester, english.profile_sex_title);
+    expect(
+      tester.getSize(buttonLabelled(english.profile_female)).height,
+      greaterThanOrEqualTo(minTapTarget),
+      reason: 'Q7',
+    );
+    await tapText(tester, english.profile_female);
+
+    expectOneQuestion(tester, english.profile_pregnant_title);
+    expect(store.profile, isNull, reason: 'nothing saved before the end');
+    await tapText(tester, english.profile_yes);
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    final saved = store.profile!;
+    expect(saved.name, 'Kamala Wijesinghe');
+    expect(saved.birthYear, thisYear - 30);
+    expect(saved.sex, Sex.female);
+    expect(saved.pregnant, isTrue);
+  });
+
+  for (final (who, sex, age) in [
+    ('a man', Sex.male, 30),
+    ('a girl of 11', Sex.female, 11),
+    ('a woman of 56', Sex.female, 56),
+  ]) {
+    testWidgets('$who is not asked about pregnancy', (tester) async {
+      final store = await openProfile(tester);
+
+      await answerName(tester, 'Nimal');
+      await answerBirthYear(tester, thisYear - age);
+      await tapText(
+        tester,
+        sex == Sex.male ? english.profile_male : english.profile_female,
+      );
+
+      expect(find.text(english.profile_pregnant_title), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(store.profile!.sex, sex);
+      expect(store.profile!.pregnant, isNull);
+    });
+  }
+
+  testWidgets('an empty name is asked again', (tester) async {
+    await openProfile(tester);
+
+    await answerName(tester, '   ');
+
+    expect(find.text(english.profile_name_missing), findsOneWidget);
+    expect(find.text(english.profile_name_title), findsOneWidget);
+  });
+
+  for (final typed in ['', '19', '1800', '${DateTime.now().year + 1}']) {
+    testWidgets('a year of birth of "$typed" is asked again', (tester) async {
+      await openProfile(tester);
+      await answerName(tester, 'Nimal');
+
+      await typeIn(tester, typed);
+      await tapText(tester, english.profile_next);
+
+      expect(
+        find.text(
+          english.profile_birth_year_invalid('${thisYear - 120}', '$thisYear'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(english.profile_birth_year_title), findsOneWidget);
+    });
+  }
+
+  testWidgets('Back, on screen or Android, goes to the question before, with '
+      'the answer kept', (tester) async {
+    await openProfile(tester);
+    await answerName(tester, 'Nimal');
+    await answerBirthYear(tester, 1980);
+
+    await tapText(tester, english.common_back);
+    expect(find.text(english.profile_birth_year_title), findsOneWidget);
+    expect(find.text('1980'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(english.profile_name_title), findsOneWidget);
+    expect(find.text('Nimal'), findsOneWidget);
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    // The first question has no Back.
+    expect(find.text(english.common_back), findsNothing);
+  });
+
+  testWidgets('if it cannot be saved, it says so and stays', (tester) async {
+    await openProfile(tester, store: BrokenProfileStore());
+    await answerName(tester, 'Nimal');
+    await answerBirthYear(tester, 1980);
+
+    await tapText(tester, english.profile_male);
+
+    expect(find.text(english.profile_save_failed), findsOneWidget);
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    expect(find.byType(Call1990Button), findsOneWidget);
+  });
+
+  testWidgets('if the saved one cannot be read, it is asked again', (
+    tester,
+  ) async {
+    await openProfile(tester, store: UnreadableProfileStore());
+
+    expect(find.text(english.profile_name_title), findsOneWidget);
+  });
+
+  group('once saved (P3)', () {
+    testWidgets('it shows each answer, and Done goes back', (tester) async {
+      await openProfile(tester, profile: manOf40());
+
+      expect(find.text(english.profile_title), findsWidgets);
+      expect(find.text(english.profile_edit_hint), findsOneWidget);
+      expect(find.text('Sunil Perera'), findsOneWidget);
+      expect(find.text('${thisYear - 40}'), findsOneWidget);
+      expect(find.text(english.profile_male), findsOneWidget);
+      expect(find.text(english.profile_row_pregnant), findsNothing);
+      expect(find.byType(Call1990Button), findsOneWidget);
+
+      await tapText(tester, english.profile_done);
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('a tap on a line changes that answer alone', (tester) async {
+      final store = await openProfile(tester, profile: manOf40());
+
+      await tapText(tester, english.profile_row_name);
+      expectOneQuestion(tester, english.profile_name_title);
+      await typeIn(tester, 'Sunil');
+      await tapText(tester, english.profile_save);
+
+      expect(find.text(english.profile_edit_hint), findsOneWidget);
+      expect(find.text('Sunil'), findsOneWidget);
+      expect(store.profile!.name, 'Sunil');
+      expect(store.profile!.birthYear, thisYear - 40);
+      expect(store.profile!.sex, Sex.male);
+    });
+
+    testWidgets('a change of sex that makes pregnancy relevant asks it', (
+      tester,
+    ) async {
+      final store = await openProfile(tester, profile: manOf40());
+
+      await tapText(tester, english.profile_row_sex);
+      await tapText(tester, english.profile_female);
+
+      expectOneQuestion(tester, english.profile_pregnant_title);
+      await tapText(tester, english.profile_no);
+
+      expect(store.profile!.sex, Sex.female);
+      expect(store.profile!.pregnant, isFalse);
+      expect(find.text(english.profile_row_pregnant), findsOneWidget);
+    });
+
+    testWidgets('a change of year that makes pregnancy irrelevant drops it', (
+      tester,
+    ) async {
+      final store = await openProfile(
+        tester,
+        profile: Profile(
+          name: 'Kamala',
+          birthYear: thisYear - 30,
+          sex: Sex.female,
+          pregnant: true,
+        ),
+      );
+      expect(find.text(english.profile_row_pregnant), findsOneWidget);
+
+      await tapText(tester, english.profile_row_birth_year);
+      await typeIn(tester, '${thisYear - 70}');
+      await tapText(tester, english.profile_save);
+
+      expect(store.profile!.birthYear, thisYear - 70);
+      expect(store.profile!.pregnant, isNull);
+      expect(find.text(english.profile_row_pregnant), findsNothing);
+    });
+
+    testWidgets('Back while changing an answer keeps the saved one', (
+      tester,
+    ) async {
+      final store = await openProfile(tester, profile: manOf40());
+
+      await tapText(tester, english.profile_row_name);
+      await typeIn(tester, 'Someone else');
+      await tapText(tester, english.common_back);
+
+      expect(find.text('Sunil Perera'), findsOneWidget);
+      expect(store.profile!.name, 'Sunil Perera');
+    });
+  });
+}
