@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/placeholder_screen.dart';
@@ -89,6 +90,17 @@ class _CheckViewState extends State<CheckView> {
   });
 
   void _closeEditor() => setState(() => _editing = null);
+
+  /// The saved profile, over this screen (P3). Its Done pops back here with
+  /// the interview as it was: the flow holds the interview, not the route.
+  /// The profile screen carries the 1990 button too (E1).
+  void _openProfile() {
+    setState(() {
+      _editing = null;
+      _choosing = false;
+    });
+    context.push(Routes.profile);
+  }
 
   void _fix(CheckLine line, String answerId) {
     _closeEditor();
@@ -184,6 +196,8 @@ class _CheckViewState extends State<CheckView> {
                     _Line(
                       caption: l10n.check_from_profile,
                       value: l10n.check_profile_line(age, sex.json),
+                      highlight: _choosing,
+                      onTap: _openProfile,
                     ),
                 ]),
               ),

@@ -35,15 +35,7 @@ void main() {
   });
 
   group('360x640 (Q5)', () {
-    acceptanceTests(
-      content: fixtureOnly,
-      surface: const Size(360, 640),
-      knownBugs: {
-        // The answer box is clipped once typed in when its hint wraps.
-        typedAnswerOffline:
-            'https://github.com/JanakaSandaruwan/suwa-maga/issues/59',
-      },
-    );
+    acceptanceTests(content: fixtureOnly, surface: const Size(360, 640));
   });
 
   test('on a device, a build with no content bundle, or one that does not '

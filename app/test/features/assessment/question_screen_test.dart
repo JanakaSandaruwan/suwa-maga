@@ -141,27 +141,48 @@ void main() {
     expect(calls.signs, [days.watchFor.single]);
   });
 
-  testWidgets('the flow\'s notices show reviewed text only', (tester) async {
-    for (final (notice, text) in [
+  testWidgets('the flow\'s notices show reviewed text only; on the open '
+      'prompt, which has no buttons, neither asks the patient to tap (C3, '
+      'C6)', (tester) async {
+    for (final (notice, withButtons, openPrompt) in [
       (
         AssessmentNotice.askAgain,
         'I was not sure what you meant. Please tap one of these, or say it '
             'another way.',
+        'I was not sure what you meant. Please say it another way.',
       ),
       (
         AssessmentNotice.tapOrType,
         'I could not catch that just now. Please tap a choice, or type your '
             'answer.',
+        'I could not catch that just now. Please type your answer again.',
       ),
     ]) {
       await pumpAssessment(
         tester,
         QuestionView(
-          key: ValueKey(notice),
+          key: ValueKey((notice, days)),
           model: calls.model(days, notice: notice),
         ),
       );
-      expect(find.text(text), findsOneWidget);
+      expect(find.text(withButtons), findsOneWidget, reason: '$notice');
+      expect(find.text(openPrompt), findsNothing, reason: '$notice');
+
+      await pumpAssessment(
+        tester,
+        QuestionView(
+          key: ValueKey((notice, null)),
+          model: calls.model(null, number: 2, notice: notice),
+        ),
+      );
+      expect(find.byType(ChoiceButton), findsNothing);
+      expect(find.text(openPrompt), findsOneWidget, reason: '$notice');
+      expect(find.text(withButtons), findsNothing, reason: '$notice');
+      expect(
+        find.textContaining(RegExp(r'\btap\b', caseSensitive: false)),
+        findsNothing,
+        reason: '$notice: nothing on the open prompt says tap',
+      );
     }
   });
 
@@ -463,6 +484,79 @@ void main() {
 
       expect(calls.backs, 1);
       expect(find.byType(QuestionView), findsOneWidget, reason: 'not popped');
+    });
+  });
+
+  group('layout (Q5)', () {
+    const phone = Size(360, 640);
+
+    ScrollPosition scroll(WidgetTester tester) => tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(AssessmentBody),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+
+    testWidgets('with text in the answer box and a hint that wraps, the '
+        'screen scrolls rather than overflows at 360x640 (#59)', (
+      tester,
+    ) async {
+      await pumpAssessment(
+        tester,
+        QuestionView(
+          model: calls.model(
+            days,
+            back: true,
+            notice: AssessmentNotice.tapOrType,
+          ),
+        ),
+        size: phone,
+      );
+      await tester.enterText(find.byType(TextField), 'hello');
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      // The hint is hidden once there is text, but still laid out. Unless
+      // it wraps and the screen has to scroll, this test misses #59.
+      final line = tester.getSize(find.text('hello')).height;
+      expect(
+        tester.getSize(find.text('Type your answer')).height,
+        greaterThan(line * 1.5),
+        reason: 'the hint wraps',
+      );
+      expect(scroll(tester).maxScrollExtent, greaterThan(0));
+
+      // At the end of the scroll, the whole answer box is on screen, under
+      // everything else.
+      scroll(tester).jumpTo(scroll(tester).maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final field = tester.getRect(find.byType(TextField));
+      expect(field.bottom, lessThanOrEqualTo(phone.height));
+      expect(
+        field.top,
+        greaterThan(tester.getRect(find.text('I am not sure')).bottom),
+      );
+      expectTapTargets(tester);
+    });
+
+    testWidgets('with room to spare, the question is at the top and the '
+        'answer box at the foot of the screen', (tester) async {
+      await pumpAssessment(tester, QuestionView(model: calls.model(null)));
+
+      expect(scroll(tester).maxScrollExtent, 0);
+      final body = tester.getRect(find.byType(AssessmentBody));
+      expect(
+        tester
+            .getRect(find.text('Tell us how you feel, in your own words'))
+            .top,
+        body.top + 8,
+      );
+      expect(tester.getRect(find.byType(TextField)).bottom, body.bottom - 20);
     });
   });
 

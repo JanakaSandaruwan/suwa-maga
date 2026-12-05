@@ -240,6 +240,85 @@ void main() {
     expect(find.text(noName), findsNothing);
   });
 
+  group('the profile line (P3)', () {
+    const label = 'From your profile\nAge 42, female';
+
+    testWidgets('is a button for screen readers, labelled with what it '
+        'shows', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpAssessment(tester, CheckView(model: model()));
+
+      expect(find.bySemanticsLabel(label), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(label)),
+        isSemantics(
+          label: label,
+          isButton: true,
+          isFocusable: true,
+          hasTapAction: true,
+        ),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('opens the saved profile over the check screen, which is '
+        'as it was on the way back', (tester) async {
+      await pumpAssessment(tester, CheckView(model: model()));
+      await tester.tap(find.text('No, I want to change something'));
+      await tester.pumpAndSettle();
+      // A line that can change says so, this one included.
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Age 42, female'),
+            matching: find.byType(InkWell),
+          ),
+          matching: find.byIcon(Icons.edit),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Age 42, female'));
+      await tester.pumpAndSettle();
+      expect(find.text('Profile stub'), findsOneWidget);
+      expect(find.byType(CheckView), findsNothing);
+
+      GoRouter.of(tester.element(find.text('Profile stub'))).pop();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CheckView), findsOneWidget);
+      for (final text in ['3 days or more', 'Yes', 'Age 42, female']) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+      // The "which line" prompt was for a line on this screen; it is closed.
+      expect(find.text('Tap the line you want to change.'), findsNothing);
+      expect(find.text('Yes, that is right'), findsOneWidget);
+      expect(fixes, isEmpty);
+      expect(notSure, isEmpty);
+      expect(confirmed, 0);
+      expect(changedProblem, 0);
+    });
+
+    testWidgets('is not there, so opens nothing, without an age and sex', (
+      tester,
+    ) async {
+      await pumpAssessment(
+        tester,
+        CheckView(
+          model: CheckModel(
+            presentation: presentation,
+            answers: const {'q_days': '3_plus'},
+            onConfirm: (_) {},
+            onFix: (_, _, _) {},
+            onFixNotSure: (_, _) {},
+          ),
+        ),
+      );
+
+      expect(find.text('From your profile'), findsNothing);
+    });
+  });
+
   testWidgets('the callbacks carry a context the flow can navigate with '
       '(#18)', (tester) async {
     await pumpAssessment(
