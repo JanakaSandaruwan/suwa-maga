@@ -1,0 +1,66 @@
+name: Task
+description: One unit of work from docs/workflow.md, small enough for one person and one agent in a day.
+title: "[T00] "
+labels: ["task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is the whole brief for whoever picks it up, person or agent. Agents read it with `gh issue view` and may change only the **Owned paths**. Keep owned paths from overlapping with any other open task.
+  - type: input
+    id: requirements
+    attributes:
+      label: Requirement ids
+      description: From docs/requirements-and-ux.md
+      placeholder: R1, R2, R3, E3
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What exists when this is done, in two or three sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: owned
+    attributes:
+      label: Owned paths
+      description: The only files and folders this task may create, change or delete. One per line.
+      placeholder: |
+        app/lib/engine/redflags/
+        app/test/engine/redflags/
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: reads
+    attributes:
+      label: Reads
+      description: What this task depends on but must not change (contracts, content, other tasks' code).
+      placeholder: |
+        app/lib/core/contracts/red_flag_matcher.dart
+        content/redflags.yaml
+      render: text
+  - type: input
+    id: after
+    attributes:
+      label: After
+      description: Tasks or decisions that must be done first.
+      placeholder: "#3 (T02), C9 decided"
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Checks someone who didn't write it can run.
+      placeholder: |
+        - [ ] Every red-flag scenario escalates in a unit test
+        - [ ] The matcher runs before any Gemini call (test proves the order)
+        - [ ] flutter analyze and flutter test pass
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Design pointers, open questions, links.

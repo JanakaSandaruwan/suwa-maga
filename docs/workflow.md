@@ -1,0 +1,89 @@
+# Working in parallel
+
+How several people, each driving Claude Code or Antigravity, build M1 at once without conflicts. The rules agents follow are in [AGENTS.md](../AGENTS.md).
+
+## Who does what
+
+| Who | Does |
+| --- | --- |
+| **Task lead** (one person: Janaka, unless the team picks someone else) | Creates the `task` issues from the table below, keeps owned paths from overlapping, orders the work, and turns `proposed` issues into tasks. May have an agent draft the issues, then checks them. |
+| **Each person** | Assigns themselves one ready task (everything in its "After" column has merged), then tells their agent: "Do task #n, follow AGENTS.md." Merges PRs. |
+| **Agents** | Do the assigned task inside its owned paths, open the PR, and review other people's PRs when asked. Never create `task` issues, assign themselves, approve or merge. New work they find goes in a `proposed` issue. |
+
+Only people assign tasks, so two agents never pick up the same one.
+
+## Labels
+
+`task` (ready to be picked up) · `proposed` (waiting for the task lead) · `contract-change` (changes shared interfaces or the router) · `blocked` (comment says on what)
+
+## Review and merge
+
+1. The author opens the PR when the task is done.
+2. A different person reviews it with their agent, following "Review a PR" in AGENTS.md and [review-checklist.md](review-checklist.md). If nobody is free, use the other tool: Antigravity reviews a PR written with Claude, and the other way round.
+3. The author fixes or answers every comment.
+4. A teammate who didn't write it approves; then a person squash-merges and deletes the branch.
+
+Nothing enforces this on GitHub while the repo is private on a free account; it holds because the team follows it. Once the repo is public, protect `main` to require a PR and one approval.
+
+## Tasks
+
+Task keys go in issue and PR titles. Owned paths never overlap within a wave.
+
+### Wave 0: foundation, merge first
+
+| Key | Task | Requirements | Owned paths | After |
+| --- | --- | --- | --- | --- |
+| T01 | Workflow setup (this document) | V4 | `AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore`, `docs/workflow.md`, `docs/review-checklist.md`, `docs/ai-tools/`, `.github/` | — |
+| T02 | App skeleton and contracts: Flutter project, the layout below, dependencies from the architecture, Noto Sans Sinhala and Tamil, theme, router with every screen as a placeholder, app shell with a slot for the 1990 button, interfaces and models in `core/contracts/` (including the `content.json` shape), fakes, ARB files with keys for the six designed screens, `cloudbuild.yaml` | Q5, Q7 | `app/` except folders later tasks own, `cloudbuild.yaml` | T01 |
+
+### Wave 1: parallel
+
+| Key | Task | Requirements | Owned paths | After |
+| --- | --- | --- | --- | --- |
+| T03 | Firebase and platform setup: project, Blaze, budget alert, Auth providers, test numbers, `flutterfire configure`, App Check, key restrictions, Cloud Build trigger; mic permission text, Google sign-in URL schemes, `tel:` queries | A1, E1 | `app/android/`, `app/ios/`, `app/lib/firebase_options.dart`, `app/lib/app/bootstrap.dart` | T02 |
+| T04 | Content bundler and checks | T1, T2, L1, D3, D6, V1 | `tools/bundle/`, `content/banned-terms.yaml` | T02 |
+| T05 | Red flags and shared vocabulary, with the clinician | R1, R3, R5, V1 | `content/redflags.yaml`, `content/vocabulary/common.yaml`, `content/scenarios/redflags/` | T02 |
+| T06 | Pathway A content | C9, D2, D4, D6, T2 | `content/pathways/<a>.yaml`, `content/vocabulary/<a>.yaml`, `content/scenarios/<a>/` | T02, C9 decided |
+| T07 | Pathway B content | C9, D2, D4, D6, T2 | `content/pathways/<b>.yaml`, `content/vocabulary/<b>.yaml`, `content/scenarios/<b>/` | T02, C9 decided |
+| T08 | Red-flag matcher | R1–R5, E3 | `app/lib/engine/redflags/`, `app/test/engine/redflags/` | T02 |
+| T09 | Tree walker and card builder | T3, T4, C6, C10, C11, D1–D7 | `app/lib/engine/tree/`, `app/lib/engine/card/`, matching tests | T02 |
+| T10 | Gemini extraction: request builder, client, prompt and schema, eval tool | C4, C5, C6, X1, X2, V3 | `app/lib/gemini/`, `app/test/gemini/`, `content/model/`, `tools/eval/` | T02 |
+| T11 | Spoken Sinhala test, start now | L8 | `docs/spikes/l8-spoken-sinhala.md`, `tools/spikes/l8/` | — |
+| T12 | Sign-in, profile, on-device storage | A1–A3, P1–P4, X3 | `app/lib/auth/`, `app/lib/profile/`, `app/lib/storage/`, `app/lib/features/onboarding/`, matching tests | T02; T03 for real sign-in |
+| T13 | Language picker and app strings in three languages | L1–L3, L5 | `app/lib/features/language/`, translations in `app/lib/l10n/` | T02 |
+| T14 | Assessment screens: home, question, check | C1–C3, C7, C8 | `app/lib/features/assessment/`, matching tests | T02 |
+| T15 | Outcome card, emergency card, 1990 button | D2, D7, E1, E2, Q8 | `app/lib/features/outcome/`, `app/lib/features/emergency/`, matching tests | T02 |
+| T16 | Tips and directory, screens and content | H1–H4, F1–F4, Q3 | `app/lib/features/tips/`, `app/lib/features/directory/`, `content/tips/`, `content/directory/`, matching tests | T02, F4 decided |
+
+### Wave 2: integration and acceptance
+
+| Key | Task | Requirements | Owned paths | After |
+| --- | --- | --- | --- | --- |
+| T17 | Assessment flow: wire screens to matcher, walker, Gemini client and card builder | E3, C6, C7, R2 | `app/lib/flow/`, `app/test/flow/` | T08, T09, T10, T14, T15 |
+| T18 | Scenario and acceptance tests: red flags 100%, routing ≥90%, no identifiers reach the model | Acceptance list | `app/test/scenarios/`, `app/integration_test/` | T17 |
+| T19 | Device pass: offline, real Android and iPhone, Sinhala and Tamil rendering; bugs filed as `proposed` | E2, Q3, L1 | none | T17 |
+| T20 | Translation review and grade-5 reading check | L6, H4 | fixes go to the owning task's paths | T13, T16 |
+| T21 | Submission: demo video, write-up, AI tool list from `docs/ai-tools/`, repo made public | V4 | `docs/submission/` | T18, T19 |
+
+## App layout
+
+T02 creates this; each folder then belongs to the task named.
+
+```
+app/lib/
+  main.dart, app/                  router, theme, shell        T02
+  app/bootstrap.dart               Firebase start-up           T03
+  core/contracts/                  shared interfaces, models   contract-change PRs only
+  core/content/                    content bundle loader       T02
+  engine/redflags/                                             T08
+  engine/tree/, engine/card/                                   T09
+  gemini/                                                      T10
+  auth/, profile/, storage/, features/onboarding/              T12
+  features/language/                                           T13
+  features/assessment/                                         T14
+  features/outcome/, features/emergency/                       T15
+  features/tips/, features/directory/                          T16
+  flow/                                                        T17
+  l10n/                            ARB files, shared           see AGENTS.md
+app/test/                          mirrors lib/
+```
