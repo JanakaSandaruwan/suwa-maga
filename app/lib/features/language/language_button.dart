@@ -6,25 +6,58 @@ import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../l10n/gen/app_localizations.dart';
 
-/// The language button the app shell puts on every screen (L3).
+/// The language button the app shell puts on every screen (L3): a pill with
+/// the current language's code, as in the design.
 ///
-/// Placeholder from T02: shows the current language and opens the language
-/// screen. T13 owns this folder; keep the class name and constructor.
+/// A tap opens the language screen over the current screen; choosing there
+/// comes back to it in the new language. The language screen is a full screen
+/// in the shell rather than a sheet, so the 1990 button is never covered (E1).
 class LanguageButton extends StatelessWidget {
   const LanguageButton({super.key});
+
+  static const _text = Color(0xFF4A4440);
 
   @override
   Widget build(BuildContext context) {
     final language = AppLanguageScope.of(context).value;
-    return Tooltip(
-      message: AppLocalizations.of(context).common_change_language,
-      child: TextButton(
-        style: TextButton.styleFrom(
-          minimumSize: const Size(minTapTarget, minTapTarget),
+    return Padding(
+      // Clear of the screen edge and of the 1990 pill beside it.
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: Tooltip(
+        message: AppLocalizations.of(context).common_change_language,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            // As tall as the 1990 pill: 48dp to tap (Q7).
+            minimumSize: const Size(minTapTarget, minTapTarget),
+            visualDensity: VisualDensity.standard,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            shape: const StadiumBorder(),
+            side: const BorderSide(color: AppColors.border),
+            backgroundColor: AppColors.card,
+            foregroundColor: _text,
+            // From the theme, so it keeps the script-font fallback (L1).
+            textStyle: Theme.of(context).textTheme.labelLarge
+                ?.copyWith(fontWeight: FontWeight.w500),
+          ),
+          // On the language screen itself there is nothing to open.
+          onPressed: OnLanguageScreen.isAbove(context)
+              ? null
+              : () => context.push(Routes.language),
+          child: Text(language.code.toUpperCase()),
         ),
-        onPressed: () => context.push(Routes.language),
-        child: Text(language.code.toUpperCase()),
       ),
     );
   }
+}
+
+/// Wraps the language screen, so the [LanguageButton] in its app bar is
+/// disabled and cannot stack a second language screen.
+class OnLanguageScreen extends InheritedWidget {
+  const OnLanguageScreen({super.key, required super.child});
+
+  static bool isAbove(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<OnLanguageScreen>() != null;
+
+  @override
+  bool updateShouldNotify(OnLanguageScreen oldWidget) => false;
 }

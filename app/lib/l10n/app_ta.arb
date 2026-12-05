@@ -1,6 +1,6 @@
 {
   "@@locale": "ta",
-  "@@x-status": "Untranslated: English copies until T13 adds human translations (L5). Keys must match app_en.arb (L1).",
+  "@@x-status": "Untranslated: a value equal to app_en.arb is an English copy waiting for a human translation (L5). List them from app/ with: dart run test/features/language/translations.dart. Keys must match app_en.arb (L1).",
   "assessment_cancel": "Cancel",
   "assessment_change_prompt": "Tap the line you want to change.",
   "assessment_describe_title": "Tell us how you feel, in your own words",
@@ -44,7 +44,6 @@
   "emergency_while_you_wait": "While you wait",
   "emergency_works_offline": "This screen works without internet",
   "home_health_tips": "Health tips",
-  "home_hold_to_speak": "Hold to speak instead",
   "home_something_else": "Something else",
   "home_something_else_hint": "Tell us in your own words",
   "home_subtitle": "Pick what fits best. You can add more in your own words next.",
@@ -52,6 +51,7 @@
   "language_english": "English",
   "language_sinhala": "සිංහල",
   "language_tamil": "தமிழ்",
+  "language_title": "Choose your language",
   "outcome_ai_disclosure": "Suwa Maga is an AI assistant. It has not named an illness and it is not a diagnosis.",
   "outcome_ai_disclosure_possible_causes": "Suwa Maga is an AI assistant, not a doctor. The possible causes are not a diagnosis.",
   "outcome_back_to_start": "Back to the first screen",
