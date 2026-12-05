@@ -23,8 +23,8 @@
 /// Answers the buttons could get are a whole set, each question in it asked
 /// only once its `ask_if` holds in the set: every gate, to any depth, gets
 /// the one answer it needs (#55). The chain table has gates two deep and a
-/// question behind two gates; the clash table has two rows behind opposite
-/// answers to one gate.
+/// question behind two gates that share a gate of their own; the clash table
+/// has two rows behind opposite answers to one gate.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -141,13 +141,14 @@ Presentation sharedTable() => table(
 /// question no answer yet opens, so the engine has to follow the whole chain:
 /// - `k_self` goes through `f`, behind `g2`, behind `g1`: two levels.
 /// - `k_today`, must-not-miss on another band, goes through `f2`, which
-///   waits on two gates at once, `e1` and `e2`.
+///   waits on two gates at once, `e1` and `e2`, both behind `e0: yes`: a
+///   diamond, so `e0` is reached twice on `f2`'s way, with one answer.
 /// The causes start on two bands and end on one, so both of rule 5's stops
 /// meet the chains; the cap lets the buttons reach the not-covered card only
 /// with every answer given at the first try.
 Presentation chainTable() => table(
   id: 'chain',
-  cap: 6,
+  cap: 7,
   causes: [
     cause('k_today', band: UrgencyBand.seeDoctorToday, mustNotMiss: true),
     cause('k_self', band: UrgencyBand.selfCare),
@@ -156,8 +157,9 @@ Presentation chainTable() => table(
     question('g1'),
     question('g2', askIf: {'g1': 'yes'}),
     question('f', askIf: {'g2': 'yes'}),
-    question('e1'),
-    question('e2'),
+    question('e0'),
+    question('e1', askIf: {'e0': 'yes'}),
+    question('e2', askIf: {'e0': 'yes'}),
     question('f2', askIf: {'e1': 'yes', 'e2': 'yes'}),
   ],
   evidence: [
@@ -919,8 +921,8 @@ void main() {
     expect(notCovered, isTrue);
   });
 
-  test('the walk follows gates two deep, and a question behind two gates, '
-      'all the way to the not-covered card (#55)', () {
+  test('the walk follows gates two deep, and a question behind two gates on '
+      'one shared gate, all the way to the not-covered card (#55)', () {
     final p = chainTable();
     final engine = TableDifferentialEngine(bundle([p]));
     // Nothing on the way to f or f2 is answered yet, so only following the
@@ -946,7 +948,7 @@ void main() {
         );
       }
     }
-    expect(asks, containsAll(['g1', 'g2', 'f', 'e1', 'e2', 'f2']));
+    expect(asks, containsAll(['g1', 'g2', 'f', 'e0', 'e1', 'e2', 'f2']));
     expect(
       kinds,
       containsAll(['not covered', 'capped, weighed', 'capped, a chain closed']),

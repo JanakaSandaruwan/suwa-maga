@@ -1176,6 +1176,32 @@ void main() {
           expect(asked(step(chain, answers: {'q_mid': 'yes'})), 'q_follow');
         });
 
+        test('opens the shared gate of a diamond: two gates on its way that '
+            'both need it answered the same way', () {
+          final diamond = table(
+            causes: [
+              cause('a', band: today),
+              cause('b', band: soon),
+            ],
+            questions: [
+              question('q_follow', askIf: {'q_left': 'yes', 'q_right': 'yes'}),
+              question('q_left', askIf: {'q_top': 'yes'}),
+              question('q_right', askIf: {'q_top': 'yes'}),
+              question('q_top'),
+            ],
+            evidence: [
+              row({'q_follow': 'yes'}, rulesOut: ['a']),
+            ],
+          );
+          expect(asked(step(diamond)), 'q_top');
+          expect(asked(step(diamond, answers: {'q_top': 'yes'})), 'q_left');
+          expect(
+            asked(step(diamond, answers: {'q_top': 'yes', 'q_left': 'yes'})),
+            'q_right',
+          );
+          expect(step(diamond, answers: {'q_top': 'no'}), isA<EngineOutcome>());
+        });
+
         test('opens nothing when the way needs one gate answered two ways', () {
           // q_follow needs q_mid: yes and q_side: yes; q_mid waits on
           // q_top: yes, q_side on q_top: no.
@@ -1674,6 +1700,45 @@ void main() {
             'Sign a',
             'Not-covered sign',
           ], reason: '$answers');
+        }
+      });
+
+      test('and to rows that reach one gate twice with the same answer: a '
+          'diamond, or a row naming its own question\'s gate (#55)', () {
+        final cases = <String, Presentation>{
+          'diamond': table(
+            causes: [cause('a', band: care)],
+            questions: [
+              question('q_top'),
+              question('q_left', askIf: {'q_top': 'yes'}),
+              question('q_right', askIf: {'q_top': 'yes'}),
+              question('f', askIf: {'q_left': 'yes', 'q_right': 'yes'}),
+            ],
+            evidence: [
+              row({'f': 'yes'}, rulesOut: ['a']),
+            ],
+            cap: 1,
+          ),
+          'own gate': table(
+            causes: [cause('a', band: care)],
+            questions: [
+              question('g'),
+              question('f', askIf: {'g': 'yes'}),
+            ],
+            evidence: [
+              row({'g': 'yes', 'f': 'yes'}, rulesOut: ['a']),
+            ],
+            cap: 1,
+          ),
+        };
+        for (final MapEntry(key: name, value: p) in cases.entries) {
+          final o = outcomeOf(step(p, shown: 1));
+          expect(o.capped, isTrue, reason: name);
+          expect(o.band, soon, reason: name);
+          expect(en(o.warningSigns), [
+            'Sign a',
+            'Not-covered sign',
+          ], reason: name);
         }
       });
 

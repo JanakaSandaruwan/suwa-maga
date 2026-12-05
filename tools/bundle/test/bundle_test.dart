@@ -567,16 +567,17 @@ void main() {
       ]);
     });
 
-    test(
-      'warns on a follow-up two gates deep, which only extraction can open',
-      () {
-        Map<String, Object?> yesNo(String id, [Map<String, String>? askIf]) => {
-          'id': id,
-          'text': text('Sample $id?'),
-          'label': text(id),
-          'answers': ['yes', 'no'],
-          'ask_if': ?askIf,
-        };
+    group('a question that can rule out a cause behind ask_if gates', () {
+      Map<String, Object?> yesNo(String id, [Map<String, String>? askIf]) => {
+        'id': id,
+        'text': text('Sample $id?'),
+        'label': text(id),
+        'answers': ['yes', 'no'],
+        'ask_if': ?askIf,
+      };
+
+      test('two gates deep, gets no warning: the engine follows gates to any '
+          'depth (#55)', () {
         final docs = fixture();
         listIn(fever(docs), 'questions').addAll([
           yesNo('q_gate_one'),
@@ -589,21 +590,40 @@ void main() {
         });
         final r = run(docs);
         expectBundle(r);
+        expect(warningsOf(r), isEmpty);
+      });
+
+      test('warns when its way needs one gate answered two ways, which only '
+          'extraction can open', () {
+        // q_deep waits on q_left and q_right; q_left waits on q_top: yes,
+        // q_right on q_top: no.
+        final docs = fixture();
+        final right = yesNo('q_right', {'q_top': 'no'});
+        listIn(fever(docs), 'questions').addAll([
+          yesNo('q_top'),
+          yesNo('q_left', {'q_top': 'yes'}),
+          right,
+          yesNo('q_deep', {'q_left': 'yes', 'q_right': 'yes'}),
+        ]);
+        listIn(fever(docs), 'evidence').add({
+          'when': {'q_deep': 'yes'},
+          'rules_out': ['cause_c'],
+        });
+        final r = run(docs);
+        expectBundle(r);
         expect(warningsOf(r), [
           allOf(
             contains('questions[q_deep]'),
             contains('no chain of button answers opens it'),
+            contains('"q_top" answered both "yes" and "no"'),
           ),
         ]);
 
-        // Once the middle gate can rule out a cause itself, the chain opens.
-        listIn(fever(docs), 'evidence').add({
-          'when': {'q_gate_two': 'no'},
-          'rules_out': ['cause_c'],
-        });
+        // Both gates on q_top: yes, a diamond, and the way opens.
+        right['ask_if'] = {'q_top': 'yes'};
         expect(warningsOf(run(docs)), isEmpty);
-      },
-    );
+      });
+    });
   });
 
   group('fails on banned card text (D3)', () {
