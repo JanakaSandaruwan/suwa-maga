@@ -20,12 +20,17 @@
 /// airplane mode, and the tests check the button path never calls it. T19
 /// repeats them on a real phone with the network off. The 1990 button goes
 /// to a recording opener, so no test dials.
+///
+/// Sign-in and the profile are the app's own (T12), with the profile kept in
+/// memory. The sign-in gate is on only once Firebase has started (T03), as
+/// in the app: on the host it is off, and first open goes language, profile,
+/// home. Where it is on, first open stops at a real sign-in, which T19
+/// checks on a phone.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suwa_maga/app/app.dart';
-import 'package:suwa_maga/app/placeholder_screen.dart';
 import 'package:suwa_maga/core/content/content_loader.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/engine/card/content_card_builder.dart';
@@ -42,12 +47,14 @@ import 'package:suwa_maga/features/emergency/emergency_screen.dart';
 import 'package:suwa_maga/features/emergency/url_opener.dart';
 import 'package:suwa_maga/features/language/language_button.dart';
 import 'package:suwa_maga/features/language/language_screen.dart';
+import 'package:suwa_maga/features/onboarding/onboarding.dart';
 import 'package:suwa_maga/features/onboarding/profile_screen.dart';
 import 'package:suwa_maga/features/onboarding/sign_in_screen.dart';
 import 'package:suwa_maga/features/outcome/outcome_screen.dart';
 import 'package:suwa_maga/features/outcome/urgency_banner.dart';
 import 'package:suwa_maga/flow/assessment_flow.dart';
 import 'package:suwa_maga/l10n/gen/app_localizations.dart';
+import 'package:suwa_maga/profile/age.dart';
 
 import '../test/fakes/in_memory_stores.dart';
 import '../test/scenarios/support/fixture_content.dart';
@@ -114,58 +121,113 @@ void acceptanceTests({
     });
   }
 
+  /// Opens the app with [language] saved, or none, and [profile] saved, or
+  /// none.
   Future<_App> launch(
     WidgetTester tester, {
     AppLanguage? language = AppLanguage.en,
+    Profile? profile = _App.patient,
   }) async {
     if (surface != null) {
       tester.view.physicalSize = surface;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
     }
-    final app = _App(loaded.bundle, InMemoryLanguageStore(language));
+    final app = _App(
+      loaded.bundle,
+      InMemoryLanguageStore(language),
+      InMemoryProfileStore(profile),
+    );
     await app.start(tester);
     return app;
   }
 
   group('acceptance', () {
-    acceptanceTest('first open: language, then sign-in, then home; the next '
-        'launch opens on home in that language (L2, A3)', (tester) async {
-      final app = await launch(tester, language: null);
+    acceptanceTest('first open: language, then the profile one question per '
+        'screen, then home, with 1990 on every screen; the next launch opens '
+        'on home in that language with the profile kept (L2, A3, P1, E1)', (
+      tester,
+    ) async {
+      final app = await launch(tester, language: null, profile: null);
+      // Not English, so opening in the chosen language shows.
+      const chosen = AppLanguage.si;
+      final l10n = _l10n(chosen);
 
       expect(find.byType(LanguageScreen), findsOneWidget);
       expect(find.byType(Call1990Button), findsOneWidget, reason: 'E1');
-      await app.tapText(tester, _l10n(AppLanguage.en).language_english);
-      expect(app.languages.language, AppLanguage.en);
+      await app.tapText(tester, languageName(l10n, chosen));
+      expect(app.languages.language, chosen);
 
-      expect(find.byType(SignInScreen), findsOneWidget);
-      if (!_isPlaceholder<SignInScreen>()) {
-        // T12 (#13) replaced the placeholder: real sign-in needs Firebase
-        // test numbers, which T19 checks on a phone.
+      if (app.onboarding.requireSignIn) {
+        // Only the host harness sets a surface; there the gate must be off,
+        // so this test runs rather than skips.
+        if (surface != null) {
+          fail(
+            'Firebase has started on the host, so the sign-in gate is on and '
+            'first open would skip. Host runs must drive first open through '
+            'the profile: start Firebase only in a test file of its own.',
+          );
+        }
         markTestSkipped(
-          'Sign-in is no longer the placeholder: the rest of first open '
-          'needs a real sign-in, checked on a phone in T19.',
+          'Firebase has started (T03), so first open goes on to a real '
+          'sign-in: sign-in is checked on a phone in T19.',
         );
         return;
       }
-      await app.tapText(tester, 'Continue');
+
+      // No Firebase (the host, or a build before T03): no sign-in gate.
+      expect(find.byType(SignInScreen), findsNothing);
       expect(find.byType(ProfileScreen), findsOneWidget);
-      if (_isPlaceholder<ProfileScreen>()) {
-        await app.tapText(tester, 'Continue');
-      } else {
-        markTestSkipped(
-          'The profile screen is no longer the placeholder; T12 tests it.',
-        );
-        return;
+      expect(app.localeOf(ProfileScreen), Locale(chosen.code), reason: 'L2');
+
+      // One question per screen (A3, P1), with 1990 on each (E1).
+      final patient = _App.patient;
+      app.expectProfileStep(l10n.profile_name_title);
+      await tester.enterText(find.byType(TextField), patient.name);
+      await app.tapText(tester, l10n.profile_next);
+
+      app.expectProfileStep(l10n.profile_birth_year_title);
+      await tester.enterText(find.byType(TextField), '${patient.birthYear}');
+      await app.tapText(tester, l10n.profile_next);
+
+      app.expectProfileStep(l10n.profile_sex_title);
+      await app.tapText(tester, l10n.profile_female);
+
+      // Pregnancy only where it is relevant (P2).
+      final asksPregnancy = pregnancyRelevant(
+        patient.sex,
+        patient.birthYear,
+        year: DateTime.now().year,
+      );
+      if (asksPregnancy) {
+        app.expectProfileStep(l10n.profile_pregnant_title);
+        await app.tapText(tester, l10n.profile_no);
       }
 
-      app.expectHome(AppLanguage.en);
+      void expectSaved() {
+        final saved = app.profiles.profile;
+        expect(saved, isNotNull, reason: 'P1');
+        expect(saved!.name, patient.name);
+        expect(saved.birthYear, patient.birthYear);
+        expect(saved.sex, patient.sex);
+        expect(saved.pregnant, asksPregnancy ? isFalse : isNull);
+      }
 
-      // The next launch remembers the language and skips the language
-      // screen.
+      expect(find.byType(ProfileScreen), findsNothing);
+      app.expectHome(chosen);
+      expectSaved();
+
+      // The next launch opens on home in that language, with no language or
+      // profile screen (L2, A3), and the profile kept (P1).
       await app.restart(tester);
-      app.expectHome(AppLanguage.en);
+      app.expectHome(chosen);
+      expect(app.localeOf(HomeView), Locale(chosen.code), reason: 'L2');
       expect(find.byType(LanguageScreen), findsNothing);
+      expect(find.byType(ProfileScreen), findsNothing);
+      expectSaved();
+      // An assessment starts on its first question, not on the profile: the
+      // app has the profile (A3).
+      await app.choose(tester, acceptancePresentation);
     });
 
     acceptanceTest(
@@ -345,31 +407,34 @@ void acceptanceTests({
 AppLocalizations _l10n(AppLanguage language) =>
     lookupAppLocalizations(Locale(language.code));
 
-bool _isPlaceholder<T extends Widget>() => find
-    .descendant(of: find.byType(T), matching: find.byType(PlaceholderScreen))
-    .evaluate()
-    .isNotEmpty;
-
-/// The app as `main.dart` wires it, with the patient's profile saved, a model
-/// that fails every call, and a 1990 button that records instead of dialling.
+/// The app as `main.dart` wires it, with the language and profile kept in
+/// memory, a model that fails every call, and a 1990 button that records
+/// instead of dialling.
 class _App {
-  _App(this.content, this.languages)
+  _App(this.content, this.languages, this.profiles)
     : matcher = ContentRedFlagMatcher(content.redFlags.rules);
 
   final ContentBundle content;
   final InMemoryLanguageStore languages;
+  final InMemoryProfileStore profiles;
   final ContentRedFlagMatcher matcher;
   final model = _NoNetwork();
   final dialler = _RecordingDialler();
 
-  /// An adult woman: no under-5 or 65+ red flags apply (R5).
+  /// The patient: an adult woman, so no under-5 or 65+ red flags apply
+  /// (R5). Saved before launch, except on first open, which fills it in.
+  static const patient = Profile(
+    name: 'Acceptance Patient',
+    birthYear: 1990,
+    sex: Sex.female,
+  );
   static const ageBand = AgeBand.age18To64;
   static const _year = 2026;
-  final _profiles = InMemoryProfileStore(
-    const Profile(name: 'Acceptance Patient', birthYear: 1990, sex: Sex.female),
-  );
 
   late AssessmentFlow _flow;
+
+  /// Sign-in and the profile, as at this launch.
+  late Onboarding onboarding;
   final _tapped = <String, String>{};
 
   Future<void> start(WidgetTester tester) async {
@@ -379,10 +444,24 @@ class _App {
       engine: TableDifferentialEngine(content),
       cards: ContentCardBuilder(content),
       extractor: model,
-      profiles: _profiles,
+      profiles: profiles,
       year: () => _year,
     );
-    final app = await SuwaMagaApp.load(languageStore: languages);
+    // The app's own onboarding (main.dart gets Onboarding.onPhone), so a
+    // change there reaches these tests: its sign-in, its Google switch, and
+    // its gate, on only once Firebase has started (T03). Only the profile
+    // store is swapped, for the one the assessment reads.
+    final phone = Onboarding.onPhone();
+    onboarding = Onboarding(
+      auth: phone.auth,
+      profiles: profiles,
+      google: phone.google,
+      requireSignIn: phone.requireSignIn,
+    );
+    final app = await SuwaMagaApp.load(
+      languageStore: languages,
+      onboarding: onboarding,
+    );
     await tester.pumpWidget(
       UrlOpenerScope(
         opener: dialler,
@@ -424,6 +503,17 @@ class _App {
       reason: 'C9: the bundle has $acceptancePresentation',
     );
     expect(find.text(fever!.label.of(language)), findsOneWidget);
+  }
+
+  /// The locale the screen of type [screen] is shown in.
+  Locale localeOf(Type screen) =>
+      Localizations.localeOf(find.byType(screen).evaluate().single);
+
+  /// Checks the profile is on the step headed [title], with 1990 (E1).
+  void expectProfileStep(String title) {
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    expect(find.text(title), findsOneWidget);
+    expect(find.byType(Call1990Button), findsOneWidget, reason: 'E1');
   }
 
   Future<void> tapText(WidgetTester tester, String text) async {
