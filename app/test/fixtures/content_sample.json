@@ -1,0 +1,395 @@
+{
+  "content_version": "sample-1",
+  "redflags": {
+    "reviewed_by": "Sample reviewer (not clinical content)",
+    "rules": [
+      {
+        "id": "rf_sample_bleeding",
+        "reason": {
+          "en": "sample bleeding",
+          "si": "[si] sample bleeding",
+          "ta": "[ta] sample bleeding"
+        },
+        "when": {
+          "q_screen_bleeding": "yes"
+        },
+        "patterns": {
+          "en": [
+            "sample bleeding"
+          ],
+          "si": [
+            "[si] sample bleeding"
+          ],
+          "ta": [
+            "[ta] sample bleeding"
+          ],
+          "romanised": [
+            "sample le"
+          ]
+        }
+      },
+      {
+        "id": "rf_sample_child_days",
+        "reason": {
+          "en": "a long sample fever in a young child",
+          "si": "[si] a long sample fever in a young child",
+          "ta": "[ta] a long sample fever in a young child"
+        },
+        "when": {
+          "q_days": "3_plus"
+        },
+        "age_bands": [
+          "under_5"
+        ]
+      }
+    ]
+  },
+  "presentations": [
+    {
+      "presentation": "sample_fever",
+      "reviewed_by": "Sample reviewer (not clinical content)",
+      "show_possible_causes": false,
+      "label": {
+        "en": "Sample fever",
+        "si": "[si] Sample fever",
+        "ta": "[ta] Sample fever"
+      },
+      "hint": {
+        "en": "Sample hint",
+        "si": "[si] Sample hint",
+        "ta": "[ta] Sample hint"
+      },
+      "question_cap": 4,
+      "differentials": [
+        {
+          "id": "cause_a",
+          "label": {
+            "en": "Sample cause A",
+            "si": "[si] Sample cause A",
+            "ta": "[ta] Sample cause A"
+          },
+          "must_not_miss": true,
+          "band": "see_doctor_today",
+          "service": "opd",
+          "likely_test": {
+            "en": "Sample test",
+            "si": "[si] Sample test",
+            "ta": "[ta] Sample test"
+          },
+          "warning_signs": [
+            {
+              "en": "Sample warning A",
+              "si": "[si] Sample warning A",
+              "ta": "[ta] Sample warning A"
+            }
+          ]
+        },
+        {
+          "id": "cause_b",
+          "label": {
+            "en": "Sample cause B",
+            "si": "[si] Sample cause B",
+            "ta": "[ta] Sample cause B"
+          },
+          "band": "self_care",
+          "service": "opd",
+          "warning_signs": [
+            {
+              "en": "Sample warning B",
+              "si": "[si] Sample warning B",
+              "ta": "[ta] Sample warning B"
+            }
+          ]
+        },
+        {
+          "id": "cause_c",
+          "label": {
+            "en": "Sample cause C",
+            "si": "[si] Sample cause C",
+            "ta": "[ta] Sample cause C"
+          },
+          "band": "see_doctor_soon",
+          "service": "opd",
+          "warning_signs": [
+            {
+              "en": "Sample warning C",
+              "si": "[si] Sample warning C",
+              "ta": "[ta] Sample warning C"
+            }
+          ],
+          "applies_to": {
+            "age_bands": [
+              "under_5"
+            ],
+            "sex": [
+              "female",
+              "male"
+            ]
+          }
+        }
+      ],
+      "questions": [
+        {
+          "id": "q_screen_bleeding",
+          "text": {
+            "en": "Sample screening question?",
+            "si": "[si] Sample screening question?",
+            "ta": "[ta] Sample screening question?"
+          },
+          "label": {
+            "en": "Screening",
+            "si": "[si] Screening",
+            "ta": "[ta] Screening"
+          },
+          "answers": [
+            {
+              "id": "yes",
+              "label": {
+                "en": "Yes",
+                "si": "[si] Yes",
+                "ta": "[ta] Yes"
+              }
+            },
+            {
+              "id": "no",
+              "label": {
+                "en": "No",
+                "si": "[si] No",
+                "ta": "[ta] No"
+              }
+            }
+          ],
+          "ask_first": true
+        },
+        {
+          "id": "q_days",
+          "text": {
+            "en": "How many days, sample?",
+            "si": "[si] How many days, sample?",
+            "ta": "[ta] How many days, sample?"
+          },
+          "label": {
+            "en": "How long",
+            "si": "[si] How long",
+            "ta": "[ta] How long"
+          },
+          "answers": [
+            {
+              "id": "under_3",
+              "label": {
+                "en": "Under 3 days",
+                "si": "[si] Under 3 days",
+                "ta": "[ta] Under 3 days"
+              },
+              "synonyms": {
+                "en": [
+                  "two days"
+                ],
+                "romanised": [
+                  "deka"
+                ]
+              }
+            },
+            {
+              "id": "3_plus",
+              "label": {
+                "en": "3 days or more",
+                "si": "[si] 3 days or more",
+                "ta": "[ta] 3 days or more"
+              }
+            }
+          ],
+          "watch_for": [
+            {
+              "en": "Sample warning to watch for",
+              "si": "[si] Sample warning to watch for",
+              "ta": "[ta] Sample warning to watch for"
+            }
+          ]
+        },
+        {
+          "id": "q_rash",
+          "text": {
+            "en": "Sample rash question?",
+            "si": "[si] Sample rash question?",
+            "ta": "[ta] Sample rash question?"
+          },
+          "label": {
+            "en": "Rash",
+            "si": "[si] Rash",
+            "ta": "[ta] Rash"
+          },
+          "answers": [
+            {
+              "id": "yes",
+              "label": {
+                "en": "Yes",
+                "si": "[si] Yes",
+                "ta": "[ta] Yes"
+              }
+            },
+            {
+              "id": "no",
+              "label": {
+                "en": "No",
+                "si": "[si] No",
+                "ta": "[ta] No"
+              }
+            }
+          ],
+          "ask_if": {
+            "q_days": "3_plus"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "when": {
+            "q_days": "under_3"
+          },
+          "supports": [
+            "cause_b"
+          ],
+          "rules_out": [
+            "cause_a"
+          ]
+        },
+        {
+          "when": {
+            "q_days": "3_plus",
+            "q_rash": "yes"
+          },
+          "supports": [
+            "cause_a"
+          ],
+          "rules_out": [
+            "cause_b"
+          ]
+        }
+      ]
+    }
+  ],
+  "not_covered": {
+    "band": "see_doctor_soon",
+    "service": "opd",
+    "warning_signs": [
+      {
+        "en": "Sample not-covered warning",
+        "si": "[si] Sample not-covered warning",
+        "ta": "[ta] Sample not-covered warning"
+      }
+    ]
+  },
+  "tip_topics": [
+    {
+      "id": "sample_topic",
+      "label": {
+        "en": "Sample topic",
+        "si": "[si] Sample topic",
+        "ta": "[ta] Sample topic"
+      }
+    }
+  ],
+  "tips": [
+    {
+      "id": "sample_tip",
+      "topic": "sample_topic",
+      "title": {
+        "en": "Sample tip",
+        "si": "[si] Sample tip",
+        "ta": "[ta] Sample tip"
+      },
+      "summary": {
+        "en": "Sample summary",
+        "si": "[si] Sample summary",
+        "ta": "[ta] Sample summary"
+      },
+      "source": {
+        "en": "Sample source",
+        "si": "[si] Sample source",
+        "ta": "[ta] Sample source"
+      },
+      "published": "2026-11-14"
+    }
+  ],
+  "directory": [
+    {
+      "id": "sample_opd",
+      "district": "sample_district",
+      "name": {
+        "en": "Sample Hospital OPD",
+        "si": "[si] Sample Hospital OPD",
+        "ta": "[ta] Sample Hospital OPD"
+      },
+      "service_types": [
+        "opd"
+      ],
+      "clinic_days": {
+        "en": "Every day",
+        "si": "[si] Every day",
+        "ta": "[ta] Every day"
+      },
+      "hours": {
+        "en": "8am to 4pm",
+        "si": "[si] 8am to 4pm",
+        "ta": "[ta] 8am to 4pm"
+      },
+      "services": {
+        "en": "Sample services",
+        "si": "[si] Sample services",
+        "ta": "[ta] Sample services"
+      },
+      "bring": {
+        "en": "Sample things to bring",
+        "si": "[si] Sample things to bring",
+        "ta": "[ta] Sample things to bring"
+      },
+      "free": true,
+      "maps_url": "https://maps.example.invalid/sample",
+      "last_updated": "2026-12-01",
+      "synthetic": true
+    },
+    {
+      "id": "sample_etu",
+      "district": "sample_district",
+      "name": {
+        "en": "Sample Hospital ETU",
+        "si": "[si] Sample Hospital ETU",
+        "ta": "[ta] Sample Hospital ETU"
+      },
+      "service_types": [
+        "etu"
+      ],
+      "clinic_days": {
+        "en": "Every day",
+        "si": "[si] Every day",
+        "ta": "[ta] Every day"
+      },
+      "hours": {
+        "en": "24 hours",
+        "si": "[si] 24 hours",
+        "ta": "[ta] 24 hours"
+      },
+      "services": {
+        "en": "Sample services",
+        "si": "[si] Sample services",
+        "ta": "[ta] Sample services"
+      },
+      "bring": {
+        "en": "Sample things to bring",
+        "si": "[si] Sample things to bring",
+        "ta": "[ta] Sample things to bring"
+      },
+      "free": true,
+      "last_updated": "2026-12-01",
+      "synthetic": true
+    }
+  ],
+  "model": {
+    "version": "sample-0",
+    "prompt": "Sample prompt.",
+    "response_schema": {
+      "type": "object"
+    }
+  }
+}

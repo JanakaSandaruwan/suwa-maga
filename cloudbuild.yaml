@@ -1,0 +1,32 @@
+# Checks on every push, run by the Cloud Build trigger on the GitHub repo (T03 sets it up).
+# T04 adds the content bundle step (tools/bundle) before the app checks.
+#
+# Flutter is pinned to the version the team builds with; bump _FLUTTER_VERSION when the
+# team upgrades. No published Flutter image carries 3.50 yet, so the step clones the tag.
+substitutions:
+  _FLUTTER_VERSION: 3.50.1
+
+steps:
+  - id: app-checks
+    name: ubuntu:24.04
+    dir: app
+    entrypoint: bash
+    args:
+      - -euo
+      - pipefail
+      - -c
+      - |
+        apt-get update -qq
+        apt-get install -y -qq git curl unzip xz-utils ca-certificates >/dev/null
+        git clone --quiet --depth 1 --branch "${_FLUTTER_VERSION}" \
+          https://github.com/flutter/flutter.git /opt/flutter
+        export PATH="/opt/flutter/bin:$$PATH"
+        flutter --disable-analytics
+        flutter --version
+        flutter pub get
+        flutter analyze
+        flutter test
+
+timeout: 1800s
+options:
+  logging: CLOUD_LOGGING_ONLY
