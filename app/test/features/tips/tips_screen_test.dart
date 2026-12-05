@@ -210,13 +210,17 @@ void main() {
     expect(find.byType(Call1990Button), findsOneWidget);
   });
 
-  testWidgets('with no bundle in the app, the placeholder and the 1990 '
-      'button show', (tester) async {
+  testWidgets('with no bundle in the app, the placeholder, the 1990 button '
+      'and the way home show', (tester) async {
     await pumpScreen(tester, const TipsScreen(), assets: FakeAssets({}));
 
     expect(tester.takeException(), isNull);
     expect(find.byType(PlaceholderScreen), findsOneWidget);
     expect(find.text('Call 1990 now'), findsOneWidget);
+
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(find.text('stub /'), findsOneWidget);
   });
 
   testWidgets('while the bundle is read, the screen is up with the 1990 '

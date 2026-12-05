@@ -243,13 +243,17 @@ void main() {
     expect(find.text('Sample Hospital ETU'), findsOneWidget);
   });
 
-  testWidgets('with no bundle in the app, the placeholder and the 1990 '
-      'button show', (tester) async {
+  testWidgets('with no bundle in the app, the placeholder, the 1990 button '
+      'and the way home show', (tester) async {
     await pumpScreen(tester, const DirectoryScreen(), assets: FakeAssets({}));
 
     expect(tester.takeException(), isNull);
     expect(find.byType(PlaceholderScreen), findsOneWidget);
     expect(find.text('Call 1990 now'), findsOneWidget);
+
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(find.text('stub /'), findsOneWidget);
   });
 
   testWidgets('the bundle in the app is read once, then kept for both '

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/placeholder_screen.dart';
+import '../../app/routes.dart';
 import '../../app/shell.dart';
 import '../../app/theme.dart';
 import '../../core/contracts/contracts.dart';
@@ -37,6 +38,7 @@ class TipsScreen extends StatelessWidget {
       missing: PlaceholderScreen(
         title: l10n.tips_title,
         task: 'T16',
+        links: const {'Home': Routes.home},
         callButton: CallButtonStyle.full,
       ),
     );
