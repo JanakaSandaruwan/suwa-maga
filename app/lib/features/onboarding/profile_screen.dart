@@ -1,19 +1,431 @@
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/placeholder_screen.dart';
 import '../../app/routes.dart';
+import '../../app/shell.dart';
+import '../../app/theme.dart';
+import '../../core/contracts/contracts.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../profile/age.dart';
+import 'onboarding.dart';
+import 'onboarding_parts.dart';
 
-/// Placeholder from T02. T12 owns this folder: replace this widget's body, and
-/// keep the class name and const constructor so the router needs no change.
-class ProfileScreen extends StatelessWidget {
+/// The one profile (P1, P2): name, year of birth, sex, and pregnancy where
+/// relevant ([pregnancyRelevant]). It is kept on the phone only (P4).
+///
+/// Right after the first sign-in (A3) it asks one question per screen (UX
+/// principle 1), saves, and goes home. Once saved, it opens on a summary
+/// where a tap on any line changes that one answer (P3).
+///
+/// Nothing else is asked: no NIC, address or email (A2). The 1990 button is
+/// on every step (E1).
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
   @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+enum _Step { name, birthYear, sex, pregnant, summary }
+
+enum _Problem { name, birthYear, save }
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  final _name = TextEditingController();
+  final _birthYear = TextEditingController();
+  Sex? _sex;
+  bool? _pregnant;
+
+  /// The saved profile; null until the first save (A3).
+  Profile? _saved;
+  _Step _step = _Step.name;
+  bool _loading = true;
+  bool _busy = false;
+  _Problem? _problem;
+
+  /// This year, for the age band rules and the years of birth accepted.
+  final int _year = DateTime.now().year;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _birthYear.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final profiles = OnboardingScope.of(context)?.profiles;
+    Profile? saved;
+    try {
+      saved = await profiles?.load();
+    } catch (_) {
+      // Asked again from the start, as on a first sign-in.
+    }
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      if (saved != null) {
+        _saved = saved;
+        _fill(saved);
+        _step = _Step.summary;
+      }
+    });
+  }
+
+  void _fill(Profile profile) {
+    _name.text = profile.name;
+    _birthYear.text = '${profile.birthYear}';
+    _sex = profile.sex;
+    _pregnant = profile.pregnant;
+  }
+
+  int? get _birthYearValue {
+    final year = int.tryParse(_birthYear.text.trim());
+    final range = birthYears(_year);
+    return year != null && year >= range.first && year <= range.last
+        ? year
+        : null;
+  }
+
+  bool get _asksPregnancy => switch ((_sex, _birthYearValue)) {
+    (final sex?, final year?) => pregnancyRelevant(sex, year, year: _year),
+    _ => false,
+  };
+
+  /// A new profile's questions, in order.
+  List<_Step> get _steps => [
+    _Step.name,
+    _Step.birthYear,
+    _Step.sex,
+    if (_asksPregnancy) _Step.pregnant,
+  ];
+
+  bool get _editing => _saved != null;
+
+  void _next() {
+    final problem = switch (_step) {
+      _Step.name when _name.text.trim().isEmpty => _Problem.name,
+      _Step.birthYear when _birthYearValue == null => _Problem.birthYear,
+      _ => null,
+    };
+    if (problem != null) {
+      setState(() => _problem = problem);
+      return;
+    }
+    final _Step? next;
+    if (_editing) {
+      // A changed sex or year may make the pregnancy question relevant.
+      next = _step != _Step.pregnant && _asksPregnancy && _pregnant == null
+          ? _Step.pregnant
+          : null;
+    } else {
+      final at = _steps.indexOf(_step);
+      next = at + 1 < _steps.length ? _steps[at + 1] : null;
+    }
+    if (next == null) {
+      _save();
+    } else {
+      setState(() {
+        _step = next!;
+        _problem = null;
+      });
+    }
+  }
+
+  void _chooseSex(Sex sex) {
+    _sex = sex;
+    _next();
+  }
+
+  void _choosePregnant(bool pregnant) {
+    _pregnant = pregnant;
+    _next();
+  }
+
+  /// The step before; when editing, back to the summary, as saved.
+  void _back() => setState(() {
+    _problem = null;
+    if (_editing) {
+      _fill(_saved!);
+      _step = _Step.summary;
+    } else {
+      _step = _steps[_steps.indexOf(_step) - 1];
+    }
+  });
+
+  void _edit(_Step step) => setState(() {
+    _problem = null;
+    _step = step;
+  });
+
+  Future<void> _save() async {
+    final profiles = OnboardingScope.of(context)?.profiles;
+    final router = GoRouter.of(context);
+    final profile = Profile(
+      name: _name.text.trim(),
+      birthYear: _birthYearValue!,
+      sex: _sex!,
+      pregnant: _asksPregnancy ? _pregnant : null,
+    );
+    setState(() {
+      _busy = true;
+      _problem = null;
+    });
+    try {
+      if (profiles == null) throw StateError('No profile store');
+      await profiles.save(profile);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _problem = _Problem.save;
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    final created = !_editing;
+    setState(() {
+      _busy = false;
+      _saved = profile;
+      _fill(profile);
+      _step = _Step.summary;
+    });
+    // A new profile goes straight on to the first question.
+    if (created) router.go(Routes.home);
+  }
+
+  void _done() {
+    final router = GoRouter.of(context);
+    if (router.canPop()) {
+      router.pop();
+    } else {
+      router.go(Routes.home);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return PlaceholderScreen(
-      title: 'Your profile',
-      task: 'T12',
-      links: const {'Continue': Routes.home},
+    final l10n = AppLocalizations.of(context);
+    final onFirstStep = !_editing && _step == _Step.name;
+    return PopScope(
+      // Back goes to the step before, not out of the profile.
+      canPop: _step == _Step.summary || onFirstStep,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_busy) _back();
+      },
+      child: AppShell(
+        title: l10n.profile_title,
+        callButton: CallButtonStyle.full,
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+                children: [
+                  ...switch (_step) {
+                    _Step.name => _nameStep(l10n),
+                    _Step.birthYear => _birthYearStep(l10n),
+                    _Step.sex => _sexStep(l10n),
+                    _Step.pregnant => _pregnantStep(l10n),
+                    _Step.summary => _summary(l10n),
+                  },
+                  if (_busy) ...[
+                    const SizedBox(height: 16),
+                    WaitLine(l10n.onboarding_wait),
+                  ],
+                  if (_problemText(l10n) case final text?) ...[
+                    const SizedBox(height: 16),
+                    ProblemLine(text),
+                  ],
+                  if (_step != _Step.summary && !onFirstStep) ...[
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _busy ? null : _back,
+                      child: Text(l10n.common_back),
+                    ),
+                  ],
+                ],
+              ),
+      ),
+    );
+  }
+
+  List<Widget> _nameStep(AppLocalizations l10n) => [
+    StepHeading(l10n.profile_name_title),
+    const SizedBox(height: 8),
+    // "Stays on this phone" (P4, X3) is true only once Android Auto Backup is
+    // off and iOS backup excludes the profile, which T03 does:
+    // https://github.com/JanakaSandaruwan/suwa-maga/issues/4. Until then
+    // Android copies shared_prefs to Google Drive; if T03 cannot turn it off,
+    // reword this line rather than keep it.
+    StepNote(l10n.profile_stays_on_phone, muted: true),
+    const SizedBox(height: 24),
+    TextField(
+      controller: _name,
+      enabled: !_busy,
+      textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.next,
+      inputFormatters: [LengthLimitingTextInputFormatter(60)],
+      onSubmitted: (_) => _next(),
+      decoration: fieldDecoration(label: l10n.profile_row_name),
+    ),
+    const SizedBox(height: 12),
+    _nextButton(l10n),
+  ];
+
+  List<Widget> _birthYearStep(AppLocalizations l10n) => [
+    StepHeading(l10n.profile_birth_year_title),
+    const SizedBox(height: 24),
+    TextField(
+      controller: _birthYear,
+      enabled: !_busy,
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.next,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(4),
+      ],
+      onSubmitted: (_) => _next(),
+      decoration: fieldDecoration(
+        label: l10n.profile_row_birth_year,
+        hint: l10n.profile_birth_year_hint,
+      ),
+    ),
+    const SizedBox(height: 12),
+    _nextButton(l10n),
+  ];
+
+  List<Widget> _sexStep(AppLocalizations l10n) => [
+    StepHeading(l10n.profile_sex_title),
+    const SizedBox(height: 24),
+    for (final sex in Sex.values) ...[
+      ChoiceButton(
+        label: _sexLabel(l10n, sex),
+        selected: sex == _sex,
+        onPressed: _busy ? null : () => _chooseSex(sex),
+      ),
+      const SizedBox(height: 12),
+    ],
+  ];
+
+  List<Widget> _pregnantStep(AppLocalizations l10n) => [
+    StepHeading(l10n.profile_pregnant_title),
+    const SizedBox(height: 24),
+    for (final answer in [true, false]) ...[
+      ChoiceButton(
+        label: _yesNo(l10n, answer),
+        selected: answer == _pregnant,
+        onPressed: _busy ? null : () => _choosePregnant(answer),
+      ),
+      const SizedBox(height: 12),
+    ],
+  ];
+
+  List<Widget> _summary(AppLocalizations l10n) {
+    final saved = _saved!;
+    return [
+      StepHeading(l10n.profile_title),
+      const SizedBox(height: 8),
+      StepNote(l10n.profile_edit_hint),
+      // True once #4 turns backup off; see _nameStep.
+      StepNote(l10n.profile_stays_on_phone, muted: true),
+      const SizedBox(height: 16),
+      _SummaryLine(
+        label: l10n.profile_row_name,
+        value: saved.name,
+        onTap: () => _edit(_Step.name),
+      ),
+      _SummaryLine(
+        label: l10n.profile_row_birth_year,
+        value: '${saved.birthYear}',
+        onTap: () => _edit(_Step.birthYear),
+      ),
+      _SummaryLine(
+        label: l10n.profile_row_sex,
+        value: _sexLabel(l10n, saved.sex),
+        onTap: () => _edit(_Step.sex),
+      ),
+      if (saved.pregnant case final pregnant?)
+        _SummaryLine(
+          label: l10n.profile_row_pregnant,
+          value: _yesNo(l10n, pregnant),
+          onTap: () => _edit(_Step.pregnant),
+        ),
+      const SizedBox(height: 24),
+      FilledButton(onPressed: _done, child: Text(l10n.profile_done)),
+    ];
+  }
+
+  Widget _nextButton(AppLocalizations l10n) => FilledButton(
+    onPressed: _busy ? null : _next,
+    child: Text(_editing ? l10n.profile_save : l10n.profile_next),
+  );
+
+  String? _problemText(AppLocalizations l10n) {
+    final range = birthYears(_year);
+    return switch (_problem) {
+      null => null,
+      _Problem.name => l10n.profile_name_missing,
+      _Problem.birthYear => l10n.profile_birth_year_invalid(
+        '${range.first}',
+        '${range.last}',
+      ),
+      _Problem.save => l10n.profile_save_failed,
+    };
+  }
+
+  static String _sexLabel(AppLocalizations l10n, Sex sex) => switch (sex) {
+    Sex.female => l10n.profile_female,
+    Sex.male => l10n.profile_male,
+  };
+
+  static String _yesNo(AppLocalizations l10n, bool answer) =>
+      answer ? l10n.profile_yes : l10n.profile_no;
+}
+
+/// One saved answer on the summary; a tap changes it (P3).
+class _SummaryLine extends StatelessWidget {
+  const _SummaryLine({
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      color: AppColors.card,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        side: const BorderSide(color: AppColors.border),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: ListTile(
+        minTileHeight: 64,
+        onTap: onTap,
+        title: Text(
+          label,
+          style: text.bodyMedium?.copyWith(color: AppColors.muted),
+        ),
+        subtitle: Text(
+          value,
+          style: text.titleMedium?.copyWith(color: AppColors.ink),
+        ),
+        trailing: const Icon(Icons.edit_outlined),
+      ),
     );
   }
 }

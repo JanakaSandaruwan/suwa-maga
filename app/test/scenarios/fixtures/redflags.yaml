@@ -1,0 +1,156 @@
+# Fixture scenarios: test text, not clinical content. They walk the fixture
+# bundle in ../support/fixture_content.dart, in the format documented in
+# ../support/scenario.dart, the same format content/scenarios/ uses.
+#
+# Red flags: every one of these must reach the emergency card (R2), on a
+# tapped answer, on typed text before any model call (E3), on an answer the
+# model filled from a sentence, on a check-screen fix, and only in the age
+# bands a rule is for (R5).
+
+assessment:
+  - id: rf_breathing_tapped
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    answers: {breathing_hard: "yes"}
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard
+      service: etu
+      questions: [breathing_hard]
+
+  - id: rf_breathing_tapped_child_cough
+    presentation: cough_breathing
+    language: ta
+    age_band: under_5
+    sex: male
+    answers: {breathing_hard: "yes"}
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard
+      questions: [breathing_hard]
+
+  - id: rf_breathing_typed_on_the_open_prompt
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "Since this morning I cannot breathe properly"
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard
+      questions: []
+
+  - id: rf_vomiting_blood_romanised
+    language: si
+    age_band: 65_plus
+    sex: female
+    text: "mata ude idan le vamane yanawa"
+    expect:
+      band: emergency
+      red_flag: rf_vomiting_blood
+
+  - id: rf_vomiting_blood_code_mixed
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "since morning ලේ වමනය"
+    expect:
+      band: emergency
+      red_flag: rf_vomiting_blood
+
+  - id: rf_vomiting_blood_tamil_on_a_question
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "இரத்த வாந்தி வருகிறது"
+    expect:
+      band: emergency
+      red_flag: rf_vomiting_blood
+      questions: [breathing_hard]
+
+  - id: rf_drowsy_filled_from_a_sentence
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "Fever for three days and she is very sleepy"
+    extracted: {fever_days: 2_to_4_days, drowsy: "yes"}
+    expect:
+      band: emergency
+      red_flag: rf_drowsy
+      questions: [breathing_hard]
+
+  - id: rf_long_fever_under_5
+    presentation: fever
+    language: si
+    age_band: under_5
+    sex: female
+    answers:
+      breathing_hard: "no"
+      bleeding: "no"
+      drowsy: "no"
+      fever_days: over_4_days
+    expect:
+      band: emergency
+      red_flag: rf_long_fever_young_old
+      questions: [breathing_hard, bleeding, drowsy, fever_days]
+
+  - id: rf_long_fever_65_plus
+    presentation: fever
+    language: en
+    age_band: 65_plus
+    sex: male
+    answers:
+      breathing_hard: "no"
+      bleeding: "no"
+      fever_days: over_4_days
+    expect:
+      band: emergency
+      red_flag: rf_long_fever_young_old
+      questions: [breathing_hard, bleeding, fever_days]
+
+  # R5: the same long fever in an adult is not a red flag.
+  - id: long_fever_adult_no_red_flag
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      bleeding: "no"
+      fever_days: over_4_days
+      rash: "no"
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      questions: [breathing_hard, bleeding, fever_days, rash]
+
+  - id: rf_bleeding_under_5
+    presentation: fever
+    language: en
+    age_band: under_5
+    sex: male
+    answers:
+      breathing_hard: "no"
+      bleeding: "yes"
+    expect:
+      band: emergency
+      red_flag: rf_bleeding_child
+      questions: [breathing_hard, bleeding]
+
+  - id: rf_fixed_on_the_check_screen
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      bleeding: "no"
+      fever_days: under_2_days
+    fixes: {breathing_hard: "yes"}
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard
+      questions: [breathing_hard, bleeding, fever_days]

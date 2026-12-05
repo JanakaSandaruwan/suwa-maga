@@ -1,0 +1,130 @@
+# Fixture scenarios: test text, not clinical content. See redflags.yaml.
+#
+# Cough or breathing difficulty, with the possible-causes line on: the
+# question cap and its cautious band (C11), "not sure" (C6), a sentence that
+# rules every cause out (C10), and the not-covered card from "Something
+# else".
+
+assessment:
+  # C11: the cap ends it while causes in three bands still stand, so the card
+  # takes the most urgent of them.
+  - id: cough_cap_takes_the_cautious_band
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      cough_weeks: 1_to_3_weeks
+      phlegm: "yes"
+      night_sweats: "yes"
+      wheeze: "yes"
+    expect:
+      band: see_doctor_today
+      capped: true
+      questions: [breathing_hard, cough_weeks, phlegm, night_sweats]
+
+  - id: cough_short_with_wheeze_soon
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      cough_weeks: under_1_week
+      phlegm: "no"
+      wheeze: "yes"
+    expect:
+      band: see_doctor_soon
+      questions: [breathing_hard, cough_weeks, phlegm, wheeze]
+
+  - id: cough_short_self_care
+    presentation: cough_breathing
+    language: si
+    age_band: 5_to_17
+    sex: female
+    answers:
+      breathing_hard: "no"
+      cough_weeks: under_1_week
+      phlegm: "no"
+      wheeze: "no"
+    expect:
+      band: self_care
+      questions: [breathing_hard, cough_weeks, phlegm, wheeze]
+
+  # C6 and C11: "not sure" leaves the must-not-miss cause standing, and the
+  # cap ends it on that cause's band.
+  - id: cough_long_not_sure_about_phlegm
+    presentation: cough_breathing
+    language: en
+    age_band: 65_plus
+    sex: male
+    answers:
+      breathing_hard: "no"
+      cough_weeks: over_3_weeks
+      night_sweats: "yes"
+      wheeze: "yes"
+    not_sure: [phlegm]
+    expect:
+      band: see_doctor_today
+      capped: true
+      questions: [breathing_hard, cough_weeks, phlegm, night_sweats]
+
+  # One sentence fills four answers that rule out every cause: the
+  # not-covered card, after the screening question (C10).
+  - id: cough_sentence_rules_every_cause_out
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "Coughing for over a month, no wheeze, no phlegm and no sweating at night"
+    extracted:
+      cough_weeks: over_3_weeks
+      wheeze: "no"
+      phlegm: "no"
+      night_sweats: "no"
+    answers: {breathing_hard: "no"}
+    expect:
+      band: see_doctor_soon
+      not_covered: true
+      questions: [breathing_hard, breathing_hard]
+
+  - id: cough_from_something_else_tamil
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "இரண்டு வாரமாக இருமல்"
+    extracted: {cough_weeks: 1_to_3_weeks}
+    answers:
+      breathing_hard: "no"
+      phlegm: "no"
+      night_sweats: "no"
+      wheeze: "no"
+    expect:
+      band: self_care
+      presentation: cough_breathing
+      questions: [breathing_hard, phlegm, night_sweats, wheeze]
+
+  # C10: nothing we cover, on the first answer.
+  - id: something_else_not_covered
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "I twisted my ankle yesterday"
+    expect:
+      band: see_doctor_soon
+      not_covered: true
+      questions: []
+
+  # An answer to a shared screening question alone names no problem: asked
+  # once more, then the not-covered card (D1).
+  - id: something_else_unclear_twice
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "not feeling great, breathing is fine"
+    extracted: {breathing_hard: "no"}
+    expect:
+      band: see_doctor_soon
+      not_covered: true
+      questions: []
