@@ -123,6 +123,7 @@ questions:
     answers: ["yes", "no"]         # answer values become the buttons; quoted, or YAML reads them as true and false
   - id: fever_days
     text: { en: "…", si: "…", ta: "…" }
+    label: { en: "…", si: "…", ta: "…" }   # short form for the check screen and the doctor summary
     answers: [under_2_days, 2_to_4_days, over_4_days]
   - id: vomiting_count
     ask_if: { vomiting: "yes" }    # only asked once this answer is given
@@ -135,7 +136,7 @@ evidence:
     rules_out: [cause_c]
 ```
 
-Answer labels, in three languages with romanised and code-mixed synonyms, sit in `content/vocabulary/`. Bands and services are fixed lists in the app's contracts, with bands in order of urgency.
+Answer labels, in three languages with romanised and code-mixed synonyms, sit in `content/vocabulary/`. `tools/bundle` turns the YAML into the shape in `app/lib/core/contracts/`: each answer becomes an object carrying its labels and synonyms, and warning-sign and test ids become their text. Bands are a fixed list in the contracts, most urgent first: `emergency`, `see_doctor_today`, `see_doctor_soon`, `self_care`.
 
 **How the engine works.** Red flags run first on every turn and end the interview on a hit (R1–R5, E3). Then, for the presentation:
 
@@ -155,7 +156,7 @@ Answer labels, in three languages with romanised and code-mixed synonyms, sit in
    - service and likely test come from the lead cause in that band: must-not-miss first, then most points, then file order (D4)
    - warning signs are those of every remaining cause, without repeats (D6)
    - the possible-causes ids, when the line is switched on and two or more causes remain (D9)
-   - if evidence has ruled out every cause, the app shows the not-covered card instead (C10)
+   - if evidence has ruled out every cause, the app shows the not-covered card instead (C10), whose band, service and warning signs are content too
 
 ```mermaid
 flowchart TD
@@ -183,7 +184,7 @@ The engine has no clock, no randomness and no model call. The same answers alway
 The app calls Gemini through the Firebase AI Logic SDK, with the Vertex AI backend, only when the patient types or speaks an answer.
 
 - One Dart class, the request builder, assembles every request from the allowed fields only (see What the model sees). Nothing else in the app talks to Gemini.
-- The prompt and the response schema live in `content/model/`, are versioned with the rules (V3), and ship inside the content bundle.
+- The prompt and the response schema's fixed parts live in `content/model/`, are versioned with the rules (V3), and ship inside the content bundle. The request builder adds one property per question from the presentation's bank.
 - The response schema has one optional property for each question in the presentation's bank, and each property is an enum of that question's answer values. Gemini cannot return a question or an answer that doesn't exist (C5).
 - Gemini may answer several questions from one sentence. "Fever for three days, with a headache and vomiting" fills three answers, and the engine never asks those questions. The current question goes in the request as a hint, not a limit.
 - The app checks every returned pair against the bank again before using it.
@@ -201,7 +202,7 @@ Response, enforced by the schema:
 
 The request builder turns `answers` into the list of question id and answer pairs that the engine takes. If the current question comes back uncertain, the app asks it again rather than guessing (C6). An uncertain answer to any other question is left unanswered, and the engine asks it in turn if it still matters.
 
-**Gemini while authoring, outside the app (proposed):** a script in `tools/` where Gemini on Vertex AI drafts a differential table from guideline text the clinician names. The draft is written with `reviewed_by: null`, so it cannot ship until the clinician has edited and signed it. It is the first step of T6, as a tool for the clinician rather than an app screen.
+**Gemini while authoring, outside the app (proposed in [#25](https://github.com/JanakaSandaruwan/suwa-maga/issues/25)):** a script in `tools/` where Gemini on Vertex AI drafts a differential table from guideline text the clinician names. The draft is written with `reviewed_by: null`, so it cannot ship until the clinician has edited and signed it. It is the first step of T6, as a tool for the clinician rather than an app screen.
 
 **Why the Vertex AI backend:** Google doesn't use Vertex AI prompts to train its models, while prompts on the free Gemini Developer API tier may be used to improve Google's products. For health data, Vertex AI is the safer default. It needs the Firebase project on the Blaze (pay as you go) plan.
 
@@ -259,7 +260,7 @@ The outcome card can show which causes a doctor may check for. It presents them 
 - The disclaimer always shows with it. It is an app string, human-translated like every safety string (L5): "These are possibilities a doctor may check for. This is not a diagnosis. Only a doctor can tell what is causing this."
 - `show_possible_causes` in each presentation file switches it. It stays `false` until a clinician signs the line off against the 2024 guidelines, and the demo works either way.
 
-The engine decides whether the line appears and which ids it carries; the card only renders them. The rule lives in one place and is tested there.
+The engine picks which causes qualify (two or more remain, at most three, in that order). The card builder drops them unless the presentation's switch is on, and the outcome screen only renders what it is given. Each rule lives in one place and is tested there.
 
 ## What the model sees
 
