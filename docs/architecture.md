@@ -173,8 +173,7 @@ Each call returns one step: the next question, the outcome, or the not-covered c
 3. **Ask the screening questions first:** any question marked `ask_first` that is neither answered nor unsure, in file order. One whose `ask_if` doesn't hold yet, but still can, has its gate questions asked first; once a gate is answered otherwise, or is unsure, it is dropped. These are the checks the clinician wants asked by button, so the offline path screens them too. They are asked even when the answers so far have ruled out every cause, and even once the question cap is reached, so the cap never cuts a screening check short.
 4. **If evidence has ruled out every cause,** the interview ends on the not-covered card (C10). Its band, service and warning signs are content too.
 5. **Stop** when any of these holds:
-   - every remaining cause has the same band and service
-   - no question is open (defined below)
+   - no question is open (defined below). When every remaining cause has the same band and service, a question is open only if it could change that, by leading to the not-covered card; so the engine stops on a shared band and service as soon as no question's answer is needed to rule out every remaining cause.
    - the question cap is reached (C11). The cap counts question screens shown, re-asks included. Answers Gemini fills for questions never shown don't count. The flow passes the count in, so the engine stays pure.
 6. **Otherwise ask an open question:**
    - if any open question could rule out a remaining must-not-miss cause, choose among those; otherwise among all open questions
@@ -191,6 +190,13 @@ Each call returns one step: the next question, the outcome, or the not-covered c
 - **One of its answers could rule out a remaining cause.** That means an evidence row names that answer and rules out a remaining cause, no answer already held contradicts the row's other pairs, and none of those pairs names an unsure question. A row that needs two answers is reached one question at a time.
 - **One of its answers would satisfy the `ask_if` of a question that could.** Follow-ups such as `vomiting_count` are reachable by buttons this way.
 
+**When every remaining cause has the same band and service,** an answer can change the card only by ruling out every remaining cause, because causes only ever drop out; the not-covered card follows (C10). So a question is open then only if it could lead there as well:
+
+- **One of its answers is needed to rule out all of them.** The answer is in a row that rules out a remaining cause, other rows rule out the rest, and without that answer a remaining cause would stay. So a question that only repeats what another question's row already does is not asked. The rows must agree: none contradicted by an answer held, needing an unsure question, or needing a question whose `ask_if` gate is answered otherwise or unsure (the buttons could never ask it); and no two giving one question different answers.
+- **Or one of its answers would satisfy the `ask_if` of a question whose answer is needed.** Like the open-question test above, this looks one gate deep ([#55](https://github.com/JanakaSandaruwan/suwa-maga/issues/55)).
+
+Example: only `viral` is left (`self_care` at the OPD), and the row `{long_fever: "yes"}` rules it out. A patient who types "fever for ten days" has `long_fever: yes` filled and gets the not-covered card, so by button the engine asks `long_fever` before it stops, and `yes` gives the same card. If instead `cause_a` and `cause_c` share a band and service and a question can rule out only `cause_a`, every answer still leaves `cause_c`: that question doesn't keep the interview going. The cap still bounds the interview: reached first, it ends on the shared band, marked capped.
+
 A question whose answers can only add points is never chosen. Its evidence counts when Gemini fills it from what the patient typed. A question that must always be asked is marked `ask_first`. Every question is asked at most once, apart from a re-ask of an uncertain answer. A question still uncertain after its re-ask is unsure and never asked again, so the interview always ends.
 
 ```mermaid
@@ -202,7 +208,7 @@ flowchart TD
   SCR -->|"yes"| ASK1["Ask it"]
   SCR -->|"no"| LEFT{"Any cause left?"}
   LEFT -->|"no"| CHECK
-  LEFT -->|"yes"| STOP{"Same band and service,<br/>no open question,<br/>or cap reached?"}
+  LEFT -->|"yes"| STOP{"No open question, or cap reached?<br/>On one band and service, a question is open<br/>only if it could rule out every cause"}
   STOP -->|"no"| PICK["Ask an open question:<br/>one that can rule out a must-not-miss cause if any,<br/>fewest causes after its worst answer,<br/>then file order"]
   STOP -->|"yes"| CHECK["Check what we understood"]
   CHECK -->|"patient fixes an answer"| ANS
