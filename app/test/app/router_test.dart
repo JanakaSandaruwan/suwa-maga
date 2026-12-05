@@ -11,6 +11,7 @@ import 'package:suwa_maga/features/assessment/home_screen.dart';
 import 'package:suwa_maga/features/emergency/call_1990_button.dart';
 import 'package:suwa_maga/features/language/language_button.dart';
 import 'package:suwa_maga/features/language/language_screen.dart';
+import 'package:suwa_maga/features/tips/tips_screen.dart';
 
 import '../fakes/fakes.dart';
 
@@ -62,7 +63,7 @@ void main() {
     await tester.tap(find.text('Health tips'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Placeholder · built in T16'), findsOneWidget);
+    expect(find.byType(TipsScreen), findsOneWidget);
   });
 
   testWidgets('choosing a language relocalises the app and saves it (L3)', (
