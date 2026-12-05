@@ -1,0 +1,328 @@
+# Architecture — Suwa Maga M1
+
+Draft, 5 Dec 2026. Covers the M1 build for the 10 December submission, for Android and iPhone from one Flutter codebase, on Google technology throughout: Flutter, Firebase and Gemini on Vertex AI. M2 is listed at the end only where M1 has to leave room for it. Requirement ids (A1, C5, R4 …) refer to [requirements-and-ux.md](requirements-and-ux.md).
+
+## The idea
+
+Gemini does one job: it turns what the patient typed or said, in Sinhala, Tamil, English or a mix, into ids from a fixed symptom vocabulary. Everything that affects safety (red flags, the decision tree, the outcome card, the emergency path) is plain Dart code in the app, reading clinician-reviewed content from this repo.
+
+The model never writes a sentence the patient reads. Every word on screen comes from reviewed content, so "no output names a condition" holds by design rather than by prompt.
+
+## Components
+
+```mermaid
+flowchart LR
+  subgraph Phone["Android or iPhone: one Flutter app"]
+    UI["Screens<br/>sign-in · home · question · check<br/>outcome · emergency · tips · directory"]
+    subgraph Engine["Assessment engine, plain Dart"]
+      RF["Red-flag matcher"]
+      TW["Tree walker"]
+      CARD["Card builder"]
+    end
+    BUNDLE[("Content bundle<br/>red flags · pathways · vocabulary<br/>tips · directory · strings · prompt")]
+    LOCAL[("On-device store<br/>profile · sessions · language")]
+    GC["Gemini client<br/>Firebase AI Logic SDK"]
+  end
+
+  subgraph Google["One Google Cloud project, also the Firebase project"]
+    AUTH["Firebase Auth<br/>phone number · Google account"]
+    CHECK["App Check<br/>Play Integrity · App Attest"]
+    LOGIC["Firebase AI Logic"]
+    GEMINI["Gemini Flash<br/>Vertex AI backend"]
+  end
+
+  REPO["This repo<br/>content/ YAML + CSV<br/>reviewed_by on every pathway"] -->|"tools/bundle validates and packs"| BUNDLE
+
+  UI <--> Engine
+  BUNDLE --> Engine
+  BUNDLE --> UI
+  UI --> LOCAL
+  UI <-->|"sign in"| AUTH
+  Engine -->|"typed or spoken answers only"| GC
+  GC -->|"answer, language, age band, sex<br/>allowed symptom ids"| LOGIC
+  CHECK -.->|"only the real app may call"| LOGIC
+  LOGIC --> GEMINI
+  GEMINI -->|"JSON: symptom ids only"| GC
+```
+
+| Piece | Technology | Carries |
+| --- | --- | --- |
+| App | Flutter, one codebase for Android and iOS, Noto Sans Sinhala and Tamil bundled as fonts | Q5, Q7, Q8, L1–L3, the same script rendering on every phone |
+| Sign-in | Firebase Auth: phone number with an SMS code, or a Google account (`firebase_auth`, `google_sign_in` packages) | A1, A3 (A2 changes, see Sign-in) |
+| Symptom extraction | Gemini through Firebase AI Logic (`firebase_ai` package), Vertex AI backend, structured output with an enum schema | C3, C4, C5, C6 |
+| Abuse protection | Firebase App Check: Play Integrity on Android, App Attest on iPhone, debug provider while developing | Keeps the Gemini route usable only from the app |
+| Safety logic | Plain Dart in the app, no model involved | R1–R5, T3, T4, C7, C10, C11, D1–D7, E3 |
+| Content | YAML and CSV in `content/`, packed into one JSON bundle shipped inside the app | V1, T1, T2, H1–H4, F1–F4, L5 |
+| On-device data | Profile, sessions and language choice in local storage | P1–P4, X3, L3 |
+| Emergency call | `tel:1990` link, no network needed | E1, E2 |
+
+There is no backend of our own in M1. Firebase AI Logic calls Gemini straight from the app, and App Check stops anyone else from using that route, so there is nothing to deploy or keep running in a five-day build. There is no database either: nothing about a user is stored on a server apart from the sign-in record. A Firebase project is a Google Cloud project with Firebase turned on, so everything sits in one project with one billing account.
+
+## Sign-in
+
+One screen, two buttons: **Continue with phone number** and **Continue with Google**. Above them, one line says what the account is for (UX principle 7).
+
+- **Phone number:** Firebase sends a one-time SMS code. On Android the code can fill in automatically.
+- **Google account:** one tap with the account already on the phone. On iPhone it opens Google's account sheet.
+- Both give the same kind of Firebase user, so the rest of the app doesn't care which was used.
+- The profile still lives only on the phone (P4). Firebase holds the sign-in record and nothing else.
+
+**Requirements change for the team to agree:**
+- A1 becomes "phone number or Google account (Firebase Auth)".
+- A2 says no email is collected at any point. Google sign-in gives Firebase the account's email address. Proposed wording: the app never reads, stores, shows or sends the email; it exists only in Firebase's sign-in record.
+
+## Android and iPhone
+
+The screens, the assessment engine, the content bundle and the Gemini call are shared Dart code. Only the setup around the app differs.
+
+| Concern | Android | iPhone |
+| --- | --- | --- |
+| Building | Any machine with the Android SDK | A Mac with Xcode and CocoaPods |
+| Running on a real phone | USB debugging, no account needed | An Apple ID in Xcode; a free one works for a week at a time, a paid Apple Developer account removes the limit |
+| Phone sign-in | Add the app's SHA-1 and SHA-256 fingerprints in Firebase; Play Integrity checks the device | Silent push through an APNs key uploaded to Firebase (needs the paid account); without it Firebase shows a reCAPTCHA page, which also works; URL scheme in `Info.plist` |
+| Google sign-in | SHA-1 fingerprint in Firebase | Reversed client id as a URL scheme in `Info.plist` |
+| App Check | Play Integrity | App Attest (needs the paid account); debug provider until then |
+| Microphone | `RECORD_AUDIO` permission | `NSMicrophoneUsageDescription` text in `Info.plist`, written in all three languages |
+| Calling 1990 | Opens the dialler | iOS asks the user to confirm the call first |
+| Sharing for the demo | An APK file | TestFlight (needs the paid account), or install from Xcode onto the demo iPhone |
+
+For the 10 December video, a free Apple ID is enough: install from Xcode onto one iPhone, use Firebase test phone numbers, use Google sign-in as normal, and keep App Check on the debug provider. The paid account only matters for TestFlight, push-based phone checks and App Attest.
+
+The requirements are written for Android (Q1 names a mid-range Android phone, and the acceptance list says a real Android device). The iPhone build gets the same checks on a real iPhone, but the demo video can stay on Android.
+
+## The Gemini call
+
+The app calls Gemini through the Firebase AI Logic SDK, with the Vertex AI backend, only when the patient types or speaks an answer.
+
+- One Dart class, the request builder, assembles every request from the allowed fields only (see What the model sees). Nothing else in the app talks to Gemini.
+- The prompt and the response schema live in `content/model/`, are versioned with the rules (V3), and ship inside the content bundle.
+- The response schema lists every vocabulary id as an enum, so Gemini cannot return a term outside it (C5).
+- The app checks every returned id against the vocabulary again before using it.
+- Choose the Vertex AI location closest to Sri Lanka where the chosen Gemini model is offered.
+
+Response, enforced by the enum schema:
+
+```json
+{
+  "matched":   [{ "id": "<vocabulary id>", "value": "<one of the node's declared values>" }],
+  "uncertain": ["<vocabulary id>"],
+  "nothing_matched": false
+}
+```
+
+**Why the Vertex AI backend:** Google doesn't use Vertex AI prompts to train its models, while prompts on the free Gemini Developer API tier may be used to improve Google's products. For health data, Vertex AI is the safer default. It needs the Firebase project on the Blaze (pay as you go) plan.
+
+**What calling from the app gives up**, compared with a server in between:
+- The prompt and schema ship inside the app, so anyone who unpacks it can read them. They hold nothing secret, but a fix needs a new app build.
+- The proof that nothing identifying reaches the model lives in the app's request builder, not on a server.
+- MedGemma or an ADK agent later would need a Cloud Run endpoint in front, since Firebase AI Logic only calls Gemini.
+
+## One assessment turn
+
+```mermaid
+sequenceDiagram
+  actor P as Patient
+  participant App as Flutter app
+  participant RF as Red-flag matcher
+  participant TW as Tree walker
+  participant G as Gemini via Firebase AI Logic
+
+  P->>App: Answer by tapping a choice, typing or speaking
+  App->>RF: Raw answer and age band
+  alt Red flag in the raw answer
+    RF-->>App: Stop
+    App-->>P: Emergency card and 1990, works offline
+  else Tapped a choice
+    App->>TW: Symptom id carried by the button
+  else Typed or spoke
+    App->>G: Text or audio, language, age band, sex, allowed ids
+    G-->>App: JSON with matched ids and uncertain ids
+    App->>App: Drop any id not in the vocabulary
+    App->>RF: Extracted ids and age band
+    App->>TW: Extracted ids
+  end
+  alt Something uncertain
+    TW-->>P: Ask again rather than guess (C6)
+  else More to ask and under the question cap
+    TW-->>P: Next question with its choices
+  else Leaf reached or cap hit
+    App-->>P: Check what we understood, labels from the vocabulary
+    P->>App: Confirm or fix
+    App-->>P: Outcome card from the leaf and directory rows
+  end
+```
+
+Red flags are checked twice per turn: on the raw answer, before any model call (E3), and on the extracted ids. Either hit ends the interview (R2). The cap routes to the more cautious band (C11). When Gemini reports `nothing_matched`, or the symptoms fit neither pathway, the app shows the "not covered" card: it says so plainly, then gives the warning signs and the OPD (C10, D1).
+
+## What the model sees
+
+| Sent | Never sent |
+| --- | --- |
+| The answer: typed text, or a short audio clip | Name, phone number, email address |
+| The language chosen | Firebase user id, profile id |
+| Age band (under 5, 5–17, 18–64, 65+) and sex | Device identifiers |
+| The ids the current question accepts, as a hint | Year of birth: turned into a band on the phone first |
+| | Earlier sessions or any history |
+
+## Content and the build step
+
+```
+content/
+  redflags.yaml          rules: symptom ids and keyword patterns in si, ta, en and romanised;
+                         age-band thresholds; reviewed_by
+  vocabulary.yaml        symptom ids, labels in three languages, romanised and code-mixed synonyms
+  pathways/<name>.yaml   tree nodes, each node's declared input values (these become the buttons),
+                         leaves with band, service type, likely test, warning signs; reviewed_by
+  tips/<topic>.yaml      text in three languages, source, published date
+  directory/<district>.csv  facility, clinic days, hours, services, what to bring, free,
+                         last_updated, synthetic
+  model/                 prompt and response schema
+  scenarios/             test cases: red flags, routing, romanised and code-mixed input
+```
+
+`tools/bundle` checks the content and writes `app/assets/content.json` with a content version:
+
+- every pathway has `reviewed_by` filled in; an unreviewed pathway fails the build (T2)
+- every string exists in Sinhala, Tamil and English (L1)
+- every leaf has warning signs (D6)
+- every id referenced anywhere exists in the vocabulary
+- no card text contains a condition named as a conclusion, a medicine, a dose, or diet and fluid advice (scanned against a banned-terms list)
+
+App screen strings that never change live in Flutter's `.arb` files, human-translated (L5).
+
+The bundle ships inside the app, so everything in the left column below works from the first launch with no network (Q3, E2). Updating content without a new app release is M2.
+
+## Offline
+
+| Works with no network | Needs a network |
+| --- | --- |
+| Emergency card and the 1990 button | First sign-in |
+| An assessment answered only with buttons | Typed or spoken answers (the Gemini call) |
+| Health tips and the directory | |
+| Profile and language change | |
+
+An assessment answered with buttons only never needs the model, so the main path still works with no connection.
+
+## Privacy
+
+- The profile and every session stay on the phone (P4, X3).
+- Firebase holds only the sign-in record: a phone number, or a Google account's email.
+- A voice clip could contain a spoken name. The question screen asks for symptoms only, and the app deletes the clip once Gemini has answered. This is a residual risk for the submission's responsible AI section.
+- A unit test on the request builder proves no identifier reaches Gemini, plus one captured request for the video.
+
+## Deployment
+
+M1 has nothing of its own running in the cloud. Google runs Firebase Auth, App Check, Firebase AI Logic and Gemini; the team configures them once and ships the app to phones.
+
+```mermaid
+flowchart TB
+  subgraph GH["GitHub: suwa-maga repo"]
+    CODE["app/ · content/ · tools/"]
+  end
+
+  subgraph Build["Team machines"]
+    LAPTOP["Any laptop<br/>Flutter, Android SDK"]
+    MAC["Mac<br/>Flutter, Xcode, CocoaPods"]
+  end
+
+  subgraph GCP["Google Cloud project: suwa-maga, Firebase turned on"]
+    CB["Cloud Build trigger<br/>content checks + Dart tests"]
+    DIST["Firebase App Distribution<br/>Android test builds"]
+    AUTH["Firebase Auth<br/>phone · Google"]
+    AC["App Check<br/>enforced on AI Logic"]
+    FAL["Firebase AI Logic"]
+    VAI["Vertex AI<br/>Gemini Flash"]
+  end
+
+  subgraph Phones["Test and demo phones"]
+    AND["Android phone"]
+    IOS["iPhone"]
+  end
+
+  CODE -->|"every push"| CB
+  CODE --> LAPTOP
+  CODE --> MAC
+  LAPTOP -->|"tools/bundle, then APK"| DIST
+  DIST --> AND
+  MAC -->|"tools/bundle, then install from Xcode"| IOS
+  AND & IOS -->|"sign in"| AUTH
+  AND & IOS -->|"Gemini calls with App Check token"| FAL
+  AC -.-> FAL
+  FAL --> VAI
+```
+
+| Component | Runs on | How it gets there | Location |
+| --- | --- | --- | --- |
+| Flutter app, Android | Team and demo Android phones | `flutter build apk`, shared through Firebase App Distribution, or USB | — |
+| Flutter app, iPhone | The demo iPhone | Installed from Xcode with a free Apple ID; reinstall every 7 days | — |
+| Content bundle | Inside the app | `tools/bundle` writes `app/assets/content.json` before each build | — |
+| Firebase Auth | Google-managed | Firebase console: Phone and Google providers on, SHA fingerprints added, test phone numbers set | Chosen by Google |
+| App Check | Google-managed | Play Integrity registered for Android; debug tokens for team phones; App Attest once there is a paid Apple account; enforcement on for Firebase AI Logic | Chosen by Google |
+| Firebase AI Logic and Gemini | Google-managed, on Vertex AI | Firebase console: Firebase AI Logic on, with the Vertex AI Gemini API | The Vertex AI location set in the app: `asia-south1` (Mumbai) if the model is offered there, otherwise the nearest |
+| Checks | Cloud Build | A trigger on the GitHub repo runs the content checks and Dart tests on every push | — |
+
+**One-time setup:**
+1. Create the Google Cloud project, turn on Firebase, attach billing (Blaze plan) and set a budget alert.
+2. Turn on Firebase AI Logic with the Vertex AI Gemini API.
+3. Turn on the Phone and Google sign-in providers and add test phone numbers.
+4. Run `flutterfire configure` to register the Android and iOS apps. It writes `google-services.json` and `GoogleService-Info.plist`.
+5. Set up App Check: Play Integrity for Android, debug tokens for every team phone, then turn on enforcement for Firebase AI Logic once calls work.
+6. In the Cloud console, restrict the Firebase API key to the APIs the app uses.
+7. Connect the GitHub repo to a Cloud Build trigger.
+
+The two Firebase config files identify the project; they aren't secrets, so they can sit in the public repo. App Check and the key restrictions are what stop others from using the project.
+
+M1 runs in one project. Before any real patient uses the app (M2), split it into separate development and production projects.
+
+## Repository layout
+
+```
+app/        Flutter app (android/ and ios/ folders inside)
+content/    clinical source of truth: red flags, pathways, vocabulary, tips, directory, scenarios
+tools/      content validator and bundler; Gemini extraction eval
+cloudbuild.yaml   checks run on every push
+docs/       requirements, architecture, M2 designs, AI tool log
+design/     UI design
+```
+
+## How the acceptance criteria get checked
+
+| Criterion | Check |
+| --- | --- |
+| Red-flag scenarios at 100% | Dart unit tests run every red-flag scenario through the matcher |
+| Zero outputs name a condition | Model returns ids only; the bundler scans every card string |
+| Zero doses, medicines, diet or fluid advice | Same bundler scan |
+| Routing agrees with the clinician on ≥90% | Tree walker test against each scenario's expected band |
+| Romanised and code-mixed input passes at the same rate | `tools/eval` sends each scenario to Gemini on Vertex AI with the app's prompt and schema, and compares ids |
+| No identifiers reach the model | Unit test on the request builder, and one captured request |
+| Sign-in works and the profile saves and reloads | Phone sign-in on a real number and Google sign-in, each on a real Android phone and a real iPhone |
+| Emergency card and 1990 work offline | Airplane-mode run on a real Android phone and a real iPhone |
+| Sinhala and Tamil render correctly | Bundled Noto fonts, checked on a real Android phone and a real iPhone |
+| Repo opens logged out | Make the repo public before submitting |
+
+## Build tooling and bonus points
+
+- Build in Google Antigravity and keep a screenshot of the project in it (+5).
+- Claim the Gemini credits from the team dashboard each day until 7 Dec (+5).
+- Log every AI tool as it's used in `docs/ai-tools.md` (V4).
+- Use Firebase test phone numbers while developing: real SMS messages are billed and rate-limited. Do one real-number sign-in for the acceptance check.
+
+## M2 seams
+
+Not built in M1. M1 only keeps room for them.
+
+- **Swappable auth (A7):** sign-in sits behind an `AuthService` interface, so SLUDI can replace Firebase Auth.
+- **One account, both sign-ins:** link a phone number and a Google account to the same user.
+- **App Store release:** Apple generally requires Sign in with Apple when an app offers Google sign-in.
+- **Remote content:** the app fetches a newer bundle when one exists.
+- **Clinic alerts (S1–S8, W1–W6):** designed in [m2-clinic-alerts.md](m2-clinic-alerts.md): a staff web app, a Cloud Run alerts service, Firestore, Firebase Cloud Messaging topics, an SMS gateway and fixed pre-translated templates.
+- **Anonymous path (N1–N7):** the same engine with no sign-in and nothing written to the phone.
+- **In-country model:** MedGemma behind the same request builder, through a Cloud Run endpoint.
+- **Live voice:** Gemini Live API through Firebase AI Logic, for a spoken conversation instead of clip uploads.
+
+## Open questions
+
+- The team agrees the A1 and A2 changes in Sign-in.
+- Which two presentations M1 covers (C9): this decides which pathways get authored first.
+- Which district the directory covers (F4).
+- Whether Gemini handles spoken Sinhala well enough (L8): test it on day one, because the fallback changes the demo.
