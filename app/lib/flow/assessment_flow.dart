@@ -1,0 +1,769 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+
+import '../app/routes.dart';
+import '../core/contracts/contracts.dart';
+import '../features/assessment/assessment_layout.dart' show languageOf;
+import '../features/assessment/assessment_models.dart';
+import '../features/assessment/assessment_scope.dart';
+import '../features/emergency/emergency_screen.dart';
+import '../features/outcome/outcome_screen.dart';
+import 'patient.dart';
+
+/// One assessment, from "how do you feel" to the outcome card (T17): drives
+/// the home, question and check screens (T14) with the red-flag matcher
+/// (T08), the differential engine and card builder (T09), and answer
+/// extraction (T10).
+///
+/// Every answer takes the same path, whether tapped, typed, spoken or fixed
+/// on the check screen:
+///
+/// 1. Typed text goes through [RedFlagMatcher.matchText] before any model
+///    call (E3). A spoken answer has no text until the model returns its
+///    transcript; that is matched before any answer from the call is used.
+/// 2. Extracted pairs not in the bank are dropped (C5), and
+///    [RedFlagMatcher.matchAnswers] runs on the whole answer set (R1). A hit
+///    at either check ends the interview on the emergency card (R2).
+/// 3. The engine picks the next question or stops (T3). Once it stops, the
+///    check screen plays every answer back (C7); a fix there is a new answer
+///    and starts again at 2. Confirming builds the card.
+///
+/// The model is only ever reached through [AnswerExtractor], so the request
+/// builder in `lib/gemini/` is the one place that talks to Gemini (X1, X2).
+/// The call has a timeout, and on any failure the screen asks the patient
+/// to tap or type, using nothing from the call. The 1990 button, the warning
+/// signs and Back never wait on it (E1, E3).
+///
+/// Apart from that call the flow is deterministic: no clock (beyond the age
+/// band, fixed at the start), no randomness, so the same answers give the
+/// same questions and the same card (T4).
+///
+/// **Unclear answers (C6).** A typed or spoken answer that leaves the
+/// question on screen unanswered (uncertain, nothing matched, or about other
+/// questions only) marks it unclear, and the engine runs; when it asks the
+/// same question again, that screen says so. A question unclear a second
+/// time, or answered "I am not sure", goes into [EngineInput.unsure] and is
+/// never asked again.
+///
+/// **Counting (C11).** Each question screen shown counts, re-asks included,
+/// and the count goes to the engine, whose cap applies. The open prompt
+/// after "Something else" is not a question from the table and doesn't
+/// count.
+///
+/// **The open prompt** ("Something else", or speaking on home) is read
+/// against every presentation's questions. `nothing_matched` there, the first
+/// answer, gives the not-covered card (C10). Otherwise the presentation is
+/// the one whose own questions (not the shared screening ones) the answer
+/// filled most, ties to bundle order. The prompt gets two tries in all: a
+/// reading that fills none of those questions, or that fails or times out
+/// (the prompt has nothing to tap), uses one, and after both the
+/// not-covered card shows (D1). Later in the interview, `nothing_matched`
+/// just means the question is unclear.
+///
+/// **Back** goes to the screen before, as it was, undoing the answer given
+/// since: question to question, check to the last question, the first
+/// question (or the open prompt) to home. Android's back gesture comes here
+/// through the screens' `onBack`, so it never closes the app mid-interview.
+///
+/// **A tapped warning sign** (a question's `watch_for`) opens the emergency
+/// card at once, without a reason line: the sign is not a red-flag rule, and
+/// the patient knows what they tapped.
+///
+/// **Voice** stays off (`onSpoken: null`) unless [voice] is set, which waits
+/// for the microphone permission (T03, #4). The flow passes a clip straight
+/// to [AnswerExtractor.extract], never stores or logs it, holds no reference
+/// to it once the call completes, fails or times out, and zero-fills its
+/// bytes then. A clip that arrives when no answer can be taken is zero-filled
+/// at once.
+///
+/// **The profile** gives the age band and sex (P2, X2). With no profile
+/// saved, an assessment starts on the profile screen instead (A3). Only while
+/// no store is wired, until T12 (#13), is everyone [Patient.fallback].
+class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
+  /// Callers name the private parameters without the underscore:
+  /// `content:`, `redFlags:`, `engine:`, `cards:`, `extractor:`, `profiles:`.
+  AssessmentFlow({
+    required this._content,
+    required this._redFlags,
+    required this._engine,
+    required this._cards,
+    required this._extractor,
+    this._profiles,
+    this.voice = false,
+    this.timeout = defaultTimeout,
+    int Function()? year,
+  }) : _year = year ?? (() => DateTime.now().year);
+
+  /// How long a typed or spoken answer may take to read before the screen
+  /// asks the patient to tap or type instead. Long enough for a 30-second
+  /// clip on a slow connection.
+  static const defaultTimeout = Duration(seconds: 20);
+
+  final ContentBundle _content;
+  final RedFlagMatcher _redFlags;
+  final DifferentialEngine _engine;
+  final CardBuilder _cards;
+  final AnswerExtractor _extractor;
+
+  /// The profile (P2). With a store but no saved profile, an assessment
+  /// starts on the profile screen (A3). Null only until T12 (#13) is wired
+  /// into `main.dart`; meanwhile every patient is [Patient.fallback].
+  final ProfileStore? _profiles;
+
+  /// Whether the home and question screens offer the speak button.
+  final bool voice;
+  final Duration timeout;
+
+  /// The current year, for the age band.
+  final int Function() _year;
+
+  _Interview? _interview;
+  int _starts = 0;
+  bool _homeBusy = false;
+  AssessmentNotice? _homeNotice;
+  QuestionModel? _question;
+  CheckModel? _check;
+
+  @override
+  HomeModel get home => HomeModel(
+    presentations: _content.presentations,
+    onChoose: _onChoose,
+    onSomethingElse: _onSomethingElse,
+    onSpoken: voice ? _onHomeSpoken : null,
+    busy: _homeBusy,
+    notice: _homeNotice,
+  );
+
+  @override
+  QuestionModel? get question => _question;
+
+  @override
+  CheckModel? get check => _check;
+
+  // Home.
+
+  Future<void> _onChoose(BuildContext context, String presentationId) async {
+    final presentation = _content.presentation(presentationId);
+    if (presentation == null || _homeBusy) return;
+    final interview = await _begin(context);
+    if (interview == null || !context.mounted) return;
+    _advance(context, interview, _State(presentation: presentation));
+  }
+
+  Future<void> _onSomethingElse(BuildContext context) async {
+    if (_homeBusy) return;
+    final interview = await _begin(context);
+    if (interview == null || !context.mounted) return;
+    _push(context, interview, _Ask(const _State(), number: 1));
+  }
+
+  Future<void> _onHomeSpoken(BuildContext context, SpokenAnswer clip) async {
+    if (_homeBusy) return _wipe(clip);
+    final interview = await _begin(context);
+    if (interview == null || !context.mounted) return _wipe(clip);
+    final result = await _read(context, interview, null, clip);
+    if (result == null || !context.mounted) return;
+    // E3: the transcript before any answer from the call is used.
+    if (_textHit(context, interview, result.transcript!)) return;
+    _useOpening(context, interview, null, result);
+  }
+
+  /// Starts a new interview for the profile's patient. Null when a later
+  /// start overtook this one, or when there is no profile yet: the patient
+  /// then goes to the profile screen first (A3), so nobody is assessed with
+  /// a guessed age band or sex.
+  Future<_Interview?> _begin(BuildContext context) async {
+    final start = ++_starts;
+    final store = _profiles;
+    final profile = await store?.load();
+    if (start != _starts || !context.mounted) return null;
+    final Patient patient;
+    if (profile != null) {
+      patient = Patient.fromProfile(profile, year: _year());
+    } else if (store == null) {
+      // Only until T12 (#13) is wired into main.dart; see Patient.fallback.
+      patient = Patient.fallback;
+    } else {
+      context.go(Routes.profile);
+      return null;
+    }
+    _homeNotice = null;
+    return _interview = _Interview(patient);
+  }
+
+  // Question screen.
+
+  void _onAnswer(_Ask step, BuildContext context, String id, String answer) {
+    final interview = _current(step);
+    final question = step.question;
+    if (interview == null || step.busy || question == null) return;
+    if (question.id != id || question.answer(answer) == null) return;
+    _advance(context, interview, step.state.answer({id: answer}), from: id);
+  }
+
+  void _onNotSure(_Ask step, BuildContext context, String id) {
+    final interview = _current(step);
+    if (interview == null || step.busy || step.question?.id != id) return;
+    _advance(context, interview, step.state.notSure(id), from: id);
+  }
+
+  Future<void> _onTyped(_Ask step, BuildContext context, String text) async {
+    final interview = _current(step);
+    if (interview == null || step.busy) return;
+    // E3: red flags on the raw text, before any model call.
+    if (_textHit(context, interview, text)) return;
+    final result = await _read(context, interview, step, TypedAnswer(text));
+    if (result == null || !context.mounted) return;
+    _useReading(context, interview, step, result);
+  }
+
+  Future<void> _onSpoken(
+    _Ask step,
+    BuildContext context,
+    SpokenAnswer clip,
+  ) async {
+    final interview = _current(step);
+    if (interview == null || step.busy) return _wipe(clip);
+    final result = await _read(context, interview, step, clip);
+    if (result == null || !context.mounted) return;
+    // E3: the transcript before any answer from the call is used.
+    if (_textHit(context, interview, result.transcript!)) return;
+    _useReading(context, interview, step, result);
+  }
+
+  /// Works on any screen, busy or not, and whatever the interview's state:
+  /// the emergency path never waits (E3).
+  void _onWarningSign(BuildContext context, LocalizedText sign) {
+    if (!context.mounted) return;
+    _emergency(context, _cards.emergency(null));
+  }
+
+  // Check screen.
+
+  void _onConfirm(_Check step, BuildContext context) {
+    final interview = _current(step);
+    if (interview == null) return;
+    _advance(context, interview, step.state, confirmed: true);
+  }
+
+  void _onFix(_Check step, BuildContext context, String id, String answer) {
+    final interview = _current(step);
+    final question = step.state.presentation?.question(id);
+    if (interview == null || question?.answer(answer) == null) return;
+    if (step.state.answers[id] == answer) return;
+    // R1: a fix is a new answer: red flags, then the engine.
+    _advance(context, interview, step.state.answer({id: answer}));
+  }
+
+  void _onFixNotSure(_Check step, BuildContext context, String id) {
+    final interview = _current(step);
+    if (interview == null || step.state.presentation?.question(id) == null) {
+      return;
+    }
+    if (step.state.unsure.contains(id)) return;
+    _advance(context, interview, step.state.notSure(id));
+  }
+
+  void _onChangeProblem(_Check step, BuildContext context) {
+    if (_current(step) == null) return;
+    _finish();
+    context.go(Routes.home);
+  }
+
+  // Both.
+
+  void _onBack(_Step step, BuildContext context) {
+    final interview = _current(step);
+    if (interview == null) return;
+    interview.steps.removeLast();
+    final previous = interview.top;
+    if (previous == null) {
+      _finish();
+      context.go(Routes.home);
+      return;
+    }
+    if (previous is _Ask) {
+      previous
+        ..busy = false
+        ..notice = null;
+    }
+    _show(context, interview, previous, from: step);
+  }
+
+  // The interview.
+
+  /// Red flags on the answer set, then the engine: the next question, the
+  /// check screen, or with [confirmed] the card. [from] is the question just
+  /// answered, so that asking it again is shown as a re-ask (C6).
+  void _advance(
+    BuildContext context,
+    _Interview interview,
+    _State state, {
+    String? from,
+    bool confirmed = false,
+  }) {
+    final presentation = state.presentation!;
+    final rule = _redFlags.matchAnswers(
+      state.answers,
+      ageBand: interview.patient.ageBand,
+    );
+    if (rule != null) return _emergency(context, _cards.emergency(rule));
+
+    final next = _engine.next(
+      EngineInput(
+        presentationId: presentation.id,
+        answers: state.answers,
+        ageBand: interview.patient.ageBand,
+        sex: interview.patient.sex,
+        questionsShown: state.shown,
+        unsure: state.unsure,
+      ),
+    );
+    switch (next) {
+      case AskQuestion(:final questionId):
+        final question =
+            presentation.question(questionId) ??
+            (throw StateError('The engine asked $questionId, not in the bank'));
+        final shown = state.shown + 1;
+        _push(
+          context,
+          interview,
+          _Ask(
+            state.showing(questionId),
+            question: question,
+            number: shown,
+            notice: questionId == from ? AssessmentNotice.askAgain : null,
+          ),
+        );
+      case EngineOutcome() when confirmed:
+        _finish();
+        OutcomeScreen.open(
+          context,
+          _cards.outcome(
+            presentation: presentation,
+            result: next,
+            answers: state.answers,
+          ),
+        );
+      case NotCovered() when confirmed:
+        _finish();
+        OutcomeScreen.open(
+          context,
+          _cards.notCovered(presentation: presentation, answers: state.answers),
+        );
+      case EngineOutcome() || NotCovered():
+        // C7: every answer is played back before any outcome. A fix that
+        // leaves the engine stopped replaces the check screen.
+        _push(
+          context,
+          interview,
+          _Check(state),
+          replace: interview.top is _Check,
+        );
+    }
+  }
+
+  /// Uses a reading of the answer to [step], a question from the table.
+  void _useReading(
+    BuildContext context,
+    _Interview interview,
+    _Ask step,
+    ExtractionResult result,
+  ) {
+    final presentation = step.state.presentation;
+    final question = step.question;
+    if (presentation == null || question == null) {
+      return _useOpening(context, interview, step, result);
+    }
+    final answers = _inBank(result.answers, _bank([presentation]));
+    var state = step.state.answer(answers);
+    // C6: the question on screen is asked again rather than guessed.
+    if (!answers.containsKey(question.id)) {
+      state = state.unclearAnswer(question.id);
+    }
+    _advance(context, interview, state, from: question.id);
+  }
+
+  /// Uses a reading of the open prompt: on home ([step] null) or after
+  /// "Something else".
+  void _useOpening(
+    BuildContext context,
+    _Interview interview,
+    _Ask? step,
+    ExtractionResult result,
+  ) {
+    final answers = _inBank(result.answers, _bank(_content.presentations));
+    final rule = _redFlags.matchAnswers(
+      answers,
+      ageBand: interview.patient.ageBand,
+    );
+    if (rule != null) return _emergency(context, _cards.emergency(rule));
+
+    final presentation = _presentationFor(answers);
+    if (result.nothingMatched ||
+        (presentation == null && (step?.lastTry ?? false))) {
+      // C10: the first answer fits no presentation.
+      return _notCovered(context);
+    }
+    if (presentation == null) {
+      // C6: something was said, but nothing that tells us the problem.
+      _push(
+        context,
+        interview,
+        _Ask(
+          const _State(),
+          number: 2,
+          notice: AssessmentNotice.askAgain,
+          lastTry: true,
+        ),
+      );
+      return;
+    }
+    // Only the chosen presentation's answers carry over: the shared
+    // screening questions are in every bank, so their answers stay. Answers
+    // to another presentation's own questions are set aside, because its
+    // table isn't the one walked: neither the engine nor the card could use
+    // them, and the check screen plays back only what is used (C7).
+    _advance(
+      context,
+      interview,
+      _State(
+        presentation: presentation,
+        answers: _inBank(answers, _bank([presentation])),
+      ),
+    );
+  }
+
+  /// The not-covered card, for an opening that names no problem we cover
+  /// (C10, D1). Offline content: the OPD and the warning signs.
+  void _notCovered(BuildContext context) {
+    _finish();
+    OutcomeScreen.open(context, _cards.notCovered());
+  }
+
+  /// The presentation whose own questions [answers] fill most, ties to
+  /// bundle order; null if they fill none. Shared screening questions
+  /// (`ask_first`) don't tell presentations apart, so they don't count.
+  Presentation? _presentationFor(Map<String, String> answers) {
+    Presentation? best;
+    var most = 0;
+    for (final p in _content.presentations) {
+      final filled = p.questions
+          .where((q) => !q.askFirst && answers.containsKey(q.id))
+          .length;
+      if (filled > most) {
+        best = p;
+        most = filled;
+      }
+    }
+    return best;
+  }
+
+  /// Sends [answer] to the model for [step] (home when null), with the
+  /// screen busy meanwhile. Null when the patient has moved on, or when the
+  /// call failed, timed out, or a spoken answer came back without a
+  /// transcript; then the screen asks them to tap or type (E3). The open
+  /// prompt has nothing to tap, so there a failure uses up one of its two
+  /// tries, and after both the not-covered card shows (D1): offline, and
+  /// until Firebase is started (T03), every call fails.
+  Future<ExtractionResult?> _read(
+    BuildContext context,
+    _Interview interview,
+    _Ask? step,
+    PatientAnswer answer,
+  ) async {
+    final presentation = step?.state.presentation;
+    final request = ExtractionRequest(
+      answer: answer,
+      language: languageOf(context),
+      ageBand: interview.patient.ageBand,
+      sex: interview.patient.sex,
+      questions: _bank(
+        presentation == null ? _content.presentations : [presentation],
+      ),
+      currentQuestionId: step?.question?.id,
+    );
+    _setBusy(interview, step, busy: true);
+
+    ExtractionResult? result;
+    try {
+      result = await _extractor.extract(request).timeout(timeout);
+      if (answer is SpokenAnswer && (result.transcript?.trim() ?? '') == '') {
+        result = null;
+      }
+    } catch (_) {
+      // Network, App Check, quota, a broken response or the timeout: the
+      // details don't matter to the patient, and logging could leak.
+      result = null;
+    } finally {
+      if (answer is SpokenAnswer) _wipe(answer);
+    }
+
+    // The patient left the screen (Back, a warning sign) or the interview
+    // ended meanwhile: drop the result.
+    if (!identical(_interview, interview) || !identical(interview.top, step)) {
+      return null;
+    }
+    if (result != null && context.mounted) {
+      _setBusy(interview, step, busy: false);
+      return result;
+    }
+    if (step != null && step.question == null && context.mounted) {
+      if (step.lastTry) {
+        _notCovered(context);
+        return null;
+      }
+      step.lastTry = true;
+    }
+    _setBusy(interview, step, busy: false, notice: AssessmentNotice.tapOrType);
+    return null;
+  }
+
+  /// R2: a red flag in typed text or a transcript ends the interview.
+  bool _textHit(BuildContext context, _Interview interview, String text) {
+    final rule = _redFlags.matchText(text, ageBand: interview.patient.ageBand);
+    if (rule == null) return false;
+    _emergency(context, _cards.emergency(rule));
+    return true;
+  }
+
+  void _emergency(BuildContext context, EmergencyCard card) {
+    _finish();
+    EmergencyScreen.open(context, card);
+  }
+
+  /// Ends the interview. The screens keep their last models until they are
+  /// gone; callbacks from them find no interview and do nothing.
+  void _finish() {
+    _interview = null;
+    _homeBusy = false;
+    _homeNotice = null;
+    notifyListeners();
+  }
+
+  _Interview? _current(_Step step) {
+    final interview = _interview;
+    return interview != null && identical(interview.top, step)
+        ? interview
+        : null;
+  }
+
+  void _push(
+    BuildContext context,
+    _Interview interview,
+    _Step step, {
+    bool replace = false,
+  }) {
+    final from = interview.top;
+    if (replace) interview.steps.removeLast();
+    interview.steps.add(step);
+    _show(context, interview, step, from: from);
+  }
+
+  /// Shows [step]: its model first, then the route, unless the screen it
+  /// replaces is on the same route (question to question): the new model
+  /// swaps it in place.
+  void _show(
+    BuildContext context,
+    _Interview interview,
+    _Step step, {
+    _Step? from,
+  }) {
+    switch (step) {
+      case _Ask():
+        _question = _questionModel(step);
+      case _Check():
+        _check = _checkModel(interview, step);
+    }
+    notifyListeners();
+    if (from.runtimeType == step.runtimeType) return;
+    context.go(step is _Ask ? Routes.question : Routes.check);
+  }
+
+  void _setBusy(
+    _Interview interview,
+    _Ask? step, {
+    required bool busy,
+    AssessmentNotice? notice,
+  }) {
+    if (step == null) {
+      _homeBusy = busy;
+      if (!busy) _homeNotice = notice;
+    } else {
+      step.busy = busy;
+      if (!busy) step.notice = notice ?? step.notice;
+      _question = _questionModel(step);
+    }
+    notifyListeners();
+  }
+
+  QuestionModel _questionModel(_Ask step) => QuestionModel(
+    question: step.question,
+    number: step.number,
+    busy: step.busy,
+    notice: step.notice,
+    onAnswer: (context, id, answer) => _onAnswer(step, context, id, answer),
+    onNotSure: (context, id) => _onNotSure(step, context, id),
+    onTyped: (context, text) => unawaited(_onTyped(step, context, text)),
+    onSpoken: voice
+        ? (context, clip) => unawaited(_onSpoken(step, context, clip))
+        : null,
+    onWarningSign: _onWarningSign,
+    onBack: (context) => _onBack(step, context),
+  );
+
+  CheckModel _checkModel(_Interview interview, _Check step) {
+    final patient = interview.patient;
+    return CheckModel(
+      presentation: step.state.presentation!,
+      answers: step.state.answers,
+      asked: step.state.asked,
+      unsure: step.state.unsure,
+      age: patient.age,
+      sex: patient.age == null ? null : patient.sex,
+      onConfirm: (context) => _onConfirm(step, context),
+      onFix: (context, id, answer) => _onFix(step, context, id, answer),
+      onFixNotSure: (context, id) => _onFixNotSure(step, context, id),
+      onChangeProblem: (context) => _onChangeProblem(step, context),
+      onBack: (context) => _onBack(step, context),
+    );
+  }
+
+  /// The questions the model may answer: question id to answer ids, from
+  /// [presentations] in bundle order. Question ids are global.
+  static Map<String, List<String>> _bank(Iterable<Presentation> presentations) {
+    final bank = <String, List<String>>{};
+    for (final p in presentations) {
+      for (final q in p.questions) {
+        bank.putIfAbsent(q.id, () => [for (final a in q.answers) a.id]);
+      }
+    }
+    return bank;
+  }
+
+  /// C5: only pairs the bank has.
+  static Map<String, String> _inBank(
+    Map<String, String> answers,
+    Map<String, List<String>> bank,
+  ) => {
+    for (final MapEntry(key: id, value: answer) in answers.entries)
+      if (bank[id]?.contains(answer) ?? false) id: answer,
+  };
+
+  static void _wipe(SpokenAnswer clip) {
+    try {
+      clip.audio.fillRange(0, clip.audio.length, 0);
+    } on UnsupportedError {
+      // An unmodifiable view: its owner wipes it.
+    }
+  }
+}
+
+/// One assessment: who it is for, and the screens shown, newest last.
+class _Interview {
+  _Interview(this.patient);
+
+  final Patient patient;
+  final List<_Step> steps = [];
+
+  _Step? get top => steps.lastOrNull;
+}
+
+/// The answers at one point of the interview: what the engine reads and the
+/// check screen plays back. Immutable, so Back can return to an earlier one.
+@immutable
+class _State {
+  const _State({
+    this.presentation,
+    this.answers = const {},
+    this.unsure = const {},
+    this.unclear = const {},
+    this.asked = const {},
+    this.shown = 0,
+  });
+
+  /// Null on the open prompt, before the problem is known.
+  final Presentation? presentation;
+
+  /// Question id to answer id; only pairs in the presentation's bank.
+  final Map<String, String> answers;
+
+  /// "I am not sure", or unclear twice (C6): never asked again.
+  final Set<String> unsure;
+
+  /// Questions whose typed or spoken answer was unclear once (C6).
+  final Set<String> unclear;
+
+  /// Questions that had their own screen (the check screen lists the rest
+  /// under "Also told us").
+  final Set<String> asked;
+
+  /// Question screens shown, re-asks included (C11).
+  final int shown;
+
+  _State _copy({
+    Map<String, String>? answers,
+    Set<String>? unsure,
+    Set<String>? unclear,
+    Set<String>? asked,
+    int? shown,
+  }) => _State(
+    presentation: presentation,
+    answers: Map.unmodifiable(answers ?? this.answers),
+    unsure: Set.unmodifiable(unsure ?? this.unsure),
+    unclear: Set.unmodifiable(unclear ?? this.unclear),
+    asked: Set.unmodifiable(asked ?? this.asked),
+    shown: shown ?? this.shown,
+  );
+
+  /// New answers. The latest word on a question wins, so an answer takes it
+  /// out of [unsure].
+  _State answer(Map<String, String> pairs) => _copy(
+    answers: {...answers, ...pairs},
+    unsure: unsure.difference(pairs.keys.toSet()),
+  );
+
+  _State notSure(String id) =>
+      _copy(answers: {...answers}..remove(id), unsure: {...unsure, id});
+
+  /// The answer to [id] was unclear: the first time it may be asked again,
+  /// the second time it is unsure (C6).
+  _State unclearAnswer(String id) =>
+      unclear.contains(id) ? notSure(id) : _copy(unclear: {...unclear, id});
+
+  /// [id] gets a screen of its own: one more shown (C11).
+  _State showing(String id) => _copy(asked: {...asked, id}, shown: shown + 1);
+}
+
+sealed class _Step {
+  _Step(this.state);
+
+  final _State state;
+}
+
+/// A question screen; the open prompt when [question] is null.
+final class _Ask extends _Step {
+  _Ask(
+    super.state, {
+    this.question,
+    required this.number,
+    this.notice,
+    this.lastTry = false,
+  });
+
+  final Question? question;
+  final int number;
+  AssessmentNotice? notice;
+  bool busy = false;
+
+  /// The open prompt gets two tries in all, whether a reading named no
+  /// problem or failed. On its last try, the next such reading gives the
+  /// not-covered card.
+  bool lastTry;
+}
+
+final class _Check extends _Step {
+  _Check(super.state);
+}
