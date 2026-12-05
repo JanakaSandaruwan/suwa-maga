@@ -1,0 +1,137 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:suwa_maga/core/contracts/contracts.dart';
+import 'package:suwa_maga/gemini/firebase_gemini_transport.dart';
+import 'package:suwa_maga/gemini/gemini_model.dart';
+import 'package:suwa_maga/gemini/request_builder.dart';
+
+import 'gemini_test_support.dart';
+
+void main() {
+  final builder = RequestBuilder(contentWithModel());
+
+  Map<String, Object?> sdkJson(GeminiRequest request) => jsonDecode(
+    jsonEncode({
+      'systemInstruction': systemInstructionFor(request).toJson(),
+      'contents': [contentFor(request).toJson()],
+      'generationConfig': generationConfigFor(request).toJson(),
+    }),
+  ) as Map<String, Object?>;
+
+  Map<String, Object?> builderJson(GeminiRequest request) =>
+      jsonDecode(jsonEncode(request.toJson())) as Map<String, Object?>;
+
+  test('the SDK sends exactly what the builder built, for a typed answer', () {
+    final request = builder.build(typedRequest('una dawas thunai'));
+
+    expect(sdkJson(request), builderJson(request));
+  });
+
+  test('the SDK sends exactly what the builder built, for a spoken '
+      'answer', () {
+    final request = builder.build(
+      ExtractionRequest(
+        answer: SpokenAnswer(
+          Uint8List.fromList([5, 6, 7]),
+          mimeType: 'audio/aac',
+        ),
+        language: AppLanguage.si,
+        ageBand: AgeBand.under5,
+        sex: Sex.male,
+        questions: sampleBank(),
+      ),
+    );
+
+    expect(sdkJson(request), builderJson(request));
+  });
+
+  test('asks for JSON that follows the response schema', () {
+    final request = builder.build(typedRequest('una'));
+    final config = generationConfigFor(request).toJson();
+
+    expect(config['responseMimeType'], 'application/json');
+    expect(config['responseJsonSchema'], request.responseSchema);
+    expect(config.containsKey('responseSchema'), isFalse);
+  });
+
+  test('samples at temperature 0 with no thinking, as the eval does', () {
+    final request = builder.build(typedRequest('una'));
+    final config = generationConfigFor(request).toJson();
+    final body = request.toJson()['generationConfig']! as Map;
+
+    expect(geminiTemperature, 0);
+    expect(geminiThinkingBudget, 0);
+    for (final json in [config, body]) {
+      expect(json['temperature'], geminiTemperature);
+      expect(json['thinkingConfig'], {'thinkingBudget': geminiThinkingBudget});
+    }
+  });
+
+  test('sends through the header filter', () {
+    final source = File('lib/gemini/firebase_gemini_transport.dart')
+        .readAsStringSync();
+
+    expect(source, contains('GeminiHeaderFilter('));
+    expect(source, contains('httpClient: _client'));
+  });
+
+  test('defaults to Gemini on Vertex AI near Sri Lanka', () {
+    final transport = FirebaseGeminiTransport();
+
+    expect(transport.model, geminiModel);
+    expect(transport.location, vertexLocation);
+  });
+
+  group('only lib/gemini/ talks to Gemini', () {
+    final sources = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'));
+
+    test('no file outside lib/gemini/ imports firebase_ai', () {
+      for (final file in sources) {
+        if (file.path.startsWith('lib/gemini/')) continue;
+        expect(
+          file.readAsStringSync(),
+          isNot(contains('package:firebase_ai')),
+          reason: file.path,
+        );
+      }
+    });
+
+    test('lib/gemini/ uses the Vertex AI backend, never the Gemini '
+        'Developer API', () {
+      final gemini = sources.where((f) => f.path.startsWith('lib/gemini/'));
+      final all = gemini.map((f) => f.readAsStringSync()).join('\n');
+
+      expect(all, contains('FirebaseAI.agentPlatform('));
+      expect(all, isNot(contains('googleAI(')));
+    });
+
+    test('the extractor needs only plain Dart, so tools/eval can run it', () {
+      final seen = <String>{};
+      void visit(String path) {
+        if (!seen.add(path)) return;
+        final source = File(path).readAsStringSync();
+        final imports = RegExp(
+          r"^import '([^']+)';",
+          multiLine: true,
+        ).allMatches(source).map((m) => m.group(1)!);
+        for (final import in imports) {
+          if (import.startsWith('dart:')) continue;
+          expect(import, isNot(startsWith('package:')), reason: path);
+          visit(File(path).parent.uri.resolve(import).toFilePath());
+        }
+      }
+
+      visit('lib/gemini/gemini_answer_extractor.dart');
+      visit('lib/gemini/gemini_model.dart');
+
+      expect(seen, contains('lib/gemini/request_builder.dart'));
+      expect(seen, contains('lib/gemini/response_parser.dart'));
+    });
+  });
+}

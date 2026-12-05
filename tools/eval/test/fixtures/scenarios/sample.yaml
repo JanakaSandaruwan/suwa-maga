@@ -1,0 +1,42 @@
+# Sample extraction scenarios against app/test/fixtures/content_sample.json.
+# Sample text only, not clinical content.
+extraction:
+  - id: days_english
+    presentation: sample_fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    current_question: q_days
+    text: "two days"
+    expect:
+      answers: {q_days: under_3}
+
+  - id: days_and_rash_romanised
+    presentation: sample_fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: q_days
+    text: "dawas thunak, kakul wala bibili"
+    expect:
+      answers: {q_days: 3_plus, q_rash: "yes"}
+
+  - id: days_code_mixed_home_screen
+    language: si
+    age_band: 65_plus
+    sex: female
+    text: "උණ deka"
+    tags: [home]
+    expect:
+      answers: {q_days: under_3}
+      uncertain: []
+      nothing_matched: false
+
+  - id: unrelated_native
+    presentation: sample_fever
+    language: ta
+    age_band: 5_to_17
+    sex: male
+    text: "கால் வலி"
+    expect:
+      nothing_matched: true
