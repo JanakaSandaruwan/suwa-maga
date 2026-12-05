@@ -19,6 +19,11 @@ const c9Presentations = {'fever', 'cough_breathing'};
 /// the rows that offer it (`ContentCardBuilder.emergencyService`).
 const emergencyService = 'etu';
 
+/// The service types a card can name. The outcome card shows each through
+/// its `outcome_service_<id>` label in `app/lib/l10n/app_{en,si,ta}.arb`
+/// (`OutcomeScreen`); a test keeps this set and those labels in step.
+const cardServices = {'opd', emergencyService};
+
 const _synonymLanguages = {'en', 'si', 'ta', 'romanised'};
 
 /// The keys that define a question's content, rather than where it sits in
@@ -282,8 +287,8 @@ class _Builder {
       final items = readList(list, at.key(lang), report) ?? const [];
       final words = <String>[];
       for (final (i, word) in items.indexed) {
-        if (word is String && word.trim().isNotEmpty) {
-          words.add(word);
+        if (!isBlank(word)) {
+          words.add(word as String);
         } else {
           report.error(at.key(lang).item(i), 'expected a word or phrase');
         }
@@ -353,9 +358,10 @@ class _Builder {
   Map<String, String>? _useSign(String id, Loc at) {
     final def = signs[id];
     if (def == null) {
-      report.error(
+      _unknownDefinition(
         at,
         'unknown warning sign "$id": define it under warning_signs',
+        definedIn: const ['redflags.yaml', 'not-covered.yaml'],
       );
       return null;
     }
@@ -366,11 +372,36 @@ class _Builder {
   Map<String, String>? _useTest(String id, Loc at) {
     final def = tests[id];
     if (def == null) {
-      report.error(at, 'unknown test "$id": define it under tests');
+      _unknownDefinition(
+        at,
+        'unknown test "$id": define it under tests',
+        definedIn: const ['not-covered.yaml'],
+      );
       return null;
     }
     usedTests.add(id);
     return def.text;
+  }
+
+  /// An id with no definition. Ids are global, so a file that is not there
+  /// yet may define it: with allowIncomplete that is a notice, as long as
+  /// one of [definedIn] or an expected pathway file is missing.
+  void _unknownDefinition(
+    Loc at,
+    String message, {
+    required List<String> definedIn,
+  }) {
+    final absent = [
+      for (final file in definedIn)
+        if (!docs.containsKey(file)) file,
+      for (final id in expectedPresentations)
+        if (!docs.containsKey('pathways/$id.yaml')) 'pathways/$id.yaml',
+    ];
+    if (absent.isEmpty) {
+      report.error(at, message);
+    } else {
+      missing(at, '$message (content/${absent.join(', content/')} not there)');
+    }
   }
 
   // Questions.
@@ -731,7 +762,18 @@ class _Builder {
       return null;
     }
     final service = readId(value, at, report, what: 'service');
-    if (service != null) needServices.putIfAbsent(service, () => at);
+    if (service == null) return null;
+    if (!cardServices.contains(service)) {
+      report.error(
+        at,
+        'the card has no label for service "$service": one of '
+        '${cardServices.join(', ')}. A new service needs '
+        'outcome_service_$service in app/lib/l10n/app_en.arb, app_si.arb '
+        'and app_ta.arb, and in cardServices in tools/bundle (D4)',
+      );
+      return null;
+    }
+    needServices.putIfAbsent(service, () => at);
     return service;
   }
 
@@ -1129,6 +1171,17 @@ class _Builder {
           'needs answers (when) or text patterns, or it can never fire',
         );
       }
+      final lacking = [
+        for (final lang in _synonymLanguages)
+          if (!patterns.containsKey(lang)) lang,
+      ];
+      if (patterns.isNotEmpty && lacking.isNotEmpty) {
+        report.warning(
+          ruleAt.key('patterns'),
+          'no ${lacking.join(', ')} patterns: a patient typing in that '
+          'language never fires this rule (R3)',
+        );
+      }
       final ageBands = _readOneOf(
         r['age_bands'],
         ruleAt.key('age_bands'),
@@ -1376,7 +1429,7 @@ class _Builder {
             for (final lang in languages) lang: row['${c}_$lang']!.trim(),
           };
           for (final lang in languages) {
-            if (text[lang]!.isEmpty) {
+            if (isBlank(text[lang])) {
               report.error(rowAt.key('${c}_$lang'), 'no $lang text (L1)');
             }
           }

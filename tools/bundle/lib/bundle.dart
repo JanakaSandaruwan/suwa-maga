@@ -59,7 +59,7 @@
 ///     label: {en, si, ta}            # unique in every language
 ///     must_not_miss: true            # false when left out
 ///     band: see_doctor_today         # emergency, see_doctor_today, see_doctor_soon, self_care
-///     service: opd                   # needs a directory row with this service type
+///     service: opd                   # opd or etu (cardServices); a directory row offers it
 ///     likely_test: full_blood_count  # a test id (D4)
 ///     warning_signs: [bleeding_gums] # at least one (D6)
 ///     applies_to: {age_bands: [under_5], sex: [female]}   # left out, or [all]: everyone
@@ -88,15 +88,15 @@
 ///   - id: rf_bleeding
 ///     reason: {en, si, ta}           # shown on the emergency card
 ///     when: {bleeding: "yes"}        # any question in the bundle
-///     patterns:                      # en, si, ta, romanised
+///     patterns:                      # en, si, ta and romanised, or a warning (R3)
 ///       en: ["bleeding gums"]
 ///     age_bands: [under_5]           # left out, or [all]: every band
 /// ```
 ///
-/// **`not-covered.yaml`**: `reviewed_by`, `band`, `service`, an optional
-/// `likely_test` (a test id, with `tests` definitions if needed), and
-/// `warning_signs`: definitions, all shown on the card, at least one (C10,
-/// D6).
+/// **`not-covered.yaml`**: `reviewed_by`, `band`, `service` (as for a
+/// cause), an optional `likely_test` (a test id, with `tests` definitions if
+/// needed), and `warning_signs`: definitions, all shown on the card, at
+/// least one (C10, D6).
 ///
 /// **`vocabulary/*.yaml`**: a label and optional synonyms for every answer
 /// value, each value defined once; `common.yaml` holds the shared ones.
@@ -132,6 +132,7 @@ export 'src/builder.dart'
         BundleResult,
         buildBundle,
         c9Presentations,
+        cardServices,
         contentVersion,
         emergencyService;
 export 'src/cli.dart' show findRepoRoot, runBundle, usage;

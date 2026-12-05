@@ -75,8 +75,8 @@ int runBundle(List<String> args, {required StringSink out, Directory? cwd}) {
     }
   }
 
+  final root = findRepoRoot(cwd ?? Directory.current);
   if (content == null || output == null) {
-    final root = findRepoRoot(cwd ?? Directory.current);
     if (root == null) {
       out.writeln(
         'Cannot find the repository root (a folder with app/pubspec.yaml '
@@ -124,19 +124,45 @@ int runBundle(List<String> args, {required StringSink out, Directory? cwd}) {
     return report.hasErrors ? 1 : 0;
   }
 
-  final file = File(output);
-  file.parent.createSync(recursive: true);
-  final temp = File('$output.tmp');
-  temp.writeAsStringSync(
-    '${const JsonEncoder.withIndent('  ').convert(bundle)}\n',
-  );
-  temp.renameSync(file.path);
+  try {
+    _writeThrough(
+      File(output),
+      '${const JsonEncoder.withIndent('  ').convert(bundle)}\n',
+      scratch: root == null
+          ? Directory.systemTemp
+          : Directory('${root.path}/tools/bundle/build'),
+    );
+  } on FileSystemException catch (e) {
+    out.writeln('error: cannot write $output: ${e.message} (${e.osError})');
+    return 1;
+  }
   final presentations = (bundle['presentations'] as List).length;
   out.writeln(
     'Wrote $output: content version ${bundle['content_version']}, '
     '$presentations presentations ($counts).',
   );
   return 0;
+}
+
+/// Writes [text] to [file] by way of a temporary file in [scratch], never in
+/// [file]'s own folder: the app ships everything in `app/assets/`, so a
+/// temporary file left there would ship too. The temporary folder is
+/// removed whatever happens.
+void _writeThrough(File file, String text, {required Directory scratch}) {
+  scratch.createSync(recursive: true);
+  final temp = scratch.createTempSync('content.');
+  try {
+    final staged = File('${temp.path}/content.json')..writeAsStringSync(text);
+    file.parent.createSync(recursive: true);
+    try {
+      staged.renameSync(file.path);
+    } on FileSystemException {
+      // On another disk a rename cannot reach: copy instead.
+      staged.copySync(file.path);
+    }
+  } finally {
+    temp.deleteSync(recursive: true);
+  }
 }
 
 /// The nearest folder at or above [from] holding the app and this tool.

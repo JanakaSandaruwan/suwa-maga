@@ -11,10 +11,27 @@ void main() {
   late Directory temp;
   late String out;
 
+  /// A stand-in repository root, whose tools/bundle/build/ is the scratch
+  /// folder the bundle is staged in.
+  late Directory repo;
+  late Directory scratch;
+
   setUp(() {
     temp = Directory.systemTemp.createTempSync('t04_bundle_');
     out = '${temp.path}/assets/content.json';
+    repo = Directory('${temp.path}/repo');
+    for (final pubspec in ['app', 'tools/bundle']) {
+      File('${repo.path}/$pubspec/pubspec.yaml')
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync('name: stand_in\n');
+    }
+    scratch = Directory('${repo.path}/tools/bundle/build');
   });
+
+  /// What is left in [dir], by name.
+  List<String> namesIn(Directory dir) => [
+    for (final e in dir.listSync()) e.path.substring(dir.path.length + 1),
+  ];
 
   tearDown(() => temp.deleteSync(recursive: true));
 
@@ -33,13 +50,17 @@ void main() {
 
   (int, String) bundle(List<String> args) {
     final messages = StringBuffer();
-    final status = runBundle([
-      '--presentations',
-      fixturePresentations.join(','),
-      '--out',
-      out,
-      ...args,
-    ], out: messages);
+    final status = runBundle(
+      [
+        '--presentations',
+        fixturePresentations.join(','),
+        '--out',
+        out,
+        ...args,
+      ],
+      out: messages,
+      cwd: repo,
+    );
     return (status, '$messages');
   }
 
@@ -51,7 +72,18 @@ void main() {
     final content = ContentBundle.fromJson(json as Map<String, Object?>);
     expect(content.presentations, hasLength(2));
     expect(content.model, isNotNull);
-    expect(File('$out.tmp').existsSync(), isFalse);
+    expect(namesIn(File(out).parent), ['content.json']);
+    expect(namesIn(scratch), isEmpty);
+  });
+
+  test('exits 1 when it cannot write, and leaves no temporary file', () {
+    Directory(out).createSync(recursive: true);
+    final (status, messages) = bundle(['--content', fixtureDir]);
+    expect(status, 1);
+    expect(messages, contains('error: cannot write $out'));
+    expect(namesIn(File(out).parent), ['content.json']);
+    expect(Directory(out).listSync(), isEmpty);
+    expect(namesIn(scratch), isEmpty);
   });
 
   test('exits 1 and writes nothing on an error, naming the file and place', () {

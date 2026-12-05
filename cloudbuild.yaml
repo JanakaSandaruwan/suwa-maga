@@ -26,10 +26,11 @@ steps:
         flutter --version
 
         echo "--- Content bundle (tools/bundle)"
-        # --allow-incomplete while content is still landing (T05, T06, T07, T10, T16):
+        # --allow-incomplete while content is still landing (T05, T06, T07, T16):
         # a file that isn't there yet is a notice and nothing is written, but every
         # file that is there is checked in full. Drop the flag once content/ is
-        # complete, so a missing file fails the build.
+        # complete, so a missing file fails the build:
+        # https://github.com/JanakaSandaruwan/suwa-maga/issues/46
         (
           cd tools/bundle
           flutter pub get

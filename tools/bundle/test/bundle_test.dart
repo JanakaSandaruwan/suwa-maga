@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga_bundle/bundle.dart';
@@ -138,19 +141,20 @@ void main() {
       'redflags.yaml',
       'not-covered.yaml',
     ]) {
-      for (final reviewer in [null, '  ']) {
-        test(
-          '$file with reviewed_by ${reviewer == null ? 'missing' : 'blank'}',
-          () {
-            final docs = fixture();
-            doc(docs, file)['reviewed_by'] = reviewer;
-            expectError(run(docs), [
-              'content/$file: reviewed_by',
-              'not reviewed',
-              '(T2)',
-            ]);
-          },
-        );
+      for (final (name, reviewer) in [
+        ('missing', null),
+        ('blank', '  '),
+        ('only invisible characters', '\u200B\u200D\u00AD'),
+      ]) {
+        test('$file with reviewed_by $name', () {
+          final docs = fixture();
+          doc(docs, file)['reviewed_by'] = reviewer;
+          expectError(run(docs, allowIncomplete: true), [
+            'content/$file: reviewed_by',
+            'not reviewed',
+            '(T2)',
+          ]);
+        });
       }
     }
   });
@@ -217,6 +221,44 @@ void main() {
       final docs = fixture();
       directoryRows(docs).first['name_si'] = ' ';
       expectError(run(docs), ['row 1 (sample_opd).name_si', 'no si text (L1)']);
+    });
+
+    for (final (name, blank) in [
+      ('a zero-width space', '\u200B'),
+      ('a zero-width joiner and non-joiner', '\u200D\u200C'),
+      ('a byte order mark and a space', '\uFEFF '),
+      ('punctuation', '...'),
+    ]) {
+      test('text of only $name', () {
+        final docs = fixture();
+        (cause(docs, 'cause_a')['label'] as Map)['si'] = blank;
+        expectError(run(docs), [
+          'differentials[cause_a].label',
+          'no si text (L1)',
+        ]);
+      });
+    }
+
+    test('a directory row of only invisible characters', () {
+      final docs = fixture();
+      directoryRows(docs).first['hours_ta'] = '\u200C\u200D';
+      expectError(run(docs), [
+        'row 1 (sample_opd).hours_ta',
+        'no ta text (L1)',
+      ]);
+    });
+
+    test('a synonym of only invisible characters', () {
+      final docs = fixture();
+      final yes =
+          (doc(docs, 'vocabulary/common.yaml')['answers'] as Map)['yes'] as Map;
+      yes['synonyms'] = {
+        'en': ['yeah', '\u200B'],
+      };
+      expectError(run(docs), [
+        'answers.yes.synonyms.en[1]',
+        'expected a word or phrase',
+      ]);
     });
 
     test('a language that is not en, si or ta', () {
@@ -708,6 +750,27 @@ void main() {
       });
     }
 
+    test('warn on text patterns in only some languages (R3)', () {
+      final docs = fixture();
+      final rule = byId(
+        doc(docs, 'redflags.yaml'),
+        'rules',
+        'rf_sample_bleeding',
+      );
+      (rule['patterns'] as Map)
+        ..remove('ta')
+        ..remove('romanised');
+      final r = run(docs);
+      expectBundle(r);
+      expect(warningsOf(r), [
+        allOf(
+          contains('rules[rf_sample_bleeding].patterns'),
+          contains('no ta, romanised patterns'),
+          contains('(R3)'),
+        ),
+      ]);
+    });
+
     test('fail on a rule with neither answers nor patterns', () {
       final docs = fixture();
       byId(
@@ -788,20 +851,26 @@ void main() {
   group('the directory', () {
     test('fails when no row offers a cause\'s service', () {
       final docs = fixture();
-      directoryRows(docs).first['service_types'] = 'opd';
+      directoryRows(docs).first['service_types'] = 'clinic';
       expectError(run(docs), [
-        'sample_cough.yaml: differentials[cough_b].service',
-        'no directory row offers service "clinic"',
+        'differentials[cough_a].service',
+        'no directory row offers service "opd"',
       ]);
     });
 
     test('fails when no row offers the not-covered card\'s service', () {
       final docs = fixture();
-      doc(docs, 'not-covered.yaml')['service'] = 'medical_clinic';
+      doc(docs, 'not-covered.yaml')['service'] = 'etu';
+      directoryRows(docs).last['service_types'] = 'opd';
       expectError(run(docs), [
         'not-covered.yaml: service',
-        'no directory row offers service "medical_clinic"',
+        'no directory row offers service "etu"',
       ]);
+    });
+
+    test('may offer a service no card names', () {
+      final bundle = expectBundle(run(fixture()));
+      expect(bundle.directory.first.serviceTypes, contains('clinic'));
     });
 
     test('fails when no row offers etu, the emergency card\'s service', () {
@@ -837,6 +906,61 @@ void main() {
         'sample_district.csv: header',
         'unknown column "phone"',
       ]);
+    });
+  });
+
+  group('fails on a service the card has no label for (D4)', () {
+    const fix =
+        'needs outcome_service_clinic in app/lib/l10n/app_en.arb, '
+        'app_si.arb and app_ta.arb';
+
+    test('on a cause', () {
+      final docs = fixture();
+      byId(cough(docs), 'differentials', 'cough_b')['service'] = 'clinic';
+      expectError(run(docs), [
+        'sample_cough.yaml: differentials[cough_b].service',
+        'the card has no label for service "clinic": one of opd, etu',
+        fix,
+      ]);
+    });
+
+    test('on the not-covered card', () {
+      final docs = fixture();
+      doc(docs, 'not-covered.yaml')['service'] = 'clinic';
+      expectError(run(docs), [
+        'not-covered.yaml: service',
+        'the card has no label for service "clinic"',
+        fix,
+      ]);
+    });
+
+    test('etu is one of them, so a cause may send a patient there', () {
+      final docs = fixture();
+      cause(docs, 'cause_a')['service'] = 'etu';
+      expectBundle(run(docs));
+    });
+
+    test('the card services are the ones the app has labels for', () {
+      final labelled = RegExp(r'^outcome_service_([a-z0-9_]+)$');
+      for (final lang in ['en', 'si', 'ta']) {
+        final arb = jsonDecode(
+          File('../../app/lib/l10n/app_$lang.arb').readAsStringSync(),
+        ) as Map<String, Object?>;
+        final services = {
+          for (final key in arb.keys)
+            if (labelled.firstMatch(key) case final m?) m[1]!,
+        }..remove('other');
+        expect(services, cardServices, reason: 'app_$lang.arb');
+      }
+      final screen = File('../../app/lib/features/outcome/outcome_screen.dart')
+          .readAsStringSync();
+      for (final service in cardServices) {
+        expect(
+          screen,
+          contains("'$service' => l10n.outcome_service_$service"),
+          reason: 'OutcomeScreen shows the $service label',
+        );
+      }
     });
   });
 
@@ -930,6 +1054,70 @@ void main() {
       expectError(r, ['unknown question "q_nowhere"']);
     });
 
+    test('with allowIncomplete, lets a cause use a warning sign that '
+        'redflags.yaml defines before it is there', () {
+      final docs = fixture()..remove('redflags.yaml');
+      cause(docs, 'cause_a')['warning_signs'] = ['ws_shared'];
+      final r = run(docs, allowIncomplete: true);
+      expect(errorsOf(r), isEmpty);
+      expect(
+        noticesOf(r),
+        contains(
+          allOf(
+            contains('differentials[cause_a].warning_signs'),
+            contains('unknown warning sign "ws_shared"'),
+            contains('content/redflags.yaml not there'),
+          ),
+        ),
+      );
+      expectError(run(docs), ['unknown warning sign "ws_shared"']);
+    });
+
+    test('with allowIncomplete, lets a cause use a test that another '
+        'pathway defines before it is there', () {
+      final docs = fixture()..remove('pathways/sample_cough.yaml');
+      cause(docs, 'cause_a')['likely_test'] = 't_cough';
+      final r = run(docs, allowIncomplete: true);
+      expect(errorsOf(r), isEmpty);
+      expect(
+        noticesOf(r),
+        contains(
+          allOf(
+            contains('differentials[cause_a].likely_test'),
+            contains('unknown test "t_cough"'),
+            contains('content/pathways/sample_cough.yaml not there'),
+          ),
+        ),
+      );
+      expectError(run(docs), ['unknown test "t_cough"']);
+    });
+
+    test('with allowIncomplete, still fails on an unknown warning sign or '
+        'test once every file that could define it is there', () {
+      var docs = fixture()..remove('model/model.yaml');
+      cause(docs, 'cause_a')['warning_signs'] = ['ws_nowhere'];
+      expectError(run(docs, allowIncomplete: true), [
+        'unknown warning sign "ws_nowhere"',
+      ]);
+
+      docs = fixture()..remove('model/model.yaml');
+      cause(docs, 'cause_a')['likely_test'] = 't_nowhere';
+      expectError(run(docs, allowIncomplete: true), [
+        'unknown test "t_nowhere"',
+      ]);
+    });
+
+    test('with allowIncomplete, still fails on an unreviewed file while '
+        'another is not there', () {
+      final docs = fixture()..remove('redflags.yaml');
+      cause(docs, 'cause_a')['warning_signs'] = ['ws_shared'];
+      fever(docs)['reviewed_by'] = null;
+      expectError(run(docs, allowIncomplete: true), [
+        'sample_fever.yaml: reviewed_by',
+        'not reviewed',
+      ]);
+    });
+
     test(
       'with allowIncomplete, lets an answer wait for vocabulary/common.yaml',
       () {
@@ -955,5 +1143,6 @@ void main() {
   test('the C9 presentations are the ones a full build needs', () {
     expect(c9Presentations, {'fever', 'cough_breathing'});
     expect(emergencyService, 'etu');
+    expect(cardServices, {'opd', 'etu'});
   });
 }

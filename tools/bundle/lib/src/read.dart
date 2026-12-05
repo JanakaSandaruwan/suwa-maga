@@ -2,6 +2,8 @@
 /// null, so one run lists every problem instead of stopping at the first.
 library;
 
+import 'package:suwa_maga/engine/redflags/normalize.dart';
+
 import 'report.dart';
 
 /// The app languages, in the order text is written (L1).
@@ -12,6 +14,12 @@ const languages = ['en', 'si', 'ta'];
 final _id = RegExp(r'^[a-z0-9][a-z0-9_]*$');
 
 final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+/// Text with no letter or digit: empty, spaces, punctuation, or invisible
+/// format characters such as a zero-width space or joiner. A patient sees
+/// nothing in it, so it is no text at all.
+bool isBlank(Object? value) =>
+    value is! String || normalizeForMatching(value).isEmpty;
 
 /// A mapping whose keys are all in [allowed]; anything else is a typo, so it
 /// is an error rather than silently ignored.
@@ -89,7 +97,7 @@ Map<String, String>? readText(Object? value, Loc at, Report report) {
   }
   for (final lang in languages) {
     final text = value[lang];
-    if (text is! String || text.trim().isEmpty) {
+    if (isBlank(text)) {
       report.error(at, 'no $lang text (L1)');
       ok = false;
     }
@@ -129,7 +137,7 @@ Map<String, String>? readAnswers(Object? value, Loc at, Report report) {
 
 /// `reviewed_by`: an unreviewed file is never served (T2).
 String? readReviewer(Object? value, Loc at, Report report) {
-  if (value is String && value.trim().isNotEmpty) return value;
+  if (value is String && !isBlank(value)) return value;
   report.error(
     at,
     'not reviewed: reviewed_by must name the clinician who signed it off (T2)',

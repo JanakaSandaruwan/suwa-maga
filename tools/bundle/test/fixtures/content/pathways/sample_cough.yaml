@@ -26,7 +26,7 @@ differentials:
   - id: cough_b
     label: {en: Sample cough cause B, si: "[si] Sample cough cause B", ta: "[ta] Sample cough cause B"}
     band: self_care
-    service: clinic
+    service: opd
     likely_test: t_cough
     warning_signs: [ws_cough]
 
