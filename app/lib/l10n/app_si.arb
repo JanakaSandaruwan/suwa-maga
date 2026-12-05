@@ -30,7 +30,7 @@
   "auth_number_hint": "077 123 4567",
   "auth_number_label": "Your mobile number",
   "auth_or": "or",
-  "auth_purpose": "Sign in once, so Suwa Maga remembers you next time.",
+  "auth_purpose": "Sign in once. You will not be asked again on this phone.",
   "auth_resend": "Send a new code",
   "auth_send_code": "Send code",
   "auth_title": "Sign in",

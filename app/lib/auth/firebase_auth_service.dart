@@ -15,6 +15,10 @@ bool firebaseStarted() =>
 /// Shows Google's account picker and returns the account chosen.
 typedef GoogleAuthenticate = Future<GoogleSignInAccount> Function();
 
+/// Signs out of Google Sign-In itself, which keeps its own session apart from
+/// Firebase's (on an iPhone, in the keychain).
+typedef GoogleSignOut = Future<void> Function();
+
 /// The app's [AuthService]: Firebase Auth, by mobile number and a one-time
 /// code, or by Google account (A1/A2 decided 5 Dec 2026: phone and Google).
 /// Everything else codes against [AuthService], so this can be swapped (A7).
@@ -27,19 +31,26 @@ typedef GoogleAuthenticate = Future<GoogleSignInAccount> Function();
 /// and every sign-in fails with [AuthFailure.unavailable]; the app keeps
 /// running.
 class FirebaseAuthService implements AuthService {
-  /// Tests pass fakes for [firebase] (null while Firebase is not started) and
-  /// [google].
+  /// [googleEnabled] is the Google switch (`googleSignInEnabled`): off, Google
+  /// Sign-In is never touched, not even to sign out. Tests pass fakes for
+  /// [firebase] (null while Firebase is not started), [google] and
+  /// [googleSignOut].
   FirebaseAuthService({
     FirebaseAuth? Function()? firebase,
     GoogleAuthenticate? google,
+    GoogleSignOut? googleSignOut,
+    this._googleEnabled = true,
   }) : _firebase = firebase ?? _firebaseIfStarted,
-       _google = google ?? _googleAccount;
+       _google = google ?? _googleAccount,
+       _googleSignOut = googleSignOut ?? _googleAccountSignOut;
 
   /// How long to wait for Firebase to send the SMS, or say it cannot.
   static const codeTimeout = Duration(minutes: 2);
 
   final FirebaseAuth? Function() _firebase;
   final GoogleAuthenticate _google;
+  final GoogleSignOut _googleSignOut;
+  final bool _googleEnabled;
 
   static FirebaseAuth? _firebaseIfStarted() =>
       firebaseStarted() ? FirebaseAuth.instance : null;
@@ -135,9 +146,27 @@ class FirebaseAuthService implements AuthService {
     return _signIn(GoogleAuthProvider.credential(idToken: idToken));
   }
 
+  /// Signs out of Firebase and, with the Google switch on, of Google Sign-In
+  /// too, so its remembered account does not outlive the app's sign-out.
+  /// Before Firebase starts nobody can be signed in by either, so neither is
+  /// touched. Google's sign-out runs even if Firebase's fails, whose error
+  /// still reaches the caller. Google's own failure is swallowed: the app's
+  /// account is Firebase's, so only the account picker's memory is left.
   @override
   Future<void> signOut() async {
-    await _firebase()?.signOut();
+    final auth = _firebase();
+    if (auth == null) return;
+    try {
+      await auth.signOut();
+    } finally {
+      if (_googleEnabled) {
+        try {
+          await _googleSignOut();
+        } catch (_) {
+          // Not the patient's problem: see above.
+        }
+      }
+    }
   }
 
   Future<AuthUser> _signIn(AuthCredential credential) async {
@@ -170,7 +199,8 @@ AuthFailure failureOf(FirebaseAuthException error) => switch (error.code) {
 /// Set once Google sign-in is initialised; the plugin wants that only once.
 Future<void>? _googleReady;
 
-Future<GoogleSignInAccount> _googleAccount() async {
+/// Google Sign-In, initialised once before its first use.
+Future<GoogleSignIn> _googleSignIn() async {
   final google = GoogleSignIn.instance;
   try {
     await (_googleReady ??= google.initialize());
@@ -178,5 +208,10 @@ Future<GoogleSignInAccount> _googleAccount() async {
     _googleReady = null;
     rethrow;
   }
-  return google.authenticate();
+  return google;
 }
+
+Future<GoogleSignInAccount> _googleAccount() async =>
+    (await _googleSignIn()).authenticate();
+
+Future<void> _googleAccountSignOut() async => (await _googleSignIn()).signOut();

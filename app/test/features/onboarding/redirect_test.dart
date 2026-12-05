@@ -123,6 +123,34 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
+  testWidgets('a first open before Firebase starts (T03) goes language, '
+      'profile, home: never a sign-in that can only fail', (tester) async {
+    final profiles = InMemoryProfileStore();
+    final onboarding = Onboarding(
+      // The app's own service, as it is until bootstrap starts Firebase.
+      auth: FirebaseAuthService(firebase: () => null),
+      profiles: profiles,
+      requireSignIn: false,
+    );
+    await launch(
+      tester,
+      onboarding: onboarding,
+      languages: InMemoryLanguageStore(),
+    );
+
+    await tapText(tester, english.language_english);
+    expect(find.byType(SignInScreen), findsNothing);
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    await typeIn(tester, 'Nimal');
+    await tapText(tester, english.profile_next);
+    await typeIn(tester, '1980');
+    await tapText(tester, english.profile_next);
+    await tapText(tester, english.profile_male);
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(profiles.profile?.name, 'Nimal');
+  });
+
   testWidgets('the redirect runs at launch only: a signed-out patient on the '
       'emergency card stays there (E2)', (tester) async {
     await tester.pumpWidget(

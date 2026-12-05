@@ -76,6 +76,9 @@ class FakeFirebaseAuth implements FirebaseAuth {
   /// Thrown by [signInWithCredential] instead of signing in, if set.
   FirebaseAuthException? signInError;
 
+  /// Thrown by [signOut], after counting it, if set.
+  FirebaseAuthException? signOutError;
+
   final verifiedNumbers = <String>[];
   final credentials = <AuthCredential>[];
   int signOuts = 0;
@@ -121,6 +124,7 @@ class FakeFirebaseAuth implements FirebaseAuth {
   @override
   Future<void> signOut() async {
     signOuts++;
+    if (signOutError case final error?) throw error;
     signedIn = null;
     _changes.add(null);
   }

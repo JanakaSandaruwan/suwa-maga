@@ -260,6 +260,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<Widget> _nameStep(AppLocalizations l10n) => [
     StepHeading(l10n.profile_name_title),
     const SizedBox(height: 8),
+    // "Stays on this phone" (P4, X3) is true only once Android Auto Backup is
+    // off and iOS backup excludes the profile, which T03 does:
+    // https://github.com/JanakaSandaruwan/suwa-maga/issues/4. Until then
+    // Android copies shared_prefs to Google Drive; if T03 cannot turn it off,
+    // reword this line rather than keep it.
     StepNote(l10n.profile_stays_on_phone, muted: true),
     const SizedBox(height: 24),
     TextField(
@@ -329,6 +334,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       StepHeading(l10n.profile_title),
       const SizedBox(height: 8),
       StepNote(l10n.profile_edit_hint),
+      // True once #4 turns backup off; see _nameStep.
       StepNote(l10n.profile_stays_on_phone, muted: true),
       const SizedBox(height: 16),
       _SummaryLine(

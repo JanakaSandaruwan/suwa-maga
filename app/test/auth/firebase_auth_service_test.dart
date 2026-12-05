@@ -48,18 +48,22 @@ void main() {
       await expectSignedOutAndUnavailable(createAuthService());
     });
 
-    test('no account picker opens without Firebase', () async {
+    test('no account picker opens without Firebase, and sign-out touches '
+        'neither Firebase nor Google', () async {
       var pickerShown = false;
+      var googleSignOuts = 0;
       final auth = FirebaseAuthService(
         firebase: () => null,
         google: () async {
           pickerShown = true;
           return FakeGoogleAccount();
         },
+        googleSignOut: () async => googleSignOuts++,
       );
 
       await expectSignedOutAndUnavailable(auth);
       expect(pickerShown, isFalse);
+      expect(googleSignOuts, 0);
     });
   });
 
@@ -224,7 +228,10 @@ void main() {
 
   test('the account is the uid alone, now and as it changes', () async {
     final firebase = FakeFirebaseAuth(signedIn: FakeUser('uid-9'));
-    final auth = FirebaseAuthService(firebase: () => firebase);
+    final auth = FirebaseAuthService(
+      firebase: () => firebase,
+      googleSignOut: () async {},
+    );
     final reported = <AuthUser?>[];
     final listening = auth.userChanges.listen(reported.add);
 
@@ -236,6 +243,74 @@ void main() {
     expect(auth.currentUser, isNull);
     expect(reported, [null]);
     await listening.cancel();
+  });
+
+  group('signing out', () {
+    late FakeFirebaseAuth firebase;
+    late List<String> signedOutOf;
+
+    setUp(() {
+      firebase = FakeFirebaseAuth(signedIn: FakeUser('uid-9'));
+      signedOutOf = [];
+    });
+
+    FirebaseAuthService service({
+      bool googleEnabled = true,
+      Object? googleError,
+    }) => FirebaseAuthService(
+      firebase: () => firebase,
+      google: () async => FakeGoogleAccount(),
+      googleSignOut: () async {
+        signedOutOf.add('google');
+        if (googleError != null) throw googleError;
+      },
+      googleEnabled: googleEnabled,
+    );
+
+    test('leaves both Firebase and Google Sign-In, so the account Google '
+        'remembers (on an iPhone, in the keychain) goes too', () async {
+      await service().signOut();
+
+      expect(firebase.signOuts, 1);
+      expect(firebase.signedIn, isNull);
+      expect(signedOutOf, ['google']);
+    });
+
+    test(
+      'with the Google switch off, Google Sign-In is never touched',
+      () async {
+        await service(googleEnabled: false).signOut();
+
+        expect(firebase.signOuts, 1);
+        expect(signedOutOf, isEmpty);
+      },
+    );
+
+    test('a Google sign-out that fails does not fail the sign-out', () async {
+      await service(
+        googleError: GoogleSignInException(
+          code: GoogleSignInExceptionCode.unknownError,
+        ),
+      ).signOut();
+      await service(googleError: StateError('plugin missing')).signOut();
+
+      expect(firebase.signOuts, 2);
+      expect(firebase.signedIn, isNull);
+      expect(signedOutOf, ['google', 'google']);
+    });
+
+    test('Google still signs out when Firebase\'s sign-out fails, and the '
+        'failure reaches the caller', () async {
+      firebase.signOutError = FirebaseAuthException(
+        code: 'network-request-failed',
+      );
+
+      await expectLater(
+        service().signOut(),
+        throwsA(isA<FirebaseAuthException>()),
+      );
+      expect(signedOutOf, ['google']);
+    });
   });
 
   test('Firebase error codes map to what the screen can say', () {

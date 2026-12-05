@@ -63,7 +63,7 @@
   "@auth_number_label": {"description": "Sign-in screen: label of the mobile number field."},
   "auth_or": "or",
   "@auth_or": {"description": "Sign-in screen: between the mobile number and the Google button."},
-  "auth_purpose": "Sign in once, so Suwa Maga remembers you next time.",
+  "auth_purpose": "Sign in once. You will not be asked again on this phone.",
   "@auth_purpose": {"description": "Sign-in screen: the one line saying what the account is for (UX principle 7)."},
   "auth_resend": "Send a new code",
   "@auth_resend": {"description": "Sign-in screen, code step: send the SMS again to the same number."},

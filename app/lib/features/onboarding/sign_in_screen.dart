@@ -23,6 +23,10 @@ import 'onboarding_parts.dart';
 /// (A3). That includes one already signed in when the screen opens, as an
 /// iPhone keeps the account across a reinstall, and one Android signs in by
 /// reading the SMS itself.
+///
+/// Until Firebase is started (T03) there is no account to make, so the
+/// screen applies the same gate as the launch ([Onboarding.requireSignIn])
+/// and goes straight on rather than offer a sign-in that can only fail.
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
 
@@ -51,12 +55,13 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   void initState() {
     super.initState();
-    final auth = OnboardingScope.of(context)?.auth;
-    if (auth == null) return;
+    final onboarding = OnboardingScope.of(context);
+    final auth = onboarding?.auth;
+    if (onboarding == null || auth == null) return;
     _signedIn = auth.userChanges.listen((user) {
       if (user != null) _goOn();
     });
-    if (auth.currentUser != null) {
+    if (!onboarding.requireSignIn || auth.currentUser != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _goOn());
     }
   }
@@ -205,6 +210,8 @@ class _SignInScreenState extends State<SignInScreen> {
           backgroundColor: AppColors.card,
           foregroundColor: AppColors.ink,
         ),
+        // A generic icon, not Google's "G": the brand terms allow only the
+        // official artwork, unaltered, which would be a new bundled asset.
         icon: const Icon(Icons.account_circle_outlined),
         label: Text(l10n.auth_google),
       ),
