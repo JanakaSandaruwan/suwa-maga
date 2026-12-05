@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This issue is the whole brief for whoever picks it up, person or agent. Agents read it with `gh issue view` and may change only the **Owned paths**. Keep owned paths from overlapping with any other open task.
+        This issue is the whole brief for whoever picks it up, person or agent. Agents read it with `gh issue view` and may change only the **Owned paths**. Keep owned paths from overlapping with any other open task, unless one is listed in the other's After.
   - type: input
     id: requirements
     attributes:
@@ -47,7 +47,7 @@ body:
     attributes:
       label: After
       description: Tasks or decisions that must be done first.
-      placeholder: "#3 (T02), C9 decided"
+      placeholder: "#3 (T02), L8 decided"
   - type: textarea
     id: done
     attributes:

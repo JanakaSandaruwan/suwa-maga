@@ -39,7 +39,7 @@ flowchart LR
   UI --> LOCAL
   UI <-->|"sign in"| AUTH
   Engine -->|"typed or spoken answers only"| GC
-  GC -->|"answer, language, age band, sex<br/>question ids and answer values"| LOGIC
+  GC -->|"answer, language, age band, sex<br/>question ids and answer values<br/>reviewed question text, answer labels, synonyms"| LOGIC
   CHECK -.->|"only the real app may call"| LOGIC
   LOGIC --> GEMINI
   GEMINI -->|"JSON: question ids and answer values only"| GC
@@ -97,37 +97,52 @@ The clinician writes one differential table per presentation (T1, T2). It replac
 An illustrative shape follows; the clinician writes the real content:
 
 ```yaml
-presentation: fever
+presentation: fever                # the file name, content/pathways/fever.yaml
 reviewed_by: null                  # an unreviewed file fails the build (T2)
 show_possible_causes: false        # off until a clinician signs the line off (D9)
-question_cap: 8                    # C11
+label: { en: "…", si: "…", ta: "…" }   # the home-screen choice: its label and hint
+hint: { en: "…", si: "…", ta: "…" }
+question_cap: 8                    # C11; more than the ask_first questions
 
-warning_signs:
+warning_signs:                     # defined once here, then named by id
   - id: bleeding_gums
+    text: { en: "…", si: "…", ta: "…" }
+
+tests:                             # defined once here, then named by id
+  - id: full_blood_count
     text: { en: "…", si: "…", ta: "…" }
 
 differentials:
   - id: cause_a
-    label: { en: "…", si: "…", ta: "…" }   # shown only in the possible-causes line
+    label: { en: "…", si: "…", ta: "…" }   # shown only in the possible-causes line; unique in every language
     must_not_miss: true
     band: see_doctor_today
-    service: opd
+    service: opd                   # opd or etu: a service the card has a label for
     likely_test: full_blood_count
     warning_signs: [bleeding_gums]
     applies_to: { age_bands: [all], sex: [all] }
+  - id: cause_c
+    label: { en: "…", si: "…", ta: "…" }
+    band: see_doctor_soon
+    service: opd
+    likely_test: full_blood_count
+    warning_signs: [bleeding_gums]
 
-questions:
-  - id: breathing_hard
+questions:                         # every question defined here has text, a label and answers
+  - id: breathing_hard             # a shared screening question: defined once in redflags.yaml, listed here by id
     ask_first: true                # screening questions come before any other
-    text: { en: "…", si: "…", ta: "…" }
-    answers: ["yes", "no"]         # answer values become the buttons; quoted, or YAML reads them as true and false
   - id: fever_days
     text: { en: "…", si: "…", ta: "…" }
     label: { en: "…", si: "…", ta: "…" }   # short form for the check screen and the doctor summary
     answers: [under_2_days, 2_to_4_days, over_4_days]
-  - id: vomiting_count
-    ask_if: { vomiting: "yes" }    # only asked once this answer is given
+  - id: vomiting
     text: { en: "…", si: "…", ta: "…" }
+    label: { en: "…", si: "…", ta: "…" }
+    answers: ["yes", "no"]         # answer values become the buttons; quoted, or YAML reads them as true and false
+  - id: vomiting_count
+    ask_if: { vomiting: "yes" }    # only asked once this answer is given; names a question in this bank
+    text: { en: "…", si: "…", ta: "…" }
+    label: { en: "…", si: "…", ta: "…" }
     answers: [once_or_twice, three_or_more]
 
 evidence:
@@ -136,15 +151,26 @@ evidence:
     rules_out: [cause_c]
 ```
 
+Each `…` stands for reviewed text, and the bundler reads a lone `…` as missing (L1). With every `…` filled in, `reviewed_by` naming the clinician, a label for each answer value in `content/vocabulary/`, and `breathing_hard` defined among the shared questions in `content/redflags.yaml` (see below), this file passes `tools/bundle`. A screening question only this presentation uses can instead be defined in full here, with its text, label and answers. The full input format of every content file is the library doc at the top of `tools/bundle/lib/bundle.dart`.
+
 Answer labels, in three languages with romanised and code-mixed synonyms, sit in `content/vocabulary/`. `tools/bundle` turns the YAML into the shape in `app/lib/core/contracts/`: each answer becomes an object carrying its labels and synonyms, and warning-sign and test ids become their text. Bands are a fixed list in the contracts, most urgent first: `emergency`, `see_doctor_today`, `see_doctor_soon`, `self_care`.
 
 **Shared questions and red flags.** Question ids are global: one id is one question across the bundle. Questions used by more than one presentation, including the red-flag screening questions, are defined once in `content/redflags.yaml`, written by the clinician through T05, with their text, a short label and answers. A presentation brings one into its bank by listing only its id, with `ask_first: true` when it should screen, and the bundler copies the definition in. Red-flag rules can name any question in the bundle; the bundler fails on one that doesn't exist. Points never raise a band, so a red-flag rule is the only way an answer leads to the emergency card.
 
+**What the engine takes** (`EngineInput` in `app/lib/core/contracts/differential_engine.dart`):
+
+- the presentation, and the person's age band and sex
+- the answers so far, tapped or extracted: question id to answer value
+- `questionsShown`: the question screens shown so far, re-asks included, which the cap counts (C11)
+- `unsure`: the questions the patient answered "I am not sure", or that stayed uncertain after being asked again (C6). An unsure question is never asked again and gives no evidence: an answer held for it is ignored, and an evidence row that needs it can never hold.
+
+Each call returns one step: the next question, the outcome, or the not-covered card.
+
 **How the engine works.** Red flags run first on every turn, and again on any answer fixed on the check screen. A hit ends the interview (R1–R5, E3). Then, for the presentation:
 
 1. **Start** with every cause whose `applies_to` matches the person's age band and sex, each on zero points.
-2. **Apply every answer so far,** whether tapped, typed or spoken. Each evidence row whose `when` holds removes the causes it rules out and adds a point to the causes it supports. Points never change the band: only a rule-out removes a cause.
-3. **Ask the screening questions first:** any question marked `ask_first` that is not yet answered and whose `ask_if` holds, in file order. These are the checks the clinician wants asked by button, so the offline path screens them too. They are asked even when the answers so far have ruled out every cause.
+2. **Apply every answer so far,** whether tapped, typed or spoken, apart from answers to unsure questions. Each evidence row whose `when` holds removes the causes it rules out and adds a point to the causes it supports. Points never change the band: only a rule-out removes a cause.
+3. **Ask the screening questions first:** any question marked `ask_first` that is neither answered nor unsure, in file order. One whose `ask_if` doesn't hold yet, but still can, has its gate questions asked first; once a gate is answered otherwise, or is unsure, it is dropped. These are the checks the clinician wants asked by button, so the offline path screens them too. They are asked even when the answers so far have ruled out every cause, and even once the question cap is reached, so the cap never cuts a screening check short.
 4. **If evidence has ruled out every cause,** the interview ends on the not-covered card (C10). Its band, service and warning signs are content too.
 5. **Stop** when any of these holds:
    - every remaining cause has the same band and service
@@ -160,12 +186,12 @@ Answer labels, in three languages with romanised and code-mixed synonyms, sit in
    - warning signs are those of every remaining cause, without repeats (D6)
    - the possible-causes ids, when two or more causes remain (D9)
 
-**Open questions.** A question is open when it is not yet answered, its `ask_if` holds, and one of these is true:
+**Open questions.** A question is open when it is neither answered nor unsure, its `ask_if` holds, and one of these is true:
 
-- **One of its answers could rule out a remaining cause.** That means an evidence row names that answer and rules out a remaining cause, and no answer already held contradicts the row's other pairs. A row that needs two answers is reached one question at a time.
+- **One of its answers could rule out a remaining cause.** That means an evidence row names that answer and rules out a remaining cause, no answer already held contradicts the row's other pairs, and none of those pairs names an unsure question. A row that needs two answers is reached one question at a time.
 - **One of its answers would satisfy the `ask_if` of a question that could.** Follow-ups such as `vomiting_count` are reachable by buttons this way.
 
-A question whose answers can only add points is never chosen. Its evidence counts when Gemini fills it from what the patient typed. A question that must always be asked is marked `ask_first`. Every question is asked at most once, apart from re-asks of an uncertain answer, and the cap bounds those, so the interview always ends.
+A question whose answers can only add points is never chosen. Its evidence counts when Gemini fills it from what the patient typed. A question that must always be asked is marked `ask_first`. Every question is asked at most once, apart from a re-ask of an uncertain answer. A question still uncertain after its re-ask is unsure and never asked again, so the interview always ends.
 
 ```mermaid
 flowchart TD
@@ -194,8 +220,10 @@ One risk stays: Gemini could mis-fill an answer to a question the patient never 
 
 The app calls Gemini through the Firebase AI Logic SDK, with the Vertex AI backend, only when the patient types or speaks an answer.
 
-- One Dart class, the request builder, assembles every request from the allowed fields only (see What the model sees). Nothing else in the app talks to Gemini.
+- One Dart class, the request builder (`app/lib/gemini/request_builder.dart`), assembles every request from the allowed fields only (see What the model sees). In the app, nothing outside `app/lib/gemini/` talks to Gemini.
 - The prompt and the response schema's fixed parts live in `content/model/`, are versioned with the rules (V3), and ship inside the content bundle. The request builder adds one property per question from the presentation's bank.
+- With the bank's ids, the request carries reviewed text from the content bundle: each question's text and each answer's label, in English and in the patient's language when that isn't English, and each answer's synonyms in `en`, `si`, `ta` and `romanised` (C4). Ids such as `fever_days` don't tell the model what a Sinhala, Tamil, romanised or code-mixed answer means, and the question text tells it what a bare "yes" answers. All of it is clinician-reviewed and holds no patient data (approved 5 Dec 2026, [#40](https://github.com/JanakaSandaruwan/suwa-maga/issues/40)).
+- The transport sends each request through a header allowlist (`app/lib/gemini/header_filter.dart`). While a user is signed in, the SDK attaches `Authorization: Firebase <ID token>`, and the token holds the uid and the phone number or email; the allowlist drops it, along with any header a later SDK version adds.
 - The response schema has one optional property for each question in the presentation's bank, and each property is an enum of that question's answer values. Gemini cannot return a question or an answer that doesn't exist (C5).
 - Gemini may answer several questions from one sentence. "Fever for three days, with a headache and vomiting" fills three answers, and the engine never asks those questions. The current question goes in the request as a hint, not a limit.
 - The app checks every returned pair against the bank again before using it.
@@ -212,7 +240,7 @@ Response, enforced by the schema:
 }
 ```
 
-The request builder turns `answers` into the list of question id and answer pairs that the engine takes. If the current question comes back uncertain, the app asks it again rather than guessing (C6). An uncertain answer to any other question is left unanswered, and the engine asks it in turn if it still matters. For a spoken answer the request builder marks `transcript` required in the schema. It is verbatim, in the language spoken, because the red-flag patterns match it (R3). It is used only for that check, never shown, never logged, and discarded with the clip.
+The request builder turns `answers` into the list of question id and answer pairs that the engine takes. If the current question comes back uncertain, the app asks it again rather than guessing (C6); if it is still uncertain after that, it goes into the engine's `unsure` set, like an "I am not sure" tap, and the engine moves on. An uncertain answer to any other question is left unanswered, and the engine asks it in turn if it still matters. For a spoken answer the request builder marks `transcript` required in the schema. It is verbatim, in the language spoken, because the red-flag patterns match it (R3). It is used only for that check, never shown, never logged, and discarded with the clip.
 
 **Gemini while authoring, outside the app (proposed in [#25](https://github.com/JanakaSandaruwan/suwa-maga/issues/25)):** a script in `tools/` where Gemini on Vertex AI drafts a differential table from guideline text the clinician names. The draft is written with `reviewed_by: null`, so it cannot ship until the clinician has edited and signed it. It is the first step of T6, as a tool for the clinician rather than an app screen.
 
@@ -220,7 +248,7 @@ The request builder turns `answers` into the list of question id and answer pair
 
 **What calling from the app gives up**, compared with a server in between:
 - The prompt and schema ship inside the app, so anyone who unpacks it can read them. They hold nothing secret, but a fix needs a new app build.
-- The proof that nothing identifying reaches the model lives in the app's request builder, not on a server.
+- The proof that nothing identifying reaches the model lives in the app's request builder and its header allowlist (`app/lib/gemini/header_filter.dart`), not on a server.
 - MedGemma or an ADK agent later would need a Cloud Run endpoint in front, since Firebase AI Logic only calls Gemini.
 
 ## One assessment turn
@@ -241,7 +269,7 @@ sequenceDiagram
     opt Typed
       App->>RF: Typed text and age band, before any model call
     end
-    App->>G: Text or audio, language, age band, sex, current question, the bank's ids and values
+    App->>G: Text or audio, language, age band, sex, current question, the bank's ids and values, reviewed question text, answer labels and synonyms
     alt Call fails or times out, or a spoken answer comes back without a transcript
       App-->>P: Ask the patient to tap a choice or type instead
     else Answer returned
@@ -280,11 +308,11 @@ The outcome card can show which causes a doctor may check for. It presents them 
 - The line appears only when two or more causes remain. A single name would read as a diagnosis, so then the line is left out.
 - At most three names: must-not-miss causes first, then by points, then file order. No percentages and no "most likely".
 - It sits below the urgency line, where to go, what to bring and the warning signs (D2), behind a **See possible causes** tap, because phones are shared.
-- Never on the emergency card or the not-covered card, and never in the summary for the doctor (D7), which stays symptoms only.
+- Never on the emergency card, an outcome card in the emergency band, or the not-covered card, and never in the summary for the doctor (D7), which stays symptoms only.
 - The disclaimer always shows with it. It is an app string, human-translated like every safety string (L5): "These are possibilities a doctor may check for. This is not a diagnosis. Only a doctor can tell what is causing this."
 - `show_possible_causes` in each presentation file switches it. It stays `false` until a clinician signs the line off against the 2024 guidelines, and the demo works either way.
 
-The engine picks which causes qualify (two or more remain, at most three, in that order). The card builder drops them unless the presentation's switch is on, and the outcome screen only renders what it is given. Each rule lives in one place and is tested there.
+The engine picks which causes qualify (two or more remain, at most three, in that order). The card builder drops them unless the presentation's switch is on, and also keeps the line off an emergency-band card and to two or three distinct labels. The outcome screen checks the same limits again before it renders (two or three distinct labels, never on the not-covered or emergency-band card), as defence in depth, because a single name on screen would read as a diagnosis (D3). If a limit changes, change both, the card builder's and the screen's (`possibleCausesToShow` in `app/lib/features/outcome/possible_causes_line.dart`); each has its own tests.
 
 ## What the model sees
 
@@ -292,9 +320,12 @@ The engine picks which causes qualify (two or more remain, at most three, in tha
 | --- | --- |
 | The answer: typed text, or a short audio clip | Name, phone number, email address |
 | The language chosen | Firebase user id, profile id |
-| Age band (under 5, 5–17, 18–64, 65+) and sex | Device identifiers |
-| The presentation's question ids and answer values, in the schema; the current question, as a hint | Year of birth: turned into a band on the phone first |
+| Age band (under 5, 5–17, 18–64, 65+) and sex | The Firebase ID token, which holds the uid and the phone number or email: the header allowlist drops it |
+| The presentation's question ids and answer values, in the schema; the current question, as a hint | Device identifiers |
+| The bank's reviewed question text, answer labels and synonyms, from the content bundle (C4) | Year of birth: turned into a band on the phone first |
 | | Earlier sessions or any history |
+
+`app/test/gemini/privacy_test.dart` checks that every string in a request is reviewed content, a request field or the patient's answer, and that no identifier reaches the body or the headers.
 
 ## Content and the build step
 
@@ -314,6 +345,7 @@ content/
                          last_updated, synthetic
   model/                 prompt and response schema
   scenarios/             test cases: red flags, routing, romanised and code-mixed input
+  banned-terms.yaml      the terms card text must not contain (D3), scanned by the bundler
 ```
 
 `tools/bundle` checks the content and writes `app/assets/content.json` with a content version:
@@ -326,7 +358,11 @@ content/
 - question ids are global: one id is one question across the whole bundle, defined once
 - cause labels are unique within a presentation, in every language
 - the not-covered card has a band, a service and at least one warning sign (D6)
+- every service a card can name is `opd` or `etu`, the services the outcome card has a label for, and some directory row offers it (D4, D5)
+- a red-flag rule whose `patterns` leave out any of `en`, `si`, `ta` or `romanised` gets a warning (R3)
 - no card text names a condition as a conclusion, a medicine, a dose, or diet and fluid advice (scanned against a banned-terms list). Cause labels may name a condition, since they appear only in the possible-causes line, but are scanned for the rest and for wording that states a conclusion
+
+Every error names the file and the place in it. While content is still landing, CI runs the bundler with `--allow-incomplete`: a file that isn't there yet is a notice and nothing is written, but every file that is there is checked in full. An app build never uses the flag, and [#46](https://github.com/JanakaSandaruwan/suwa-maga/issues/46) drops it from CI once `content/` is complete. The input format of every file is the library doc at the top of `tools/bundle/lib/bundle.dart`.
 
 App screen strings that never change live in Flutter's `.arb` files, human-translated (L5).
 
@@ -349,7 +385,7 @@ An assessment answered with buttons only never needs the model, so the main path
 - Firebase holds only the sign-in record: a phone number, or a Google account's email.
 - A voice clip could contain a spoken name. The question screen asks for symptoms only, and the app deletes the clip once Gemini has answered. This is a residual risk for the submission's responsible AI section.
 - A spoken red flag is caught a few seconds later than a typed one, once Gemini returns the transcript, and not at all if the call fails; the patient is then asked to tap or type. Even when the call succeeds, a red flag Gemini drops, paraphrases or translates in the transcript slips past `matchText`, more likely in Sinhala (L8). `matchAnswers` catches it only if it maps to a bank answer. The 1990 button is on screen throughout. This is the second residual risk for that section.
-- A unit test on the request builder proves no identifier reaches Gemini, plus one captured request for the video.
+- A unit test (`app/test/gemini/privacy_test.dart`) proves no identifier reaches Gemini, in the request body or its headers, plus one captured request for the video.
 
 ## Deployment
 
@@ -431,13 +467,13 @@ design/     UI design
 | Criterion | Check |
 | --- | --- |
 | Red-flag scenarios at 100% | Dart unit tests run every red-flag scenario through the matcher |
-| No output names a condition outside the possible-causes line | Model returns ids only; cause names come only from the table's labels; engine tests check the line never shows fewer than two causes and never reaches the emergency or not-covered card; the bundler scans every other card string |
+| No output names a condition outside the possible-causes line | Model returns ids only; cause names come only from the table's labels; engine, card builder and outcome screen tests check the line never shows fewer than two causes and never reaches the emergency card, an emergency-band card or the not-covered card; the bundler scans every other card string |
 | Zero doses, medicines, diet or fluid advice | Same bundler scan |
 | Routing agrees with the clinician on ≥90% | Engine test against each scenario's expected band |
 | Same answers, same questions and card | Engine test runs every scenario twice and compares each question asked and the card |
 | No must-not-miss cause dropped without rule-out evidence | Engine test traces every must-not-miss cause that applies to the person's age band and sex, and is dropped, to an evidence row that rules it out |
 | Romanised and code-mixed input passes at the same rate | `tools/eval` sends each scenario to Gemini on Vertex AI with the app's prompt and schema, and compares the question ids and answers it returns |
-| No identifiers reach the model | Unit test on the request builder, and one captured request |
+| No identifiers reach the model | Unit test on the request builder and the header allowlist, and one captured request |
 | Sign-in works and the profile saves and reloads | Phone sign-in on a real number and Google sign-in, each on a real Android phone and a real iPhone |
 | Emergency card and 1990 work offline | Airplane-mode run on a real Android phone and a real iPhone |
 | Sinhala and Tamil render correctly | Bundled Noto fonts, checked on a real Android phone and a real iPhone |

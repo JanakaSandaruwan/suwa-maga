@@ -20,7 +20,7 @@ A person starts work in one of two ways: `/do-task` in their own Claude Code or 
 
 ## Labels
 
-`task` (ready) · `claimed` (someone is on it) · `blocked` (waits on a task or decision) · `proposed` (new work, waiting for `plan-tasks`) · `contract-change` (changes shared interfaces or the router) · `needs-human-review` (a person must decide before merge)
+`task` (ready) · `claimed` (someone is on it) · `blocked` (waits on a task or decision) · `proposed` (new work, waiting for `plan-tasks`) · `contract-change` (changes shared interfaces, or the router and its tests) · `needs-human-review` (a person must decide before merge)
 
 ## Review and merge
 
@@ -33,7 +33,7 @@ Nothing on GitHub enforces this while the repo is private on a free account; the
 
 ## Tasks
 
-Task keys go in issue and PR titles. Owned paths never overlap within a wave.
+Task keys go in issue and PR titles. Owned paths never overlap between tasks that can run at once: a task that shares paths with another runs after it (After).
 
 ### Wave 0: foundation, merge first
 
@@ -44,6 +44,7 @@ Task keys go in issue and PR titles. Owned paths never overlap within a wave.
 | T22 | Differential engine and possible-causes line: requirements and design ([#24](https://github.com/JanakaSandaruwan/suwa-maga/issues/24)) | T1, T3, T4, T5, T6, C5, C6, C11, D3, D9, V1 | `docs/requirements-and-ux.md`, `docs/architecture.md`, `docs/workflow.md`, `AGENTS.md` | T01 |
 | T23 | E3 for spoken answers: record the decision ([#30](https://github.com/JanakaSandaruwan/suwa-maga/issues/30)) | E3, R2, C3, L8 | `AGENTS.md`, `docs/review-checklist.md`, `docs/architecture.md`, `docs/workflow.md`, `app/lib/core/contracts/answer_extractor.dart` | T02 |
 | T24 | C9 and F4: record the decisions ([#32](https://github.com/JanakaSandaruwan/suwa-maga/issues/32)) | C9, F4 | `AGENTS.md`, `docs/architecture.md`, `docs/workflow.md`, `docs/review-checklist.md`, `.agents/skills/do-task/SKILL.md`, `.agents/skills/orchestrate/SKILL.md`, `.agents/skills/plan-tasks/SKILL.md` | T02 |
+| T25 | Docs catch-up for the differential engine: review checklist, the engine's `unsure` input, what reaches the model (#40), the content example the bundler accepts, commands, `app/test/app/` ownership ([#35](https://github.com/JanakaSandaruwan/suwa-maga/issues/35)) | T3, T4, C5, C6, C11, D9 | `AGENTS.md`, `docs/review-checklist.md`, `docs/architecture.md`, `.github/ISSUE_TEMPLATE/task.yml`, `docs/workflow.md` | T22, T23, T24 |
 
 ### Wave 1: parallel
 
@@ -63,6 +64,7 @@ Task keys go in issue and PR titles. Owned paths never overlap within a wave.
 | T14 | Assessment screens: home, question, check | C1–C3, C7, C8 | `app/lib/features/assessment/`, matching tests | T02 |
 | T15 | Outcome card with the possible-causes line and disclaimer behind its switch, emergency card, 1990 button | D2, D3, D7, D9, E1, E2, Q8 | `app/lib/features/outcome/`, `app/lib/features/emergency/`, matching tests | T02 |
 | T16 | Tips and directory (Anuradhapura district), screens and content | H1–H4, F1–F4, Q3 | `app/lib/features/tips/`, `app/lib/features/directory/`, `content/tips/`, `content/directory/`, matching tests | T02 |
+| T26 | Engine stop rule: keep asking while an open question could still change the band or service, or rule out every cause ([#39](https://github.com/JanakaSandaruwan/suwa-maga/issues/39)); a `contract-change` | T3, C10, C11, D1 | `app/lib/core/contracts/differential_engine.dart`, `app/lib/engine/differential/`, `app/test/engine/differential/`, `docs/architecture.md` | T09, T25 |
 
 ### Wave 2: integration and acceptance
 
@@ -95,4 +97,7 @@ app/lib/
   flow/                                                        T17
   l10n/                            ARB files, shared           see AGENTS.md
 app/test/                          mirrors lib/
+  app/                             router and shell tests      contract-change PRs only
 ```
+
+`app/test/app/` (the router and shell tests) has had no owner since T02 merged, so it changes only in a `contract-change` PR, like the router. One exception: a task that replaces a placeholder screen may make the edit in those tests that the replacement forces, as T15 ([#41](https://github.com/JanakaSandaruwan/suwa-maga/pull/41)) did by switching `PlaceholderScreen` to `AppShell` in the per-route test, and must say so in its PR.
