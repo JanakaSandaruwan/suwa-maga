@@ -103,7 +103,8 @@ import 'patient.dart';
 /// patient typed or said and on the answers so far, then the engine, which
 /// may give the emergency card (R5), more questions, or a new check screen.
 /// If Back left the check screen while the profile was read, that check runs
-/// when the question on screen is answered. A new age in the same band only
+/// when the question on screen is answered: for a typed or spoken answer,
+/// before the model call (E3). A new age in the same band only
 /// changes the profile line; a new name changes nothing. Confirm waits for
 /// the read.
 class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
@@ -241,6 +242,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     if (interview == null || step.busy) return;
     // E3: red flags on the raw text, before any model call.
     if (_textHit(context, interview, text)) return;
+    if (_recheckHit(context, interview, step)) return;
     final result = await _read(context, interview, step, TypedAnswer(text));
     if (result == null || !context.mounted) return;
     _useReading(context, interview, step, result);
@@ -253,6 +255,8 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   ) async {
     final interview = _current(step);
     if (interview == null || step.busy) return _wipe(clip);
+    // E3: what is known before the call is checked before it.
+    if (_recheckHit(context, interview, step)) return _wipe(clip);
     final result = await _read(context, interview, step, clip);
     if (result == null || !context.mounted) return;
     // E3: the transcript before any answer from the call is used.
@@ -336,7 +340,8 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     interview.patient = after;
     final changed = after.ageBand != before.ageBand || after.sex != before.sex;
     // Before the next answers are used: at once on the check screen, or when
-    // Back left it meanwhile, once the question on screen is answered.
+    // Back left it meanwhile, once the question on screen is answered, and
+    // for a typed or spoken answer before the model call (E3).
     if (changed) interview.recheck = true;
     // On a question, its answer runs the engine with the new patient.
     final top = interview.top;
@@ -617,6 +622,19 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
       }
     }
     return _redFlags.matchAnswers(answers, ageBand: ageBand);
+  }
+
+  /// A new age band or sex not yet checked: the profile read landed after
+  /// Back left the check screen ([_Interview.recheck]). A typed or spoken
+  /// answer to [step] runs that check, kept text then the answers so far,
+  /// before its model call, so the emergency card never waits on the call
+  /// and still shows when it fails (E3).
+  bool _recheckHit(BuildContext context, _Interview interview, _Ask step) {
+    if (!interview.recheck) return false;
+    final rule = _redFlagIn(interview, step.state.answers);
+    if (rule == null) return false;
+    _emergency(context, _cards.emergency(rule));
+    return true;
   }
 
   void _emergency(BuildContext context, EmergencyCard card) {

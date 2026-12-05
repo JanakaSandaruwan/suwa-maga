@@ -178,29 +178,124 @@ void main() {
       }
     });
 
-    testWidgets('a profile read that lands after Back left the check screen: '
-        'the question\'s answer matches the kept text first', (tester) async {
-      final (rig, store) = await onDays(tester);
-      await say(tester, rig, 'he had a fit', {'q_days': 'under_3'});
-      store
-        ..profile = kamal(birthYear: _under5)
-        ..gate = Completer();
-      rig.flow.check!.onProfileClosed!(checkContext(tester));
-      await tester.pump();
-      await systemBack(tester);
-      expect(rig.questionId, 'q_days');
-      rig.log.clear();
+    group('a profile read that lands after Back left the check screen', () {
+      /// "he had a fit" typed as an adult, then the profile made under 5
+      /// while Back goes to "How many days": the read lands on the question.
+      Future<FlowRig> landedOnQuestion(
+        WidgetTester tester, {
+        bool voice = false,
+      }) async {
+        final (rig, store) = await onDays(tester, voice: voice);
+        await say(tester, rig, 'he had a fit', {'q_days': 'under_3'});
+        store
+          ..profile = kamal(birthYear: _under5)
+          ..gate = Completer();
+        rig.flow.check!.onProfileClosed!(checkContext(tester));
+        await tester.pump();
+        await systemBack(tester);
+        expect(rig.questionId, 'q_days');
+        rig.log.clear();
 
-      store.gate!.complete();
-      await tester.pumpAndSettle();
-      expect(rig.log, isEmpty, reason: 'nothing runs until the answer');
-      expect(showing(tester), Showing.question);
+        store.gate!.complete();
+        await tester.pumpAndSettle();
+        expect(rig.log, isEmpty, reason: 'nothing runs until the answer');
+        expect(showing(tester), Showing.question);
+        return rig;
+      }
 
-      await tapText(tester, 'Under 3 days');
+      /// The stand-in model answering, failing, or never answering.
+      final models = <(String, void Function(ScriptedExtractor))>[
+        ('answers', (m) => m.reply(const ExtractionResult())),
+        ('fails', (m) => m.fail()),
+        ('never answers', (m) => m.hold()),
+      ];
 
-      expect(rig.log, ['matchText:he had a fit']);
-      expect(showing(tester), Showing.emergency);
-      expect(shownEmergency(tester).reason, childFitRule.reason);
+      testWidgets('a tapped answer matches the kept text first', (
+        tester,
+      ) async {
+        final rig = await landedOnQuestion(tester);
+
+        await tapText(tester, 'Under 3 days');
+
+        expect(rig.log, ['matchText:he had a fit']);
+        expect(showing(tester), Showing.emergency);
+        expect(shownEmergency(tester).reason, childFitRule.reason);
+      });
+
+      testWidgets('a typed answer: its own text, then the kept text, before '
+          'any model call, whatever the model does (E3)', (tester) async {
+        for (final (model, set) in models) {
+          final rig = await landedOnQuestion(tester);
+          set(rig.model);
+
+          await typeAnswer(tester, 'two days');
+          await tester.pumpAndSettle();
+
+          expect(rig.log, [
+            'matchText:two days',
+            'matchText:he had a fit',
+          ], reason: model);
+          expect(showing(tester), Showing.emergency, reason: model);
+          expect(shownEmergency(tester).reason, childFitRule.reason);
+          expect(
+            rig.model.requests,
+            hasLength(1),
+            reason: 'only "he had a fit"',
+          );
+        }
+      });
+
+      testWidgets('a spoken answer: the kept text before the call, whatever '
+          'the model does, and the clip is wiped (E3)', (tester) async {
+        for (final (model, set) in models) {
+          final rig = await landedOnQuestion(tester, voice: true);
+          set(rig.model);
+          final spoken = SpokenAnswer(
+            Uint8List.fromList([1, 2, 3]),
+            mimeType: 'audio/mp4',
+          );
+
+          rig.flow.question!.onSpoken!(questionContext(tester), spoken);
+          await tester.pumpAndSettle();
+
+          expect(rig.log, ['matchText:he had a fit'], reason: model);
+          expect(showing(tester), Showing.emergency, reason: model);
+          expect(shownEmergency(tester).reason, childFitRule.reason);
+          expect(rig.model.requests, hasLength(1), reason: model);
+          expect(spoken.audio, everyElement(0), reason: model);
+        }
+      });
+
+      testWidgets('with nothing to catch, a typed answer goes on to the model, '
+          'and after the call only the answers and the engine run', (
+        tester,
+      ) async {
+        final (rig, store) = await onDays(tester);
+        await say(tester, rig, 'two days', {'q_days': 'under_3'});
+        store
+          ..profile = kamal(sex: Sex.female)
+          ..gate = Completer();
+        rig.flow.check!.onProfileClosed!(checkContext(tester));
+        await tester.pump();
+        await systemBack(tester);
+        store.gate!.complete();
+        await tester.pumpAndSettle();
+        rig.log.clear();
+
+        await say(tester, rig, 'three days', {'q_days': '3_plus'});
+
+        expect(rig.log, [
+          'matchText:three days',
+          'matchText:two days',
+          'matchText:three days',
+          'matchAnswers',
+          'extract',
+          'matchAnswers',
+          'engine',
+        ]);
+        expect(rig.questionId, 'q_rash');
+        expect(rig.model.requests.last.sex, Sex.female);
+      });
     });
   });
 
