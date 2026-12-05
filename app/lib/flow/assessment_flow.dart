@@ -37,8 +37,9 @@ import 'patient.dart';
 /// signs and Back never wait on it (E1, E3).
 ///
 /// Apart from that call the flow is deterministic: no clock (beyond the age
-/// band, fixed at the start), no randomness, so the same answers give the
-/// same questions and the same card (T4).
+/// band, worked out from the profile when the interview starts, and again if
+/// the profile changes), no randomness, so the same answers for the same
+/// patient give the same questions and the same card (T4).
 ///
 /// **Unclear answers (C6).** A typed or spoken answer that leaves the
 /// question on screen unanswered (uncertain, nothing matched, or about other
@@ -81,6 +82,13 @@ import 'patient.dart';
 /// **The profile** gives the age band and sex (P2, X2). With no profile
 /// saved, an assessment starts on the profile screen instead (A3). Only while
 /// no store is wired, until T12 (#13), is everyone [Patient.fallback].
+///
+/// **A profile changed mid-interview (P3).** The check screen's profile line
+/// opens the profile, and when it closes the flow reads it again. A new age
+/// band or sex is a new answer, as a fix is (R1): red flags, then the engine,
+/// on the answers so far, which may give the emergency card (R5), more
+/// questions, or a new check screen. A new age in the same band only changes
+/// the profile line; a new name changes nothing. Confirm waits for the read.
 class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// Callers name the private parameters without the underscore:
   /// `content:`, `redFlags:`, `engine:`, `cards:`, `extractor:`, `profiles:`.
@@ -245,6 +253,17 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   void _onConfirm(_Check step, BuildContext context) {
     final interview = _current(step);
     if (interview == null) return;
+    // The profile was just closed and is still being read: confirm once it
+    // is, and only if this check screen still stands. A new age band or sex
+    // replaces it, and the card must not be built for the old patient.
+    if (interview.reloading case final reloading?) {
+      unawaited(
+        reloading.then((_) {
+          if (context.mounted) _onConfirm(step, context);
+        }),
+      );
+      return;
+    }
     _advance(context, interview, step.state, confirmed: true);
   }
 
@@ -270,6 +289,35 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     if (_current(step) == null) return;
     _finish();
     context.go(Routes.home);
+  }
+
+  /// The patient closed the profile they opened from the check screen (P3).
+  /// It is read again and becomes the interview's patient. A new age band or
+  /// sex is a new answer, as a fix is (R1); a new age in the same band only
+  /// changes the profile line; a new name changes nothing. A profile that
+  /// can't be read leaves the patient as it was.
+  Future<void> _onProfileClosed(_Check step, BuildContext context) async {
+    final interview = _current(step);
+    final store = _profiles;
+    if (interview == null || store == null) return;
+    final reading = store.load().catchError((Object _) => null);
+    interview.reloading = reading;
+    final profile = await reading;
+    if (identical(interview.reloading, reading)) interview.reloading = null;
+    // The interview ended meanwhile: the next one reads the profile afresh.
+    if (profile == null || !identical(_interview, interview)) return;
+
+    final before = interview.patient;
+    final after = Patient.fromProfile(profile, year: _year());
+    interview.patient = after;
+    // On a question, its answer runs the engine with the new patient.
+    final top = interview.top;
+    if (top is! _Check || !context.mounted) return;
+    if (after.ageBand != before.ageBand || after.sex != before.sex) {
+      _advance(context, interview, top.state);
+    } else if (after.age != before.age) {
+      _show(context, interview, top, from: top);
+    }
   }
 
   // Both.
@@ -627,6 +675,10 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
       onFix: (context, id, answer) => _onFix(step, context, id, answer),
       onFixNotSure: (context, id) => _onFixNotSure(step, context, id),
       onChangeProblem: (context) => _onChangeProblem(step, context),
+      // With no store there is no profile to open.
+      onProfileClosed: _profiles == null
+          ? null
+          : (context) => unawaited(_onProfileClosed(step, context)),
       onBack: (context) => _onBack(step, context),
     );
   }
@@ -665,7 +717,13 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
 class _Interview {
   _Interview(this.patient);
 
-  final Patient patient;
+  /// From the profile when the interview starts, and again when the patient
+  /// closes the profile they opened from the check screen.
+  Patient patient;
+
+  /// The profile being read again; Confirm waits for it.
+  Future<Object?>? reloading;
+
   final List<_Step> steps = [];
 
   _Step? get top => steps.lastOrNull;
