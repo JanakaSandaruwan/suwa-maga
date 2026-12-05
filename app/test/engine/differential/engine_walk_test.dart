@@ -1,0 +1,488 @@
+/// Checks the engine against the table itself, on two kinds of input.
+///
+/// - Every button-only interview a table allows, answer by answer: it ends
+///   (termination), asks again after an uncertain answer (C6), and gives the
+///   same questions and card each time (T4).
+/// - Every set of answers at once, as extraction fills them from a typed or
+///   spoken sentence (C5): the step taken is one the rules allow.
+///
+/// At every ending, an oracle computed from the table, not the engine, checks
+/// that no cause is dropped without a row that rules it out, that no
+/// screening question is skipped, and the band, service, test, warning signs
+/// and possible causes.
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:suwa_maga/core/contracts/contracts.dart';
+import 'package:suwa_maga/engine/card/content_card_builder.dart';
+import 'package:suwa_maga/engine/differential/table_differential_engine.dart';
+
+import '../../fakes/fakes.dart';
+import 'table_fixtures.dart';
+
+/// Test content shaped like a real table: screening, a screening question
+/// gated on a question with no rows, an ask_if follow-up, a row needing two
+/// answers, a points-only question, and causes limited by age band and sex.
+Presentation walkTable() => table(
+  id: 'walk',
+  cap: 6,
+  showPossibleCauses: true,
+  causes: [
+    cause(
+      'c_mnm',
+      band: UrgencyBand.seeDoctorToday,
+      mustNotMiss: true,
+      test: 'Blood count',
+      signs: ['Bleeding', 'Belly pain'],
+    ),
+    cause(
+      'c_child',
+      band: UrgencyBand.seeDoctorToday,
+      mustNotMiss: true,
+      service: 'paeds',
+      ageBands: {AgeBand.under5},
+      signs: ['Drowsy', 'Bleeding'],
+    ),
+    cause('c_viral', band: UrgencyBand.selfCare, signs: ['Fever past 3 days']),
+    cause(
+      'c_uti',
+      band: UrgencyBand.seeDoctorSoon,
+      test: 'Urine test',
+      sexes: {Sex.female},
+      signs: ['Back pain'],
+    ),
+    cause(
+      'c_resp',
+      band: UrgencyBand.seeDoctorSoon,
+      service: 'chest',
+      signs: ['Fast breathing'],
+    ),
+  ],
+  questions: [
+    question('s_breath', askFirst: true),
+    question('q_days', answers: ['under_2', '2_to_4', 'over_4']),
+    question('q_cough'),
+    question('q_urine'),
+    question('q_rash', askIf: {'q_days': 'over_4'}),
+    question('q_ache'),
+    question('q_vomit'),
+    question('s_vomit_count', askFirst: true, askIf: {'q_vomit': 'yes'}),
+  ],
+  evidence: [
+    row({'s_breath': 'no'}, supports: ['c_viral']),
+    row({'q_days': 'under_2'}, supports: ['c_viral'], rulesOut: ['c_mnm']),
+    row(
+      {'q_days': 'over_4', 'q_rash': 'yes'},
+      supports: ['c_mnm'],
+      rulesOut: ['c_viral'],
+    ),
+    row({'q_days': '2_to_4', 'q_cough': 'yes'}, rulesOut: ['c_child']),
+    row({'q_cough': 'no'}, rulesOut: ['c_resp']),
+    row({'q_cough': 'yes'}, supports: ['c_resp']),
+    row({'q_urine': 'no'}, rulesOut: ['c_uti']),
+    row({'q_cough': 'no', 'q_urine': 'no'}, rulesOut: ['c_viral']),
+    row({'q_ache': 'yes'}, supports: ['c_mnm', 'c_viral']),
+  ],
+);
+
+/// Screening questions and every question their `ask_if` leads back to.
+/// Only these may be asked at or past the cap.
+Set<String> screeningAndGates(Presentation p) {
+  final ids = <String>{};
+  void add(Question q) {
+    if (!ids.add(q.id)) return;
+    for (final gate in q.askIf.keys) {
+      if (p.question(gate) case final g?) add(g);
+    }
+  }
+
+  p.questions.where((q) => q.askFirst).forEach(add);
+  return ids;
+}
+
+/// Where one interview ended, and what was said on the way.
+typedef Ending = ({
+  List<String> log,
+  Map<String, String> answers,
+  Set<String> unsure,
+  int shown,
+  EngineStep step,
+});
+
+/// Every button-only interview [engine] allows on [p]: at each question the
+/// patient taps each answer in turn, or is uncertain. An uncertain answer is
+/// left out and the screen counted, as the flow does; uncertain again, the
+/// question is unsure. Checks each question asked on the way.
+List<Ending> walk(
+  DifferentialEngine engine,
+  Presentation p, {
+  required AgeBand ageBand,
+  required Sex sex,
+}) {
+  final screening = screeningAndGates(p);
+  // Each question is asked at most twice, and only screening questions and
+  // their gates go past the cap.
+  final maxScreens = p.questionCap + 2 * screening.length;
+  final endings = <Ending>[];
+
+  void visit(
+    Map<String, String> answers,
+    Set<String> unsure,
+    int shown,
+    String? reasking,
+    List<String> log,
+  ) {
+    final s = engine.next(
+      EngineInput(
+        presentationId: p.id,
+        answers: answers,
+        ageBand: ageBand,
+        sex: sex,
+        questionsShown: shown,
+        unsure: unsure,
+      ),
+    );
+    final where = '${ageBand.json} ${sex.json} after $log';
+
+    if (reasking != null) {
+      // C6: after an uncertain answer, the same question again, unless the
+      // re-ask used up the cap.
+      final again = s is AskQuestion && s.questionId == reasking;
+      final capped = s is EngineOutcome && s.capped;
+      expect(again || capped, isTrue, reason: 'no re-ask: $where');
+    }
+
+    if (s is! AskQuestion) {
+      endings.add((
+        log: log,
+        answers: answers,
+        unsure: unsure,
+        shown: shown,
+        step: s,
+      ));
+      return;
+    }
+
+    final id = s.questionId;
+    final q = p.question(id);
+    expect(q, isNotNull, reason: 'unknown question $id: $where');
+    expect(shown, lessThan(maxScreens), reason: 'no end in sight: $where');
+    checkAsked(p, answers, unsure, shown, id, where);
+
+    for (final a in q!.answers) {
+      visit(
+        {...answers, id: a.id},
+        unsure,
+        shown + 1,
+        null,
+        [...log, '$id=${a.id}'],
+      );
+    }
+    if (reasking == id) {
+      visit(answers, {...unsure, id}, shown + 1, null, [...log, '$id unsure']);
+    } else {
+      visit(answers, unsure, shown + 1, id, [...log, '$id uncertain']);
+    }
+  }
+
+  visit(const {}, const {}, 0, null, const []);
+  return endings;
+}
+
+/// A question the engine asks must be one the rules allow: unanswered, not
+/// unsure, its `ask_if` holding, never a points-only question, and past the
+/// cap only a screening question or one of its gates.
+void checkAsked(
+  Presentation p,
+  Map<String, String> answers,
+  Set<String> unsure,
+  int shown,
+  String id,
+  String where,
+) {
+  final q = p.question(id)!;
+  expect(answers.containsKey(id), isFalse, reason: 'asked again: $where');
+  expect(unsure.contains(id), isFalse, reason: 'unsure asked: $where');
+  expect(
+    q.askIf.entries.every((e) => answers[e.key] == e.value),
+    isTrue,
+    reason: 'ask_if of $id: $where',
+  );
+  if (!screeningAndGates(p).contains(id)) {
+    expect(shown, lessThan(p.questionCap), reason: 'past the cap: $where');
+    final rulesOut = p.evidence.any(
+      (r) => r.when.containsKey(id) && r.rulesOut.isNotEmpty,
+    );
+    final gates = p.questions.any((f) => f.askIf.containsKey(id));
+    expect(rulesOut || gates, isTrue, reason: 'points only: $where');
+  }
+}
+
+/// Checks an ending against the table directly, without the engine: the
+/// causes left are those that apply and that no holding row rules out.
+void checkEnding(Presentation p, AgeBand ageBand, Sex sex, Ending e) {
+  final where = '${ageBand.json} ${sex.json} after ${e.log}';
+  bool holds(Map<String, String> pairs) => pairs.entries.every(
+    (w) => !e.unsure.contains(w.key) && e.answers[w.key] == w.value,
+  );
+  final ruledOut = <String>{};
+  final points = <String, int>{};
+  for (final r in p.evidence.where((r) => holds(r.when))) {
+    ruledOut.addAll(r.rulesOut);
+    for (final id in r.supports.toSet()) {
+      points[id] = (points[id] ?? 0) + 1;
+    }
+  }
+  final left = [
+    for (final d in p.differentials)
+      if (d.appliesTo(ageBand, sex) && !ruledOut.contains(d.id)) d,
+  ];
+
+  // Whether an `ask_if` could still come to hold by tapping: no pair answered
+  // otherwise or unsure, and each unanswered gate reachable in turn.
+  bool reachable(Map<String, String> askIf, Set<String> seen) =>
+      askIf.entries.every((pair) {
+        if (e.unsure.contains(pair.key)) return false;
+        if (e.answers[pair.key] case final given?) return given == pair.value;
+        final gate = p.question(pair.key);
+        return gate != null && seen.add(gate.id) && reachable(gate.askIf, seen);
+      });
+  for (final q in p.questions.where((q) => q.askFirst)) {
+    final skipped =
+        !e.answers.containsKey(q.id) &&
+        !e.unsure.contains(q.id) &&
+        reachable(q.askIf, {q.id});
+    expect(skipped, isFalse, reason: 'screening ${q.id} skipped: $where');
+  }
+
+  switch (e.step) {
+    case NotCovered():
+      expect(left, isEmpty, reason: 'not covered with causes left: $where');
+    case final EngineOutcome o:
+      expect(left, isNotEmpty, reason: where);
+      final band = left.map((d) => d.band).reduce((a, b) => a.moreUrgent(b));
+      expect(o.band, band, reason: 'band: $where');
+
+      // Must-not-miss first, then points, then file order.
+      final ranked = left.indexed.toList()
+        ..sort((x, y) {
+          final (i, a) = x;
+          final (j, b) = y;
+          if (a.mustNotMiss != b.mustNotMiss) return a.mustNotMiss ? -1 : 1;
+          final byPoints = (points[b.id] ?? 0) - (points[a.id] ?? 0);
+          return byPoints != 0 ? byPoints : i - j;
+        });
+      final lead = ranked.map((x) => x.$2).firstWhere((d) => d.band == band);
+      expect(o.service, lead.service, reason: 'service: $where');
+      expect(o.likelyTest, lead.likelyTest, reason: 'test: $where');
+
+      // Every cause left, must-not-miss ones above all, is still on the card:
+      // all its warning signs, once each.
+      final signs = {for (final d in left) ...d.warningSigns};
+      expect(o.warningSigns.toSet(), signs, reason: 'signs: $where');
+      expect(o.warningSigns, hasLength(signs.length), reason: where);
+
+      expect(
+        o.possibleCauseIds,
+        left.length < 2 ? isEmpty : [for (final x in ranked.take(3)) x.$2.id],
+        reason: 'possible causes: $where',
+      );
+      if (o.capped) expect(e.shown, greaterThanOrEqualTo(p.questionCap));
+    case AskQuestion():
+      fail('an interview ended on a question: $where');
+  }
+}
+
+/// Every set of answers extraction could fill at once: each question
+/// unanswered or given one of its answers.
+Iterable<Map<String, String>> answerSets(Presentation p) sync* {
+  Iterable<Map<String, String>> from(int i) sync* {
+    if (i == p.questions.length) {
+      yield const {};
+      return;
+    }
+    final q = p.questions[i];
+    for (final rest in from(i + 1)) {
+      yield rest;
+      for (final a in q.answers) {
+        yield {q.id: a.id, ...rest};
+      }
+    }
+  }
+
+  yield* from(0);
+}
+
+void main() {
+  final tables = <String, (ContentBundle Function(), String)>{
+    'walk table': (() => bundle([walkTable()]), 'walk'),
+    'sample bundle': (sampleContent, 'sample_fever'),
+  };
+
+  for (final MapEntry(key: name, value: (content, id)) in tables.entries) {
+    group(name, () {
+      final p = content().presentation(id)!;
+
+      test('every button-only interview ends, asks again after an uncertain '
+          'answer, and gives the card the table calls for', () {
+        final engine = TableDifferentialEngine(content());
+        for (final ageBand in AgeBand.values) {
+          for (final sex in Sex.values) {
+            final endings = walk(engine, p, ageBand: ageBand, sex: sex);
+            expect(endings, isNotEmpty);
+            for (final e in endings) {
+              checkEnding(p, ageBand, sex, e);
+            }
+          }
+        }
+      });
+
+      test('every set of answers filled at once gives a step the rules allow '
+          '(C5)', () {
+        final engine = TableDifferentialEngine(content());
+        const people = [
+          (AgeBand.under5, Sex.female),
+          (AgeBand.age18To64, Sex.male),
+          (AgeBand.age65Plus, Sex.female),
+        ];
+        for (final (ageBand, sex) in people) {
+          for (final answers in answerSets(p)) {
+            for (final shown in [0, p.questionCap]) {
+              final s = engine.next(
+                EngineInput(
+                  presentationId: p.id,
+                  answers: answers,
+                  ageBand: ageBand,
+                  sex: sex,
+                  questionsShown: shown,
+                ),
+              );
+              final log = ['filled $answers, $shown shown'];
+              if (s case AskQuestion(:final questionId)) {
+                final where = '${ageBand.json} ${sex.json} $log';
+                checkAsked(p, answers, const {}, shown, questionId, where);
+              } else {
+                checkEnding(p, ageBand, sex, (
+                  log: log,
+                  answers: answers,
+                  unsure: const {},
+                  shown: shown,
+                  step: s,
+                ));
+              }
+            }
+          }
+        }
+      });
+
+      test('the same answers give the same questions and the same card '
+          '(T4)', () {
+        List<String> transcript() {
+          // A fresh bundle, engine and card builder each time: nothing
+          // carries over between runs.
+          final bundle = content();
+          final engine = TableDifferentialEngine(bundle);
+          final cards = ContentCardBuilder(bundle);
+          final presentation = bundle.presentation(id)!;
+          return [
+            for (final ageBand in AgeBand.values)
+              for (final sex in Sex.values)
+                for (final e in walk(
+                  engine,
+                  presentation,
+                  ageBand: ageBand,
+                  sex: sex,
+                )) ...[
+                  '${ageBand.json} ${sex.json} ${e.log}',
+                  describeStep(e.step),
+                  ...switch (e.step) {
+                    final EngineOutcome o => describeCard(
+                      cards.outcome(
+                        presentation: presentation,
+                        result: o,
+                        answers: e.answers,
+                      ),
+                    ),
+                    _ => describeCard(
+                      cards.notCovered(
+                        presentation: presentation,
+                        answers: e.answers,
+                      ),
+                    ),
+                  },
+                ],
+          ];
+        }
+
+        final first = transcript();
+        expect(first, isNotEmpty);
+        expect(transcript(), first);
+      });
+
+      test('the order answers arrive in makes no difference (T4)', () {
+        final engine = TableDifferentialEngine(content());
+        for (final e in walk(
+          engine,
+          p,
+          ageBand: AgeBand.under5,
+          sex: Sex.female,
+        )) {
+          final reversed = Map.fromEntries(e.answers.entries.toList().reversed);
+          final again = engine.next(
+            EngineInput(
+              presentationId: p.id,
+              answers: reversed,
+              ageBand: AgeBand.under5,
+              sex: Sex.female,
+              questionsShown: e.shown,
+              unsure: e.unsure,
+            ),
+          );
+          expect(describeStep(again), describeStep(e.step), reason: '${e.log}');
+        }
+      });
+    });
+  }
+
+  test('the walk reaches every kind of ending, so the checks above bite', () {
+    final p = walkTable();
+    final engine = TableDifferentialEngine(bundle([p]));
+    final kinds = <String>{};
+    final asked = <String>{};
+    for (final ageBand in AgeBand.values) {
+      for (final sex in Sex.values) {
+        for (final e in walk(engine, p, ageBand: ageBand, sex: sex)) {
+          asked.addAll(e.log.map((l) => l.split(RegExp('[= ]')).first));
+          kinds.add(switch (e.step) {
+            NotCovered() => 'not covered',
+            EngineOutcome(capped: true) => 'capped',
+            EngineOutcome(:final possibleCauseIds)
+                when possibleCauseIds.length == 3 =>
+              'three causes',
+            EngineOutcome(:final possibleCauseIds)
+                when possibleCauseIds.isEmpty =>
+              'one cause',
+            _ => 'other',
+          });
+        }
+      }
+    }
+    expect(
+      kinds,
+      containsAll(['not covered', 'capped', 'three causes', 'one cause']),
+    );
+    expect(
+      asked,
+      containsAll([
+        's_breath',
+        'q_days',
+        'q_rash',
+        'q_urine',
+        'q_vomit',
+        's_vomit_count',
+      ]),
+    );
+    // A question that can only add points is never asked.
+    expect(asked, isNot(contains('q_ache')));
+  });
+}
