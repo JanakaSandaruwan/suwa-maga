@@ -126,7 +126,7 @@ Scope: a working prototype, on video, by 10 December.
 | D7 | The card offers a structured summary the patient can show a doctor | M1 |
 | D8 | A channeling deep link appears where the outcome names a specialty, labelled as paid and private | M2 |
 | D9 | A possible-causes line shows two or three clinician-written causes with a disclaimer, behind a tap, switchable per presentation and off until a clinician signs it off | M1 |
-| D10 | Every screen that gives health advice (the outcome card, the not-covered card, the tips screen) says plainly, in Sinhala, Tamil and English, that this is a prototype and a doctor has not checked the advice. The emergency card does not | M1 |
+| D10 | Every screen that gives health advice (the outcome card, the not-covered card, the tips screen) says plainly, in Sinhala, Tamil and English, that this is a prototype and a doctor has not checked the advice. Neither the emergency card nor an outcome card in the emergency band does | M1 |
 | E1 | A 1990 call button is on every screen, including during an assessment | M1 |
 | E2 | The emergency card renders with no network, from cached content | M1 |
 | E3 | The emergency path never depends on a model call completing | M1 |
@@ -152,7 +152,7 @@ Scope: a working prototype, on video, by 10 December.
 * M1 is a prototype: the clinical content (red flags, pathways, vocabulary, the not-covered card, tips) is drafted from cited public sources, and no clinician has reviewed it
 * `reviewed_by` stays required and says so, in the form `Not clinically reviewed: M1 prototype, drafted from <source>`; an empty one still fails the build (T2)
 * One agent review checks each content change against its cited source; a clinician signs all of it off before any real patient use (T7, M2)
-* Every screen that gives health advice says plainly that a doctor has not checked it (D10, built in T37, #77); the emergency card doesn't, so nothing casts doubt on "go now"
+* Every screen that gives health advice says plainly that a doctor has not checked it (D10, built in T37, #77); neither the emergency card nor an outcome card in the emergency band does, so nothing casts doubt on "go now"
 * D9 is unchanged: with no clinician to sign the line off, `show_possible_causes` stays false in every presentation
 
 ## Alerts, tips, directory and the publisher
@@ -227,9 +227,9 @@ Scope: a working prototype, on video, by 10 December.
 - The urgency bands are where a designer reaches for red, amber and green, and a meaningful share of users will not distinguish them
 - Each band needs a word and a shape, not just a colour
 
-* L5 stays M1 and open (#76): the si and ta in the clinical content are agent drafts, marked at the top of each file for a native speaker (#50), until a person checks them
-* L6 stays M1 too, and holds only once a native-speaker clinician has reviewed the translations (T20)
-* Until both hold, the submission says so; nothing in the safety or language sections moves to M2
+* L5 stays M1 and open (#76): the si and ta in the clinical content are agent drafts, marked at the top of each file for a native speaker (#50), until a person checks them; until then, the submission says so
+* L6 is unchanged by #76: it stays M1 and open, and meeting it or changing it is a person's call
+* Nothing in the safety or language sections moves to M2
 
 ## UX principles
 
@@ -281,7 +281,7 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 * [ ] The same answers always give the same questions, in the same order, and the same card
 * [ ] No must-not-miss cause that applies to the person's age band and sex is dropped unless an evidence row in its table rules it out
 * [ ] The possible-causes line is off in every presentation, because no clinician has signed it off (D9)
-* [ ] Every screen that gives health advice says it is a prototype that a doctor has not checked, and the emergency card doesn't (D10)
+* [ ] Every screen that gives health advice says it is a prototype that a doctor has not checked, and neither the emergency card nor an outcome card in the emergency band does (D10)
 * [ ] The test set includes romanised and code-mixed input, and passes at the same rate
 * [ ] Phone sign-in on a real number and Google sign-in both complete, and the profile saves and reloads
 * [ ] Choice-first questions render correctly, with text and voice reachable on every question

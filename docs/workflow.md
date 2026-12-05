@@ -77,7 +77,7 @@ Task keys go in issue and PR titles. Owned paths never overlap between tasks tha
 | T18 | Scenario and acceptance tests: red flags 100%, routing ≥90%, same answers give the same questions and card, no must-not-miss cause dropped without rule-out evidence, possible-causes rules, no identifiers reach the model | Acceptance list | `app/test/scenarios/`, `app/integration_test/` | T17 |
 | T19 | Device pass: offline, real Android and iPhone, Sinhala and Tamil rendering; bugs filed as `proposed` | E2, Q3, L1 | none | T17 |
 | T20 | Translation review and grade-5 reading check | L6, H4 | none; fixes go in `proposed` issues | T13, T16 |
-| T21 | Submission: demo video, write-up (saying plainly that the clinical content is an unreviewed prototype drafted from cited public sources, T36), AI tool list from merged PR descriptions and `docs/ai-tools/`, repo made public | V4 | `docs/submission/` | T18, T19 |
+| T21 | Submission: demo video, write-up (saying plainly that the clinical content is an unreviewed prototype drafted from cited public sources, and that its si and ta text are agent drafts until a native speaker checks them, L5; T36), AI tool list from merged PR descriptions and `docs/ai-tools/`, repo made public | V4 | `docs/submission/` | T18, T19 |
 
 ## App layout
 
