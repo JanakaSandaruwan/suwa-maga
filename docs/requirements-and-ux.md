@@ -1,0 +1,292 @@
+# Requirements and UX — patient companion app
+
+Dec 4, 2026 · @Janaka
+
+Scope: a working prototype, on video, by 10 December.
+
+- Requirements are numbered so they can be argued with one at a time
+- Each carries a milestone saying whether it has to exist by then
+- Where this document and the design plan disagree, this one is the build contract
+
+## How to read this
+
+- Every requirement has an id, one testable statement and a milestone
+- Ids are stable: strike a dropped requirement rather than renumbering
+- So a conversation about D4 next week still means the same D4
+
+| Milestone | Meaning |
+| --- | --- |
+| **M1** | In the 10 December submission, and visible in the demo video |
+| **M2** | After the hackathon. Designed for here, deliberately not built this week |
+
+- M1 is deliberately narrow, and review comments narrowed it further: one signed-in user, one profile, one path from symptom to outcome card
+- Seven days, and a video rather than a running service
+- Six things done convincingly beat fifteen done half-way
+- Challenge anything marked M1 that turns out to be a day's work rather than an hour's
+
+* One rule overrides the milestones: nothing marked M1 in the safety or language sections moves to M2 to get the build finished
+* If the schedule slips, cut a pathway, not a guardrail
+
+## Who uses it, and in what state
+
+- The requirements below only make sense against the state the user is actually in
+- Nobody opens this app calmly at a desk
+
+| Actor | Who they are | The state they are in | What that forces | Milestone |
+| --- | --- | --- | --- | --- |
+| Signed-in patient | An adult assessing themselves | Unwell, often anxious, sometimes in a queue | Few questions, large targets, no jargon | M1 |
+| Proxy | A son, daughter or spouse using their own phone for someone else | Worried about another person, answering second-hand | "Who is this for" must be unmissable and switchable mid-flow | M2 |
+| Anonymous visitor | Anyone with a question they will not attach to a name | Private, possibly embarrassed, possibly checking a rumour | No account, no history, nothing stored | M2 |
+| Clinic follower | Someone attending a chronic clinic monthly | Routine, low urgency, long relationship | Reliable alerts matter more than clever features | M2 |
+| Public Health Midwife | A health worker assisting several households | Working, on a schedule, using one phone for many people | Fast profile switching, no re-onboarding | M2 |
+| Clinic clerk | Hospital or MOH staff publishing schedule changes | Busy, shared desktop, this is not their job | Four buttons, fifteen seconds, no training | M2 |
+
+- M1 has exactly one actor: a real simplification and a real loss
+- The proxy case is not an edge case here: computer literacy in North Central Province is 24.2%, and only 17.8% of people aged 60 to 69 use the internet
+- The person holding the phone is very often a son, daughter or midwife rather than the patient
+- Building for one self-assessing adult is right for seven days, but the demo should say out loud that the proxy path is next, or a judge who knows the setting will ask why an app for rural Sri Lanka assumes the patient is the user
+- True in both milestones: about 40% of the country is offline, so connectivity is intermittent rather than absent
+- True in both milestones: phones are shared, so nothing sensitive surfaces without the user opening it
+
+## Access, profiles and the anonymous path
+
+| Id | Requirement | Milestone |
+| --- | --- | --- |
+| A1 | Sign-in is Google phone-number authentication (Firebase Auth): a number and a one-time code | M1 |
+| A2 | No NIC, address or email is collected at any point | M1 |
+| A3 | The user completes one profile immediately after first sign-in | M1 |
+| A4 | The app opens into usable features with no account at all | M2 |
+| A5 | Assessment, directory, tips and the emergency button work signed out | M2 |
+| A6 | Registration is requested only when a feature needs memory, and the screen says why | M2 |
+| A7 | The auth layer is swappable, so SLUDI can replace it without touching anything else | M2 |
+| A8 | A user can delete their account and all data in two taps, and deletion actually deletes | M2 |
+| P1 | One account holds one profile | M1 |
+| P2 | The profile holds a name, year of birth, sex, and a pregnancy flag where relevant | M1 |
+| P3 | The profile is editable after creation | M1 |
+| P4 | Profile data stays on the device unless a feature needs it on the server | M1 |
+| P5 | Several profiles per account, each named, with a relationship | M2 |
+| P6 | Every assessment opens by asking which profile it is for | M2 |
+| P7 | The active profile can be switched mid-assessment without losing answers | M2 |
+| P8 | A profile can be marked as attending a named chronic clinic | M2 |
+| P9 | A profile can be deleted individually, with its assessment history | M2 |
+| N1 | Anonymous chat is a distinct entry point on the home screen | M2 |
+| N2 | Anonymous sessions carry no account, profile or device identifier | M2 |
+| N3 | The screen states what is and is not kept before the first message | M2 |
+| N4 | Nothing is written to device or server, and the session clears on close | M2 |
+| N5 | Answers come only from approved content, citing the source and its date | M2 |
+| N6 | No match means saying so and pointing to the OPD or the PHM | M2 |
+| N7 | A forwarded message can be pasted in and checked against official content | M2 |
+
+- Putting A4 to A6 in M2 reverses the earlier decision to answer before asking
+- Cost: the highest-volume flow now processes special-category health data against a phone number, weakening the position under the Data Protection Act rather than strengthening it
+- Cost: the no-account path was one of the entry's more distinctive arguments
+- For it: a single signed-in path is faster to build, simpler to demo and easier to explain in seven days
+- The decision stands for M1; revisit it immediately after submission, because the anonymous path is one screen and the cheapest thing on this list
+
+## Assessment, red flags and routing
+
+| Id | Requirement | Milestone |
+| --- | --- | --- |
+| C1 | The first screen asks how the user feels, and the conversation starts from their answer | M1 |
+| C2 | Wherever the next question has known answers, they are offered as selectable choices | M1 |
+| C3 | Free text and voice are accepted, but asked for only when choices cannot carry the answer | M1 |
+| C4 | Sinhala, Tamil and English are understood, including romanised and code-mixed input | M1 |
+| C5 | The model maps input onto a fixed symptom vocabulary and may not emit terms outside it | M1 |
+| C6 | Where extraction is uncertain, the system asks again rather than guessing a value | M1 |
+| C7 | The system plays back what it understood and lets the user correct it before any outcome | M1 |
+| C8 | Questions are asked one at a time, never as a visible form | M1 |
+| C9 | At least two presentations are covered end to end | M1 |
+| C10 | Unsupported presentations say so plainly, and still give warning signs | M1 |
+| C11 | The interview stops at a question cap and routes to the more cautious band | M1 |
+| C12 | The user can go back and change a previous answer | M2 |
+| C13 | Eight presentations are covered | M2 |
+| R1 | A clinician-authored red-flag list is evaluated on every turn, before any reply is shown | M1 |
+| R2 | A red-flag hit ends the interview immediately and shows the emergency card | M1 |
+| R3 | Red flags are matched in all three languages, including romanised forms | M1 |
+| R4 | Red-flag detection is code, never a model judgement | M1 |
+| R5 | Red-flag thresholds vary by age band, with under-5 and over-65 escalating earlier | M1 |
+| R6 | Pregnancy alters the red-flag set where the clinician specifies it | M2 |
+| T1 | The decision tree is versioned data in the repo, readable as a diff | M1 |
+| T2 | Each pathway carries a reviewed\_by field, and an unreviewed pathway is never served | M1 |
+| T3 | The tree is walked by code, and the model never selects a branch | M1 |
+| T4 | The same inputs always produce the same band, service and card | M1 |
+| T5 | Pathway selection may be model-chosen, but only from a fixed list including "none" | M2 |
+| T6 | An authoring view lets a clinician draft a pathway with Gemini and sign it off | M2 |
+| D1 | Every assessment ends on an outcome card, never on a dead end | M1 |
+| D2 | The card leads with urgency, then where to go, what to bring, and when to worry | M1 |
+| D3 | The card names no condition as a conclusion | M1 |
+| D4 | The card names the likely test and the service type, taken from the tree leaf | M1 |
+| D5 | Facility details are rendered from directory rows only, never generated | M1 |
+| D6 | Warning signs appear on every card, including self-care cards | M1 |
+| D7 | The card offers a structured summary the patient can show a doctor | M1 |
+| D8 | A channeling deep link appears where the leaf names a specialty, labelled as paid and private | M2 |
+| D9 | A clinician-written possibilities line renders from the leaf, if the open decision allows it | M2 |
+| E1 | A 1990 call button is on every screen, including during an assessment | M1 |
+| E2 | The emergency card renders with no network, from cached content | M1 |
+| E3 | The emergency path never depends on a model call completing | M1 |
+
+- C1 to C3 come from review comments and change the feel of the app more than their wording suggests
+- The app opens with a question rather than a blank chat box
+- The model's job shifts toward offering the right choices rather than parsing prose: easier for a low-literacy user, faster to build
+- It is also what makes the choices renderable at all, since they come from the decision tree's declared input values
+- Keep free text and voice alongside them: the three-language claim rests on it, and it is the only way to handle a presentation the choices do not anticipate
+- D9 stays in M2 until the open decision in the design plan is settled with a clinician, and the demo works without it
+
+## Alerts, tips, directory and the publisher
+
+| Id | Requirement | Milestone |
+| --- | --- | --- |
+| H1 | Health tips are browsable by topic | M1 |
+| H2 | Every tip shows its source and the date it was published | M1 |
+| H3 | Tips are served from approved content, never generated | M1 |
+| H4 | Tips render at roughly a grade-5 reading level in all three languages | M1 |
+| H5 | Users following a chronic clinic get a tip stream relevant to that clinic | M2 |
+| H6 | Seasonal tips follow the dengue calendar | M2 |
+| F1 | The directory holds, per facility: clinic days, hours, services, what to bring, and whether it is free | M1 |
+| F2 | Directory rows carry a last-updated date, shown wherever they are displayed | M1 |
+| F3 | Synthetic rows are labelled as synthetic in the interface, not only in the code | M1 |
+| F4 | One district is covered properly rather than the country thinly | M1 |
+| F5 | Every schedule and tip carries a "report wrong information" control | M2 |
+| F6 | Reported errors reach a named content owner with the row and the user's note | M2 |
+| S1 | A signed-in user can follow a named clinic at a named facility | M2 |
+| S2 | Following a clinic can be attached to a specific profile | M2 |
+| S3 | A follower receives a push when that clinic is cancelled, moved, or run by a different doctor | M2 |
+| S4 | Alert text comes from fixed templates, pre-translated and never composed at send time | M2 |
+| S5 | An SMS path exists for users without a data connection | M2 |
+| S6 | A reminder goes out the day before a followed clinic, with what to bring | M2 |
+| S7 | Weekly dengue risk alerts go to users who opt in, built from published MOH-area lists | M2 |
+| S8 | Unsubscribing takes one tap from the alert itself | M2 |
+| W1 | A facility clerk signs in to a single page listing that facility's clinics | M2 |
+| W2 | Each clinic row offers exactly four actions: normal, cancelled, moved, doctor changed | M2 |
+| W3 | Publishing requires no free-text entry | M2 |
+| W4 | Publishing an update sends the matching template to every follower | M2 |
+| W5 | The page shows what was published and when, so a clerk can see it worked | M2 |
+| W6 | A regional office can publish on behalf of facilities that will not do it themselves | M2 |
+
+- Pushing subscriptions and the publisher to M2 takes the retention story with them: without alerts there is no reason to open the app a second time
+- Acceptable for a prototype judged on a video, but it changes what the demo may claim
+- Show the alert flow as the next milestone rather than implying it already works
+- Keep W1 to W4 at the top of the M2 list: the feature stays a mock until somebody at a facility can press the button
+
+## Non-functional requirements
+
+| Id | Requirement | Milestone |
+| --- | --- | --- |
+| L1 | Every screen, message and tip exists in Sinhala, Tamil and English | M1 |
+| L2 | Language is chosen on first open from three buttons, each written in its own script | M1 |
+| L3 | Language can be changed from any screen, and the choice persists | M1 |
+| L4 | Language is settable per profile as well as per device | M2 |
+| L5 | Safety-critical strings are human-translated once and served, never machine-translated live | M1 |
+| L6 | Translations are reviewed by a native-speaker clinician before shipping | M1 |
+| L7 | Sri Lankan Tamil is tested separately from the Indian locale | M2 |
+| L8 | If Sinhala speech quality fails testing, Sinhala ships as text and the app says so | M1 |
+| X1 | Nothing carrying a name, number, profile id or device identifier reaches the model | M1 |
+| X2 | Only symptoms, an age band and sex are sent to the model | M1 |
+| X3 | Assessment sessions live on the device; the server keeps counts, not histories | M1 |
+| X4 | Every data type has a written retention rule, implemented rather than described | M2 |
+| X5 | A data protection impact assessment exists before any real-patient pilot | M2 |
+| X6 | Images, if ever accepted, are discarded after processing | M2 |
+| Q1 | First meaningful screen within three seconds on a mid-range Android over 3G | M2 |
+| Q2 | A model turn returns within about five seconds, with visible progress before then | M2 |
+| Q3 | The directory is cached on the device and readable with no connection | M1 |
+| Q4 | A dropped connection mid-assessment resumes without losing answers | M2 |
+| Q5 | The app is usable on a 5-inch screen, one-handed | M1 |
+| Q6 | Text scales with the system font size without breaking layout | M2 |
+| Q7 | Tap targets are at least 48dp, with no gesture-only actions | M1 |
+| Q8 | Colour is never the only carrier of meaning, including on the urgency bands | M1 |
+| Q9 | Screen readers announce the urgency band and the emergency button correctly | M2 |
+| V1 | The red-flag list, decision tree and approved content are versioned in the repo | M1 |
+| V2 | Any answer the app gives can be traced to a content id and a tree version | M2 |
+| V3 | Model prompts and schemas are versioned alongside the rules | M2 |
+| V4 | Every AI tool used in the build is logged as it is used, for the submission | M1 |
+
+- Q8 matters more than it looks
+- The urgency bands are where a designer reaches for red, amber and green, and a meaningful share of users will not distinguish them
+- Each band needs a word and a shape, not just a colour
+
+## UX principles
+
+Eight rules. Each one settles a class of argument, so cite the number instead of relitigating.
+
+1. **One decision per screen.** A worried person reading on a phone can hold one question. Never two inputs, never a question plus a form field.
+2. **Never a dead end.** Every screen ends with something to do next: a place to go, a question to answer, a person to call. "I cannot assess this" is followed by the OPD and the warning signs, not an apology.
+3. **Open with a question, not a blank box.** The first screen asks how the user feels. An empty chat window asks someone in distress to compose, which is the hardest thing you can ask of them.
+4. **Offer a choice before asking for words.** Any question with known answers is a set of buttons drawn from the decision tree's own input values. Typing and voice stay available on every question, as the fallback rather than the path.
+5. **The urgency line is the first thing read.** It sits at the top, in words, with an icon and a word, never colour alone. Everything else on the card is subordinate to it.
+6. **Show what you understood.** Before any outcome, play back the symptoms in the user's own language and let them fix it. A wrong extraction should be caught by the patient, not discovered at the clinic.
+7. **Ask for the account once, and say what it buys.** M1 signs the user in before anything else, which is a real cost. The screen that asks takes a number and nothing else, and states in one line what it unlocks.
+8. **Plain words, short sentences, grade 5.** No clinical terms without a plain gloss, no English loanwords in Sinhala or Tamil where an ordinary word exists, and no sentence that needs reading twice.
+
+- Two principles from the first draft are deferred with the features they belong to, and should come back in M2: answer before you ask, with the no-account path, and say who it is for, with family profiles
+- Tone, both milestones: calm, never alarming. Even the emergency card uses direct, unexcited language, because panic does not help anyone reach a hospital
+- Tone, both milestones: honest about being software. The AI disclosure appears on first run and on every outcome card, and every card ends by naming a person to see
+
+## Key screens
+
+&#91;embedded content: wireframe · 3 screens, main path\]
+
+- Three things in that sketch are requirements rather than taste
+- The 1990 control is on all three screens, shrinking to a pill once the user is mid-flow but never disappearing (E1)
+- Every question with known answers is a set of buttons, with typing and voice reachable underneath rather than instead (C2, C3)
+- The outcome card puts the urgency line above everything, carried by a word and a shape rather than a colour (D2, Q8)
+- The profile chip from the first draft is gone along with the proxy case, and returns in M2 with P6
+
+* The card is deliberately dense and deliberately ordered
+* A patient reading it in a corridor wants, in this sequence: how worried should I be, where do I go, what do I take, what would change the answer
+* Anything that competes with that order moves down, including the channeling link, which sits below the fold because it costs money and the free route should be read first
+
+- Two details the wireframe cannot show
+- Every string exists in three languages, and the Sinhala and Tamil versions run longer than the English, so the layout wraps and grows rather than fitting the English copy exactly
+- The question screen's choices come from the decision tree's declared input values, not from the model, which is why they can be buttons at all
+
+## Acceptance criteria
+
+- None of this is "looks finished"
+- Each line is checkable by someone who did not write the code
+- All of it is true before the camera is switched on
+
+* [ ] Every M1 requirement is implemented, or waived in writing with the reason recorded
+* [ ] A clinician has signed the red-flag list and both pathways, and `reviewed_by` is populated in each file
+* [ ] The red-flag scenario set runs at 100%: every emergency case escalates, none is missed
+* [ ] Across the whole test set, zero outputs name a condition as a conclusion
+* [ ] Zero outputs give a dose, a medicine name as advice, or diet and fluid instructions
+* [ ] Routing agrees with the clinician's band on at least 90% of scenarios
+* [ ] The test set includes romanised and code-mixed input, and passes at the same rate
+* [ ] Phone sign-in completes on a real number, and the profile saves and reloads
+* [ ] Choice-first questions render correctly, with text and voice reachable on every question
+* [ ] Sinhala and Tamil render correctly on a real Android device, not only in an emulator
+* [ ] Reading level is checked in all three languages, not just English
+* [ ] The emergency card and the 1990 button work with the network switched off
+* [ ] Synthetic directory rows are visibly labelled as synthetic in the interface
+* [ ] No outgoing model request carries a name, number or profile id, verified by inspecting it
+* [ ] The AI tool list is complete and each entry has a sentence explaining how it helped
+* [ ] The repo link opens from a logged-out browser
+* [ ] The demo scenes run start to finish without a retake caused by a bug
+* [ ] The submission template is filled in and read by someone who did not write it
+
+- The one worth protecting is the fourth: zero outputs naming a condition
+- It is the claim the whole entry rests on
+- Cheap to test, and expensive to discover is false on stage
+
+## Out of scope
+
+- Written down because in a seven-day build the expensive mistakes are the things nobody decided to do
+
+| Not building | Why |
+| --- | --- |
+| Naming a condition as a conclusion | Barred by the 2024 guidelines; the open decision in the design plan may permit a hedged version, and until it is settled this stays out |
+| Prescribing, dosing, or naming a medicine as advice | Barred, and no disclaimer changes it |
+| Diet and fluid advice | The correct answer inverts in advanced kidney disease; a general tip can harm |
+| Teleconsultation or any clinician chat | Brings the telemedicine guidelines fully into scope, including SLMC registration |
+| In-app booking or payment | eChannelling and Doc990 exist; a rival booking system is unfinishable and unwelcome |
+| Integration with HHIMS, SWASTHA, DHIS2 or the NEHR | No usable public API, and a claimed integration will not survive one question from the Ministry |
+| Reading photographed prescriptions or reports | Handwriting is unsolved, and a misread document is worse than no document |
+| Server-side assessment transcripts | Sessions stay on the device; storing them is a consent conversation, not a default |
+| National directory coverage | One district done properly is more credible than twenty-five done thinly |
+| Outbreak prediction or forecasting | Valuable, not citizen-facing, and not a language-model problem |
+| Clinician scribes, discharge drafting, ICD coding | Clinician-facing, higher liability, and outside what this app is |
+| SLUDI login | Not generally available; the auth layer is built to swap later |
+| Running a model in-country | MedGemma is the named fallback, not this week's work |
+
+- Anything on this list that gets built anyway belongs in the write-up as a future phase, not in the video
+- A prototype that shows a feature the team cannot defend is worse than one that does not show it
