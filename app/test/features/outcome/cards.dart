@@ -8,6 +8,8 @@ const disclosure =
 const disclosureWithCauses =
     'Suwa Maga is an AI assistant, not a doctor. The possible causes are not '
     'a diagnosis.';
+const prototypeNotice =
+    'This is a test version. A doctor has not checked this advice yet.';
 const disclaimer =
     'These are possibilities a doctor may check for. This is not a diagnosis. '
     'Only a doctor can tell what is causing this.';

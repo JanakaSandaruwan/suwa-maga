@@ -8,6 +8,7 @@ import '../../core/contracts/contracts.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../directory/bundled_content.dart';
 import '../emergency/card_parts.dart';
+import '../outcome/prototype_notice.dart';
 
 /// Health tips (H1–H3): a choice of topics, then the chosen topic's tips in
 /// file order. Each tip shows its title, summary, source and published date;
@@ -104,6 +105,8 @@ class _TipsState extends State<_Tips> {
               _TipCard(tip, key: ValueKey(tip.id)),
             ],
           const SizedBox(height: 20),
+          PrototypeNotice(l10n.tips_prototype_notice), // D10
+          const SizedBox(height: 12),
           Text(
             l10n.tips_source_note,
             style: text.bodySmall?.copyWith(color: AppColors.muted),

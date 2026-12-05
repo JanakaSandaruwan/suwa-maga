@@ -14,7 +14,8 @@ import 'cards.dart';
 
 void main() {
   testWidgets('reads in order: urgency, where to go, what to bring, the '
-      'likely test, warning signs (D2)', (tester) async {
+      'likely test, warning signs (D2), then the notes: the prototype notice '
+      '(D10) and the AI disclosure', (tester) async {
     await pumpScreen(tester, OutcomeScreen(card: outcomeCard()));
 
     final inOrder = [
@@ -30,6 +31,7 @@ void main() {
       'You feel drowsy',
       'Show this to the doctor',
       'Back to the first screen',
+      prototypeNotice,
       disclosure,
     ];
     final tops = [for (final t in inOrder) top(tester, find.text(t))];
@@ -110,6 +112,27 @@ void main() {
       'Watch it at home for now',
     });
     expect(shapes, hasLength(UrgencyBand.values.length));
+  });
+
+  testWidgets('the self-care line is cautious, never absolute (#44)', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      OutcomeScreen(card: outcomeCard(band: UrgencyBand.selfCare)),
+    );
+
+    expect(
+      find.text(
+        'You can watch this at home for now. See a doctor if it gets worse, '
+        'does not get better, or you are worried.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(RegExp('not need a doctor', caseSensitive: false)),
+      findsNothing,
+    );
   });
 
   testWidgets('names the service and shows the first directory row with its '
@@ -264,6 +287,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Go to the emergency unit now if'), findsOneWidget);
+    expect(find.text(prototypeNotice), findsOneWidget);
     expect(find.text(disclosure), findsOneWidget);
   });
 
