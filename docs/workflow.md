@@ -26,7 +26,7 @@ A person starts work in one of two ways: `/do-task` in their own Claude Code or 
 
 1. The coder opens the PR.
 2. One agent that didn't write it reviews it with `review-pr` and posts an "Agent review" comment: findings, and whether it needs a person.
-3. The coder fixes every Blocker and Should fix, pushes, and replies. No second review.
+3. The coder fixes every Blocker and Should fix, pushes, and replies. No second review, and no rebase after it: `main` comes in by merge.
 4. `merge-pr` checks the gate (scope, one review, findings fixed, checks pass at the final head, no "Needs a person") and squash-merges.
 
 Nothing on GitHub enforces this while the repo is private on a free account; the skills hold the line. Once the repo is public, protect `main` to require a PR and passing checks. Don't require approvals: agents merge with the account of the person they run for, and GitHub doesn't count your own approval.
@@ -39,7 +39,7 @@ Task keys go in issue and PR titles. Owned paths never overlap within a wave.
 
 | Key | Task | Requirements | Owned paths | After |
 | --- | --- | --- | --- | --- |
-| T01 | Workflow setup (this document) | V4 | `AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore`, `docs/workflow.md`, `docs/review-checklist.md`, `docs/ai-tools/`, `.github/`, `.agents/`, `.claude/`, `scripts/claim.sh`, `scripts/claims.sh` | — |
+| T01 | Workflow setup (this document) | V4 | `AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore`, `docs/workflow.md`, `docs/review-checklist.md`, `docs/ai-tools/`, `docs/architecture.md`, `.github/`, `.agents/`, `.claude/`, `scripts/claim.sh`, `scripts/claims.sh` | — |
 | T02 | App skeleton and contracts: Flutter project, the layout below, dependencies from the architecture, Noto Sans Sinhala and Tamil, theme, router with every screen as a placeholder, app shell with a slot for the 1990 button, interfaces and models in `core/contracts/` (including the `content.json` shape), fakes, ARB files with keys for the six designed screens, `cloudbuild.yaml` | Q5, Q7 | `app/` except folders later tasks own, `cloudbuild.yaml` | T01 |
 
 ### Wave 1: parallel
@@ -47,7 +47,7 @@ Task keys go in issue and PR titles. Owned paths never overlap within a wave.
 | Key | Task | Requirements | Owned paths | After |
 | --- | --- | --- | --- | --- |
 | T03 | Firebase and platform setup: project, Blaze, budget alert, Auth providers, test numbers, `flutterfire configure`, App Check, key restrictions, Cloud Build trigger; mic permission text, Google sign-in URL schemes, `tel:` queries | A1, E1 | `app/android/`, `app/ios/`, `app/lib/firebase_options.dart`, `app/lib/app/bootstrap.dart` | T02 |
-| T04 | Content bundler and checks | T1, T2, L1, D3, D6, V1 | `tools/bundle/`, `content/banned-terms.yaml` | T02 |
+| T04 | Content bundler and checks | T1, T2, L1, D3, D6, V1 | `tools/bundle/`, `content/banned-terms.yaml`, `cloudbuild.yaml` | T02 |
 | T05 | Red flags and shared vocabulary, with the clinician | R1, R3, R5, V1 | `content/redflags.yaml`, `content/vocabulary/common.yaml`, `content/scenarios/redflags/` | T02 |
 | T06 | Pathway A content | C9, D2, D4, D6, T2 | `content/pathways/<a>.yaml`, `content/vocabulary/<a>.yaml`, `content/scenarios/<a>/` | T02, C9 decided |
 | T07 | Pathway B content | C9, D2, D4, D6, T2 | `content/pathways/<b>.yaml`, `content/vocabulary/<b>.yaml`, `content/scenarios/<b>/` | T02, C9 decided |
@@ -56,7 +56,7 @@ Task keys go in issue and PR titles. Owned paths never overlap within a wave.
 | T10 | Gemini extraction: request builder, client, prompt and schema, eval tool | C4, C5, C6, X1, X2, V3 | `app/lib/gemini/`, `app/test/gemini/`, `content/model/`, `tools/eval/` | T02 |
 | T11 | Spoken Sinhala test, start now | L8 | `docs/spikes/l8-spoken-sinhala.md`, `tools/spikes/l8/` | — |
 | T12 | Sign-in, profile, on-device storage | A1–A3, P1–P4, X3 | `app/lib/auth/`, `app/lib/profile/`, `app/lib/storage/`, `app/lib/features/onboarding/`, matching tests | T02; T03 for real sign-in |
-| T13 | Language picker and app strings in three languages | L1–L3, L5 | `app/lib/features/language/`, translations in `app/lib/l10n/` | T02 |
+| T13 | Language picker and app strings in three languages | L1–L3, L5 | `app/lib/features/language/`, `app/test/features/language/`; translations go in the ARB files under the shared-file rule | T02 |
 | T14 | Assessment screens: home, question, check | C1–C3, C7, C8 | `app/lib/features/assessment/`, matching tests | T02 |
 | T15 | Outcome card, emergency card, 1990 button | D2, D7, E1, E2, Q8 | `app/lib/features/outcome/`, `app/lib/features/emergency/`, matching tests | T02 |
 | T16 | Tips and directory, screens and content | H1–H4, F1–F4, Q3 | `app/lib/features/tips/`, `app/lib/features/directory/`, `content/tips/`, `content/directory/`, matching tests | T02, F4 decided |
@@ -68,8 +68,8 @@ Task keys go in issue and PR titles. Owned paths never overlap within a wave.
 | T17 | Assessment flow: wire screens to matcher, walker, Gemini client and card builder | E3, C6, C7, R2 | `app/lib/flow/`, `app/test/flow/` | T08, T09, T10, T14, T15 |
 | T18 | Scenario and acceptance tests: red flags 100%, routing ≥90%, no identifiers reach the model | Acceptance list | `app/test/scenarios/`, `app/integration_test/` | T17 |
 | T19 | Device pass: offline, real Android and iPhone, Sinhala and Tamil rendering; bugs filed as `proposed` | E2, Q3, L1 | none | T17 |
-| T20 | Translation review and grade-5 reading check | L6, H4 | fixes go to the owning task's paths | T13, T16 |
-| T21 | Submission: demo video, write-up, AI tool list from `docs/ai-tools/`, repo made public | V4 | `docs/submission/` | T18, T19 |
+| T20 | Translation review and grade-5 reading check | L6, H4 | none; fixes go in `proposed` issues | T13, T16 |
+| T21 | Submission: demo video, write-up, AI tool list from merged PR descriptions and `docs/ai-tools/`, repo made public | V4 | `docs/submission/` | T18, T19 |
 
 ## App layout
 

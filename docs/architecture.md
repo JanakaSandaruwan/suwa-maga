@@ -305,7 +305,7 @@ design/     UI design
 
 - Build in Google Antigravity and keep a screenshot of the project in it (+5).
 - Claim the Gemini credits from the team dashboard each day until 7 Dec (+5).
-- Log every AI tool as it's used, each person in their own `docs/ai-tools/<github-username>.md` (V4).
+- Log every AI tool as it's used (V4): in each PR's description, and in `docs/ai-tools/` for work outside a PR.
 - Use Firebase test phone numbers while developing: real SMS messages are billed and rate-limited. Do one real-number sign-in for the acceptance check.
 
 ## M2 seams

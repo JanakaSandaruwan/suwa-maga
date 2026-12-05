@@ -22,8 +22,8 @@ What every PR review checks, by an agent or a person. Requirement ids refer to [
 
 ## 3. Scope
 
-- The PR closes one `task` issue and changes only its Owned paths, unless labelled `contract-change`.
-- Shared-file rules in AGENTS.md are followed; `app/assets/content.json` isn't committed.
+- The PR closes one `task` issue and changes only its Owned paths plus the shared-file exceptions in AGENTS.md (own dependency lines, own prefixed ARB keys), unless labelled `contract-change`.
+- `app/assets/content.json` isn't committed. The PR description lists the AI tools used (V4).
 
 ## 4. Language and accessibility
 

@@ -68,7 +68,9 @@ Rules whichever skill runs:
 
 - No code without a claimed `task` issue: `scripts/claim.sh <n>`. Change only its Owned paths; `scripts/claims.sh` lists everyone else's. New work you find goes in an issue labelled `proposed`.
 - One agent per worktree, one task per branch, `task/<n>-<slug>`.
-- Shared files: in `pubspec.yaml` add only your own dependency lines; in the ARB files add feature-prefixed keys (`outcome_…`) in alphabetical position, in all three languages; never commit `app/assets/content.json`; change `app/lib/core/contracts/` or the router only in a PR labelled `contract-change`.
+- **Shared-file exceptions**, the only edits allowed outside Owned paths: your own dependency lines in `app/pubspec.yaml` (on a conflict keep both, take `main`'s `pubspec.lock` and re-run `flutter pub get`), and your own feature-prefixed keys (`outcome_…`) in `app/lib/l10n/app_{en,si,ta}.arb`, in alphabetical position and all three languages. Never commit `app/assets/content.json`. Change `app/lib/core/contracts/` or the router only in a PR labelled `contract-change`.
+- Log AI tool use (V4) in the PR description. Work done outside a PR goes in `docs/ai-tools/<github-username>.md` through its own docs PR.
+- After a PR's review, bring in `main` with `git merge origin/main`; never rebase or force-push a reviewed branch.
 - Each PR gets one review, by an agent that didn't write it. Every Blocker and Should fix is fixed; fix commits aren't reviewed again.
 - Merge only through `merge-pr`. A PR on the checklist's "Needs a person" list waits for a person.
 - Open decisions (C9, F4, A1/A2, L8) are a person's call: stop and ask.
@@ -78,12 +80,12 @@ Rules whichever skill runs:
 - At least one Google AI product at the core (here: Gemini on Vertex AI). "Use of Google AI and technical depth" is 25% of the score.
 - The code must be in a **public** repo by submission; the repo is currently private.
 - Demo video of 3 minutes or less; hosting not required.
-- Every AI tool used to build it must be listed in the submission: log each one under `docs/ai-tools/` as it is used (V4).
+- Every AI tool used to build it must be listed in the submission: log each one as it is used (V4): in the PR description, or in `docs/ai-tools/` for work outside a PR.
 - Bonus: build in Google Antigravity (keep a screenshot as proof); claim the daily Gemini credits until 7 Dec.
 
 ## Conventions
 
-- Commit messages carry no `Co-Authored-By` trailer or other attribution for an AI tool. AI use is recorded in `docs/ai-tools/` instead.
+- Commit messages carry no `Co-Authored-By` trailer or other attribution for an AI tool. AI use is recorded in PR descriptions and `docs/ai-tools/` instead.
 - Changes reach `main` only through pull requests, squash-merged through `merge-pr`. PR title: `[T08] Red-flag matcher`, with the task key.
 
 ## Open decisions

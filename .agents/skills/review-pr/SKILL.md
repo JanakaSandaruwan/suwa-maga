@@ -28,4 +28,4 @@ You are reviewing a pull request you did not write. Find what is wrong with it; 
 
    Severity: **Blocker** breaks sections 1 to 3 of the checklist or correctness; **Should fix** is a real defect; **Nit** is an improvement.
 
-Each PR gets one review. If asked again after fixes, check only that each earlier finding was addressed, and say so in a short follow-up comment.
+Each PR gets one review. If asked again after fixes, check only that each earlier finding was addressed, and say so in a short comment headed `## Review follow-up`, never `## Agent review`.
