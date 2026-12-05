@@ -107,6 +107,11 @@ final class EngineEvent extends FlowEvent {
   final EngineStep step;
 }
 
+/// Where a run sent the patient, as routing compares it (R2, D4): the band,
+/// the service, and whether it was the emergency card (a red flag) or an
+/// outcome card. The emergency card's service is the emergency unit's.
+typedef Routing = ({UrgencyBand band, String service, bool emergencyCard});
+
 /// Everything one run of a scenario showed and did.
 class ScenarioRun {
   ScenarioRun({
@@ -170,6 +175,26 @@ class ScenarioRun {
   /// The band the patient was sent to: emergency for the emergency card.
   UrgencyBand? get band =>
       emergency != null ? UrgencyBand.emergency : outcome?.band;
+
+  /// The directory service of the emergency unit: the emergency card lists
+  /// its facilities (D5), and an outcome card in the emergency band names it
+  /// (D4).
+  String get emergencyService => ContentCardBuilder(content).emergencyService;
+
+  /// Where the patient was sent, as routing compares it; null with no card.
+  Routing? get routing => switch ((emergency, outcome)) {
+    (_?, _) => (
+      band: UrgencyBand.emergency,
+      service: emergencyService,
+      emergencyCard: true,
+    ),
+    (null, final card?) => (
+      band: card.band,
+      service: card.service,
+      emergencyCard: false,
+    ),
+    (null, null) => null,
+  };
 
   @override
   String toString() =>

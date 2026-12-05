@@ -1,9 +1,9 @@
 # Fixture scenarios: test text, not clinical content. See redflags.yaml.
 #
 # Cough or breathing difficulty, with the possible-causes line on: the
-# question cap and its cautious band (C11), "not sure" (C6), a sentence that
-# rules every cause out (C10), and the not-covered card from "Something
-# else".
+# question cap and its cautious band (C11), the outcome card in the
+# emergency band (D4, D9), "not sure" (C6), a sentence that rules every
+# cause out (C10), and the not-covered card from "Something else".
 
 assessment:
   # C11: the cap ends it while causes in three bands still stand, so the card
@@ -51,6 +51,28 @@ assessment:
     expect:
       band: self_care
       questions: [breathing_hard, cough_weeks, phlegm, wheeze]
+
+  # D4 and D9: a wheeze keeps the under-5 cause in the emergency band, so
+  # when the cap ends it the card is the outcome card in that band, at the
+  # emergency unit, with no possible causes though the line is on. No rule
+  # fires.
+  - id: cough_under_5_wheeze_emergency_band
+    presentation: cough_breathing
+    language: en
+    age_band: under_5
+    sex: male
+    answers:
+      breathing_hard: "no"
+      cough_weeks: 1_to_3_weeks
+      phlegm: "yes"
+      night_sweats: "yes"
+      wheeze: "yes"
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: true
+      questions: [breathing_hard, cough_weeks, wheeze, phlegm]
 
   # C6 and C11: "not sure" leaves the must-not-miss cause standing, and the
   # cap ends it on that cause's band.

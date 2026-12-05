@@ -6,7 +6,7 @@
 /// | Rule | Requirement |
 /// | --- | --- |
 /// | ends on a card | D1 |
-/// | a red-flag scenario reaches the emergency card; `expect` holds | R2, acceptance list |
+/// | a red-flag scenario reaches the emergency card; `red_flag: none` in the emergency band reaches the outcome card in that band at the emergency unit; `expect` holds | R2, D4, acceptance list |
 /// | typed text is checked for red flags before any model call | E3 |
 /// | "not sure" is never asked again; a question comes back only as one re-ask of an unclear answer | C6 |
 /// | past the cap, only screening questions; a capped card has the most urgent band left | C11 |
@@ -49,16 +49,34 @@ List<String> runProblems(ScenarioRun run, {BannedTerms? banned}) => [
 ];
 
 /// The scenario's `expect`, apart from a band that isn't emergency, which is
-/// scored across all scenarios (see [RoutingReport]).
+/// scored across all scenarios (see [RoutingReport]). In the emergency band,
+/// the card and its service: the emergency card for a red-flag scenario,
+/// the outcome card at the emergency unit for `red_flag: none`.
 List<String> expectProblems(ScenarioRun run) {
-  final expect = run.scenario.expect;
+  final s = run.scenario;
+  final expect = s.expect;
   final problems = <String>[];
-  final band = run.band;
-  if (run.scenario.expectsEmergency && run.emergency == null) {
+  final routing = run.routing;
+  if (s.expectsEmergencyCard && !(routing?.emergencyCard ?? false)) {
     problems.add(
       'red flag missed: expected the emergency card, got '
-      '${band?.json ?? 'no card'}',
+      '${routing == null ? 'no card' : _routed(routing)}',
     );
+  }
+  if (s.expectsEmergencyOutcome) {
+    final unit = run.emergencyService;
+    final got = switch (routing) {
+      null => 'no card',
+      final r when r.emergencyCard => 'the emergency card',
+      final r when r.band != UrgencyBand.emergency => r.band.json,
+      final r when r.service != unit => 'one at ${r.service}',
+      _ => null,
+    };
+    if (got != null) {
+      problems.add(
+        'expected the outcome card in the emergency band at $unit, got $got',
+      );
+    }
   }
   final fired = run.fired?.rule.id;
   if (expect.redFlag case final rule? when rule != (fired ?? noRedFlag)) {
@@ -70,9 +88,7 @@ List<String> expectProblems(ScenarioRun run) {
     );
   }
   if (expect.service case final service?) {
-    final actual = run.emergency != null
-        ? ContentCardBuilder(run.content).emergencyService
-        : run.outcome?.service;
+    final actual = routing?.service;
     if (actual != service) {
       problems.add('expected service $service, got $actual');
     }
@@ -505,15 +521,25 @@ List<MapEntry<String, String>> redFlagFixes(ScenarioRun run) {
 /// Routing agreement across scenarios: there is at least one scenario and
 /// at least one red-flag scenario, every red-flag scenario escalates, and at
 /// least [threshold] of scenarios, overall and in each script, get the
-/// scenario's band (acceptance list, C4).
+/// scenario's band (acceptance list, C4). In the emergency band, the card
+/// and service must agree too: the emergency card for a red-flag scenario,
+/// the outcome card at [emergencyService] for `red_flag: none` (R2, D4).
 ///
 /// The summary also tallies each tag, and names the red-flag rules no
-/// scenario fired; neither fails the run.
+/// red-flag scenario fired; neither fails the run. Only red-flag scenarios,
+/// which expect the emergency card, count as red flags.
 class RoutingReport {
-  RoutingReport(this.threshold, {Iterable<String> redFlagRules = const []})
-    : _rules = [...redFlagRules];
+  RoutingReport(
+    this.threshold, {
+    required this.emergencyService,
+    Iterable<String> redFlagRules = const [],
+  }) : _rules = [...redFlagRules];
 
   final double threshold;
+
+  /// The emergency unit's directory service: the emergency card's, and the
+  /// one an outcome card in the emergency band must name.
+  final String emergencyService;
   final List<String> _rules;
   final _fired = <String>{};
   final _all = _Tally();
@@ -522,30 +548,56 @@ class RoutingReport {
   final _tags = <String, _Tally>{};
   final List<String> disagreements = [];
 
-  /// Counts [s], which got [actual] and fired [firedRule], if any.
-  void add(Scenario s, UrgencyBand? actual, {String? firedRule}) {
-    final agrees = actual == s.expect.band;
+  /// Counts [s], which went to [actual] (null for no card) and fired
+  /// [firedRule], if any.
+  void add(Scenario s, Routing? actual, {String? firedRule}) {
+    final agrees = _agrees(s, actual);
     _all.add(agrees);
     (_scripts[s.script] ??= _Tally()).add(agrees);
     for (final tag in s.tags) {
       (_tags[tag] ??= _Tally()).add(agrees);
     }
-    if (s.expectsEmergency) _redFlags.add(agrees);
-    if (firedRule != null) _fired.add(firedRule);
+    if (s.expectsEmergencyCard) {
+      _redFlags.add(agrees);
+      if (firedRule != null) _fired.add(firedRule);
+    }
     if (!agrees) {
+      final band = s.expect.band;
       final direction = actual == null
           ? 'no card'
-          : actual.index < s.expect.band.index
+          : actual.band.index < band.index
           ? 'more urgent'
-          : 'LESS urgent';
+          : actual.band.index > band.index
+          ? 'LESS urgent'
+          : actual.emergencyCard != s.expectsEmergencyCard
+          ? 'another card'
+          : 'another service';
+      final got = actual == null
+          ? 'no card'
+          : band == UrgencyBand.emergency
+          ? _routed(actual)
+          : actual.band.json;
       disagreements.add(
-        '${s.id} (${s.script}): expected ${s.expect.band.json}, got '
-        '${actual?.json ?? 'no card'} ($direction)',
+        '${s.id} (${s.script}): expected ${_expected(s)}, got $got '
+        '($direction)',
       );
     }
   }
 
-  /// The red-flag rules no scenario fired, in content order.
+  bool _agrees(Scenario s, Routing? actual) {
+    if (actual == null || actual.band != s.expect.band) return false;
+    if (s.expect.band != UrgencyBand.emergency) return true;
+    return actual.emergencyCard == s.expectsEmergencyCard &&
+        actual.service == emergencyService;
+  }
+
+  String _expected(Scenario s) => s.expectsEmergencyCard
+      ? 'the emergency card'
+      : s.expectsEmergencyOutcome
+      ? 'the outcome card in the emergency band at $emergencyService'
+      : s.expect.band.json;
+
+  /// The red-flag rules no red-flag scenario fired, in content order.
   List<String> get rulesWithNoScenario => [
     for (final rule in _rules)
       if (!_fired.contains(rule)) rule,
@@ -598,6 +650,14 @@ class _Tally {
 }
 
 String _percent(double share) => '${(share * 100).toStringAsFixed(0)}%';
+
+/// [r] as messages name it: the emergency card, the outcome card in the
+/// emergency band with its service, or another band.
+String _routed(Routing r) => r.emergencyCard
+    ? 'the emergency card'
+    : r.band == UrgencyBand.emergency
+    ? 'the outcome card in the emergency band at ${r.service}'
+    : r.band.json;
 
 bool _sameList(List<Object?> a, List<Object?> b) {
   if (a.length != b.length) return false;
