@@ -1,0 +1,763 @@
+# Fever scenarios tapped on buttons only (T06, #7), in the format in
+# app/test/scenarios/support/scenario.dart. Each one walks the real app over
+# the content bundle: the screening questions from content/redflags.yaml
+# first, then the fever table in content/pathways/fever.yaml.
+#
+# NOT CLINICALLY REVIEWED: an M1 prototype (#76). Each `expect` has the
+# source for its band beside it; the pathway file says which choices are
+# over-triage. The language field only sets the app language here.
+#
+# Three causes in the table have the emergency band: dengue with warning
+# signs and dengue with signs that shock may be coming, both from the
+# third day, and malaria after travel. The harness can't yet expect an
+# emergency-band outcome card (it reads `band: emergency` as the red-flag
+# emergency card), so the paths that end on one have no scenario until
+# T39 (#87); PR #85 lists them. The scenarios here show each of those
+# causes ruled out, as the comment on each says.
+#
+# Sources (the same keys as content/pathways/fever.yaml):
+#   [DF-GP]   Epidemiology Unit, Ministry of Health, Sri Lanka. Dengue
+#             illness fact sheet for general practitioners and primary care
+#             doctors, September 2012. Pages are the fact sheet's own.
+#             https://www.epid.gov.lk/storage/post/pdfs/fact_sheet_on_dengue_for_primary_care_doctors.pdf
+#   [DF-2025] Epidemiology Unit, Sri Lanka. Dengue Fever Fact Sheet, June
+#             2025.
+#             https://www.epid.gov.lk/storage/post/pdfs/en_6887cbc5daa14_Dengue_UPDATED.pdf
+#   [LEPTO]   Epidemiology Unit, Sri Lanka. Leptospirosis Fact Sheet, May
+#             2025.
+#             https://www.epid.gov.lk/storage/post/pdfs/en_6824d58d6dd63_Leptospirosis_Fact_Sheet_TD.pdf
+#   [IMCI]    WHO. IMCI chart booklet, March 2014. PDF page numbers.
+#             https://cdn.who.int/media/docs/default-source/mca-documents/9789241506823_chartbook_eng.pdf
+#   [ITH]     WHO. International Travel and Health, chapter 7: Malaria,
+#             2020 update. PDF page numbers.
+#             https://cdn.who.int/media/docs/default-source/travel-and-health/9789241580472-eng-chapter-7.pdf
+#   [MAL-SL]  WHO South-East Asia. "WHO certifies Sri Lanka malaria-free",
+#             5 September 2016.
+#             https://www.who.int/southeastasia/news/detail/05-09-2016-who-certifies-sri-lanka-malaria-free
+#   [TYPHOID] WHO. Typhoid fact sheet, 30 March 2023.
+#             https://www.who.int/news-room/fact-sheets/detail/typhoid
+#   [IITT]    WHO, ICRC and MSF. Interagency Integrated Triage Tool
+#             (released by WHO in 2020), as cited by content/redflags.yaml
+#             (T05): https://www.who.int/tools/triage
+#
+# Every red-flag scenario cites the source T05 gives for its rule in
+# content/redflags.yaml; the band is the emergency card (R2).
+
+assessment:
+  # --- Fever for less than 2 days, nothing else: see a doctor soon ---
+
+  # Shows three emergency causes ruled out: warning signs and signs that
+  # shock may be coming by "less than 2 days" (fever_warning_signs is never
+  # asked), and malaria by "no" to travel.
+  - id: fever_buttons_adult_male_day1_soon
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care": the first blood count is
+    # on the third day of fever, and p. 3 and p. 4 count the warning signs
+    # and the signs of coming shock from day 3; DF-2025, p. 4: see a doctor
+    # for a high fever with no clear reason that lasts more than a few days;
+    # MAL-SL 2016: no malaria caught in Sri Lanka since 2012.
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      service: opd
+      not_covered: false
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_travel, fever_long_term_illness, fever_alone_or_far, fever_lepto_exposure, fever_lepto_signs]
+
+  - id: fever_buttons_adult_female_day1_soon
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+      fever_pregnant: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care" (first blood count on the
+    # third day); DF-2025, p. 4 (see a doctor if a high fever lasts more
+    # than a few days).
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_travel, fever_pregnant, fever_long_term_illness, fever_alone_or_far, fever_lepto_exposure, fever_lepto_signs]
+
+  - id: fever_buttons_teen_day1_soon
+    presentation: fever
+    language: ta
+    age_band: 5_to_17
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+      fever_pregnant: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    # Expect: DF-GP 2012 covers adults and children; p. 2, "Ambulatory
+    # care" (first blood count on the third day). DF-2025, p. 4.
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      service: opd
+      capped: false
+
+  # --- What makes it "see a doctor today" ---
+
+  # Shows three emergency causes ruled out on day 3: warning signs by "no"
+  # to fever_warning_signs, signs that shock may be coming by normal
+  # breathing and urine in the last 4 hours, and malaria by "no" to travel.
+  # The rest share "today" at the OPD, so the interview stops there.
+  - id: fever_buttons_adult_day3_today
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_2_to_7_days
+      fever_warning_signs: "no"
+      fever_travel: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care": first blood count on the
+    # third day, then daily review; p. 3, "Differentiation of DHF from DF":
+    # complications usually come after the third day.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_warning_signs, fever_travel]
+
+  - id: fever_buttons_over_7_days_today
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_over_7_days
+      fever_warning_signs: "no"
+      fever_travel: "no"
+    # Expect: IMCI 2014, PDF p. 8, "Does the child have fever?": a fever
+    # every day for more than 7 days is referred for assessment; TYPHOID
+    # 2023, "Overview" and "Symptoms": a prolonged high fever can be a
+    # life-threatening infection. "Today" is the table's over-triage.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_warning_signs, fever_travel]
+
+  - id: fever_buttons_pregnant_today
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+      fever_pregnant: "yes"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care": a blood count on the
+    # first day of fever in pregnancy; p. 3, "Admission to a hospital": a
+    # pregnant mother is admitted on the second day of fever.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+
+  - id: fever_buttons_long_term_illness_today
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+      fever_long_term_illness: "yes"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care": a blood count on the
+    # first day of fever with a long-term illness; p. 3, "Admission to a
+    # hospital": diabetes, kidney failure, heart disease, thalassaemia and
+    # obesity may need admission without warning signs.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+
+  - id: fever_buttons_alone_or_far_today
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "yes"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    # Expect: DF-GP 2012, p. 3, "Admission to a hospital": living alone, or
+    # far from a health facility without reliable transport, may need
+    # admission even without warning signs.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_travel, fever_long_term_illness, fever_alone_or_far, fever_lepto_exposure, fever_lepto_signs]
+
+  # An exposure keeps leptospirosis whatever the signs, so the signs
+  # question is not asked.
+  - id: fever_buttons_paddy_field_today
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "yes"
+    # Expect: LEPTO 2025, p. 2, "How is leptospirosis diagnosed?": suspect
+    # it more after contact at work; "How is leptospirosis treated?": treat
+    # as soon as it is suspected; p. 3: farming and flood water.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_travel, fever_long_term_illness, fever_alone_or_far, fever_lepto_exposure]
+
+  - id: fever_buttons_red_eyes_today
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+      fever_pregnant: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "yes"
+    # Expect: LEPTO 2025, p. 2, "What are the symptoms?": consider it in a
+    # fever with red eyes, calf or lower-back muscle pain, or yellow skin;
+    # "How is leptospirosis treated?": treat as soon as it is suspected.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+
+  # Breathing a bit harder than usual, ages 5 to 64, on day 1: no red flag
+  # (T05). Shows the emergency cause for coming shock ruled out by "less
+  # than 2 days"; the "today" cause for days 1 and 2 stays.
+  - id: fever_buttons_adult_breathing_bit_hard_day1_today
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: breathing_bit_hard
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    # Expect: DF-GP 2012, p. 4, "Referral to a hospital": shortness of
+    # breath may mean shock is coming after day 3. On day 1 or 2, "today"
+    # is the table's over-triage.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_travel, fever_long_term_illness, fever_alone_or_far, fever_lepto_exposure, fever_lepto_signs]
+
+  # No urine for 4 to 6 hours, ages 5 to 64, on day 1: no red flag (T05),
+  # as above.
+  - id: fever_buttons_teen_little_urine_day1_today
+    presentation: fever
+    language: ta
+    age_band: 5_to_17
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_4_to_6h
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+      fever_pregnant: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    # Expect: DF-GP 2012, p. 4, "Referral to a hospital": no urine for 4 to
+    # 6 hours may mean shock is coming after day 3. On day 1 or 2, "today"
+    # is the table's over-triage.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+
+  # Under 5 on day 3: the dengue cause for this age keeps "today"; the
+  # questions that could rule out an emergency cause are still asked.
+  - id: fever_buttons_under_5_day3_today
+    presentation: fever
+    language: ta
+    age_band: under_5
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_2_to_7_days
+      fever_warning_signs: "no"
+      fever_travel: "no"
+    # Expect: DF-GP 2012, p. 3, "Admission to a hospital": infants may need
+    # admission even without warning signs; R5 (under-5s escalate earlier).
+    # Over-triage: IMCI 2014 (PDF p. 8) would watch a child with no danger
+    # sign at home.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_warning_signs, fever_travel]
+
+  - id: fever_buttons_65_plus_day1_today
+    presentation: fever
+    language: si
+    age_band: 65_plus
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+    # Expect: DF-GP 2012, p. 3, "Admission to a hospital": elderly patients
+    # may need admission even without warning signs; R5.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_travel]
+
+  # C6: "not sure" how many days. Nothing rules out dengue from the third
+  # day (must-not-miss), so the card stays at its band. The longest button
+  # path: 17 questions, under the cap of 18.
+  - id: fever_buttons_not_sure_of_days_today
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_warning_signs: "no"
+      fever_travel: "no"
+      fever_pregnant: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    not_sure: [fever_days]
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care", and p. 3,
+    # "Differentiation of DHF from DF": from the third day the patient needs
+    # a blood count and daily review; with the day unknown, that holds.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_warning_signs, fever_travel, fever_pregnant, fever_long_term_illness, fever_alone_or_far, fever_lepto_exposure, fever_lepto_signs]
+
+  # C7: the patient corrects the days on the check screen. From the third
+  # day the warning-signs question opens, and is asked.
+  - id: fever_buttons_days_fixed_on_check_screen_today
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_under_2_days
+      fever_warning_signs: "no"
+      fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    fixes: {fever_days: fever_2_to_7_days}
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care" and p. 3,
+    # "Differentiation of DHF from DF" (the third day onwards).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  # --- Red flags on the screening questions: the emergency card ---
+
+  - id: fever_buttons_rf_breathing_very_hard
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: breathing_very_hard
+    # Expect: IITT (2020), red: respiratory distress; DF-GP 2012, p. 4,
+    # "Referral to a hospital": shortness of breath (rule
+    # rf_breathing_very_hard, T05).
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: [breathing_hard]
+
+  - id: fever_buttons_rf_breathing_bit_hard_65_plus
+    presentation: fever
+    language: si
+    age_band: 65_plus
+    sex: male
+    answers:
+      breathing_hard: breathing_bit_hard
+    # Expect: DF-GP 2012, p. 3, "Admission to a hospital": elderly patients
+    # may need admission without warning signs; R5 (rule
+    # rf_breathing_hard_young_old, T05).
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard_young_old
+      questions: [breathing_hard]
+
+  - id: fever_buttons_rf_drowsy_confused
+    presentation: fever
+    language: si
+    age_band: 5_to_17
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "yes"
+    # Expect: DF-GP 2012, p. 4, "Referral to a hospital": drowsiness or a
+    # change in behaviour; IMCI 2014, PDF p. 5: lethargic or unconscious
+    # (rule rf_drowsy_confused, T05).
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: [breathing_hard, drowsy_confused]
+
+  - id: fever_buttons_rf_fits_under_5
+    presentation: fever
+    language: ta
+    age_band: under_5
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "yes"
+    # Expect: IMCI 2014, PDF p. 5, "Check for general danger signs":
+    # convulsions need urgent referral (rule rf_fits, T05).
+    expect:
+      band: emergency
+      red_flag: rf_fits
+      questions: [breathing_hard, drowsy_confused, fits]
+
+  - id: fever_buttons_rf_stiff_neck
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "yes"
+    # Expect: IMCI 2014, PDF p. 8, "Does the child have fever?": a stiff
+    # neck is very severe febrile disease, referred urgently (rule
+    # rf_stiff_neck, T05).
+    expect:
+      band: emergency
+      red_flag: rf_stiff_neck
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck]
+
+  - id: fever_buttons_rf_bleeding
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "yes"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care": come back at once for any
+    # bleeding, heavy periods included (rule rf_bleeding, T05).
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding]
+
+  - id: fever_buttons_rf_vomits_or_cannot_drink
+    presentation: fever
+    language: ta
+    age_band: 5_to_17
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "yes"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care": cannot keep fluids down;
+    # IMCI 2014, PDF p. 5: vomits everything (rule
+    # rf_vomits_or_cannot_drink, T05).
+    expect:
+      band: emergency
+      red_flag: rf_vomits_or_cannot_drink
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink]
+
+  - id: fever_buttons_rf_cold_or_faint
+    presentation: fever
+    language: en
+    age_band: 65_plus
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "yes"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care", and p. 4, "Referral to a
+    # hospital": cold, clammy hands and feet (rule rf_cold_or_faint, T05).
+    expect:
+      band: emergency
+      red_flag: rf_cold_or_faint
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint]
+
+  - id: fever_buttons_rf_stomach_pain_severe
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "yes"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care": severe abdominal pain
+    # (rule rf_stomach_pain_severe, T05).
+    expect:
+      band: emergency
+      red_flag: rf_stomach_pain_severe
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe]
+
+  - id: fever_buttons_rf_no_urine
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_over_6h
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care": no urine for more than 6
+    # hours (rule rf_no_urine, T05).
+    expect:
+      band: emergency
+      red_flag: rf_no_urine
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last]
+
+  - id: fever_buttons_rf_little_urine_under_5
+    presentation: fever
+    language: en
+    age_band: under_5
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_4_to_6h
+    # Expect: DF-GP 2012, p. 4, "Referral to a hospital": no urine for 4 to
+    # 6 hours; p. 3: infants may need admission; R5 (rule
+    # rf_little_urine_young_old, T05).
+    expect:
+      band: emergency
+      red_flag: rf_little_urine_young_old
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last]
