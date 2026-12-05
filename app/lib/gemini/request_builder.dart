@@ -1,0 +1,203 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import '../core/contracts/answer_extractor.dart';
+import '../core/contracts/common.dart';
+import '../core/contracts/content_bundle.dart';
+import 'gemini_extraction_exception.dart';
+import 'response_schema.dart';
+
+/// Assembles every request to Gemini, from an [ExtractionRequest] and the
+/// reviewed content only (X1, X2). The one class that decides what reaches
+/// the model: [GeminiRequest] has no public constructor, so a transport can
+/// only send what this builds.
+///
+/// A request holds:
+/// - the prompt from `content/model/`, as the system instruction;
+/// - a JSON context: the language, age band and sex, the current question as
+///   a hint, and the question bank: each question id with its answer ids, and
+///   from the bundle the question text, answer labels and synonyms (C4) in
+///   English and the patient's language;
+/// - the patient's answer: the typed text, or the clip;
+/// - the response schema from [responseSchemaFor] (C5).
+///
+/// Nothing else: no name, phone number, email, uid, profile id, device id,
+/// year of birth or history. [ExtractionRequest] cannot carry them, and this
+/// reads nothing but its arguments.
+class RequestBuilder {
+  RequestBuilder(this._content);
+
+  final ContentBundle _content;
+
+  /// Throws [GeminiExtractionException] when the bundle has no model spec,
+  /// the answer is empty, the current question is not in the bank, or the
+  /// schema can't be built.
+  GeminiRequest build(ExtractionRequest request) {
+    final model = _content.model;
+    if (model == null) {
+      throw const GeminiExtractionException(
+        'The content bundle has no model spec',
+      );
+    }
+    final current = request.currentQuestionId;
+    if (current != null && !request.questions.containsKey(current)) {
+      throw GeminiExtractionException(
+        'Current question $current is not in the question bank',
+      );
+    }
+
+    final answer = switch (request.answer) {
+      TypedAnswer(:final text) when text.trim().isNotEmpty => GeminiText(text),
+      SpokenAnswer(:final audio, :final mimeType)
+          when audio.isNotEmpty && mimeType.isNotEmpty =>
+        GeminiAudio(audio, mimeType: mimeType),
+      TypedAnswer() => throw const GeminiExtractionException(
+        'The typed answer is blank',
+      ),
+      SpokenAnswer() => throw const GeminiExtractionException(
+        'The spoken answer has no audio',
+      ),
+    };
+
+    return GeminiRequest._(
+      systemInstruction: model.prompt,
+      context: jsonEncode(_context(request)),
+      answer: answer,
+      responseSchema: responseSchemaFor(
+        model.responseSchema,
+        questions: request.questions,
+        spoken: answer is GeminiAudio,
+      ),
+    );
+  }
+
+  Map<String, Object?> _context(ExtractionRequest request) => {
+    'language': request.language.code,
+    'age_band': request.ageBand.json,
+    'sex': request.sex.json,
+    'current_question': request.currentQuestionId,
+    'questions': [
+      for (final MapEntry(key: id, value: answerIds)
+          in request.questions.entries)
+        _question(id, answerIds.toSet(), request.language),
+    ],
+  };
+
+  Map<String, Object?> _question(
+    String id,
+    Set<String> answerIds,
+    AppLanguage language,
+  ) {
+    final question = _find(id);
+    return {
+      'id': id,
+      if (question != null) 'text': _text(question.text, language),
+      'answers': [
+        for (final answerId in answerIds)
+          _answer(answerId, question?.answer(answerId), language),
+      ],
+    };
+  }
+
+  Map<String, Object?> _answer(
+    String id,
+    AnswerOption? option,
+    AppLanguage language,
+  ) => {
+    'id': id,
+    if (option != null) 'label': _text(option.label, language),
+    if (option != null && option.synonyms.isNotEmpty)
+      'synonyms': option.synonyms,
+  };
+
+  /// Question ids are global across the bundle (tools/bundle checks this).
+  Question? _find(String id) {
+    for (final presentation in _content.presentations) {
+      final question = presentation.question(id);
+      if (question != null) return question;
+    }
+    return null;
+  }
+
+  static Map<String, String> _text(LocalizedText text, AppLanguage language) =>
+      {
+        AppLanguage.en.code: text.en,
+        if (language != AppLanguage.en) language.code: text.of(language),
+      };
+}
+
+/// One request to Gemini, made only by [RequestBuilder].
+final class GeminiRequest {
+  const GeminiRequest._({
+    required this.systemInstruction,
+    required this.context,
+    required this.answer,
+    required this.responseSchema,
+  });
+
+  static const responseMimeType = 'application/json';
+
+  /// The prompt from `content/model/`.
+  final String systemInstruction;
+
+  /// JSON text: language, age band, sex, current question and question bank.
+  final String context;
+
+  /// The patient's answer, sent after [context].
+  final GeminiAnswer answer;
+
+  /// Sent as `responseJsonSchema`.
+  final Map<String, Object?> responseSchema;
+
+  /// The body of a Vertex AI `generateContent` call. The Firebase transport
+  /// sends the same fields through the SDK; `tools/eval` posts this as is.
+  Map<String, Object?> toJson() => {
+    'systemInstruction': {
+      'role': 'system',
+      'parts': [
+        {'text': systemInstruction},
+      ],
+    },
+    'contents': [
+      {
+        'role': 'user',
+        'parts': [
+          {'text': context},
+          answer.toJson(),
+        ],
+      },
+    ],
+    'generationConfig': {
+      'responseMimeType': responseMimeType,
+      'responseJsonSchema': responseSchema,
+    },
+  };
+}
+
+sealed class GeminiAnswer {
+  const GeminiAnswer();
+
+  Map<String, Object?> toJson();
+}
+
+final class GeminiText extends GeminiAnswer {
+  const GeminiText(this.text);
+
+  final String text;
+
+  @override
+  Map<String, Object?> toJson() => {'text': text};
+}
+
+/// The clip itself, not a copy, so deleting the patient's clip deletes this.
+final class GeminiAudio extends GeminiAnswer {
+  const GeminiAudio(this.bytes, {required this.mimeType});
+
+  final Uint8List bytes;
+  final String mimeType;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'inlineData': {'data': base64Encode(bytes), 'mimeType': mimeType},
+  };
+}

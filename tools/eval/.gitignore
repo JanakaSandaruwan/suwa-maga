@@ -1,0 +1,3 @@
+.dart_tool/
+# Resolved from app/pubspec.lock through the path dependency.
+pubspec.lock
