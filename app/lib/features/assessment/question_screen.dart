@@ -159,7 +159,10 @@ class _QuestionViewState extends State<QuestionView> with VoiceScreen {
               ],
               bottom: [
                 if (_voice.problem case final problem?)
-                  VoiceProblemNotice(problem: problem),
+                  VoiceProblemNotice(
+                    problem: problem,
+                    openPrompt: question == null,
+                  ),
                 if (model.busy) const BusyLine(),
                 if (_voice.active)
                   VoicePanel(voice: _voice)

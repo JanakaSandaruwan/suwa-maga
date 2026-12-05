@@ -363,6 +363,56 @@ void main() {
       expect(leftIn(root), isEmpty);
     });
 
+    testWidgets('on the open prompt, which has no buttons, neither voice '
+        'problem notice asks the patient to tap; a question with buttons '
+        'keeps the original (C3, E3)', (tester) async {
+      for (final (problem, mic, withButtons, openPrompt) in [
+        (
+          'failed',
+          () => FakeMicrophone(startError: Exception('busy')),
+          'I could not record that. Please tap a choice, or type your answer.',
+          'I could not record that. Please type your answer instead.',
+        ),
+        (
+          'no permission',
+          () => FakeMicrophone(allowed: false),
+          'Suwa Maga cannot use the microphone. Please tap a choice, or type '
+              'your answer.',
+          'Suwa Maga cannot use the microphone. Please type your answer '
+              'instead.',
+        ),
+      ]) {
+        Future<void> speakOn(Question? question) async {
+          await pumpAssessment(
+            tester,
+            QuestionView(
+              key: ValueKey((problem, question)),
+              model: calls.model(question),
+              recorder: VoiceClipRecorder(microphone: mic(), tempRoot: root),
+            ),
+          );
+          await tester.tap(find.byTooltip('Speak your answer'));
+          await tester.pumpAndSettle();
+        }
+
+        await speakOn(days);
+        expect(find.text(withButtons), findsOneWidget, reason: problem);
+        expect(find.text(openPrompt), findsNothing, reason: problem);
+
+        await speakOn(null);
+        expect(find.byType(ChoiceButton), findsNothing);
+        expect(find.text(openPrompt), findsOneWidget, reason: problem);
+        expect(find.text(withButtons), findsNothing, reason: problem);
+        expect(
+          find.textContaining(RegExp(r'\btap\b', caseSensitive: false)),
+          findsNothing,
+          reason: '$problem: nothing on the open prompt says tap',
+        );
+        expect(leftIn(root), isEmpty);
+        expect(calls.spoken, isEmpty);
+      }
+    });
+
     testWidgets('a take a killed app left behind is deleted when the '
         'screen is built', (tester) async {
       final old = Directory('${root.path}/suwa_voice_old')..createSync();

@@ -174,6 +174,37 @@ void main() {
       expect(filesWhenSent.single, isEmpty);
     });
 
+    testWidgets('a failed or refused microphone asks the patient to tap a '
+        'choice or type: home has choices to tap (C3, E3)', (tester) async {
+      for (final (mic, notice) in [
+        (
+          FakeMicrophone(startError: Exception('busy')),
+          'I could not record that. Please tap a choice, or type your answer.',
+        ),
+        (
+          FakeMicrophone(allowed: false),
+          'Suwa Maga cannot use the microphone. Please tap a choice, or type '
+              'your answer.',
+        ),
+      ]) {
+        await pumpAssessment(
+          tester,
+          HomeView(
+            key: ValueKey(notice),
+            model: model(),
+            recorder: VoiceClipRecorder(microphone: mic, tempRoot: root),
+          ),
+        );
+
+        await tester.tap(find.text('Tap to speak instead'));
+        await tester.pumpAndSettle();
+
+        expect(find.text(notice), findsOneWidget);
+        expect(leftIn(root), isEmpty);
+        expect(spoken, isEmpty);
+      }
+    });
+
     testWidgets('opening health tips mid-recording throws the take away: '
         'nothing is sent, even after 30 seconds', (tester) async {
       await pumpAssessment(
