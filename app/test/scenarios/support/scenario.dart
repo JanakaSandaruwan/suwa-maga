@@ -1,5 +1,5 @@
 /// Assessment scenarios: one patient's way through the app, from "how do you
-/// feel" to a card, and the card a clinician expects (acceptance list, T4,
+/// feel" to a card, and the card the scenario expects (acceptance list, T4,
 /// R2, C6, C11, D9).
 ///
 /// The harness reads every `*.yaml` or `*.yml` file under
@@ -38,7 +38,7 @@
 ///     tags: [needs_review]           # optional: the routing report tallies
 ///                                    # each tag (it never fails on one)
 ///     expect:
-///       band: see_doctor_soon        # required: the clinician's band, one of
+///       band: see_doctor_soon        # required: the scenario's band, one of
 ///                                    # emergency, see_doctor_today,
 ///                                    # see_doctor_soon, self_care
 ///       red_flag: rf_bleeding        # optional: the rule that must fire (then
@@ -62,7 +62,7 @@
 /// over the content bundle; only the model is a stand-in. The patient's
 /// profile gives `age_band` and `sex`. Whenever the app asks a question, the
 /// harness taps the scenario's answer to it, or "I am not sure"; a question
-/// the scenario doesn't answer is an error, so the clinician decides every
+/// the scenario doesn't answer is an error, so the scenario decides every
 /// answer that leads to the card. On the check screen it applies `fixes`,
 /// then confirms.
 ///
@@ -71,7 +71,7 @@
 /// `emergency`) that doesn't reach the emergency card; any other `expect`
 /// field that doesn't hold; and the rules checked on every run (see
 /// `checks.dart`). The band of the other scenarios is scored rather than
-/// failed one by one: routing must agree with the clinician on at least 90%
+/// failed one by one: routing must agree with the scenarios on at least 90%
 /// of scenarios, and in each script (english, native, romanised,
 /// code-mixed, buttons only), so romanised and code-mixed input passes at
 /// the same rate. Once there are scenarios, at least one must expect the

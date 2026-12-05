@@ -152,6 +152,7 @@ void main() {
           expectError(run(docs, allowIncomplete: true), [
             'content/$file: reviewed_by',
             'not reviewed',
+            '"Not clinically reviewed: M1 prototype, drafted from <source>"',
             '(T2)',
           ]);
         });

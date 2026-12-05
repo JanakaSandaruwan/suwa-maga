@@ -267,7 +267,7 @@ void main() {
       expect(
         made,
         contains(
-          'possible cause "Other" is not one of the clinician\'s labels',
+          'possible cause "Other" is not one of the content\'s cause labels',
         ),
       );
     });
@@ -615,7 +615,7 @@ void main() {
 
       expect(report(9, 1).failures, isEmpty);
       expect(report(8, 2).failures, [
-        'routing: 9 of 11 (82%); at least 90% must agree with the clinician',
+        'routing: 9 of 11 (82%); at least 90% must agree with the scenarios',
         'buttons: 9 of 11 (82%); each script must reach 90%',
       ]);
 
@@ -712,7 +712,7 @@ void main() {
       expect(report.failures.where((f) => f.startsWith('tag')), isEmpty);
     });
 
-    test('the clinician\'s scenarios are skipped, never passed, until there '
+    test('the content\'s scenarios are skipped, never passed, until there '
         'are assessment scenarios and a content bundle', () {
       expect(
         notReadyToRun(null, hasBundle: true),

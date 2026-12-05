@@ -205,8 +205,8 @@ List<Differential> standingCauses(Presentation table, EngineInput input) {
 }
 
 /// The acceptance list: no must-not-miss cause that applies to the person's
-/// age band and sex is dropped unless an evidence row written by the
-/// clinician rules it out. So each one still standing keeps the card at
+/// age band and sex is dropped unless an evidence row in the content's
+/// table rules it out. So each one still standing keeps the card at
 /// least as urgent as itself, and the not-covered card from the table shows
 /// only when nothing stands. Also: the band is the most urgent left, never a
 /// less urgent one (C11), and the possible causes are causes still standing.
@@ -282,7 +282,8 @@ List<String> possibleCauseProblems(ScenarioRun run) {
       'possible causes shown with show_possible_causes off (D9)',
     for (final label in causes)
       if (table == null || !table.differentials.any((d) => d.label == label))
-        'possible cause "${label.en}" is not one of the clinician\'s labels',
+        'possible cause "${label.en}" is not one of the content\'s cause '
+            'labels',
   ];
 }
 
@@ -504,7 +505,7 @@ List<MapEntry<String, String>> redFlagFixes(ScenarioRun run) {
 /// Routing agreement across scenarios: there is at least one scenario and
 /// at least one red-flag scenario, every red-flag scenario escalates, and at
 /// least [threshold] of scenarios, overall and in each script, get the
-/// clinician's band (acceptance list, C4).
+/// scenario's band (acceptance list, C4).
 ///
 /// The summary also tallies each tag, and names the red-flag rules no
 /// scenario fired; neither fails the run.
@@ -560,7 +561,7 @@ class RoutingReport {
       'red flags: ${_redFlags.describe()}; every one must escalate',
     if (!_all.meets(threshold))
       'routing: ${_all.describe()}; at least ${_percent(threshold)} must '
-          'agree with the clinician',
+          'agree with the scenarios',
     for (final MapEntry(key: script, value: tally) in _scripts.entries)
       if (!tally.meets(threshold))
         '$script: ${tally.describe()}; each script must reach '
