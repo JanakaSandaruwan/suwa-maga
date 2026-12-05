@@ -16,12 +16,6 @@
 #   file name; the sheet itself gives only the month).
 #   https://www.epid.gov.lk/storage/post/pdfs/en_6887cd5b41225_Seasonal_Influenza%202025.pdf
 #
-#   Pandemic Influenza (H1N1) 2009 Outbreak: advice to the public,
-#   Epidemiology Unit, Ministry of Healthcare and Nutrition. Dated
-#   19 October 2009. Its danger signs are the newest dated Ministry list
-#   for the public that we found.
-#   https://www.epid.gov.lk/storage/post/pdfs/Message%20to%20Public%20final%20English.pdf
-#
 #   Weekly Epidemiological Report Vol. 53 No. 13 (23-29 March 2026),
 #   Epidemiology Unit, Ministry of Health & Mass Media: "World TB Day 2026",
 #   part II, compiled by the National Programme for Tuberculosis Control and
@@ -89,25 +83,6 @@ tips:
       ta: "நீண்டகால நோய் என்பது இதயம், நுரையீரல், சிறுநீரகம் அல்லது ஈரல் நோய், அல்லது நீரிழிவு போன்றவை. இருமல் அல்லது காய்ச்சல் மோசமாகும் எவரும் வைத்தியரைச் சந்திக்க வேண்டும்."
     source: *influenza_fact_sheet
     published: 2025-07-29
-
-  - id: breathing_danger_signs
-    title:
-      en: "Trouble breathing needs help at once"
-      si: "හුස්ම ගැනීම අපහසු නම් වහාම උදව් ගන්න"
-      ta: "மூச்சுவிடச் சிரமம் இருந்தால் உடனே உதவி பெறுங்கள்"
-    summary:
-      en: "Get medical help straight away if breathing is hard or fast, there is pain in the chest, or the person is confused."
-      si: "හුස්ම ගැනීම අපහසු හෝ ඉක්මන් නම්, පපුවේ වේදනාවක් ඇත්නම්, හෝ පුද්ගලයා ව්‍යාකූල වී ඇත්නම්, වහාම වෛද්‍ය උදව් ලබා ගන්න."
-      ta: "மூச்சுவிடுவது கடினமாகவோ வேகமாகவோ இருந்தால், நெஞ்சில் வலி இருந்தால், அல்லது நபர் குழம்பிய நிலையில் இருந்தால், உடனே மருத்துவ உதவி பெறுங்கள்."
-    body:
-      en: "Get help at once too for a child whose skin turns blue or grey, or who will not wake up or play. Get help if a cough and fever get better and then come back worse."
-      si: "සම නිල් හෝ අළු පැහැ වන, හෝ අවදි නොවන, සෙල්ලම් නොකරන දරුවෙකුට ද වහාම උදව් ගන්න. කැස්ස සහ උණ අඩු වී නැවත වැඩි වී ආවොත් ද උදව් ගන්න."
-      ta: "தோல் நீலமாகவோ சாம்பல் நிறமாகவோ மாறும், அல்லது விழிக்காத, விளையாடாத பிள்ளைக்கும் உடனே உதவி பெறுங்கள். இருமலும் காய்ச்சலும் குறைந்து பின் மீண்டும் மோசமாக வந்தாலும் உதவி பெறுங்கள்."
-    source:
-      en: "Epidemiology Unit, Ministry of Health: Pandemic Influenza (H1N1) advice to the public"
-      si: "වසංගත රෝග විද්‍යා අංශය, සෞඛ්‍ය අමාත්‍යාංශය: වසංගත ඉන්ෆ්ලුවන්සා (H1N1) පිළිබඳ මහජනතාවට උපදෙස්"
-      ta: "தொற்றுநோயியல் பிரிவு, சுகாதார அமைச்சு: பெருந்தொற்று இன்ஃபுளுவென்சா (H1N1) பொதுமக்களுக்கான ஆலோசனை"
-    published: 2009-10-19
 
   - id: cough_two_weeks
     title:
