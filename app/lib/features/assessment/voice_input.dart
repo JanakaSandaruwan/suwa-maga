@@ -11,7 +11,8 @@ import 'voice_recorder.dart';
 enum VoiceStatus { idle, starting, recording, finishing }
 
 /// Why the last take gave no answer; the screen says so and asks the patient
-/// to tap or type instead (C3).
+/// to tap or type instead, or only to type on the open prompt, which has
+/// nothing to tap (C3).
 enum VoiceProblem { noPermission, failed }
 
 /// One screen's voice input: tap to start, tap Done to send, or Cancel. Tap
@@ -226,19 +227,32 @@ class VoicePanel extends StatelessWidget {
   }
 }
 
-/// Says why the last take gave no answer, if it didn't.
+/// Says why the last take gave no answer, if it didn't. With [openPrompt],
+/// the wording for the open prompt after "Something else", which has nothing
+/// to tap (C3).
 class VoiceProblemNotice extends StatelessWidget {
-  const VoiceProblemNotice({super.key, required this.problem});
+  const VoiceProblemNotice({
+    super.key,
+    required this.problem,
+    this.openPrompt = false,
+  });
 
   final VoiceProblem problem;
+
+  /// True on the open prompt: the notice asks only for typing, not a tap.
+  final bool openPrompt;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return NoticeBox(
-      text: switch (problem) {
-        VoiceProblem.noPermission => l10n.assessment_voice_no_permission,
-        VoiceProblem.failed => l10n.assessment_voice_failed,
+      text: switch ((problem, openPrompt)) {
+        (VoiceProblem.noPermission, false) =>
+          l10n.assessment_voice_no_permission,
+        (VoiceProblem.noPermission, true) =>
+          l10n.assessment_voice_open_no_permission,
+        (VoiceProblem.failed, false) => l10n.assessment_voice_failed,
+        (VoiceProblem.failed, true) => l10n.assessment_voice_open_failed,
       },
     );
   }

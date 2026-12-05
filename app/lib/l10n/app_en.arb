@@ -33,6 +33,10 @@
   "@assessment_voice_failed": {"description": "Voice input: recording failed or was empty; tells the patient how to carry on (C3, E3). Safety string: human translation only (L5)."},
   "assessment_voice_no_permission": "Suwa Maga cannot use the microphone. Please tap a choice, or type your answer.",
   "@assessment_voice_no_permission": {"description": "Voice input: the microphone permission was refused; tells the patient how to carry on (C3, E3). Safety string: human translation only (L5)."},
+  "assessment_voice_open_failed": "I could not record that. Please type your answer instead.",
+  "@assessment_voice_open_failed": {"description": "Question screen, open prompt after 'Something else', which has no buttons: recording failed or was empty; tells the patient how to carry on (C3, E3). assessment_voice_failed without 'tap'. Safety string: human translation only (L5)."},
+  "assessment_voice_open_no_permission": "Suwa Maga cannot use the microphone. Please type your answer instead.",
+  "@assessment_voice_open_no_permission": {"description": "Question screen, open prompt after 'Something else', which has no buttons: the microphone permission was refused; tells the patient how to carry on (C3, E3). assessment_voice_no_permission without 'tap'. Safety string: human translation only (L5)."},
 
   "auth_change_number": "Use a different number",
   "@auth_change_number": {"description": "Sign-in screen, code step: back to the number, to type another one."},
