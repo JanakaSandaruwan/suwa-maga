@@ -1030,48 +1030,51 @@ class _Builder {
   }
 
   /// Warns on a question that can rule out a cause but that no chain of
-  /// button answers opens. The engine follows `ask_if` one step from an open
-  /// question, so a follow-up two gates deep is reached only when extraction
-  /// fills its gates. That errs on the cautious side, since the cause stays
-  /// in, but the author should know.
+  /// button answers opens. The engine follows `ask_if` gates to any depth
+  /// (#55): every gate on such a question's way, the questions its `ask_if`
+  /// names, theirs, and so on, is open while the question could rule out a
+  /// cause, so the buttons reach it by giving each gate the answer it is
+  /// needed with. They can't when its way needs one gate answered two ways.
+  /// Then it is asked only when extraction fills its gates. That errs on the
+  /// cautious side, since the cause stays in, but the author should know.
+  /// Unknown gates and loops are reported by [_checkGates].
   void _warnUnreachable(Map<String, _Question> bank, List<_Row> evidence) {
     final rulesOut = {
       for (final row in evidence)
         if (row.rulesOut.isNotEmpty) ...row.when.keys,
     };
-    // Could be chosen once its own gates hold: it rules out a cause, or one
-    // of its answers opens a question that does.
-    bool useful(_Question q) =>
-        rulesOut.contains(q.id) ||
-        bank.values.any(
-          (f) => f.askIf.containsKey(q.id) && rulesOut.contains(f.id),
-        );
-
-    // Screening asks a question and its gates; otherwise it is asked once
-    // its gates are answered and it is useful.
-    final asked = <String, bool>{};
-    bool askedByButton(_Question q) {
-      if (asked[q.id] case final known?) return known;
-      asked[q.id] = false; // a loop is reported elsewhere
-      final gatesOpen = q.askIf.keys.every(
-        (g) => bank[g] != null && askedByButton(bank[g]!),
-      );
-      return asked[q.id] = q.askFirst || (gatesOpen && useful(q));
-    }
-
     for (final q in bank.values) {
-      if (q.askFirst || !rulesOut.contains(q.id)) continue;
-      if (q.askIf.keys.every(
-        (g) => bank[g] != null && askedByButton(bank[g]!),
-      )) {
-        continue;
+      if (!rulesOut.contains(q.id)) continue;
+      // The answer each gate on q's way is needed with, to any depth. A gate
+      // reached again with the same answer has been followed already, which
+      // also ends a loop.
+      final way = <String, String>{};
+      String? clash;
+      void follow(_Question question) {
+        for (final MapEntry(key: gateId, value: answer)
+            in question.askIf.entries) {
+          final gate = bank[gateId];
+          if (gate == null || clash != null) continue;
+          switch (way[gateId]) {
+            case null:
+              way[gateId] = answer;
+              follow(gate);
+            case final other when other != answer:
+              clash = '"$gateId" answered both "$other" and "$answer"';
+            default:
+              break;
+          }
+        }
       }
+
+      follow(q);
+      if (clash == null) continue;
       report.warning(
         q.at,
         'can rule out a cause, but no chain of button answers opens it: the '
-        'engine follows ask_if one step from an open question, so it is asked '
-        'only when Gemini fills its gates. Give its gate evidence of its own, '
-        'or mark the gate ask_first',
+        'gates on its way, followed through their own ask_if, need $clash, so '
+        'it is asked only when Gemini fills its gates. Change the ask_if '
+        'chain so each gate on its way is needed with one answer',
       );
     }
   }
