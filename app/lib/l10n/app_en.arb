@@ -163,7 +163,7 @@
   "emergency_wait_bring_book": "Take your clinic book and NIC",
   "@emergency_wait_bring_book": {"description": "Emergency card: while you wait, item 1."},
   "emergency_wait_company": "Ask someone to go with you",
-  "@emergency_wait_company": {"description": "Emergency card: while you wait, item 3."},
+  "@emergency_wait_company": {"description": "Emergency card: while you wait, item 2."},
   "emergency_while_you_wait": "While you wait",
   "@emergency_while_you_wait": {"description": "Emergency card: heading for the list of things to do."},
   "emergency_works_offline": "This screen works without internet",
