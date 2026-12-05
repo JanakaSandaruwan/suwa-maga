@@ -9,6 +9,8 @@ The first milestone (M1) is a working prototype, shown on video, due **10 Decemb
 | Path | What it is |
 | --- | --- |
 | [docs/requirements-and-ux.md](docs/requirements-and-ux.md) | Requirements and UX: numbered requirements with milestones, actors, UX principles, key screens, acceptance criteria. This is the build contract. |
+| [docs/architecture.md](docs/architecture.md) | M1 architecture: Flutter app for Android and iPhone, Firebase sign-in by phone or Google account, Gemini on Vertex AI through Firebase AI Logic, and where the safety logic lives. |
+| [docs/m2-clinic-alerts.md](docs/m2-clinic-alerts.md) | M2 design for clinic alerts: the clerk's four-button page, push and SMS alerts, reminders, dengue alerts. Not built for the hackathon. |
 | [design/m1-app-ui.html](design/m1-app-ui.html) | The M1 app UI design. Open it in a browser. |
 
 Where the requirements and the design disagree, the requirements document wins.
