@@ -1,0 +1,5 @@
+# A scenario file for another check, with no "extraction" list: skipped.
+redflags:
+  - id: sample_bleeding
+    text: "sample bleeding"
+    expect: rf_sample_bleeding

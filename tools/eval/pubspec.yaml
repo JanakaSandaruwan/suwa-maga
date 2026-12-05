@@ -1,0 +1,22 @@
+name: suwa_maga_eval
+description: >-
+  Sends each extraction scenario to Gemini on Vertex AI with the app's own
+  request builder, prompt and schema, and reports question and answer agreement.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+# Resolve with `flutter pub get` and test with `flutter test`: the app package
+# depends on the Flutter SDK, though every file this tool imports from it is
+# plain Dart (app/test/gemini checks that), so `dart run` runs the tool.
+dependencies:
+  http: ^1.6.0
+  suwa_maga:
+    path: ../../app
+  yaml: ^3.1.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
