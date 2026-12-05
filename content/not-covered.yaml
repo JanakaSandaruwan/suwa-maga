@@ -16,9 +16,14 @@
 #           March 2014.
 #           https://www.who.int/publications/m/item/integrated-management-of-childhood-illness---chart-booklet-(march-2014)
 #           PDF: https://cdn.who.int/media/docs/default-source/mca-documents/9789241506823_chartbook_eng.pdf
-#           The 2014 PDF could not be parsed here, so the sections cited
-#           were read from WHO AFRO's copy of the earlier (2008) WHO/UNICEF
-#           chart booklet, which has the same danger-sign sections:
+#           ISBN 978 92 4 150682 3. Every IMCI section cited here was
+#           checked against this 2014 PDF, with its page: general danger
+#           signs p.1, cough or difficult breathing p.2, fever p.4, when to
+#           return immediately p.39, sick young infant p.41.
+#           A first draft read them from a WHO AFRO copy of a different
+#           booklet, "IMCI for High HIV Settings" (2008, ISBN 978 92 4
+#           159437 0), which uses the pre-2014 pneumonia classification.
+#           Nothing here rests on that copy now:
 #           https://www.afro.who.int/sites/default/files/2017-06/cah%20Chart%20booklet.pdf
 #   [DF-GP] Epidemiology Unit, Ministry of Health, Sri Lanka, Dengue illness
 #           fact sheet: first contact management of dengue illness in adults
@@ -34,9 +39,13 @@
 #           (not an official WHO host):
 #           https://www.zol.be/sites/default/files/deelsites/urgentiegeneeskunde/iitt_triage.pdf
 #
-# Band and service: we know nothing about the problem, so the card is
-# cautious rather than reassuring: see a doctor today, at an OPD. No
-# likely test, since we cannot guess one.
+# Band and service. The service is the OPD, as docs/architecture.md, "One
+# assessment turn", specifies for this card: it says plainly that the app
+# does not cover this, then gives the warning signs and the OPD (C10, D1).
+# The band, see_doctor_today, is a project choice: we know nothing about
+# the problem, so the card is cautious rather than reassuring, and no
+# source cited here sets a band for an unknown complaint. No likely test,
+# since we cannot guess one.
 #
 # Warning signs are written to follow the card's heading "Go to the
 # emergency unit now if", at about a grade-5 reading level. Their ids start
@@ -51,9 +60,9 @@ band: see_doctor_today
 service: opd
 
 warning_signs:
-  # IITT, red (both age groups): respiratory distress. IMCI 2014, "Does the
-  # child have cough or difficult breathing?": a danger sign or stridor
-  # needs urgent referral.
+  # IITT, red (both age groups): respiratory distress. IMCI 2014, p.2,
+  # "Does the child have cough or difficult breathing?": a danger sign, or
+  # stridor in a calm child, needs urgent referral.
   - id: danger_breathing_hard
     text:
       en: "You find it very hard to breathe"
@@ -67,18 +76,18 @@ warning_signs:
       si: "පපුවේ වේදනාවක් හෝ තද ගතියක් තියෙනවා"
       ta: "நெஞ்சில் வலி அல்லது இறுக்கம் இருக்கிறது"
 
-  # IMCI 2014, "Check for general danger signs": lethargic or unconscious.
-  # IITT, red: unresponsive, or altered mental status with other signs.
-  # DF-GP 2012, "Referral to a hospital": drowsiness or a change in
-  # behaviour.
+  # IMCI 2014, p.1, "Check for general danger signs": lethargic or
+  # unconscious. IITT, red: unresponsive, or altered mental status with
+  # other signs. DF-GP 2012, "Referral to a hospital": drowsiness or a
+  # change in behaviour.
   - id: danger_drowsy_confused
     text:
       en: "You become very sleepy, hard to wake or confused"
       si: "ගොඩක් නිදිමත, ඇහැරවන්න අමාරු, නැත්නම් ව්‍යාකූල වෙනවා"
       ta: "மிகவும் தூக்கமாக, எழுப்ப கடினமாக அல்லது குழப்பமாக ஆகிறது"
 
-  # IMCI 2014, "Check for general danger signs": convulsions. IITT, red:
-  # convulsing now.
+  # IMCI 2014, p.1, "Check for general danger signs": convulsions. IITT,
+  # red: convulsing now.
   - id: danger_fits
     text:
       en: "You have a fit"

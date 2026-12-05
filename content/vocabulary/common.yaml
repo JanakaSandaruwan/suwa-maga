@@ -48,11 +48,13 @@ answers:
       ta: [கொஞ்சம் சிரமம், கொஞ்சம் மூச்சு வாங்குது]
       romanised: [tikak amaru, poddak amaru, hathi watenawa, konjam kashtam, konjam moochu vaanguthu]
 
-  # urine_last (redflags.yaml)
+  # urine_last (redflags.yaml). A time of day ("this morning") is never a
+  # synonym for a duration: by the evening it is more than 6 hours. "Not
+  # since morning" is kept, since it errs towards the value that fires.
   urine_under_4h:
     label: {en: "Less than 4 hours ago", si: "පැය 4කට අඩු කාලයකට කලින්", ta: "4 மணி நேரத்துக்குள்"}
     synonyms:
-      en: [just now, an hour ago, two hours ago, this morning]
+      en: [just now, an hour ago, two hours ago]
       si: [දැන් ටිකකට කලින්, පැයකට කලින්]
       ta: [இப்போதுதான், ஒரு மணி நேரம் முன்பு]
       romanised: [dan tikakata kalin, payakata kalin, ippothan, oru mani neram munnadi]
