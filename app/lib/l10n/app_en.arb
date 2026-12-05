@@ -115,6 +115,32 @@
   "common_change_language": "Change language",
   "@common_change_language": {"description": "Tooltip for the language button on every screen (L3)."},
 
+  "directory_bring": "What to bring",
+  "@directory_bring": {"description": "Directory screen: label above what to bring to the place (F1)."},
+  "directory_clinic_days": "Clinic days",
+  "@directory_clinic_days": {"description": "Directory screen: label above the days the place is open (F1)."},
+  "directory_free": "Free",
+  "@directory_free": {"description": "Directory screen: the place is free (F1)."},
+  "directory_hours": "Hours",
+  "@directory_hours": {"description": "Directory screen: label above the opening hours (F1)."},
+  "directory_last_updated": "Last updated {date}",
+  "@directory_last_updated": {
+    "description": "Directory screen: when the place's details were last checked, shown on every row (F2).",
+    "placeholders": {"date": {"type": "DateTime", "format": "yMMMd"}}
+  },
+  "directory_maps_failed": "Could not open the map on this phone.",
+  "@directory_maps_failed": {"description": "Directory screen: no app on the phone opened the place's map link."},
+  "directory_not_free": "You may have to pay",
+  "@directory_not_free": {"description": "Directory screen: the place is not free (F1)."},
+  "directory_open_in_maps": "Open in maps",
+  "@directory_open_in_maps": {"description": "Directory screen: open the place in a maps app."},
+  "directory_services": "Services",
+  "@directory_services": {"description": "Directory screen: label above what the place offers (F1)."},
+  "directory_synthetic": "Example listing: these details are not real",
+  "@directory_synthetic": {"description": "Directory screen: label on a made-up row, so no one travels to it (F3)."},
+  "directory_title": "Hospitals and clinics",
+  "@directory_title": {"description": "Directory screen: title."},
+
   "emergency_back_to_app": "Back to the app",
   "@emergency_back_to_app": {"description": "Emergency card: leave the card."},
   "emergency_call_1990": "Call 1990",
@@ -304,6 +330,16 @@
   "question_watch_for": "Tell us straight away if any of these started",
   "@question_watch_for": {"description": "Question screen: heading above the question's warning list."},
 
+  "tips_published": "Published {date}",
+  "@tips_published": {
+    "description": "Tips screen: the date the tip was published, shown on every tip (H2).",
+    "placeholders": {"date": {"type": "DateTime", "format": "yMMMd"}}
+  },
+  "tips_source": "Source: {source}",
+  "@tips_source": {
+    "description": "Tips screen: who published the tip, shown on every tip (H2). {source} is reviewed content, for example 'Health Promotion Bureau'.",
+    "placeholders": {"source": {"type": "String"}}
+  },
   "tips_source_note": "Every tip here comes from Ministry of Health or Health Promotion Bureau material, with the date it was published. Nothing on this screen is written by AI.",
   "@tips_source_note": {"description": "Tips screen: footer about sources (H2, H3)."},
   "tips_title": "Health tips",
