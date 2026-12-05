@@ -9,7 +9,11 @@
 /// At every ending, an oracle computed from the table, not the engine, checks
 /// that no cause is dropped without a row that rules it out, that no
 /// screening question is skipped, and the band, service, test, warning signs
-/// and possible causes.
+/// and possible causes. Where the causes left share band and service, it
+/// checks the stop too (rule 5): no answers the buttons could still get
+/// would have left no cause, and a question asked there is one whose answer
+/// some way to no cause needs. The oracle follows `ask_if` chains all the
+/// way, the engine one gate deep (#55); no table here has a deeper chain.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +26,8 @@ import 'table_fixtures.dart';
 
 /// Test content shaped like a real table: screening, a screening question
 /// gated on a question with no rows, an ask_if follow-up, a row needing two
-/// answers, a points-only question, and causes limited by age band and sex.
+/// answers, a points-only question, causes limited by age band and sex, and
+/// two causes on one band and service, each ruled out by its own rows.
 Presentation walkTable() => table(
   id: 'walk',
   cap: 6,
@@ -44,6 +49,7 @@ Presentation walkTable() => table(
       signs: ['Drowsy', 'Bleeding'],
     ),
     cause('c_viral', band: UrgencyBand.selfCare, signs: ['Fever past 3 days']),
+    cause('c_flu', band: UrgencyBand.selfCare, signs: ['Body aches']),
     cause(
       'c_uti',
       band: UrgencyBand.seeDoctorSoon,
@@ -65,6 +71,7 @@ Presentation walkTable() => table(
     question('q_urine'),
     question('q_rash', askIf: {'q_days': 'over_4'}),
     question('q_ache'),
+    question('q_contact'),
     question('q_vomit'),
     question('s_vomit_count', askFirst: true, askIf: {'q_vomit': 'yes'}),
   ],
@@ -81,7 +88,41 @@ Presentation walkTable() => table(
     row({'q_cough': 'yes'}, supports: ['c_resp']),
     row({'q_urine': 'no'}, rulesOut: ['c_uti']),
     row({'q_cough': 'no', 'q_urine': 'no'}, rulesOut: ['c_viral']),
+    row({'q_contact': 'no'}, rulesOut: ['c_flu']),
     row({'q_ache': 'yes'}, supports: ['c_mnm', 'c_viral']),
+  ],
+);
+
+/// Causes that all share one band and service, so rule 5's stop decides every
+/// step. Three shapes the engine must not ask into, or stop short of:
+/// - `q_x` is open, but its row against `s_b` needs `q_a: no`, which keeps
+///   `s_a`: no way to no cause needs it.
+/// - `q_r`'s row against `s_c` needs `q_follow: yes`, whose own row already
+///   rules `s_c` out: `q_r` is only ever redundant.
+/// - `s_c` goes only through `q_follow`, behind the gate `q_gate`; with
+///   `q_gate: no` it can't go at all.
+Presentation sharedTable() => table(
+  id: 'shared',
+  cap: 6,
+  causes: [
+    cause('s_a', band: UrgencyBand.selfCare),
+    cause('s_b', band: UrgencyBand.selfCare),
+    cause('s_c', band: UrgencyBand.selfCare),
+  ],
+  questions: [
+    question('q_gate'),
+    question('q_x'),
+    question('q_r'),
+    question('q_a'),
+    question('q_b'),
+    question('q_follow', askIf: {'q_gate': 'yes'}),
+  ],
+  evidence: [
+    row({'q_a': 'yes'}, rulesOut: ['s_a']),
+    row({'q_b': 'yes'}, rulesOut: ['s_b']),
+    row({'q_x': 'yes', 'q_a': 'no'}, rulesOut: ['s_b']),
+    row({'q_follow': 'yes'}, rulesOut: ['s_c']),
+    row({'q_r': 'yes', 'q_follow': 'yes'}, rulesOut: ['s_c']),
   ],
 );
 
@@ -98,6 +139,141 @@ Set<String> screeningAndGates(Presentation p) {
 
   p.questions.where((q) => q.askFirst).forEach(add);
   return ids;
+}
+
+/// The causes that apply to the person and that no row holding in [answers]
+/// rules out. Answers to [unsure] questions give no evidence.
+List<Differential> causesLeft(
+  Presentation p,
+  AgeBand ageBand,
+  Sex sex,
+  Map<String, String> answers,
+  Set<String> unsure,
+) {
+  bool holds(Map<String, String> pairs) => pairs.entries.every(
+    (w) => !unsure.contains(w.key) && answers[w.key] == w.value,
+  );
+  final ruledOut = {
+    for (final r in p.evidence)
+      if (holds(r.when)) ...r.rulesOut,
+  };
+  return [
+    for (final d in p.differentials)
+      if (d.appliesTo(ageBand, sex) && !ruledOut.contains(d.id)) d,
+  ];
+}
+
+/// Every cause in [causes] has the same band and service.
+bool oneBandAndService(List<Differential> causes) =>
+    {for (final d in causes) (d.band, d.service)}.length == 1;
+
+/// Every set of answers that could still be added to [answers]: each
+/// question that matters, neither answered nor unsure, left unanswered or
+/// given one of its answers. The questions that matter are those in a row
+/// that rules a cause out, and every question their `ask_if` leads back to.
+Iterable<Map<String, String>> stillPossible(
+  Presentation p,
+  Map<String, String> answers,
+  Set<String> unsure,
+) sync* {
+  final matter = <String>{};
+  void add(String id) {
+    final q = p.question(id);
+    if (q == null || !matter.add(id)) return;
+    q.askIf.keys.forEach(add);
+  }
+
+  for (final r in p.evidence.where((r) => r.rulesOut.isNotEmpty)) {
+    r.when.keys.forEach(add);
+  }
+  final free = [
+    for (final q in p.questions)
+      if (matter.contains(q.id) &&
+          !answers.containsKey(q.id) &&
+          !unsure.contains(q.id))
+        q,
+  ];
+  Iterable<Map<String, String>> from(int i, Map<String, String> given) sync* {
+    if (i == free.length) {
+      yield given;
+      return;
+    }
+    yield* from(i + 1, given);
+    for (final a in free[i].answers) {
+      yield* from(i + 1, {...given, free[i].id: a.id});
+    }
+  }
+
+  yield* from(0, answers);
+}
+
+/// The questions [given] answers that [answers] doesn't.
+Iterable<Question> addedTo(
+  Presentation p,
+  Map<String, String> answers,
+  Map<String, String> given,
+) => [
+  for (final id in given.keys)
+    if (!answers.containsKey(id)) p.question(id)!,
+];
+
+/// Whether answers still possible would leave no cause, so the not-covered
+/// card could still follow: in any order, as extraction fills them, or with
+/// [byButton] only questions whose `ask_if` holds once they are in, as the
+/// buttons would ask them, gate after gate.
+bool couldLeaveNone(
+  Presentation p,
+  AgeBand ageBand,
+  Sex sex,
+  Map<String, String> answers,
+  Set<String> unsure, {
+  required bool byButton,
+}) => stillPossible(p, answers, unsure).any(
+  (given) =>
+      causesLeft(p, ageBand, sex, given, unsure).isEmpty &&
+      (!byButton ||
+          addedTo(p, answers, given).every(
+            (q) => q.askIf.entries.every((g) => given[g.key] == g.value),
+          )),
+);
+
+/// Whether some answers still possible leave no cause and need an answer to
+/// [id]: without it, or without a question it opens that they also answer,
+/// a cause would stay. None of them may answer a question whose `ask_if`
+/// names a gate answered otherwise or unsure, which the buttons can never
+/// ask. Like the engine, this looks one gate deep (#55).
+bool neededToLeaveNone(
+  Presentation p,
+  AgeBand ageBand,
+  Sex sex,
+  Map<String, String> answers,
+  Set<String> unsure,
+  String id,
+) {
+  bool leavesOne(Map<String, String> given) =>
+      causesLeft(p, ageBand, sex, given, unsure).isNotEmpty;
+  for (final given in stillPossible(p, answers, unsure)) {
+    final answer = given[id];
+    if (answer == null || leavesOne(given)) continue;
+    final added = addedTo(p, answers, given);
+    final deadGate = added.any(
+      (q) => q.askIf.entries.any(
+        (g) =>
+            unsure.contains(g.key) ||
+            (given[g.key] != null && given[g.key] != g.value),
+      ),
+    );
+    if (deadGate) continue;
+    if (leavesOne({...given}..remove(id))) return true;
+    for (final f in added) {
+      if (f.id != id &&
+          f.askIf[id] == answer &&
+          leavesOne({...given}..remove(f.id))) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 /// Where one interview ended, and what was said on the way.
@@ -167,7 +343,7 @@ List<Ending> walk(
     final q = p.question(id);
     expect(q, isNotNull, reason: 'unknown question $id: $where');
     expect(shown, lessThan(maxScreens), reason: 'no end in sight: $where');
-    checkAsked(p, answers, unsure, shown, id, where);
+    checkAsked(p, ageBand, sex, answers, unsure, shown, id, where);
 
     for (final a in q!.answers) {
       visit(
@@ -191,9 +367,13 @@ List<Ending> walk(
 
 /// A question the engine asks must be one the rules allow: unanswered, not
 /// unsure, its `ask_if` holding, never a points-only question, and past the
-/// cap only a screening question or one of its gates.
+/// cap only a screening question or one of its gates. With every cause left
+/// on one band and service, only if some answers that leave no cause need
+/// its answer.
 void checkAsked(
   Presentation p,
+  AgeBand ageBand,
+  Sex sex,
   Map<String, String> answers,
   Set<String> unsure,
   int shown,
@@ -215,6 +395,13 @@ void checkAsked(
     );
     final gates = p.questions.any((f) => f.askIf.containsKey(id));
     expect(rulesOut || gates, isTrue, reason: 'points only: $where');
+    if (oneBandAndService(causesLeft(p, ageBand, sex, answers, unsure))) {
+      expect(
+        neededToLeaveNone(p, ageBand, sex, answers, unsure, id),
+        isTrue,
+        reason: 'asked though no way to no cause needs it: $where',
+      );
+    }
   }
 }
 
@@ -288,6 +475,33 @@ void checkEnding(Presentation p, AgeBand ageBand, Sex sex, Ending e) {
         reason: 'possible causes: $where',
       );
       if (o.capped) expect(e.shown, greaterThanOrEqualTo(p.questionCap));
+
+      // Rule 5: on one band and service, the only change left is to no
+      // cause. The buttons stop short of it only at the cap, and the cap
+      // ends the interview only if it could still have come.
+      if (oneBandAndService(left)) {
+        bool couldStill({required bool byButton}) => couldLeaveNone(
+          p,
+          ageBand,
+          sex,
+          e.answers,
+          e.unsure,
+          byButton: byButton,
+        );
+        if (o.capped) {
+          expect(
+            couldStill(byButton: false),
+            isTrue,
+            reason: 'capped with nothing left to change: $where',
+          );
+        } else {
+          expect(
+            couldStill(byButton: true),
+            isFalse,
+            reason: 'stopped short of none: $where',
+          );
+        }
+      }
     case AskQuestion():
       fail('an interview ended on a question: $where');
   }
@@ -316,6 +530,7 @@ Iterable<Map<String, String>> answerSets(Presentation p) sync* {
 void main() {
   final tables = <String, (ContentBundle Function(), String)>{
     'walk table': (() => bundle([walkTable()]), 'walk'),
+    'shared table': (() => bundle([sharedTable()]), 'shared'),
     'sample bundle': (sampleContent, 'sample_fever'),
   };
 
@@ -360,7 +575,16 @@ void main() {
               final log = ['filled $answers, $shown shown'];
               if (s case AskQuestion(:final questionId)) {
                 final where = '${ageBand.json} ${sex.json} $log';
-                checkAsked(p, answers, const {}, shown, questionId, where);
+                checkAsked(
+                  p,
+                  ageBand,
+                  sex,
+                  answers,
+                  const {},
+                  shown,
+                  questionId,
+                  where,
+                );
               } else {
                 checkEnding(p, ageBand, sex, (
                   log: log,
@@ -453,6 +677,23 @@ void main() {
       for (final sex in Sex.values) {
         for (final e in walk(engine, p, ageBand: ageBand, sex: sex)) {
           asked.addAll(e.log.map((l) => l.split(RegExp('[= ]')).first));
+          // Rule 5: the last answer took the interview past one band and
+          // service to the not-covered card.
+          if (e.step is NotCovered &&
+              e.log.isNotEmpty &&
+              e.log.last.contains('=')) {
+            final last = e.log.last.split('=').first;
+            final before = causesLeft(
+              p,
+              ageBand,
+              sex,
+              {...e.answers}..remove(last),
+              e.unsure,
+            );
+            if (before.isNotEmpty && oneBandAndService(before)) {
+              kinds.add('not covered past one band and service');
+            }
+          }
           kinds.add(switch (e.step) {
             NotCovered() => 'not covered',
             EngineOutcome(capped: true) => 'capped',
@@ -469,7 +710,13 @@ void main() {
     }
     expect(
       kinds,
-      containsAll(['not covered', 'capped', 'three causes', 'one cause']),
+      containsAll([
+        'not covered',
+        'not covered past one band and service',
+        'capped',
+        'three causes',
+        'one cause',
+      ]),
     );
     expect(
       asked,
@@ -484,5 +731,26 @@ void main() {
     );
     // A question that can only add points is never asked.
     expect(asked, isNot(contains('q_ache')));
+  });
+
+  test('on one band and service, the walk follows the gate to the not-covered '
+      'card and never asks a question no way there needs', () {
+    final p = sharedTable();
+    final engine = TableDifferentialEngine(bundle([p]));
+    final asked = <String>{};
+    var notCovered = false;
+    for (final e in walk(
+      engine,
+      p,
+      ageBand: AgeBand.age18To64,
+      sex: Sex.female,
+    )) {
+      asked.addAll(e.log.map((l) => l.split(RegExp('[= ]')).first));
+      notCovered |= e.step is NotCovered;
+    }
+    expect(asked, containsAll(['q_gate', 'q_follow', 'q_a', 'q_b']));
+    expect(asked, isNot(contains('q_x')));
+    expect(asked, isNot(contains('q_r')));
+    expect(notCovered, isTrue);
   });
 }

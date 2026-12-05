@@ -13,13 +13,23 @@ import 'common.dart';
 ///    questions are never skipped. Questions in [EngineInput.unsure] are
 ///    never asked again.
 /// 4. If every cause is ruled out, return [NotCovered] (C10).
-/// 5. Stop with an [EngineOutcome] when every remaining cause shares band and
-///    service, when no question is open, or when [EngineInput.questionsShown]
-///    reaches the question cap (`capped`, C11). A question is open when it is
-///    unanswered, not unsure, its `ask_if` holds, and either one of its
-///    answers could rule out a remaining cause through an evidence row not
-///    contradicted by the answers held, or one of its answers would open the
-///    `ask_if` of such a question.
+/// 5. Stop with an [EngineOutcome] when no question is open, or when
+///    [EngineInput.questionsShown] reaches the question cap (`capped`, C11).
+///    A question is open when it is unanswered, not unsure, its `ask_if`
+///    holds, and either one of its answers could rule out a remaining cause
+///    through an evidence row not contradicted by the answers held, or one of
+///    its answers would open the `ask_if` of such a question. When every
+///    remaining cause shares band and service, the only answers that could
+///    change that are ones that rule out every remaining cause, which gives
+///    [NotCovered]. So a question is open then only if one of its answers is
+///    needed to rule out every remaining cause, or would open the `ask_if`
+///    of a question whose answer is. An answer is needed when it is in such a
+///    row, other rows agreeing with that one and with the answers held rule
+///    out the rest, and without that answer a remaining cause would stay.
+///    Rows don't agree if they give one question two answers, or need an
+///    unsure question or a question whose `ask_if` gate is answered
+///    otherwise. With no such question, the engine stops on the shared band
+///    and service.
 /// 6. Otherwise choose among the open questions that could rule out a
 ///    remaining must-not-miss cause if there are any, else among all open
 ///    questions; within that group take the one whose worst answer leaves the
