@@ -16,7 +16,7 @@ import 'urgency_banner.dart';
 /// it (D2): how urgent, where to go, what to bring, the likely test, when to
 /// worry. Then the possible-causes line if the card carries one (D9), the
 /// summary for the doctor (D7), and the card's notes: the prototype notice
-/// (D10) and the AI disclosure.
+/// (D10), except on an emergency-band card, and the AI disclosure.
 ///
 /// Every word is an app string or reviewed text from the card; facility
 /// details come from directory rows (D3, D5). Nothing here calls a model.
@@ -139,10 +139,13 @@ class _Card extends StatelessWidget {
             onPressed: () => context.go(Routes.home),
             child: Text(l10n.outcome_back_to_start),
           ),
-          const SizedBox(height: 16),
-          // Every outcome card and the not-covered card carry it, after the
-          // urgency and the actions (D2, D10).
-          PrototypeNotice(l10n.outcome_prototype_notice),
+          // After the urgency and the actions (D2, D10). An emergency-band
+          // card leaves it out, as the emergency card does, so nothing casts
+          // doubt on "go now"; every other card, not-covered too, has it.
+          if (card.band != UrgencyBand.emergency) ...[
+            const SizedBox(height: 16),
+            PrototypeNotice(l10n.outcome_prototype_notice),
+          ],
           const SizedBox(height: 12),
           Text(
             causes.isEmpty

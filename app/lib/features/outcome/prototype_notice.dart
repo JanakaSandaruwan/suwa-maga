@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 
 /// The prototype notice (D10): this is a test version, and a doctor has not
-/// checked the advice. On every outcome card and the not-covered card, near
+/// checked the advice. On the outcome card and the not-covered card, near
 /// the card's other notes and never above the urgency line (D2), and at the
-/// foot of the tips screen. Never on the emergency card, so nothing casts
-/// doubt on "go now".
+/// foot of the tips screen. Never on the emergency card or an outcome card
+/// in the emergency band, so nothing casts doubt on "go now".
 ///
 /// Body-size ink text beside an icon, in its own box, so it is not lost in
 /// the small print around it and does not rely on colour (Q8). It wraps,

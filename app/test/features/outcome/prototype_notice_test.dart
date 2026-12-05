@@ -12,8 +12,26 @@ import '../emergency/harness.dart' show facility, text, top;
 import 'cards.dart';
 import 'notice_checks.dart';
 
-/// D10: every outcome card and the not-covered card say this is a test
-/// version a doctor has not checked; the emergency card never does, so
+/// Scrolls to the end of the screen and expects no overflow and no
+/// prototype notice on it, in either wording.
+Future<void> expectNoNotice(
+  WidgetTester tester,
+  AppLocalizations strings,
+) async {
+  await scrollToEnd(tester);
+  expect(tester.takeException(), isNull);
+  expect(find.byType(PrototypeNotice), findsNothing);
+  for (final notice in [
+    strings.outcome_prototype_notice,
+    strings.tips_prototype_notice,
+  ]) {
+    expect(find.textContaining(notice), findsNothing);
+  }
+}
+
+/// D10: the outcome card in every band but the emergency band, and the
+/// not-covered card, say this is a test version a doctor has not checked.
+/// The emergency card and an emergency-band outcome card never do, so
 /// nothing casts doubt on "go now". In every language, on a small phone
 /// (Q5), at normal and at double text size.
 void main() {
@@ -22,12 +40,12 @@ void main() {
     for (final textScale in [1.0, 2.0]) {
       final setting = '${language.name} at 360x640, text at ${textScale}x';
 
-      testWidgets('every outcome card and the not-covered card carry the '
-          'notice, after the urgency, readable and whole ($setting)', (
-        tester,
-      ) async {
+      testWidgets('the outcome card in every other band and the not-covered '
+          'card carry the notice, after the urgency, readable and whole '
+          '($setting)', (tester) async {
         for (final card in [
-          for (final band in UrgencyBand.values) outcomeCard(band: band),
+          for (final band in UrgencyBand.values)
+            if (band != UrgencyBand.emergency) outcomeCard(band: band),
           outcomeCard(notCovered: true),
         ]) {
           final name = card.notCovered ? 'not covered' : card.band.name;
@@ -64,6 +82,22 @@ void main() {
         }
       });
 
+      testWidgets('an emergency-band outcome card does not carry it '
+          '($setting)', (tester) async {
+        await pumpScreen(
+          tester,
+          OutcomeScreen(card: outcomeCard(band: UrgencyBand.emergency)),
+          language: language,
+          size: phone,
+          textScale: textScale,
+        );
+        expect(find.text(strings.outcome_band_emergency_title), findsOneWidget);
+        // The card's other note is still there.
+        expect(find.text(strings.outcome_ai_disclosure), findsOneWidget);
+
+        await expectNoNotice(tester, strings);
+      });
+
       testWidgets('the emergency card does not carry it ($setting)', (
         tester,
       ) async {
@@ -83,15 +117,7 @@ void main() {
         );
         expect(find.text(strings.emergency_title), findsOneWidget);
 
-        await scrollToEnd(tester);
-        expect(tester.takeException(), isNull);
-        expect(find.byType(PrototypeNotice), findsNothing);
-        for (final notice in [
-          strings.outcome_prototype_notice,
-          strings.tips_prototype_notice,
-        ]) {
-          expect(find.textContaining(notice), findsNothing);
-        }
+        await expectNoNotice(tester, strings);
       });
     }
   }

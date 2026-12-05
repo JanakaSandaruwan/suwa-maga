@@ -247,7 +247,7 @@
   "outcome_possible_causes_show": "See possible causes",
   "@outcome_possible_causes_show": {"description": "Possible-causes line: the tap that opens it (D9)."},
   "outcome_prototype_notice": "This is a test version. A doctor has not checked this advice yet.",
-  "@outcome_prototype_notice": {"description": "Outcome and not-covered cards: the prototype notice, after the card's actions and beside the AI disclosure, never above the urgency line (D2, D10). Never on the emergency card. Plain words, grade 5. Safety string: human translation only (L5)."},
+  "@outcome_prototype_notice": {"description": "Outcome and not-covered cards: the prototype notice, after the card's actions and beside the AI disclosure, never above the urgency line (D2, D10). Never on the emergency card or an emergency-band card. Plain words, grade 5. Safety string: human translation only (L5)."},
   "outcome_service_etu": "Emergency treatment unit (ETU)",
   "@outcome_service_etu": {"description": "Service type 'etu': where to go (D4)."},
   "outcome_service_opd": "Outpatient department (OPD)",
