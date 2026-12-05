@@ -1,4 +1,4 @@
-// The clinician's scenarios in content/scenarios/ (T05 to T07), run through
+// The assessment scenarios in content/scenarios/ (T05 to T07), run through
 // the app over the real content bundle (T18). The format and what fails are
 // in support/scenario.dart.
 //

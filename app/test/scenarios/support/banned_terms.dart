@@ -99,7 +99,7 @@ class BannedTerms {
 }
 
 /// One term, folded the way the red-flag matcher folds text. Also used for
-/// the clinician's cause labels: no card string outside the possible-causes
+/// the content's cause labels: no card string outside the possible-causes
 /// line may contain one.
 class BannedTerm {
   BannedTerm._(this.source, this.folded, {required this.prefix})

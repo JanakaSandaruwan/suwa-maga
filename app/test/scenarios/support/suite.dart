@@ -15,7 +15,7 @@ import 'checks.dart';
 import 'runner.dart';
 import 'scenario.dart';
 
-/// Routing must agree with the clinician's band on at least this share of
+/// Routing must agree with the scenario's band on at least this share of
 /// scenarios, overall and in each script (acceptance list).
 const routingThreshold = 0.9;
 
@@ -56,7 +56,8 @@ ModelSpec? readModelSpec(Directory repo) {
   );
 }
 
-/// Why the clinician's scenarios can't run yet, or null when they can.
+/// Why the scenarios in `content/scenarios/` can't run yet, or null when
+/// they can.
 /// [set] is what `content/scenarios/` holds, or null when it doesn't exist;
 /// [hasBundle] says whether `app/assets/content.json` does. Files that are
 /// there are checked for shape whatever this says, so a malformed one fails.
@@ -128,7 +129,7 @@ void defineScenarioSuite({
   }
 
   testWidgets('$name: every red flag escalates, and routing agrees with the '
-      'clinician on at least ${(routingThreshold * 100).round()}% of '
+      'expected band on at least ${(routingThreshold * 100).round()}% of '
       'scenarios in every script', (tester) async {
     final report = RoutingReport(
       routingThreshold,
