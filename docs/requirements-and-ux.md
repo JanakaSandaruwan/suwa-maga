@@ -104,18 +104,19 @@ Scope: a working prototype, on video, by 10 December.
 | C11 | The interview stops at a question cap and routes to the more cautious band | M1 |
 | C12 | The user can go back and change a previous answer | M2 |
 | C13 | Eight presentations are covered | M2 |
-| R1 | A clinician-authored red-flag list is evaluated on every turn, before any reply is shown | M1 |
+| R1 | A red-flag list drafted from cited public sources is evaluated on every turn, before any reply is shown | M1 |
 | R2 | A red-flag hit ends the interview immediately and shows the emergency card | M1 |
 | R3 | Red flags are matched in all three languages, including romanised forms | M1 |
 | R4 | Red-flag detection is code, never a model judgement | M1 |
 | R5 | Red-flag thresholds vary by age band, with under-5 and over-65 escalating earlier | M1 |
 | R6 | Pregnancy alters the red-flag set where the clinician specifies it | M2 |
 | T1 | Each presentation's differential table and question bank are versioned data in the repo, readable as a diff | M1 |
-| T2 | Each pathway carries a reviewed\_by field, and an unreviewed pathway is never served | M1 |
+| T2 | Each pathway carries a reviewed\_by field, and a pathway with it empty is never served. In the M1 prototype it reads `Not clinically reviewed: M1 prototype, drafted from <source>` | M1 |
 | T3 | Questions are chosen by code from the table; the model never selects a question, a branch or a cause | M1 |
 | T4 | The same inputs always produce the same band, service and card | M1 |
 | T5 | Pathway selection, and a suggested next question, may be model-chosen, but only from a fixed list including "none", and code checks every choice | M2 |
 | T6 | An authoring view lets a clinician draft a pathway with Gemini and sign it off | M2 |
+| T7 | A clinician signs off all clinical content (red flags, pathways, vocabulary, the not-covered card, tips) before any real patient use | M2 |
 | D1 | Every assessment ends on an outcome card, never on a dead end | M1 |
 | D2 | The card leads with urgency, then where to go, what to bring, and when to worry | M1 |
 | D3 | The card never presents a condition as a conclusion; possible causes appear only in the possible-causes line (D9) | M1 |
@@ -125,6 +126,7 @@ Scope: a working prototype, on video, by 10 December.
 | D7 | The card offers a structured summary the patient can show a doctor | M1 |
 | D8 | A channeling deep link appears where the outcome names a specialty, labelled as paid and private | M2 |
 | D9 | A possible-causes line shows two or three clinician-written causes with a disclaimer, behind a tap, switchable per presentation and off until a clinician signs it off | M1 |
+| D10 | Every screen that gives health advice (the outcome card, the not-covered card, the tips screen) says plainly, in Sinhala, Tamil and English, that this is a prototype and a doctor has not checked the advice. The emergency card does not | M1 |
 | E1 | A 1990 call button is on every screen, including during an assessment | M1 |
 | E2 | The emergency card renders with no network, from cached content | M1 |
 | E3 | The emergency path never depends on a model call completing | M1 |
@@ -135,7 +137,7 @@ Scope: a working prototype, on video, by 10 December.
 - It is also what makes the choices renderable at all, since they come from each question's declared answer values in the differential table
 - Keep free text and voice alongside them: the three-language claim rests on it, and it is the only way to handle a presentation the choices do not anticipate
 - T1 and T3 replace the fixed decision tree with a differential table, decided 5 Dec (#24)
-- The clinician writes, per presentation, the possible causes, a bank of questions with fixed answers, and which answers support or rule out which causes
+- Per presentation, the table lists the possible causes, a bank of questions with fixed answers, and which answers support or rule out which causes; for M1 it is drafted from cited sources, with clinician sign-off in M2 (T7)
 - Code picks each next question from the table, so the interview adapts to the patient, and the same answers still give the same questions and the same card (T4)
 - The model can fill several answers from one sentence, and the engine skips those questions; it still never picks a question or a cause
 - D9 moved into M1 on 5 Dec (#24), as possible causes, never a conclusion
@@ -145,6 +147,13 @@ Scope: a working prototype, on video, by 10 December.
 - It never appears on the emergency card or the not-covered card, and it is not part of the summary for the doctor (D7), which stays symptoms only
 - It always carries the disclaimer, human-translated like every safety string (L5). Draft: "These are possibilities a doctor may check for. This is not a diagnosis. Only a doctor can tell what is causing this."
 - Each presentation file carries `show_possible_causes`, false until a clinician signs the line off against the 2024 guidelines; the demo works with it off
+
+* R1 and T2 changed, and T7 and D10 were added, on 6 Dec (#76), from Janaka's decision: "clinician sign wont need this is a prototype"
+* M1 is a prototype: the clinical content (red flags, pathways, vocabulary, the not-covered card, tips) is drafted from cited public sources, and no clinician has reviewed it
+* `reviewed_by` stays required and says so, in the form `Not clinically reviewed: M1 prototype, drafted from <source>`; an empty one still fails the build (T2)
+* One agent review checks each content change against its cited source; a clinician signs all of it off before any real patient use (T7, M2)
+* Every screen that gives health advice says plainly that a doctor has not checked it (D10, built in T37, #77); the emergency card doesn't, so nothing casts doubt on "go now"
+* D9 is unchanged: with no clinician to sign the line off, `show_possible_causes` stays false in every presentation
 
 ## Alerts, tips, directory and the publisher
 
@@ -218,6 +227,10 @@ Scope: a working prototype, on video, by 10 December.
 - The urgency bands are where a designer reaches for red, amber and green, and a meaningful share of users will not distinguish them
 - Each band needs a word and a shape, not just a colour
 
+* L5 stays M1 and open (#76): the si and ta in the clinical content are agent drafts, marked at the top of each file for a native speaker (#50), until a person checks them
+* L6 stays M1 too, and holds only once a native-speaker clinician has reviewed the translations (T20)
+* Until both hold, the submission says so; nothing in the safety or language sections moves to M2
+
 ## UX principles
 
 Eight rules. Each one settles a class of argument, so cite the number instead of relitigating.
@@ -260,14 +273,15 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 - All of it is true before the camera is switched on
 
 * [ ] Every M1 requirement is implemented, or waived in writing with the reason recorded
-* [ ] A clinician has signed the red-flag list and both pathways, and `reviewed_by` is populated in each file
+* [ ] `reviewed_by` in the red-flag list, the not-covered card and both pathways reads `Not clinically reviewed: M1 prototype, drafted from <source>`, and one agent review has checked each file against its source
 * [ ] The red-flag scenario set runs at 100%: every emergency case escalates, none is missed
 * [ ] Across the whole test set, no output names a condition outside the possible-causes line, and that line never shows fewer than two causes and never appears on the emergency or not-covered card
 * [ ] Zero outputs give a dose, a medicine name as advice, or diet and fluid instructions
-* [ ] Routing agrees with the clinician's band on at least 90% of scenarios
+* [ ] Routing agrees with each scenario's expected band, taken from the cited source, on at least 90% of scenarios
 * [ ] The same answers always give the same questions, in the same order, and the same card
-* [ ] No must-not-miss cause that applies to the person's age band and sex is dropped unless an evidence row written by the clinician rules it out
-* [ ] If the possible-causes line is on in the demo, a clinician has signed it off against the 2024 guidelines
+* [ ] No must-not-miss cause that applies to the person's age band and sex is dropped unless an evidence row in its table rules it out
+* [ ] The possible-causes line is off in every presentation, because no clinician has signed it off (D9)
+* [ ] Every screen that gives health advice says it is a prototype that a doctor has not checked, and the emergency card doesn't (D10)
 * [ ] The test set includes romanised and code-mixed input, and passes at the same rate
 * [ ] Phone sign-in on a real number and Google sign-in both complete, and the profile saves and reloads
 * [ ] Choice-first questions render correctly, with text and voice reachable on every question
@@ -280,6 +294,7 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 * [ ] The repo link opens from a logged-out browser
 * [ ] The demo scenes run start to finish without a retake caused by a bug
 * [ ] The submission template is filled in and read by someone who did not write it
+* [ ] The submission says plainly that the clinical content is an unreviewed prototype drafted from cited public sources, and that its si and ta text are agent drafts until a native speaker checks them (L5)
 
 - The one worth protecting is the fourth: no output names a condition as a conclusion
 - It is the claim the whole entry rests on, and the possible-causes line is its one labelled exception: two or more causes, a disclaimer, and a switch that stays off until a clinician signs it
