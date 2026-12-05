@@ -13,13 +13,19 @@ import 'common.dart';
 ///    questions are never skipped. Questions in [EngineInput.unsure] are
 ///    never asked again.
 /// 4. If every cause is ruled out, return [NotCovered] (C10).
-/// 5. Stop with an [EngineOutcome] when every remaining cause shares band and
-///    service, when no question is open, or when [EngineInput.questionsShown]
-///    reaches the question cap (`capped`, C11). A question is open when it is
-///    unanswered, not unsure, its `ask_if` holds, and either one of its
-///    answers could rule out a remaining cause through an evidence row not
-///    contradicted by the answers held, or one of its answers would open the
-///    `ask_if` of such a question.
+/// 5. Stop with an [EngineOutcome] when no question is open, or when
+///    [EngineInput.questionsShown] reaches the question cap (`capped`, C11).
+///    A question is open when it is unanswered, not unsure, its `ask_if`
+///    holds, and either one of its answers could rule out a remaining cause
+///    through an evidence row not contradicted by the answers held, or one of
+///    its answers would open the `ask_if` of such a question. When every
+///    remaining cause shares band and service, the only answers that could
+///    change that are ones that rule out every remaining cause, which gives
+///    [NotCovered]. So a question is open then only if one of its answers is
+///    in such a row that, with other rows agreeing with it and with the
+///    answers held, could rule out every remaining cause, or would open the
+///    `ask_if` of a question that could. With none, the engine stops on the
+///    shared band and service.
 /// 6. Otherwise choose among the open questions that could rule out a
 ///    remaining must-not-miss cause if there are any, else among all open
 ///    questions; within that group take the one whose worst answer leaves the

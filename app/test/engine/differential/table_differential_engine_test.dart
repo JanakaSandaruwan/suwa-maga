@@ -365,7 +365,12 @@ void main() {
     });
 
     test('never while a cause is left', () {
-      expect(step(p, answers: {'q1': 'yes'}), isA<EngineOutcome>());
+      // With b alone left, q2 could still rule it out, so it is asked (rule
+      // 5); answered otherwise, b stays and the outcome is b's.
+      expect(asked(step(p, answers: {'q1': 'yes'})), 'q2');
+      final o = outcomeOf(step(p, answers: {'q1': 'yes', 'q2': 'no'}));
+      expect(o.band, soon);
+      expect(en(o.warningSigns), ['Sign b']);
     });
 
     test('for a presentation the bundle does not have', () {
@@ -386,8 +391,9 @@ void main() {
   });
 
   group('rule 5: stop', () {
-    test('when every remaining cause shares band and service, even with a '
-        'question open', () {
+    test('when every remaining cause shares band and service and no answer '
+        'could change that, even with a question that could rule one out', () {
+      // q1 could rule out a, but every answer leaves b: soon at the OPD.
       final p = table(
         causes: [
           cause('a', band: soon, service: 'opd', mustNotMiss: true),
@@ -402,6 +408,170 @@ void main() {
       expect(o.capped, isFalse);
       expect(o.band, soon);
       expect(o.service, 'opd');
+    });
+
+    group('with a shared band and service, not while an answer could rule '
+        'out every remaining cause', () {
+      // The issue's example (#39): with only viral left, the row
+      // {long_fever: yes} rules it out. Typed as "fever for ten days",
+      // extraction fills long_fever and the patient gets the not-covered
+      // card; the buttons must reach it too.
+      final fever = table(
+        causes: [
+          cause('dengue', band: today, mustNotMiss: true),
+          cause('viral', band: care),
+        ],
+        questions: [question('bleeding'), question('long_fever')],
+        evidence: [
+          row({'bleeding': 'no'}, rulesOut: ['dengue']),
+          row({'long_fever': 'yes'}, rulesOut: ['viral']),
+        ],
+        cap: 4,
+      );
+
+      test('asks long_fever with only viral left, and yes gives the '
+          'not-covered card', () {
+        expect(asked(step(fever)), 'bleeding');
+        expect(
+          asked(step(fever, answers: {'bleeding': 'no'}, shown: 1)),
+          'long_fever',
+        );
+        expect(
+          step(fever, answers: {'bleeding': 'no', 'long_fever': 'yes'}),
+          isA<NotCovered>(),
+        );
+        final o = outcomeOf(
+          step(fever, answers: {'bleeding': 'no', 'long_fever': 'no'}),
+        );
+        expect(o.band, care);
+        expect(o.service, 'opd');
+        expect(o.capped, isFalse);
+      });
+
+      test('the buttons end where the same facts typed at once end', () {
+        const facts = {'bleeding': 'no', 'long_fever': 'yes'};
+        // Typed: both answers filled from one sentence.
+        expect(step(fever, answers: facts), isA<NotCovered>());
+        // By button: each question asked in turn, answered from the facts.
+        final answers = <String, String>{};
+        var s = step(fever);
+        while (s is AskQuestion) {
+          answers[s.questionId] = facts[s.questionId]!;
+          s = step(fever, answers: {...answers}, shown: answers.length);
+        }
+        expect(s, isA<NotCovered>());
+        expect(answers, facts);
+      });
+
+      test('the cap still ends it, capped, on the shared band (C11)', () {
+        for (final shown in [4, 6]) {
+          final o = outcomeOf(
+            step(fever, answers: {'bleeding': 'no'}, shown: shown),
+          );
+          expect(o.capped, isTrue);
+          expect(o.band, care);
+          expect(o.service, 'opd');
+        }
+      });
+
+      test('rows that together rule out every cause keep it going', () {
+        final p = table(
+          causes: [cause('a'), cause('b')],
+          questions: [question('q1'), question('q2')],
+          evidence: [
+            row({'q1': 'yes'}, rulesOut: ['a']),
+            row({'q2': 'yes'}, rulesOut: ['b']),
+          ],
+        );
+        expect(asked(step(p)), 'q1');
+        expect(asked(step(p, answers: {'q1': 'yes'})), 'q2');
+        expect(step(p, answers: {'q1': 'yes', 'q2': 'yes'}), isA<NotCovered>());
+        // With q1 answered no, a can no longer be ruled out: stop.
+        expect(outcomeOf(step(p, answers: {'q1': 'no'})).capped, isFalse);
+      });
+
+      test('rows that contradict one another do not', () {
+        // Each answer of q1 rules out one cause, never both.
+        final p = table(
+          causes: [cause('a'), cause('b')],
+          questions: [question('q1')],
+          evidence: [
+            row({'q1': 'yes'}, rulesOut: ['a']),
+            row({'q1': 'no'}, rulesOut: ['b']),
+          ],
+        );
+        expect(outcomeOf(step(p)).capped, isFalse);
+      });
+
+      test('nor does a row contradicted by an answer held, needing an unsure '
+          'question, or outside the bank', () {
+        final p = table(
+          causes: [cause('a'), cause('b')],
+          questions: [question('q1'), question('q2')],
+          evidence: [
+            row({'q1': 'yes', 'q2': 'yes'}, rulesOut: ['a', 'b']),
+            row({'q1': 'yes', 'q_gone': 'yes'}, rulesOut: ['a', 'b']),
+            row({'q1': 'yes', 'q2': 'maybe'}, rulesOut: ['a', 'b']),
+          ],
+        );
+        expect(asked(step(p)), 'q1');
+        expect(asked(step(p, answers: {'q1': 'yes'})), 'q2');
+        expect(step(p, answers: {'q1': 'yes', 'q2': 'yes'}), isA<NotCovered>());
+        expect(step(p, answers: {'q2': 'no'}), isA<EngineOutcome>());
+        expect(step(p, answers: {'q1': 'no'}), isA<EngineOutcome>());
+        expect(step(p, unsure: {'q2'}), isA<EngineOutcome>());
+      });
+
+      test('follows a gate to a question that could rule them all out', () {
+        final p = table(
+          causes: [cause('a'), cause('b')],
+          questions: [
+            question('q_follow', askIf: {'q_gate': 'yes'}),
+            question('q_gate'),
+          ],
+          evidence: [
+            row({'q_follow': 'yes'}, rulesOut: ['a', 'b']),
+          ],
+        );
+        expect(asked(step(p)), 'q_gate');
+        expect(asked(step(p, answers: {'q_gate': 'yes'})), 'q_follow');
+        expect(outcomeOf(step(p, answers: {'q_gate': 'no'})).capped, isFalse);
+        expect(outcomeOf(step(p, unsure: {'q_gate'})).capped, isFalse);
+      });
+
+      test('asks only a question that could lead there', () {
+        // q_x is open, since it could rule out a, but only with q_all: no,
+        // which keeps b. By file order it would go first; q_all is asked.
+        final p = table(
+          causes: [cause('a'), cause('b')],
+          questions: [question('q_x'), question('q_all')],
+          evidence: [
+            row({'q_x': 'yes', 'q_all': 'no'}, rulesOut: ['a']),
+            row({'q_all': 'yes'}, rulesOut: ['a', 'b']),
+          ],
+        );
+        expect(asked(step(p)), 'q_all');
+        expect(outcomeOf(step(p, answers: {'q_all': 'no'})).capped, isFalse);
+      });
+
+      test('still asks screening questions first', () {
+        final p = table(
+          causes: [cause('a')],
+          questions: [question('q1'), question('s1', askFirst: true)],
+          evidence: [
+            row({'q1': 'yes'}, rulesOut: ['a']),
+          ],
+        );
+        expect(asked(step(p)), 's1');
+        expect(asked(step(p, answers: {'s1': 'no'})), 'q1');
+      });
+
+      test('never asks an unsure question again (C6)', () {
+        expect(
+          step(fever, answers: {'bleeding': 'no'}, unsure: {'long_fever'}),
+          isA<EngineOutcome>(),
+        );
+      });
     });
 
     test('not while the service differs', () {

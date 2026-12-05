@@ -9,7 +9,9 @@
 /// At every ending, an oracle computed from the table, not the engine, checks
 /// that no cause is dropped without a row that rules it out, that no
 /// screening question is skipped, and the band, service, test, warning signs
-/// and possible causes.
+/// and possible causes. Where the causes left share band and service, it
+/// checks the stop too (rule 5): no answers the buttons could still get
+/// would have left no cause, and a question asked there could lead to none.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -100,6 +102,85 @@ Set<String> screeningAndGates(Presentation p) {
   return ids;
 }
 
+/// The causes that apply to the person and that no row holding in [answers]
+/// rules out. Answers to [unsure] questions give no evidence.
+List<Differential> causesLeft(
+  Presentation p,
+  AgeBand ageBand,
+  Sex sex,
+  Map<String, String> answers,
+  Set<String> unsure,
+) {
+  bool holds(Map<String, String> pairs) => pairs.entries.every(
+    (w) => !unsure.contains(w.key) && answers[w.key] == w.value,
+  );
+  final ruledOut = {
+    for (final r in p.evidence)
+      if (holds(r.when)) ...r.rulesOut,
+  };
+  return [
+    for (final d in p.differentials)
+      if (d.appliesTo(ageBand, sex) && !ruledOut.contains(d.id)) d,
+  ];
+}
+
+/// Every cause in [causes] has the same band and service.
+bool oneBandAndService(List<Differential> causes) =>
+    {for (final d in causes) (d.band, d.service)}.length == 1;
+
+/// Whether answers the patient could still give would leave no cause, so the
+/// not-covered card could still follow. Each question neither answered nor
+/// unsure may get any of its answers: in any order, as extraction fills them,
+/// or with [byButton] only once its `ask_if` holds, as the buttons ask them.
+/// A brute-force search over the questions that matter: those in a row that
+/// rules a cause out and, by button, the questions their `ask_if` names.
+bool couldLeaveNone(
+  Presentation p,
+  AgeBand ageBand,
+  Sex sex,
+  Map<String, String> answers,
+  Set<String> unsure, {
+  required bool byButton,
+}) {
+  final matter = <String>{};
+  void add(String id) {
+    final q = p.question(id);
+    if (q == null || !matter.add(id)) return;
+    if (byButton) q.askIf.keys.forEach(add);
+  }
+
+  for (final r in p.evidence.where((r) => r.rulesOut.isNotEmpty)) {
+    r.when.keys.forEach(add);
+  }
+  final free = [
+    for (final q in p.questions)
+      if (matter.contains(q.id) &&
+          !answers.containsKey(q.id) &&
+          !unsure.contains(q.id))
+        q,
+  ];
+  final seen = <String>{};
+  bool search(Map<String, String> given) {
+    if (causesLeft(p, ageBand, sex, given, unsure).isEmpty) return true;
+    final key = ([
+      for (final e in given.entries) '${e.key}=${e.value}',
+    ]..sort()).join(',');
+    if (!seen.add(key)) return false;
+    for (final q in free) {
+      if (given.containsKey(q.id)) continue;
+      if (byButton && !q.askIf.entries.every((g) => given[g.key] == g.value)) {
+        continue;
+      }
+      for (final a in q.answers) {
+        if (search({...given, q.id: a.id})) return true;
+      }
+    }
+    return false;
+  }
+
+  return search(answers);
+}
+
 /// Where one interview ended, and what was said on the way.
 typedef Ending = ({
   List<String> log,
@@ -167,7 +248,7 @@ List<Ending> walk(
     final q = p.question(id);
     expect(q, isNotNull, reason: 'unknown question $id: $where');
     expect(shown, lessThan(maxScreens), reason: 'no end in sight: $where');
-    checkAsked(p, answers, unsure, shown, id, where);
+    checkAsked(p, ageBand, sex, answers, unsure, shown, id, where);
 
     for (final a in q!.answers) {
       visit(
@@ -191,9 +272,12 @@ List<Ending> walk(
 
 /// A question the engine asks must be one the rules allow: unanswered, not
 /// unsure, its `ask_if` holding, never a points-only question, and past the
-/// cap only a screening question or one of its gates.
+/// cap only a screening question or one of its gates. With every cause left
+/// on one band and service, only while answers could still leave none.
 void checkAsked(
   Presentation p,
+  AgeBand ageBand,
+  Sex sex,
   Map<String, String> answers,
   Set<String> unsure,
   int shown,
@@ -215,6 +299,13 @@ void checkAsked(
     );
     final gates = p.questions.any((f) => f.askIf.containsKey(id));
     expect(rulesOut || gates, isTrue, reason: 'points only: $where');
+    if (oneBandAndService(causesLeft(p, ageBand, sex, answers, unsure))) {
+      expect(
+        couldLeaveNone(p, ageBand, sex, answers, unsure, byButton: false),
+        isTrue,
+        reason: 'asked with nothing left to change: $where',
+      );
+    }
   }
 }
 
@@ -288,6 +379,33 @@ void checkEnding(Presentation p, AgeBand ageBand, Sex sex, Ending e) {
         reason: 'possible causes: $where',
       );
       if (o.capped) expect(e.shown, greaterThanOrEqualTo(p.questionCap));
+
+      // Rule 5: on one band and service, the only change left is to no
+      // cause. The buttons stop short of it only at the cap, and the cap
+      // ends the interview only if it could still have come.
+      if (oneBandAndService(left)) {
+        bool couldStill({required bool byButton}) => couldLeaveNone(
+          p,
+          ageBand,
+          sex,
+          e.answers,
+          e.unsure,
+          byButton: byButton,
+        );
+        if (o.capped) {
+          expect(
+            couldStill(byButton: false),
+            isTrue,
+            reason: 'capped with nothing left to change: $where',
+          );
+        } else {
+          expect(
+            couldStill(byButton: true),
+            isFalse,
+            reason: 'stopped short of none: $where',
+          );
+        }
+      }
     case AskQuestion():
       fail('an interview ended on a question: $where');
   }
@@ -360,7 +478,16 @@ void main() {
               final log = ['filled $answers, $shown shown'];
               if (s case AskQuestion(:final questionId)) {
                 final where = '${ageBand.json} ${sex.json} $log';
-                checkAsked(p, answers, const {}, shown, questionId, where);
+                checkAsked(
+                  p,
+                  ageBand,
+                  sex,
+                  answers,
+                  const {},
+                  shown,
+                  questionId,
+                  where,
+                );
               } else {
                 checkEnding(p, ageBand, sex, (
                   log: log,
@@ -453,6 +580,23 @@ void main() {
       for (final sex in Sex.values) {
         for (final e in walk(engine, p, ageBand: ageBand, sex: sex)) {
           asked.addAll(e.log.map((l) => l.split(RegExp('[= ]')).first));
+          // Rule 5: the last answer took the interview past one band and
+          // service to the not-covered card.
+          if (e.step is NotCovered &&
+              e.log.isNotEmpty &&
+              e.log.last.contains('=')) {
+            final last = e.log.last.split('=').first;
+            final before = causesLeft(
+              p,
+              ageBand,
+              sex,
+              {...e.answers}..remove(last),
+              e.unsure,
+            );
+            if (before.isNotEmpty && oneBandAndService(before)) {
+              kinds.add('not covered past one band and service');
+            }
+          }
           kinds.add(switch (e.step) {
             NotCovered() => 'not covered',
             EngineOutcome(capped: true) => 'capped',
@@ -469,7 +613,13 @@ void main() {
     }
     expect(
       kinds,
-      containsAll(['not covered', 'capped', 'three causes', 'one cause']),
+      containsAll([
+        'not covered',
+        'not covered past one band and service',
+        'capped',
+        'three causes',
+        'one cause',
+      ]),
     );
     expect(
       asked,
