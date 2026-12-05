@@ -123,25 +123,22 @@ differentials:
     applies_to: { age_bands: [all], sex: [all] }
   - id: cause_c
     label: { en: "…", si: "…", ta: "…" }
-    band: self_care
+    band: see_doctor_soon
     service: opd
     likely_test: full_blood_count
     warning_signs: [bleeding_gums]
 
 questions:                         # every question defined here has text, a label and answers
-  - id: breathing_hard
+  - id: breathing_hard             # a shared screening question: defined once in redflags.yaml, listed here by id
     ask_first: true                # screening questions come before any other
-    text: { en: "…", si: "…", ta: "…" }
-    label: { en: "…", si: "…", ta: "…" }   # short form for the check screen and the doctor summary
-    answers: ["yes", "no"]         # answer values become the buttons; quoted, or YAML reads them as true and false
   - id: fever_days
     text: { en: "…", si: "…", ta: "…" }
-    label: { en: "…", si: "…", ta: "…" }
+    label: { en: "…", si: "…", ta: "…" }   # short form for the check screen and the doctor summary
     answers: [under_2_days, 2_to_4_days, over_4_days]
   - id: vomiting
     text: { en: "…", si: "…", ta: "…" }
     label: { en: "…", si: "…", ta: "…" }
-    answers: ["yes", "no"]
+    answers: ["yes", "no"]         # answer values become the buttons; quoted, or YAML reads them as true and false
   - id: vomiting_count
     ask_if: { vomiting: "yes" }    # only asked once this answer is given; names a question in this bank
     text: { en: "…", si: "…", ta: "…" }
@@ -154,7 +151,7 @@ evidence:
     rules_out: [cause_c]
 ```
 
-Each `…` stands for reviewed text, and the bundler reads a lone `…` as missing (L1). With every `…` filled in, `reviewed_by` naming the clinician, and a label for each answer value in `content/vocabulary/`, this file passes `tools/bundle`. The full input format of every content file is the library doc at the top of `tools/bundle/lib/bundle.dart`.
+Each `…` stands for reviewed text, and the bundler reads a lone `…` as missing (L1). With every `…` filled in, `reviewed_by` naming the clinician, a label for each answer value in `content/vocabulary/`, and `breathing_hard` defined among the shared questions in `content/redflags.yaml` (see below), this file passes `tools/bundle`. A screening question only this presentation uses can instead be defined in full here, with its text, label and answers. The full input format of every content file is the library doc at the top of `tools/bundle/lib/bundle.dart`.
 
 Answer labels, in three languages with romanised and code-mixed synonyms, sit in `content/vocabulary/`. `tools/bundle` turns the YAML into the shape in `app/lib/core/contracts/`: each answer becomes an object carrying its labels and synonyms, and warning-sign and test ids become their text. Bands are a fixed list in the contracts, most urgent first: `emergency`, `see_doctor_today`, `see_doctor_soon`, `self_care`.
 
@@ -223,7 +220,7 @@ One risk stays: Gemini could mis-fill an answer to a question the patient never 
 
 The app calls Gemini through the Firebase AI Logic SDK, with the Vertex AI backend, only when the patient types or speaks an answer.
 
-- One Dart class, the request builder (`app/lib/gemini/request_builder.dart`), assembles every request from the allowed fields only (see What the model sees). Nothing outside `app/lib/gemini/` talks to Gemini.
+- One Dart class, the request builder (`app/lib/gemini/request_builder.dart`), assembles every request from the allowed fields only (see What the model sees). In the app, nothing outside `app/lib/gemini/` talks to Gemini.
 - The prompt and the response schema's fixed parts live in `content/model/`, are versioned with the rules (V3), and ship inside the content bundle. The request builder adds one property per question from the presentation's bank.
 - With the bank's ids, the request carries reviewed text from the content bundle: each question's text and each answer's label, in English and in the patient's language when that isn't English, and each answer's synonyms in `en`, `si`, `ta` and `romanised` (C4). Ids such as `fever_days` don't tell the model what a Sinhala, Tamil, romanised or code-mixed answer means, and the question text tells it what a bare "yes" answers. All of it is clinician-reviewed and holds no patient data (approved 5 Dec 2026, [#40](https://github.com/JanakaSandaruwan/suwa-maga/issues/40)).
 - The transport sends each request through a header allowlist (`app/lib/gemini/header_filter.dart`). While a user is signed in, the SDK attaches `Authorization: Firebase <ID token>`, and the token holds the uid and the phone number or email; the allowlist drops it, along with any header a later SDK version adds.
@@ -251,7 +248,7 @@ The request builder turns `answers` into the list of question id and answer pair
 
 **What calling from the app gives up**, compared with a server in between:
 - The prompt and schema ship inside the app, so anyone who unpacks it can read them. They hold nothing secret, but a fix needs a new app build.
-- The proof that nothing identifying reaches the model lives in the app's request builder, not on a server.
+- The proof that nothing identifying reaches the model lives in the app's request builder and its header allowlist (`app/lib/gemini/header_filter.dart`), not on a server.
 - MedGemma or an ADK agent later would need a Cloud Run endpoint in front, since Firebase AI Logic only calls Gemini.
 
 ## One assessment turn
@@ -348,6 +345,7 @@ content/
                          last_updated, synthetic
   model/                 prompt and response schema
   scenarios/             test cases: red flags, routing, romanised and code-mixed input
+  banned-terms.yaml      the terms card text must not contain (D3), scanned by the bundler
 ```
 
 `tools/bundle` checks the content and writes `app/assets/content.json` with a content version:

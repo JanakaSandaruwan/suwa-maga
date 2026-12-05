@@ -8,7 +8,7 @@ What every PR review checks, by an agent or a person. Requirement ids refer to [
 - Plain Dart decides the red flags, the next question and the outcome: the red-flag matcher, then the differential engine over the presentation's table, then the card builder. The model never picks a question, a branch or a cause, and never judges a red flag (R4, T3).
 - No model-written text reaches the screen; every patient-facing string comes from the content bundle or ARB files.
 - Returned question ids and answer values are checked against the presentation's question bank, and any pair not in it is dropped (C5). An uncertain answer is asked again; a question still uncertain after that, or answered "I am not sure", goes in the engine's `unsure` set, is never asked again and gives no evidence (C6). The question cap routes to the more cautious band (C11).
-- The possible-causes line (D9): clinician labels only, two or three causes, never one, behind a tap with the disclaimer, never on the emergency card, an emergency-band card or the not-covered card, and off unless the presentation's `show_possible_causes` is true. The card builder and the outcome screen both enforce these limits; a change to one changes the other.
+- The possible-causes line (D9): clinician labels only, two or three causes, never one, behind a tap with the disclaimer, never on the emergency card, an emergency-band card or the not-covered card, and off unless the presentation's `show_possible_causes` is true. Only the card builder applies the switch. The card builder and the outcome screen both apply the count (two or three distinct labels) and keep the line off the emergency-band and not-covered cards; a change to one changes the other. The tap and the disclaimer are the outcome screen's alone.
 - Same inputs give the same questions and card (T4): no randomness, clock or network state in the engine.
 - The emergency card and 1990 button work offline and never wait on a model call (E1–E3).
 - Card text names no condition as a conclusion, and gives no medicine, dose, diet or fluid advice (D3).
@@ -16,7 +16,7 @@ What every PR review checks, by an agent or a person. Requirement ids refer to [
 
 ## 2. Privacy
 
-- Only `app/lib/gemini/` calls Gemini, and its request builder assembles every request.
+- In the app, only `app/lib/gemini/` calls Gemini, and its request builder assembles every request.
 - A request carries only the answer, language, age band, sex, the current question as a hint, the bank's question ids and answer values, and the bank's reviewed question text, answer labels and synonyms (X1, X2, C4). Never name, phone, email, uid, the Firebase ID token, profile id, device id, year of birth or history. The header allowlist in `app/lib/gemini/header_filter.dart` drops the ID token the SDK attaches; a change that lets it through is a blocker.
 - Profile and sessions stay on the phone (P4, X3); no new network calls, analytics or logs that could carry them. Voice clips are deleted after the call.
 - No secrets committed (the two Firebase config files are fine).
