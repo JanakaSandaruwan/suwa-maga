@@ -1,0 +1,937 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:suwa_maga/core/contracts/contracts.dart';
+import 'package:suwa_maga/engine/differential/table_differential_engine.dart';
+
+import '../../fakes/fakes.dart';
+import 'table_fixtures.dart';
+
+const today = UrgencyBand.seeDoctorToday;
+const soon = UrgencyBand.seeDoctorSoon;
+const care = UrgencyBand.selfCare;
+
+void main() {
+  group('rule 1: start from the causes that apply', () {
+    final p = table(
+      causes: [
+        cause('a', band: soon),
+        cause('child', band: today, ageBands: {AgeBand.under5}),
+        cause('woman', band: soon, service: 'gyn', sexes: {Sex.female}),
+      ],
+      questions: [],
+    );
+
+    test('leaves out a cause for another age band', () {
+      final adult = outcomeOf(step(p, sex: Sex.male));
+      expect(adult.band, soon);
+      expect(en(adult.warningSigns), ['Sign a']);
+
+      final child = outcomeOf(step(p, ageBand: AgeBand.under5, sex: Sex.male));
+      expect(child.band, today);
+      expect(en(child.warningSigns), ['Sign a', 'Sign child']);
+    });
+
+    test('leaves out a cause for the other sex', () {
+      expect(en(outcomeOf(step(p, sex: Sex.male)).warningSigns), ['Sign a']);
+      expect(en(outcomeOf(step(p, sex: Sex.female)).warningSigns), [
+        'Sign a',
+        'Sign woman',
+      ]);
+    });
+
+    test('a cause with no applies_to applies to everyone', () {
+      for (final band in AgeBand.values) {
+        for (final sex in Sex.values) {
+          expect(
+            en(outcomeOf(step(p, ageBand: band, sex: sex)).warningSigns),
+            contains('Sign a'),
+          );
+        }
+      }
+    });
+
+    test('gives NotCovered when no cause applies', () {
+      final children = table(
+        causes: [
+          cause('child', ageBands: {AgeBand.under5}),
+        ],
+        questions: [question('q1')],
+        evidence: [
+          row({'q1': 'yes'}, rulesOut: ['child']),
+        ],
+      );
+      expect(step(children, ageBand: AgeBand.age65Plus), isA<NotCovered>());
+    });
+  });
+
+  group('rule 2: evidence', () {
+    final p = table(
+      causes: [
+        cause('a', band: today),
+        cause('b', band: soon),
+      ],
+      questions: [question('q1'), question('q2')],
+      evidence: [
+        row({'q1': 'yes', 'q2': 'yes'}, rulesOut: ['a']),
+      ],
+    );
+
+    test('a row whose when holds drops the causes it rules out', () {
+      final o = outcomeOf(step(p, answers: {'q1': 'yes', 'q2': 'yes'}));
+      expect(o.band, soon);
+      expect(en(o.warningSigns), ['Sign b']);
+    });
+
+    test('a row holds only when every pair holds', () {
+      final o = outcomeOf(step(p, answers: {'q1': 'yes', 'q2': 'no'}));
+      expect(o.band, today);
+      expect(en(o.warningSigns), ['Sign a', 'Sign b']);
+    });
+
+    test('points never change the band', () {
+      final pointy = table(
+        causes: [
+          cause('self', band: care, service: 'home'),
+          cause('doc', band: soon, service: 'opd'),
+        ],
+        questions: [question('q1'), question('q2'), question('q3')],
+        evidence: [
+          for (final q in ['q1', 'q2', 'q3'])
+            row({q: 'yes'}, supports: ['self']),
+        ],
+      );
+      final o = outcomeOf(
+        step(pointy, answers: {'q1': 'yes', 'q2': 'yes', 'q3': 'yes'}),
+      );
+      expect(o.band, soon);
+      expect(o.service, 'opd');
+      expect(en(o.warningSigns), ['Sign self', 'Sign doc']);
+    });
+
+    test('a point never brings back a cause a row ruled out', () {
+      for (final supportFirst in [true, false]) {
+        final rows = [
+          row({'q1': 'yes'}, rulesOut: ['a']),
+          row({'q2': 'yes'}, supports: ['a']),
+        ];
+        final mixed = table(
+          causes: [
+            cause('a', band: today),
+            cause('b', band: soon),
+          ],
+          questions: [question('q1'), question('q2')],
+          evidence: supportFirst ? rows.reversed.toList() : rows,
+        );
+        final o = outcomeOf(step(mixed, answers: {'q1': 'yes', 'q2': 'yes'}));
+        expect(o.band, soon, reason: 'support first: $supportFirst');
+        expect(en(o.warningSigns), ['Sign b']);
+      }
+    });
+
+    test('an answer to an unsure question gives no evidence', () {
+      final o = outcomeOf(
+        step(p, answers: {'q1': 'yes', 'q2': 'yes'}, unsure: {'q2'}),
+      );
+      expect(o.band, today);
+      expect(en(o.warningSigns), contains('Sign a'));
+    });
+
+    test('answers outside the bank give no evidence and do not count as '
+        'answered', () {
+      final single = table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+        ],
+        questions: [question('q1')],
+        evidence: [
+          row({'q1': 'yes'}, rulesOut: ['a']),
+        ],
+      );
+      expect(asked(step(single, answers: {'q1': 'maybe'})), 'q1');
+      expect(asked(step(single, answers: {'other': 'yes'})), 'q1');
+    });
+  });
+
+  group('rule 3: screening questions first', () {
+    final splitter = question('q_split');
+    final p = table(
+      causes: [
+        cause('a', band: today),
+        cause('b', band: soon),
+      ],
+      questions: [
+        splitter,
+        question('s1', askFirst: true),
+        question('s2', askFirst: true),
+      ],
+      evidence: [
+        row({'q_split': 'yes'}, rulesOut: ['a']),
+        row({'q_split': 'no'}, rulesOut: ['b']),
+        row({'s1': 'yes'}, rulesOut: ['a', 'b']),
+      ],
+      cap: 3,
+    );
+
+    test('come before any other question, in file order', () {
+      expect(asked(step(p)), 's1');
+      expect(asked(step(p, answers: {'s1': 'no'}, shown: 1)), 's2');
+      expect(
+        asked(step(p, answers: {'s1': 'no', 's2': 'no'}, shown: 2)),
+        'q_split',
+      );
+    });
+
+    test('are skipped once answered, by tap or by extraction', () {
+      expect(asked(step(p, answers: {'s2': 'yes'})), 's1');
+      expect(asked(step(p, answers: {'s1': 'no', 's2': 'yes'})), 'q_split');
+    });
+
+    test('are asked even when every cause is already ruled out', () {
+      expect(
+        asked(step(p, answers: {'q_split': 'yes', 's1': 'yes'}, shown: 1)),
+        's2',
+      );
+      expect(
+        step(p, answers: {'q_split': 'yes', 's1': 'yes', 's2': 'no'}),
+        isA<NotCovered>(),
+      );
+    });
+
+    test('are asked even when one cause is left', () {
+      expect(asked(step(p, answers: {'q_split': 'yes'}, shown: 1)), 's1');
+    });
+
+    test('are asked even at the question cap', () {
+      expect(asked(step(p, answers: {'q_split': 'yes'}, shown: 3)), 's1');
+      expect(asked(step(p, shown: 10)), 's1');
+    });
+
+    test('wait until their ask_if holds', () {
+      final gated = table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+        ],
+        questions: [
+          question('s_gated', askFirst: true, askIf: {'q_gate': 'yes'}),
+          question('q_gate'),
+          question('q_split'),
+        ],
+        evidence: [
+          row({'q_gate': 'yes'}, rulesOut: ['b']),
+          row({'q_split': 'yes'}, rulesOut: ['a']),
+        ],
+      );
+      expect(asked(step(gated)), 'q_gate');
+      expect(asked(step(gated, answers: {'q_gate': 'no'})), 'q_split');
+      expect(asked(step(gated, answers: {'q_gate': 'yes'})), 's_gated');
+    });
+
+    test('are not asked again once unsure', () {
+      expect(asked(step(p, unsure: {'s1'})), 's2');
+      expect(asked(step(p, unsure: {'s1', 's2'})), 'q_split');
+    });
+  });
+
+  group('rule 4: NotCovered', () {
+    final p = table(
+      causes: [
+        cause('a', band: today),
+        cause('b', band: soon),
+      ],
+      questions: [question('q1'), question('q2')],
+      evidence: [
+        row({'q1': 'yes'}, rulesOut: ['a']),
+        row({'q2': 'yes'}, rulesOut: ['b']),
+      ],
+    );
+
+    test('once every cause is ruled out', () {
+      expect(step(p, answers: {'q1': 'yes', 'q2': 'yes'}), isA<NotCovered>());
+    });
+
+    test('never while a cause is left', () {
+      expect(step(p, answers: {'q1': 'yes'}), isA<EngineOutcome>());
+    });
+
+    test('for a presentation the bundle does not have', () {
+      final engine = TableDifferentialEngine(bundle([p]));
+      expect(
+        engine.next(
+          const EngineInput(
+            presentationId: 'unknown',
+            answers: {},
+            ageBand: AgeBand.age18To64,
+            sex: Sex.male,
+            questionsShown: 0,
+          ),
+        ),
+        isA<NotCovered>(),
+      );
+    });
+  });
+
+  group('rule 5: stop', () {
+    test('when every remaining cause shares band and service, even with a '
+        'question open', () {
+      final p = table(
+        causes: [
+          cause('a', band: soon, service: 'opd', mustNotMiss: true),
+          cause('b', band: soon, service: 'opd'),
+        ],
+        questions: [question('q1')],
+        evidence: [
+          row({'q1': 'yes'}, rulesOut: ['a']),
+        ],
+      );
+      final o = outcomeOf(step(p));
+      expect(o.capped, isFalse);
+      expect(o.band, soon);
+      expect(o.service, 'opd');
+    });
+
+    test('not while the service differs', () {
+      final p = table(
+        causes: [
+          cause('a', band: soon, service: 'opd'),
+          cause('b', band: soon, service: 'clinic'),
+        ],
+        questions: [question('q1')],
+        evidence: [
+          row({'q1': 'yes'}, rulesOut: ['a']),
+        ],
+      );
+      expect(asked(step(p)), 'q1');
+    });
+
+    test('not while the band differs', () {
+      final p = table(
+        causes: [
+          cause('a', band: today, service: 'opd'),
+          cause('b', band: soon, service: 'opd'),
+        ],
+        questions: [question('q1')],
+        evidence: [
+          row({'q1': 'yes'}, rulesOut: ['a']),
+        ],
+      );
+      expect(asked(step(p)), 'q1');
+    });
+
+    test('when no question is open', () {
+      final p = table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+        ],
+        questions: [question('q1'), question('q2')],
+        evidence: [
+          row({'q1': 'yes'}, rulesOut: ['a']),
+          row({'q2': 'yes'}, supports: ['a']),
+        ],
+      );
+      final o = outcomeOf(step(p, answers: {'q1': 'no'}, shown: 1));
+      expect(o.capped, isFalse);
+      expect(o.band, today);
+    });
+
+    test('a stop that the cap did not cause is not capped', () {
+      final shared = table(
+        causes: [
+          cause('a', band: soon),
+          cause('b', band: soon),
+        ],
+        questions: [question('q1')],
+        evidence: [
+          row({'q1': 'yes'}, rulesOut: ['a']),
+        ],
+        cap: 2,
+      );
+      final noneOpen = table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+        ],
+        questions: [question('q1')],
+        evidence: [
+          row({'q1': 'yes'}, supports: ['a']),
+        ],
+        cap: 2,
+      );
+      for (final shown in [2, 5]) {
+        expect(outcomeOf(step(shared, shown: shown)).capped, isFalse);
+        expect(outcomeOf(step(noneOpen, shown: shown)).capped, isFalse);
+      }
+    });
+
+    group('at the question cap', () {
+      final p = table(
+        causes: [
+          cause('care', band: care, service: 'home', mustNotMiss: true),
+          cause('today', band: today, service: 'opd', test: 'Test today'),
+          cause('soon', band: soon, service: 'clinic'),
+        ],
+        questions: [question('q1'), question('q2'), question('q3')],
+        evidence: [
+          row({'q1': 'yes'}, rulesOut: ['care']),
+          row({'q2': 'yes'}, rulesOut: ['today']),
+          row({'q3': 'yes'}, rulesOut: ['soon']),
+        ],
+        cap: 2,
+      );
+
+      test('asks below it', () {
+        expect(asked(step(p, answers: {'q1': 'no'}, shown: 1)), 'q2');
+      });
+
+      test('stops when the screens shown reach it, at the most urgent band '
+          '(C11)', () {
+        for (final shown in [2, 3]) {
+          final o = outcomeOf(step(p, answers: {'q1': 'no'}, shown: shown));
+          expect(o.capped, isTrue);
+          expect(o.band, today);
+          expect(o.service, 'opd');
+          expect(o.likelyTest?.en, 'Test today');
+          expect(en(o.warningSigns), ['Sign care', 'Sign today', 'Sign soon']);
+        }
+      });
+
+      test('counts screens shown, not answers held', () {
+        final wide = table(
+          causes: [
+            cause('a', band: today),
+            cause('b', band: soon),
+          ],
+          questions: [
+            question('q1'),
+            question('q2'),
+            question('q3'),
+            question('q4'),
+          ],
+          evidence: [
+            for (final q in ['q1', 'q2', 'q3', 'q4'])
+              row({q: 'yes'}, rulesOut: ['a']),
+          ],
+          cap: 2,
+        );
+        final extracted = {'q1': 'no', 'q2': 'no', 'q3': 'no'};
+        expect(asked(step(wide, answers: extracted, shown: 1)), 'q4');
+        expect(outcomeOf(step(wide, shown: 2)).capped, isTrue);
+      });
+
+      test('counts re-asks', () {
+        // q1 is asked, the answer is uncertain and left out, so q1 is asked
+        // again; still uncertain, it becomes unsure. Two screens: the cap.
+        expect(asked(step(p, shown: 0)), 'q1');
+        expect(asked(step(p, shown: 1)), 'q1');
+        final o = outcomeOf(step(p, unsure: {'q1'}, shown: 2));
+        expect(o.capped, isTrue);
+        expect(o.band, today);
+      });
+    });
+  });
+
+  group('open questions', () {
+    test('a question that can only add points is never chosen', () {
+      final p = table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+        ],
+        questions: [question('q_points'), question('q_split')],
+        evidence: [
+          row({'q_points': 'yes'}, supports: ['a']),
+          row({'q_points': 'no'}, supports: ['b']),
+          row({'q_split': 'yes'}, rulesOut: ['a']),
+        ],
+      );
+      expect(asked(step(p)), 'q_split');
+      expect(step(p, answers: {'q_split': 'no'}), isA<EngineOutcome>());
+    });
+
+    test('a row needing two answers is reached one question at a time', () {
+      final p = table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+        ],
+        questions: [question('q1'), question('q2')],
+        evidence: [
+          row({'q1': 'yes', 'q2': 'yes'}, rulesOut: ['a']),
+        ],
+      );
+      expect(asked(step(p)), 'q1');
+      expect(asked(step(p, answers: {'q1': 'yes'})), 'q2');
+    });
+
+    test('a row contradicted by an answer held opens nothing', () {
+      final p = table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+        ],
+        questions: [question('q1'), question('q2')],
+        evidence: [
+          row({'q1': 'yes', 'q2': 'yes'}, rulesOut: ['a']),
+        ],
+      );
+      expect(step(p, answers: {'q1': 'no'}), isA<EngineOutcome>());
+    });
+
+    test('a row needing an unsure question opens nothing', () {
+      final p = table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+        ],
+        questions: [question('q1'), question('q2')],
+        evidence: [
+          row({'q1': 'yes', 'q2': 'yes'}, rulesOut: ['a']),
+        ],
+      );
+      expect(step(p, unsure: {'q2'}), isA<EngineOutcome>());
+    });
+
+    test('a row ruling out only causes already gone opens nothing', () {
+      final p = table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+          cause('c', band: care),
+        ],
+        questions: [question('q1'), question('q2'), question('q3')],
+        evidence: [
+          row({'q1': 'yes'}, rulesOut: ['a']),
+          row({'q2': 'yes'}, rulesOut: ['a']),
+          row({'q3': 'yes'}, rulesOut: ['c']),
+        ],
+      );
+      expect(asked(step(p, answers: {'q1': 'yes'})), 'q3');
+    });
+
+    test('a row ruling out only a cause that does not apply opens nothing', () {
+      final p = table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+          cause('child', band: soon, ageBands: {AgeBand.under5}),
+        ],
+        questions: [question('q_child'), question('q1')],
+        evidence: [
+          row({'q_child': 'yes'}, rulesOut: ['child']),
+          row({'q1': 'yes'}, rulesOut: ['a']),
+        ],
+      );
+      expect(asked(step(p, ageBand: AgeBand.under5)), 'q_child');
+      expect(asked(step(p)), 'q1');
+    });
+
+    group('ask_if', () {
+      Presentation gated(List<Evidence> followUpRows) => table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+        ],
+        questions: [
+          question('q_follow', askIf: {'q_gate': 'yes'}),
+          question('q_gate'),
+        ],
+        evidence: followUpRows,
+      );
+
+      final p = gated([
+        row({'q_follow': 'yes'}, rulesOut: ['a']),
+      ]);
+
+      test('a question whose ask_if does not hold is not asked', () {
+        expect(step(p, answers: {'q_gate': 'no'}), isA<EngineOutcome>());
+      });
+
+      test('a question whose answer opens one that could rule out is open', () {
+        expect(asked(step(p)), 'q_gate');
+        expect(asked(step(p, answers: {'q_gate': 'yes'})), 'q_follow');
+      });
+
+      test('a question that only opens one that adds points is not open', () {
+        final points = gated([
+          row({'q_follow': 'yes'}, supports: ['a']),
+        ]);
+        expect(step(points), isA<EngineOutcome>());
+      });
+
+      test('a gate opens a question only when its answer completes the whole '
+          'ask_if', () {
+        final twoPairs = table(
+          causes: [
+            cause('a', band: today),
+            cause('b', band: soon),
+          ],
+          questions: [
+            question('q_follow', askIf: {'q_gate': 'yes', 'q_x': 'yes'}),
+            question('q_gate'),
+            question('q_x'),
+          ],
+          evidence: [
+            row({'q_follow': 'yes'}, rulesOut: ['a']),
+          ],
+        );
+        expect(step(twoPairs), isA<EngineOutcome>());
+        expect(asked(step(twoPairs, answers: {'q_x': 'yes'})), 'q_gate');
+        expect(asked(step(twoPairs, answers: {'q_gate': 'yes'})), 'q_x');
+        expect(step(twoPairs, answers: {'q_x': 'no'}), isA<EngineOutcome>());
+      });
+    });
+
+    test('an answered question is never asked again', () {
+      final p = table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+          cause('c', band: care),
+        ],
+        questions: [question('q1'), question('q2')],
+        evidence: [
+          row({'q1': 'yes'}, rulesOut: ['a', 'b']),
+          row({'q1': 'no'}, rulesOut: ['c']),
+          row({'q2': 'yes'}, rulesOut: ['a']),
+        ],
+      );
+      expect(asked(step(p)), 'q1');
+      expect(asked(step(p, answers: {'q1': 'no'})), 'q2');
+      expect(step(p, answers: {'q1': 'no', 'q2': 'no'}), isA<EngineOutcome>());
+    });
+
+    test('an unsure question is never asked again', () {
+      final p = table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+        ],
+        questions: [question('q1'), question('q2')],
+        evidence: [
+          row({'q1': 'yes'}, rulesOut: ['a']),
+          row({'q2': 'yes'}, rulesOut: ['b']),
+        ],
+      );
+      expect(asked(step(p)), 'q1');
+      expect(asked(step(p, unsure: {'q1'})), 'q2');
+      expect(step(p, unsure: {'q1', 'q2'}), isA<EngineOutcome>());
+    });
+  });
+
+  group('rule 6: which open question', () {
+    test('one that could rule out a must-not-miss cause comes first', () {
+      final p = table(
+        causes: [
+          cause('m', band: today, mustNotMiss: true),
+          cause('b', band: soon),
+          cause('c', band: care),
+          cause('d', band: care, service: 'home'),
+        ],
+        questions: [question('q_many'), question('q_mnm')],
+        evidence: [
+          row({'q_many': 'yes'}, rulesOut: ['b', 'c']),
+          row({'q_many': 'no'}, rulesOut: ['d']),
+          row({'q_mnm': 'no'}, rulesOut: ['m']),
+        ],
+      );
+      // q_many leaves at most 3 causes, q_mnm 4, yet q_mnm goes first.
+      expect(asked(step(p)), 'q_mnm');
+      // With m gone, the rest are compared on their worst answer.
+      expect(asked(step(p, answers: {'q_mnm': 'no'})), 'q_many');
+    });
+
+    test('takes the one whose worst answer leaves the fewest causes', () {
+      final p = table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+          cause('c', band: care),
+          cause('d', band: care, service: 'home'),
+        ],
+        questions: [question('q_one'), question('q_two')],
+        evidence: [
+          row({'q_one': 'yes'}, rulesOut: ['a']),
+          row({'q_two': 'yes'}, rulesOut: ['a', 'b']),
+          row({'q_two': 'no'}, rulesOut: ['c']),
+        ],
+      );
+      expect(asked(step(p)), 'q_two');
+    });
+
+    test('judges by the worst answer, not the best', () {
+      final p = table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+          cause('c', band: care),
+          cause('d', band: care, service: 'home'),
+        ],
+        questions: [question('q_lucky'), question('q_even')],
+        evidence: [
+          row({'q_lucky': 'yes'}, rulesOut: ['b', 'c', 'd']),
+          row({'q_even': 'yes'}, rulesOut: ['c', 'd']),
+          row({'q_even': 'no'}, rulesOut: ['a', 'b']),
+        ],
+      );
+      // q_lucky leaves 1 cause at best but 4 at worst; q_even leaves 2 either
+      // way.
+      expect(asked(step(p)), 'q_even');
+    });
+
+    test('compares worst answers within the must-not-miss group too', () {
+      final p = table(
+        causes: [
+          cause('m1', band: today, mustNotMiss: true),
+          cause('m2', band: soon, mustNotMiss: true),
+          cause('c', band: care),
+        ],
+        questions: [question('q_a'), question('q_b'), question('q_c')],
+        evidence: [
+          row({'q_a': 'yes'}, rulesOut: ['m1']),
+          row({'q_b': 'yes'}, rulesOut: ['m1']),
+          row({'q_b': 'no'}, rulesOut: ['m2']),
+          row({'q_c': 'yes'}, rulesOut: ['c', 'm1']),
+          row({'q_c': 'no'}, rulesOut: ['c', 'm2']),
+        ],
+      );
+      // q_c leaves one cause whatever the answer; q_b two; q_a three.
+      expect(asked(step(p)), 'q_c');
+    });
+
+    test('ties go to file order', () {
+      Presentation ordered(List<String> ids) => table(
+        causes: [
+          cause('a', band: today),
+          cause('b', band: soon),
+        ],
+        questions: [for (final id in ids) question(id)],
+        evidence: [
+          for (final id in ids) row({id: 'yes'}, rulesOut: ['a']),
+        ],
+      );
+      expect(asked(step(ordered(['q_x', 'q_y']))), 'q_x');
+      expect(asked(step(ordered(['q_y', 'q_x']))), 'q_y');
+    });
+  });
+
+  group('asking again (C6)', () {
+    final p = table(
+      causes: [
+        cause('a', band: today),
+        cause('b', band: soon),
+      ],
+      questions: [question('q1'), question('q2')],
+      evidence: [
+        row({'q1': 'yes'}, rulesOut: ['a']),
+        row({'q2': 'yes'}, rulesOut: ['a']),
+      ],
+    );
+
+    test('an uncertain answer, left out, is asked again', () {
+      expect(asked(step(p, shown: 0)), 'q1');
+      expect(asked(step(p, shown: 1)), 'q1');
+    });
+
+    test('nothing matched after the first answer: the same question again', () {
+      final answers = {'q1': 'no'};
+      expect(asked(step(p, answers: answers, shown: 1)), 'q2');
+      expect(asked(step(p, answers: answers, shown: 2)), 'q2');
+    });
+
+    test('still uncertain after asking again, it is unsure and the engine '
+        'moves on', () {
+      expect(asked(step(p, unsure: {'q1'}, shown: 2)), 'q2');
+    });
+  });
+
+  group('rule 7: the outcome', () {
+    test('band is the most urgent remaining', () {
+      final p = table(
+        causes: [
+          cause('c', band: care),
+          cause('t', band: today),
+          cause('s', band: soon),
+        ],
+        questions: [],
+      );
+      expect(outcomeOf(step(p)).band, today);
+    });
+
+    group('lead cause in that band (D4)', () {
+      Presentation leads(List<Differential> causes) => table(
+        causes: causes,
+        questions: [question('q1')],
+        evidence: [
+          row({'q1': 'yes'}, supports: ['y']),
+          row({'q1': 'no'}, supports: ['x']),
+        ],
+      );
+
+      test('must-not-miss first, over points', () {
+        final p = leads([
+          cause('y', band: today, service: 'y_svc', test: 'Test y'),
+          cause(
+            'm',
+            band: today,
+            service: 'm_svc',
+            test: 'Test m',
+            mustNotMiss: true,
+          ),
+        ]);
+        final o = outcomeOf(step(p, answers: {'q1': 'yes'}));
+        expect(o.service, 'm_svc');
+        expect(o.likelyTest?.en, 'Test m');
+      });
+
+      test('then most points', () {
+        final p = leads([
+          cause('x', band: today, service: 'x_svc', test: 'Test x'),
+          cause('y', band: today, service: 'y_svc', test: 'Test y'),
+        ]);
+        final o = outcomeOf(step(p, answers: {'q1': 'yes'}));
+        expect(o.service, 'y_svc');
+        expect(o.likelyTest?.en, 'Test y');
+        expect(outcomeOf(step(p, answers: {'q1': 'no'})).service, 'x_svc');
+      });
+
+      test('then file order', () {
+        final p = leads([
+          cause('first', band: today, service: 'first_svc'),
+          cause('second', band: today, service: 'second_svc', test: 'T2'),
+        ]);
+        final o = outcomeOf(step(p, answers: {'q1': 'yes'}));
+        expect(o.service, 'first_svc');
+        expect(o.likelyTest, isNull);
+      });
+
+      test('only from the most urgent band', () {
+        final p = leads([
+          cause('y', band: care, service: 'home', mustNotMiss: true),
+          cause('t', band: today, service: 't_svc'),
+        ]);
+        final o = outcomeOf(step(p, answers: {'q1': 'yes'}));
+        expect(o.band, today);
+        expect(o.service, 't_svc');
+      });
+    });
+
+    test('warning signs of every remaining cause, without repeats (D6)', () {
+      final p = table(
+        causes: [
+          cause('a', band: today, signs: ['s1', 's2']),
+          cause('b', band: soon, signs: ['s2', 's3']),
+          cause('c', band: soon, signs: ['s4']),
+        ],
+        questions: [question('q1')],
+        evidence: [
+          row({'q1': 'yes'}, rulesOut: ['c']),
+        ],
+      );
+      expect(en(outcomeOf(step(p, answers: {'q1': 'yes'})).warningSigns), [
+        's1',
+        's2',
+        's3',
+      ]);
+    });
+
+    group('possible-cause ids (D9)', () {
+      final p = table(
+        causes: [
+          cause('p1', band: soon),
+          cause('p2', band: soon),
+          cause('p3', band: soon),
+          cause('m', band: care, mustNotMiss: true),
+          cause('p4', band: soon),
+        ],
+        questions: [question('q1'), question('q2'), question('q_out')],
+        evidence: [
+          row({'q1': 'yes'}, supports: ['p2', 'p3']),
+          row({'q2': 'yes'}, supports: ['p2']),
+          row({'q_out': 'yes'}, rulesOut: ['p1', 'p2', 'p3', 'p4']),
+          row({'q_out': 'no'}, rulesOut: ['p2', 'p3', 'p4']),
+        ],
+      );
+
+      test('at most three: must-not-miss, then points, then file order', () {
+        final o = outcomeOf(
+          step(p, answers: {'q1': 'yes', 'q2': 'yes'}, unsure: {'q_out'}),
+        );
+        expect(o.possibleCauseIds, ['m', 'p2', 'p3']);
+      });
+
+      test('file order among causes on equal points', () {
+        final o = outcomeOf(step(p, unsure: {'q_out'}));
+        expect(o.possibleCauseIds, ['m', 'p1', 'p2']);
+      });
+
+      test('two causes left: both', () {
+        final o = outcomeOf(step(p, answers: {'q_out': 'no'}));
+        expect(o.possibleCauseIds, ['m', 'p1']);
+      });
+
+      test('none when only one cause is left', () {
+        final o = outcomeOf(step(p, answers: {'q_out': 'yes'}));
+        expect(o.possibleCauseIds, isEmpty);
+        expect(en(o.warningSigns), ['Sign m']);
+      });
+    });
+  });
+
+  group('the sample bundle', () {
+    final engine = TableDifferentialEngine(sampleContent());
+
+    EngineStep sample(
+      Map<String, String> answers, {
+      AgeBand ageBand = AgeBand.age18To64,
+    }) => engine.next(
+      EngineInput(
+        presentationId: 'sample_fever',
+        answers: answers,
+        ageBand: ageBand,
+        sex: Sex.male,
+        questionsShown: answers.length,
+      ),
+    );
+
+    test('screens first, then the must-not-miss rule-out', () {
+      expect(asked(sample({})), 'q_screen_bleeding');
+      expect(asked(sample({'q_screen_bleeding': 'no'})), 'q_days');
+    });
+
+    test('a short fever rules out the must-not-miss cause', () {
+      final o = outcomeOf(
+        sample({'q_screen_bleeding': 'no', 'q_days': 'under_3'}),
+      );
+      expect(o.band, care);
+      expect(en(o.warningSigns), ['Sample warning B']);
+      expect(o.possibleCauseIds, isEmpty);
+    });
+
+    test('a long fever opens the rash question', () {
+      expect(
+        asked(sample({'q_screen_bleeding': 'no', 'q_days': '3_plus'})),
+        'q_rash',
+      );
+      final o = outcomeOf(
+        sample({'q_screen_bleeding': 'no', 'q_days': '3_plus', 'q_rash': 'no'}),
+      );
+      expect(o.band, today);
+      expect(o.service, 'opd');
+      expect(o.likelyTest?.en, 'Sample test');
+      expect(en(o.warningSigns), ['Sample warning A', 'Sample warning B']);
+      expect(o.possibleCauseIds, ['cause_a', 'cause_b']);
+    });
+
+    test('a child keeps the cause for under-5s', () {
+      final o = outcomeOf(
+        sample({
+          'q_screen_bleeding': 'no',
+          'q_days': '3_plus',
+          'q_rash': 'no',
+        }, ageBand: AgeBand.under5),
+      );
+      expect(o.possibleCauseIds, ['cause_a', 'cause_b', 'cause_c']);
+    });
+  });
+}
