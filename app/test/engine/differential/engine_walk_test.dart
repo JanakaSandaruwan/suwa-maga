@@ -24,7 +24,8 @@ import 'table_fixtures.dart';
 
 /// Test content shaped like a real table: screening, a screening question
 /// gated on a question with no rows, an ask_if follow-up, a row needing two
-/// answers, a points-only question, and causes limited by age band and sex.
+/// answers, a points-only question, causes limited by age band and sex, and
+/// two causes on one band and service, each ruled out by its own rows.
 Presentation walkTable() => table(
   id: 'walk',
   cap: 6,
@@ -46,6 +47,7 @@ Presentation walkTable() => table(
       signs: ['Drowsy', 'Bleeding'],
     ),
     cause('c_viral', band: UrgencyBand.selfCare, signs: ['Fever past 3 days']),
+    cause('c_flu', band: UrgencyBand.selfCare, signs: ['Body aches']),
     cause(
       'c_uti',
       band: UrgencyBand.seeDoctorSoon,
@@ -67,6 +69,7 @@ Presentation walkTable() => table(
     question('q_urine'),
     question('q_rash', askIf: {'q_days': 'over_4'}),
     question('q_ache'),
+    question('q_contact'),
     question('q_vomit'),
     question('s_vomit_count', askFirst: true, askIf: {'q_vomit': 'yes'}),
   ],
@@ -83,6 +86,7 @@ Presentation walkTable() => table(
     row({'q_cough': 'yes'}, supports: ['c_resp']),
     row({'q_urine': 'no'}, rulesOut: ['c_uti']),
     row({'q_cough': 'no', 'q_urine': 'no'}, rulesOut: ['c_viral']),
+    row({'q_contact': 'no'}, rulesOut: ['c_flu']),
     row({'q_ache': 'yes'}, supports: ['c_mnm', 'c_viral']),
   ],
 );
