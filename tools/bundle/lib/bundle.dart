@@ -47,7 +47,7 @@
 ///
 /// ```yaml
 /// presentation: fever                # the file name
-/// reviewed_by: "Dr …"                # required (T2)
+/// reviewed_by: "Not clinically reviewed: M1 prototype, drafted from …"   # required, never empty (T2)
 /// show_possible_causes: false        # false when left out (D9)
 /// label: {en, si, ta}                # the home screen choice
 /// hint: {en, si, ta}
