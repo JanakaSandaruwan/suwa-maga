@@ -42,6 +42,7 @@ Task keys go in issue and PR titles. Owned paths never overlap within a wave.
 | T01 | Workflow setup (this document) | V4 | `AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore`, `docs/workflow.md`, `docs/review-checklist.md`, `docs/ai-tools/`, `docs/architecture.md`, `.github/`, `.agents/`, `.claude/`, `scripts/claim.sh`, `scripts/claims.sh` | — |
 | T02 | App skeleton and contracts: Flutter project, the layout below, dependencies from the architecture, Noto Sans Sinhala and Tamil, theme, router with every screen as a placeholder, app shell with a slot for the 1990 button, interfaces and models in `core/contracts/` (including the `content.json` shape), fakes, ARB files with keys for the six designed screens, `cloudbuild.yaml` | Q5, Q7 | `app/` except folders later tasks own, `cloudbuild.yaml` | T01 |
 | T22 | Differential engine and possible-causes line: requirements and design ([#24](https://github.com/JanakaSandaruwan/suwa-maga/issues/24)) | T1, T3, T4, T5, T6, C5, C6, C11, D3, D9, V1 | `docs/requirements-and-ux.md`, `docs/architecture.md`, `docs/workflow.md`, `AGENTS.md` | T01 |
+| T23 | E3 for spoken answers: record the decision ([#30](https://github.com/JanakaSandaruwan/suwa-maga/issues/30)) | E3, R2, C3, L8 | `AGENTS.md`, `docs/review-checklist.md`, `docs/architecture.md`, `docs/workflow.md`, `app/lib/core/contracts/answer_extractor.dart` | T02 |
 
 ### Wave 1: parallel
 

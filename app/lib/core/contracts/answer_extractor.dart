@@ -9,9 +9,11 @@ import 'common.dart';
 /// A typed answer reaches this only after `RedFlagMatcher.matchText` has
 /// passed it (E3). A spoken answer has no text to check first: the flow runs
 /// `matchText` on [ExtractionResult.transcript] before using any answer, then
-/// drops ids not in the bank and runs `matchAnswers` on the rest. Whether
-/// speech may reach the model before any red-flag check is a person's
-/// decision, open with L8.
+/// drops ids not in the bank and runs `matchAnswers` on the rest. Speech
+/// reaching the model first is the one agreed exception to checking before
+/// any model call (decided 5 Dec 2026, #30). The 1990 button never waits on
+/// this call; if it fails or times out, the flow asks the patient to tap or
+/// type instead.
 abstract interface class AnswerExtractor {
   Future<ExtractionResult> extract(ExtractionRequest request);
 }
