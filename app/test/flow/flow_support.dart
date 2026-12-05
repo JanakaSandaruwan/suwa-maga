@@ -23,6 +23,8 @@ import 'package:suwa_maga/features/emergency/emergency_screen.dart';
 import 'package:suwa_maga/features/outcome/outcome_screen.dart';
 import 'package:suwa_maga/flow/assessment_flow.dart';
 
+import '../fakes/fakes.dart';
+
 LocalizedText text(String en) =>
     LocalizedText(en: en, si: '[si] $en', ta: '[ta] $en');
 
@@ -191,6 +193,22 @@ ContentBundle flowContent() => ContentBundle(
   ),
   directory: [_facility('opd_1', 'opd'), _facility('etu_1', 'etu')],
 );
+
+/// A profile store whose next reads can be held, or fail. Tests change the
+/// profile through [profile], as the profile screen would.
+class HeldProfileStore extends InMemoryProfileStore {
+  HeldProfileStore(super.profile);
+
+  Completer<void>? gate;
+  bool fail = false;
+
+  @override
+  Future<Profile?> load() async {
+    await gate?.future;
+    if (fail) throw StateError('unreadable');
+    return profile;
+  }
+}
 
 /// The real matcher, logging each call to [log].
 class LoggingRedFlagMatcher implements RedFlagMatcher {
