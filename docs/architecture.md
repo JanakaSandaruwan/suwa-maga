@@ -184,7 +184,7 @@ Each call returns one step: the next question, the outcome, or the not-covered c
    - no question is open (defined below). When every remaining cause has the same band and service, a question is open only if it could change that, by leading to the not-covered card; so the engine stops on a shared band and service as soon as no question's answer is needed to rule out every remaining cause.
    - the question cap is reached (C11). The cap counts question screens shown, re-asks included. Answers Gemini fills for questions never shown don't count. The flow passes the count in, so the engine stays pure. At the cap, whatever the bands, the engine also checks whether answers still possible could leave no cause: whether rows that agree (as defined below for a shared band: one set of answers, gates on the way included, makes them all hold) rule out every remaining cause. It is the same search, without asking that one question's answer be needed. If they could, step 7 weighs the not-covered card.
 6. **Otherwise ask an open question** (defined below; a gate on the way to a question that could rule out a cause is open however many gates deep that question sits):
-   - if any open question could rule out a remaining must-not-miss cause, choose among those; otherwise among all open questions
+   - if any open question is towards a remaining must-not-miss cause, choose among those; otherwise among all open questions. A question is towards one when one of its answers could rule out a remaining must-not-miss cause, or it is a gate on the way to a question that could, however many gates deep, followed as for open questions ([#70](https://github.com/JanakaSandaruwan/suwa-maga/issues/70)). With `e1` gated on `e0: yes`, and `f2`, which could rule out a must-not-miss cause, gated on `e1: yes`, `e0` comes before any question about a milder cause, so questions about milder causes can't use up the cap before the must-not-miss question is reached (C11). This only changes the order: the open questions are the same, and none is added or dropped
    - pick the one whose worst answer leaves the fewest causes: for each answer, count the causes left once the rows that would then hold are applied, and take the highest count
    - ties go to the order in the file
 7. **Build the outcome** from the causes left:
@@ -218,7 +218,7 @@ flowchart TD
   SCR -->|"no"| LEFT{"Any cause left?"}
   LEFT -->|"no"| CHECK
   LEFT -->|"yes"| STOP{"No open question, or cap reached?<br/>On one band and service, a question is open<br/>only if it could rule out every cause"}
-  STOP -->|"no"| PICK["Ask an open question:<br/>one that can rule out a must-not-miss cause if any,<br/>fewest causes after its worst answer,<br/>then file order"]
+  STOP -->|"no"| PICK["Ask an open question:<br/>one that can rule out a must-not-miss cause,<br/>or a gate on the way to one, if any,<br/>fewest causes after its worst answer,<br/>then file order"]
   STOP -->|"yes"| CHECK["Check what we understood"]
   CHECK -->|"patient fixes an answer"| ANS
   CHECK -->|"confirmed, no cause left"| NC["Not-covered card (C10)"]

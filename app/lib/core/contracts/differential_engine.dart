@@ -43,11 +43,16 @@ import 'common.dart';
 ///    possible could leave no cause: whether rows that agree with one another
 ///    and with the answers held rule out every remaining cause. If they
 ///    could, rule 7 weighs the not-covered card.
-/// 6. Otherwise choose among the open questions that could rule out a
-///    remaining must-not-miss cause if there are any, else among all open
-///    questions; within that group take the one whose worst answer leaves the
-///    fewest causes. Ties go to file order. A question that can only add
-///    points is never chosen.
+/// 6. Otherwise choose among the open questions towards a remaining
+///    must-not-miss cause if there are any, else among all open questions;
+///    within that group take the one whose worst answer leaves the fewest
+///    causes. Ties go to file order. An open question is towards a
+///    must-not-miss cause when one of its answers could rule one out, as in
+///    rule 5, or it is a gate on the way to a question that could, at any
+///    depth, with the way followed as in rule 5 (#70). So a must-not-miss
+///    question behind gates is reached before questions about milder causes
+///    use up the cap. The group only orders the open questions: it never adds
+///    or drops one. A question that can only add points is never chosen.
 /// 7. Build the [EngineOutcome] from the causes left. The band is the most
 ///    urgent among them, never a less urgent one, which is also how the cap
 ///    routes to the more cautious band (C11). Service and likely test come

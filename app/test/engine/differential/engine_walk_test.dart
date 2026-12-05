@@ -20,6 +20,12 @@
 /// not-covered service and test if its band is more urgent, its warning
 /// signs too, and no possible causes.
 ///
+/// At every question it checks the order too (rule 6, #70): once no
+/// screening question is left, while an open question leads to answers the
+/// buttons could still give that rule out a remaining must-not-miss cause,
+/// by its own answer or as a gate on the way, the question asked is one
+/// that does.
+///
 /// Answers the buttons could get are a whole set, each question in it asked
 /// only once its `ask_if` holds in the set: every gate, to any depth, gets
 /// the one answer it needs (#55). The chain table has gates two deep and a
@@ -145,7 +151,8 @@ Presentation sharedTable() => table(
 ///   diamond, so `e0` is reached twice on `f2`'s way, with one answer.
 /// The causes start on two bands and end on one, so both of rule 5's stops
 /// meet the chains; the cap lets the buttons reach the not-covered card only
-/// with every answer given at the first try.
+/// with every answer given at the first try. Rule 6 takes `k_today`'s chain
+/// first, though `g1` comes first in the file (#70).
 Presentation chainTable() => table(
   id: 'chain',
   cap: 7,
@@ -237,12 +244,14 @@ bool oneBandAndService(List<Differential> causes) =>
 /// Every set of answers that could still be added to [answers]: each
 /// question that matters, neither answered nor unsure, left unanswered or
 /// given one of its answers. The questions that matter are those in a row
-/// that rules a cause out, and every question their `ask_if` leads back to.
+/// that rules a cause out, or only those in [rows] if given, and every
+/// question their `ask_if` leads back to.
 Iterable<Map<String, String>> stillPossible(
   Presentation p,
   Map<String, String> answers,
-  Set<String> unsure,
-) sync* {
+  Set<String> unsure, {
+  Iterable<Evidence>? rows,
+}) sync* {
   final matter = <String>{};
   void add(String id) {
     final q = p.question(id);
@@ -250,7 +259,7 @@ Iterable<Map<String, String>> stillPossible(
     q.askIf.keys.forEach(add);
   }
 
-  for (final r in p.evidence.where((r) => r.rulesOut.isNotEmpty)) {
+  for (final r in rows ?? p.evidence.where((r) => r.rulesOut.isNotEmpty)) {
     r.when.keys.forEach(add);
   }
   final free = [
@@ -347,6 +356,77 @@ Set<String> gatesOnTheWay(
 
   add(f);
   return gates;
+}
+
+/// The screening questions the buttons could still ask (rule 3): neither
+/// answered nor unsure, and each pair of their `ask_if` answered as it needs
+/// or, unanswered, a gate whose own `ask_if` could still hold in turn. A gate
+/// is followed once per path, so a chain that loops ends.
+List<String> screeningLeft(
+  Presentation p,
+  Map<String, String> answers,
+  Set<String> unsure,
+) {
+  bool reachable(Map<String, String> askIf, Set<String> path) =>
+      askIf.entries.every((pair) {
+        if (unsure.contains(pair.key)) return false;
+        if (answers[pair.key] case final given?) return given == pair.value;
+        final gate = p.question(pair.key);
+        return gate != null &&
+            !path.contains(gate.id) &&
+            reachable(gate.askIf, {...path, gate.id});
+      });
+  return [
+    for (final q in p.questions)
+      if (q.askFirst &&
+          !answers.containsKey(q.id) &&
+          !unsure.contains(q.id) &&
+          reachable(q.askIf, {q.id}))
+        q.id,
+  ];
+}
+
+/// Rule 6's first tier, from the table (#70): the questions the buttons can
+/// ask now that answers they could still give rule out a remaining
+/// must-not-miss cause through. Such a question is in a row that rules one
+/// out and holds in those answers, or is a gate on the way to a question in
+/// it, at any depth. Each row is tried on its own questions and their gates,
+/// so the search stays small.
+Set<String> mustNotMissTier(
+  Presentation p,
+  AgeBand ageBand,
+  Sex sex,
+  Map<String, String> answers,
+  Set<String> unsure,
+) {
+  final mustNotMiss = {
+    for (final d in causesLeft(p, ageBand, sex, answers, unsure))
+      if (d.mustNotMiss) d.id,
+  };
+  final toward = <String>{};
+  for (final r in p.evidence.where(
+    (r) => r.rulesOut.any(mustNotMiss.contains),
+  )) {
+    final reachable = stillPossible(p, answers, unsure, rows: [r]).any(
+      (given) =>
+          r.when.entries.every(
+            (w) => !unsure.contains(w.key) && given[w.key] == w.value,
+          ) &&
+          byButtonAfter(p, answers, given),
+    );
+    if (!reachable) continue;
+    for (final f in addedTo(p, answers, r.when)) {
+      toward
+        ..add(f.id)
+        ..addAll(gatesOnTheWay(p, answers, f));
+    }
+  }
+  return {
+    for (final id in toward)
+      if (p.question(id) case final q?
+          when q.askIf.entries.every((e) => answers[e.key] == e.value))
+        id,
+  };
 }
 
 /// Whether some answers still possible that the buttons could give leave no
@@ -470,7 +550,8 @@ List<Ending> walk(
 /// unsure, its `ask_if` holding, never a points-only question, and past the
 /// cap only a screening question or one of its gates. With every cause left
 /// on one band and service, only if some answers that leave no cause need
-/// its answer.
+/// its answer. Once no screening question is left, it is in rule 6's first
+/// tier ([mustNotMissTier]) whenever an open question is.
 void checkAsked(
   Presentation p,
   AgeBand ageBand,
@@ -504,6 +585,32 @@ void checkAsked(
       );
     }
   }
+
+  // Rule 6 (#70): once no screening question is left, an open question
+  // towards a remaining must-not-miss cause, itself or as a gate on the way,
+  // comes before any other.
+  if (screeningLeft(p, answers, unsure).isEmpty) {
+    final tier = mustNotMissTier(p, ageBand, sex, answers, unsure);
+    if (!tier.contains(id)) {
+      // On one band and service only a question some way to no cause needs
+      // is open (rule 5).
+      final shared = oneBandAndService(
+        causesLeft(p, ageBand, sex, answers, unsure),
+      );
+      final passedOver = [
+        for (final t in tier)
+          if (!shared || neededToLeaveNone(p, ageBand, sex, answers, unsure, t))
+            t,
+      ];
+      expect(
+        passedOver,
+        isEmpty,
+        reason:
+            'asked $id before $passedOver, towards a must-not-miss cause: '
+            '$where',
+      );
+    }
+  }
 }
 
 /// Checks an ending against the table and the not-covered content directly,
@@ -533,22 +640,11 @@ void checkEnding(
       if (d.appliesTo(ageBand, sex) && !ruledOut.contains(d.id)) d,
   ];
 
-  // Whether an `ask_if` could still come to hold by tapping: no pair answered
-  // otherwise or unsure, and each unanswered gate reachable in turn.
-  bool reachable(Map<String, String> askIf, Set<String> seen) =>
-      askIf.entries.every((pair) {
-        if (e.unsure.contains(pair.key)) return false;
-        if (e.answers[pair.key] case final given?) return given == pair.value;
-        final gate = p.question(pair.key);
-        return gate != null && seen.add(gate.id) && reachable(gate.askIf, seen);
-      });
-  for (final q in p.questions.where((q) => q.askFirst)) {
-    final skipped =
-        !e.answers.containsKey(q.id) &&
-        !e.unsure.contains(q.id) &&
-        reachable(q.askIf, {q.id});
-    expect(skipped, isFalse, reason: 'screening ${q.id} skipped: $where');
-  }
+  expect(
+    screeningLeft(p, e.answers, e.unsure),
+    isEmpty,
+    reason: 'screening skipped: $where',
+  );
 
   switch (e.step) {
     case NotCovered():
@@ -926,8 +1022,9 @@ void main() {
     final p = chainTable();
     final engine = TableDifferentialEngine(bundle([p]));
     // Nothing on the way to f or f2 is answered yet, so only following the
-    // whole chain finds a question to ask.
-    expect(asked(step(p)), 'g1');
+    // whole chain finds a question to ask: f2's first, towards the
+    // must-not-miss k_today (#70).
+    expect(asked(step(p)), 'e0');
     final kinds = <String>{};
     final asks = <String>{};
     for (final e in walk(
@@ -939,8 +1036,9 @@ void main() {
       asks.addAll(e.log.map((l) => l.split(RegExp('[= ]')).first));
       if (e.step is NotCovered) kinds.add('not covered');
       if (e.step case EngineOutcome(capped: true)) {
-        // g1 answered no closes f's way, two gates up: the cap weighs the
-        // not-covered card only while every chain left is still open.
+        // A no or unsure anywhere on f2's chain, asked first (#70), keeps
+        // k_today for good: the cap weighs the not-covered card only while
+        // every chain left is still open.
         kinds.add(
           couldLeaveNone(p, AgeBand.age18To64, Sex.female, e.answers, e.unsure)
               ? 'capped, weighed'
@@ -953,6 +1051,40 @@ void main() {
       kinds,
       containsAll(['not covered', 'capped, weighed', 'capped, a chain closed']),
     );
+  });
+
+  test('rule 6 asks the gates on the way to a must-not-miss rule-out before '
+      'the chain towards a milder cause, and the oracle sees them (#70)', () {
+    final p = chainTable();
+    const adult = AgeBand.age18To64;
+    const woman = Sex.female;
+    // The oracle's first tier holds the gates on f2's way as they open, and
+    // never the chain towards k_self, which stays open beside them.
+    expect(mustNotMissTier(p, adult, woman, const {}, const {}), {'e0'});
+    expect(mustNotMissTier(p, adult, woman, const {'e0': 'yes'}, const {}), {
+      'e1',
+      'e2',
+    });
+    expect(
+      mustNotMissTier(p, adult, woman, const {'e0': 'no'}, const {}),
+      isEmpty,
+    );
+    expect(mustNotMissTier(p, adult, woman, const {}, const {'e0'}), isEmpty);
+
+    // Every answer yes, at the first try: f2's chain, then f's.
+    final order = <String>[];
+    final answers = <String, String>{};
+    for (
+      var s = step(p);
+      s is AskQuestion;
+      s = step(p, answers: answers, shown: order.length)
+    ) {
+      order.add(s.questionId);
+      answers[s.questionId] = 'yes';
+    }
+    expect(order, ['e0', 'e1', 'e2', 'f2', 'g1', 'g2', 'f']);
+    // With f2's way closed, f's chain is all that is left to ask.
+    expect(asked(step(p, answers: {'e0': 'no'})), 'g1');
   });
 
   test('the oracle never lets two rows agree on opposite answers to one '

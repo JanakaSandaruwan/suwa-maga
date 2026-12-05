@@ -25,6 +25,10 @@ import '../../core/contracts/contracts.dart';
 ///   its way is needed with. Working it out adds each question once, so the
 ///   search stays bounded by the bank even if a chain looped. A gate whose
 ///   needed answer is outside the bank closes the way too.
+/// - Rule 6's first tier follows the same ways as rule 5's open questions
+///   (#70): a gate is in it when a question it is on the way to, at any
+///   depth, could rule out a remaining must-not-miss cause once its way
+///   there is given.
 /// - Rows agree as rule 5 says: `_assume` adds a row's pairs and the
 ///   way to each of its questions not yet answered to the answers assumed
 ///   so far, and fails on the first question given two answers. So a later
@@ -99,6 +103,12 @@ class _Walk {
     for (final d in tally.remaining) d.id,
   };
 
+  /// The ids of the must-not-miss causes left.
+  late final Set<String> _mustNotMissIds = {
+    for (final d in tally.remaining)
+      if (d.mustNotMiss) d.id,
+  };
+
   /// For each question not answered and not unsure, the answers held plus
   /// its way there: the answers its gates still unanswered need, to any
   /// depth. Null when the buttons can never reach it.
@@ -112,9 +122,11 @@ class _Walk {
         },
   };
 
-  /// [_couldRuleOutOnceReached] and [_neededOnceReached] by question id,
-  /// worked out once per call however many gates lead to the question.
+  /// [_couldRuleOutOnceReached], for the causes left and for the
+  /// must-not-miss ones, and [_neededOnceReached], by question id: worked out
+  /// once per call however many gates lead to the question.
   final Map<String, bool> _couldOnceReachedMemo = {};
+  final Map<String, bool> _couldMustNotMissOnceReachedMemo = {};
   final Map<String, bool> _neededOnceReachedMemo = {};
 
   EngineStep next() {
@@ -149,15 +161,14 @@ class _Walk {
       );
     }
 
-    // Rule 6: questions that could rule out a must-not-miss cause first; then
-    // the fewest causes left after the worst answer; ties to file order.
-    final mustNotMiss = {
-      for (final d in remaining)
-        if (d.mustNotMiss) d.id,
-    };
+    // Rule 6: questions that could rule out a must-not-miss cause first, or
+    // that are on the way to one that could, at any depth (#70); then the
+    // fewest causes left after the worst answer; ties to file order. The
+    // first tier only picks from the open questions, so it moves a question
+    // earlier and never drops or adds one.
     final firstTier = [
       for (final q in open)
-        if (_couldRuleOut(q, held, mustNotMiss)) q,
+        if (_toward(q, _mustNotMissIds, _couldMustNotMissOnceReachedMemo)) q,
     ];
     final group = firstTier.isNotEmpty ? firstTier : open;
     var best = group.first;
@@ -203,8 +214,19 @@ class _Walk {
   /// could rule out a remaining cause, or it is on the way to a question
   /// that could, at any depth.
   bool _isOpen(Question q) =>
-      _askable(q, held) &&
-      (_couldRuleOut(q, held, _remainingIds) || _opensOneThatCould(q));
+      _askable(q, held) && _toward(q, _remainingIds, _couldOnceReachedMemo);
+
+  /// Whether one of [q]'s answers could rule out one of [targets], or [q] is
+  /// on the way to another question that could once its way there is given,
+  /// at any depth. [memo] keeps the answer for each question on the way, and
+  /// is only ever used with the same [targets].
+  bool _toward(Question q, Set<String> targets, Map<String, bool> memo) =>
+      targets.isNotEmpty &&
+      (_couldRuleOut(q, held, targets) ||
+          table.questions.any(
+            (f) =>
+                _onTheWay(q, f) && _couldRuleOutOnceReached(f, targets, memo),
+          ));
 
   /// Whether an evidence row names one of [q]'s answers and rules out one of
   /// [targets], with no pair contradicted by [answers]. A row that needs
@@ -236,12 +258,6 @@ class _Walk {
     return false;
   }
 
-  /// Whether [q] is on the way to another question that could rule out a
-  /// remaining cause once its way there is given.
-  bool _opensOneThatCould(Question q) => table.questions.any(
-    (f) => _onTheWay(q, f) && _couldRuleOutOnceReached(f),
-  );
-
   /// Whether [q] could change a shared band and service, by leading to no
   /// cause: one of its answers is needed to rule out every remaining cause,
   /// or it is on the way to a question whose answer is.
@@ -256,13 +272,16 @@ class _Walk {
       !held.containsKey(q.id) &&
       (_wayTo[f.id]?.containsKey(q.id) ?? false);
 
-  /// Whether [f] could rule out a remaining cause once its way there is
-  /// given.
-  bool _couldRuleOutOnceReached(Question f) =>
-      _couldOnceReachedMemo[f.id] ??= switch (_wayTo[f.id]) {
-        final way? => _couldRuleOut(f, way, _remainingIds),
-        null => false,
-      };
+  /// Whether [f] could rule out one of [targets] once its way there is
+  /// given, kept in [memo].
+  bool _couldRuleOutOnceReached(
+    Question f,
+    Set<String> targets,
+    Map<String, bool> memo,
+  ) => memo[f.id] ??= switch (_wayTo[f.id]) {
+    final way? => _couldRuleOut(f, way, targets),
+    null => false,
+  };
 
   /// Whether one of [f]'s answers is needed to rule out every remaining
   /// cause once its way there is given.
