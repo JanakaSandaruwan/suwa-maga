@@ -1170,6 +1170,99 @@ void main() {
         expect(o.capped, isFalse);
       });
 
+      group('emergency causes on one service with different likely tests: '
+          'asks as before until one test is left (D4)', () {
+        // Like dengue with warning signs and malaria after travel on the
+        // fever pathway: both at the emergency unit, each with its own test.
+        // Each yes gives its cause a point, and the lead gives the test.
+        Presentation twoTests({String malariaTest = 'Parasites'}) => table(
+          causes: [
+            cause(
+              'dengue',
+              band: emergency,
+              service: 'etu',
+              mustNotMiss: true,
+              test: 'FBC',
+            ),
+            cause(
+              'malaria',
+              band: emergency,
+              service: 'etu',
+              mustNotMiss: true,
+              test: malariaTest,
+            ),
+            cause('t', band: today, mustNotMiss: true),
+            cause('s', band: soon),
+          ],
+          questions: [
+            question('q_signs'),
+            question('q_travel'),
+            question('q_t'),
+            question('q_s'),
+          ],
+          evidence: [
+            row({'q_signs': 'no'}, rulesOut: ['dengue']),
+            row({'q_signs': 'yes'}, supports: ['dengue']),
+            row({'q_travel': 'no'}, rulesOut: ['malaria']),
+            row({'q_travel': 'yes'}, supports: ['malaria']),
+            row({'q_t': 'no'}, rulesOut: ['t']),
+            row({'q_s': 'no'}, rulesOut: ['s']),
+          ],
+        );
+        final p = twoTests();
+
+        test('the review of #91: travel typed first, malaria can\'t go but '
+            'dengue can, so its question is asked and can change the '
+            'test', () {
+          const travel = {'q_travel': 'yes'};
+          expect(asked(step(p, answers: travel)), 'q_signs');
+          // Yes: both stay, tied on points, and dengue leads by file order.
+          final yes = outcomeOf(
+            step(
+              p,
+              answers: {
+                ...travel,
+                'q_signs': 'yes',
+                'q_t': 'yes',
+                'q_s': 'yes',
+              },
+            ),
+          );
+          expect(yes.band, emergency);
+          expect(yes.likelyTest?.en, 'FBC');
+          // With one test for both, the same answer settles it at once.
+          final same = outcomeOf(
+            step(twoTests(malariaTest: 'FBC'), answers: travel),
+          );
+          expect(same.band, emergency);
+          expect(same.likelyTest?.en, 'FBC');
+          expect(same.capped, isFalse);
+        });
+
+        test('settled once one is ruled out and the other can\'t go', () {
+          for (final (answers, likelyTest) in [
+            ({'q_travel': 'yes', 'q_signs': 'no'}, 'Parasites'),
+            ({'q_signs': 'yes', 'q_travel': 'no'}, 'FBC'),
+          ]) {
+            final o = outcomeOf(step(p, answers: answers));
+            expect(o.band, emergency, reason: '$answers');
+            expect(o.service, 'etu', reason: '$answers');
+            expect(o.likelyTest?.en, likelyTest, reason: '$answers');
+            expect(o.capped, isFalse, reason: '$answers');
+          }
+        });
+
+        test('both still standing on different tests: asks as before, on '
+            'the button path too', () {
+          expect(asked(step(p)), 'q_signs');
+          expect(asked(step(p, answers: {'q_signs': 'yes'})), 'q_travel');
+          expect(
+            asked(step(p, answers: {'q_signs': 'yes', 'q_travel': 'yes'})),
+            'q_t',
+          );
+        });
+      });
+
       group('through ask_if gates', () {
         // e goes only through f, behind g2, behind g1 (#55).
         final chain = beside([

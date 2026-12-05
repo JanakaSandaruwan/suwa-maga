@@ -34,10 +34,11 @@ import '../../core/contracts/contracts.dart';
 ///   so far, and fails on the first question given two answers. So a later
 ///   row whose questions need a gate answered the other way doesn't agree.
 /// - Rule 5 also stops once the emergency card is settled (#89): every
-///   emergency-band cause left has one service, and no answers still
-///   possible rule them all out, so nothing asked could change the card's
-///   band or service. Only the emergency band; `_Walk._emergencySettled`
-///   says why. The contract's rule 5 text doesn't say this yet.
+///   emergency-band cause left has one service and one likely test, and no
+///   answers still possible rule them all out, so nothing asked could change
+///   the card's band, service or test. Only the emergency band;
+///   `_Walk._emergencySettled` says why. The contract's rule 5 text and
+///   docs/architecture.md don't say this yet: #92 tracks that.
 /// - [EngineOutcome.capped] is true only when the cap ended the interview:
 ///   a question was still open, which with a shared band and service means
 ///   one whose answer could still be needed to rule out every remaining
@@ -156,9 +157,10 @@ class _Walk {
       for (final q in table.questions)
         if (_isOpen(q) && (!shared || _couldRuleOutAll(q))) q,
     ];
-    // Once the emergency card is settled, nothing asked could change its
-    // band or service, so stop even with questions about milder causes
-    // still open (#89). The cap didn't end it.
+    // Once the emergency card is settled (#89), its band, service and likely
+    // test are fixed. Later answers could change only its warning signs
+    // (D6), of which stopping now leaves a superset, and the doctor summary
+    // (D7). So stop, even with questions still open. The cap didn't end it.
     if (open.isEmpty || _emergencySettled()) return _outcome(capped: false);
     if (questionsShown >= table.questionCap) {
       // At the cap, the not-covered card could still have followed if rows
@@ -213,25 +215,33 @@ class _Walk {
   }
 
   /// Whether the emergency card is settled (#89): an emergency-band cause is
-  /// left, every emergency-band cause left has the same service, and no
-  /// answers still possible rule them all out. That is the search the cap
-  /// runs before weighing the not-covered card: rows that agree with one
-  /// another and with the answers held, gates on the way followed to any
-  /// depth. Emergency is the most urgent band, so the card's band and
-  /// service then stay whatever else is answered, and a question about a
-  /// milder cause only delays "go now" (E3). While answers could still rule
-  /// them all out, every open question stays open and rule 6 orders them as
-  /// before.
+  /// left, every emergency-band cause left has the same service and the same
+  /// likely test, and no answers still possible rule them all out. That is
+  /// the search the cap runs before weighing the not-covered card: rows that
+  /// agree with one another and with the answers held, gates on the way
+  /// followed to any depth.
+  ///
+  /// Emergency is the most urgent band, so whatever else is answered the
+  /// card keeps it, and the lead cause, whichever emergency cause it is,
+  /// gives the same service and likely test (D4). Later answers could change
+  /// only two things on the card. The warning signs (D6): every remaining
+  /// cause adds its own, so stopping now leaves a superset of the signs a
+  /// longer interview would show. And the doctor summary (D7), which lists
+  /// the answers given, so it has fewer lines. Asking on would only delay "go
+  /// now" (E3).
+  ///
+  /// While answers could still rule them all out, or the emergency causes
+  /// left differ in service or likely test, nothing changes: every open
+  /// question stays open and rule 6 orders them as before. With a service or
+  /// test that differs, an answer could still change which cause leads, by a
+  /// rule-out or by points, and with it what the card says.
   ///
   /// Only the emergency band, the narrowest change that ends the delay. On a
-  /// lower band the questions about milder causes still change the card:
-  /// ruling one out takes its warning signs off (D6) and, once a clinician
-  /// switches the line on, its name out of the possible causes (D9), and
-  /// nobody is waiting to leave for the emergency unit. The emergency card
-  /// shows no possible causes (D9), and a longer list of warning signs costs
-  /// a patient already on the way nothing. With emergency causes on more
-  /// than one service, an answer could still change which one leads, so
-  /// nothing changes there either.
+  /// lower band later answers still change the card: ruling a milder cause
+  /// out takes its warning signs off (D6) and, once a clinician switches the
+  /// line on, its name out of the possible causes (D9), and nobody is waiting
+  /// to leave for the emergency unit. A card in the emergency band shows no
+  /// possible causes (D9).
   ///
   /// The not-covered card at the cap (rule 7) is never lost: once no answers
   /// could rule out every emergency cause, none could leave no cause, so the
@@ -242,7 +252,8 @@ class _Walk {
         if (d.band == UrgencyBand.emergency) d,
     ];
     if (emergency.isEmpty) return false;
-    if ({for (final d in emergency) d.service}.length > 1) return false;
+    final cards = {for (final d in emergency) (d.service, d.likelyTest)};
+    if (cards.length > 1) return false;
     return !_cover({for (final d in emergency) d.id}, held, (_) => true);
   }
 

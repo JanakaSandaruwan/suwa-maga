@@ -15,10 +15,12 @@
 /// any that would rule one out; and where the causes left share band and
 /// service, a question asked is one whose answer some way to no cause needs.
 /// On one band and service the cap ends the interview only when the buttons
-/// could still get there. With emergency-band causes left on one service,
-/// the engine asks, or the cap ends it, only while answers the buttons could
-/// still get would rule them all out, and otherwise stops at once, though
-/// milder causes could still go (#89). At the cap, when answers that leave
+/// could still get there. With emergency-band causes left on one service and
+/// one likely test, the engine asks, or the cap ends it, only while answers
+/// the buttons could still get would rule them all out, and otherwise stops
+/// at once, though milder causes could still go (#89). With emergency causes
+/// left on two services or two tests, the checks are those for causes that
+/// differ in band or service, as before. At the cap, when answers that leave
 /// no cause are left, the card weighs the not-covered card (rule 7, #52):
 /// the more urgent band, the not-covered service and test if its band is
 /// more urgent, its warning signs too, and no possible causes.
@@ -205,10 +207,10 @@ Presentation clashTable() => table(
 
 /// Emergency-band causes beside milder ones (#89). `w_em` goes only through
 /// `f`, behind the gate `g`; `w_baby`, for under-5s only, through `q_age`.
-/// Both are on one service, so once answers can no longer rule out both the
-/// card is settled, though `q_today` and `q_soon` could still rule out the
-/// milder causes. `w_today` is must-not-miss, so rule 6 weighs its question
-/// beside the way to `w_em`.
+/// Both have one service and one likely test, so once answers can no longer
+/// rule out both the card is settled, though `q_today` and `q_soon` could
+/// still rule out the milder causes. `w_today` is must-not-miss, so rule 6
+/// weighs its question beside the way to `w_em`.
 Presentation emergencyTable() => table(
   id: 'emergency',
   cap: 5,
@@ -226,6 +228,7 @@ Presentation emergencyTable() => table(
       band: UrgencyBand.emergency,
       service: 'etu',
       mustNotMiss: true,
+      test: 'Oxygen',
       ageBands: {AgeBand.under5},
       signs: ['Floppy'],
     ),
@@ -257,6 +260,57 @@ Presentation emergencyTable() => table(
     row({'q_age': 'older'}, rulesOut: ['w_baby']),
     row({'q_today': 'no'}, rulesOut: ['w_today']),
     row({'q_soon': 'no'}, rulesOut: ['w_soon']),
+  ],
+);
+
+/// Emergency-band causes that differ (#89): `y_oxygen` and `y_parasites`
+/// are both at the emergency unit, each with its own likely test, and
+/// `y_opd` is on the OPD. Must-not-miss and points decide which one leads,
+/// and so the card's service and test, so the engine asks as before until
+/// the ones left have one service and one test. The walk meets emergency
+/// causes left on two services, on one service with two tests, and settled.
+Presentation mixedEmergencyTable() => table(
+  id: 'mixed',
+  cap: 4,
+  causes: [
+    cause(
+      'y_oxygen',
+      band: UrgencyBand.emergency,
+      service: 'etu',
+      mustNotMiss: true,
+      test: 'Oxygen',
+      signs: ['Blue lips'],
+    ),
+    cause(
+      'y_parasites',
+      band: UrgencyBand.emergency,
+      service: 'etu',
+      mustNotMiss: true,
+      test: 'Parasites',
+      signs: ['Fits'],
+    ),
+    cause(
+      'y_opd',
+      band: UrgencyBand.emergency,
+      service: 'opd',
+      test: 'Oxygen',
+      signs: ['Faint'],
+    ),
+    cause('y_soon', band: UrgencyBand.seeDoctorSoon, signs: ['Rash']),
+  ],
+  questions: [
+    question('y_q1'),
+    question('y_q2'),
+    question('y_q3'),
+    question('y_q4'),
+  ],
+  evidence: [
+    row({'y_q1': 'no'}, rulesOut: ['y_oxygen']),
+    row({'y_q1': 'yes'}, supports: ['y_oxygen']),
+    row({'y_q2': 'no'}, rulesOut: ['y_parasites']),
+    row({'y_q2': 'yes'}, supports: ['y_parasites']),
+    row({'y_q3': 'no'}, rulesOut: ['y_opd']),
+    row({'y_q4': 'no'}, rulesOut: ['y_soon']),
   ],
 );
 
@@ -399,14 +453,15 @@ bool couldRuleOutOne(
 }
 
 /// The ids of the emergency-band causes in [causes] when there are any and
-/// all have one service: the card's band and service then change only if
-/// every one of them goes (#89). Empty otherwise.
-Set<String> emergencyOnOneService(List<Differential> causes) {
+/// all have one service and one likely test: the card's band, service and
+/// test then change only if every one of them goes (#89). Empty otherwise.
+Set<String> emergencyOnOneCard(List<Differential> causes) {
   final emergency = [
     for (final d in causes)
       if (d.band == UrgencyBand.emergency) d,
   ];
-  if ({for (final d in emergency) d.service}.length != 1) return const {};
+  final cards = {for (final d in emergency) (d.service, d.likelyTest)};
+  if (cards.length != 1) return const {};
   return {for (final d in emergency) d.id};
 }
 
@@ -650,10 +705,10 @@ List<Ending> walk(
 /// unsure, its `ask_if` holding, never a points-only question, and past the
 /// cap only a screening question or one of its gates. With every cause left
 /// on one band and service, only if some answers that leave no cause need
-/// its answer. With emergency-band causes left on one service, only while
-/// answers could still rule them all out (#89). Once no screening question
-/// is left, it is in rule 6's first tier ([mustNotMissTier]) whenever an
-/// open question is.
+/// its answer. With emergency-band causes left on one service and one
+/// likely test, only while answers could still rule them all out (#89).
+/// Once no screening question is left, it is in rule 6's first tier
+/// ([mustNotMissTier]) whenever an open question is.
 void checkAsked(
   Presentation p,
   AgeBand ageBand,
@@ -687,7 +742,7 @@ void checkAsked(
         reason: 'asked though no way to no cause needs it: $where',
       );
     }
-    final emergency = emergencyOnOneService(left);
+    final emergency = emergencyOnOneCard(left);
     if (emergency.isNotEmpty) {
       expect(
         couldRuleOutAll(p, ageBand, sex, answers, unsure, emergency),
@@ -775,11 +830,12 @@ void checkEnding(
       // Rule 5: the buttons stop short of no cause only at the cap. On one
       // band and service, the only change left is to no cause, so the cap
       // ends the interview there only if the buttons could still get there.
-      // With emergency causes left on one service, the only change left is
-      // to rule them all out, so the same holds for that (#89). Otherwise
-      // they stop before the cap only once no answer they could still get
-      // would rule out a cause.
-      final emergency = emergencyOnOneService(left);
+      // With emergency causes left on one service and one likely test, the
+      // only change left to the band, service or test is to rule them all
+      // out, so the same holds for that (#89). Otherwise they stop before
+      // the cap only once no answer they could still get would rule out a
+      // cause.
+      final emergency = emergencyOnOneCard(left);
       final couldClearEmergency =
           emergency.isNotEmpty &&
           couldRuleOutAll(p, ageBand, sex, e.answers, e.unsure, emergency);
@@ -906,6 +962,7 @@ void main() {
     'chain table': (() => bundle([chainTable()]), 'chain'),
     'clash table': (() => bundle([clashTable()]), 'clash'),
     'emergency table': (() => bundle([emergencyTable()]), 'emergency'),
+    'mixed emergency table': (() => bundle([mixedEmergencyTable()]), 'mixed'),
     'sample bundle': (sampleContent, 'sample_fever'),
   };
 
@@ -1284,6 +1341,38 @@ void main() {
       asks,
       containsAll(['s_screen', 'q_today', 'q_soon', 'g', 'f', 'q_age']),
     );
+  });
+
+  test('emergency causes on two services, or on one service with two tests, '
+      'ask as before; one service and one test left settles the card '
+      '(#89)', () {
+    final p = mixedEmergencyTable();
+    const adult = AgeBand.age18To64;
+    const woman = Sex.female;
+    Set<String> card(Map<String, String> answers) =>
+        emergencyOnOneCard(causesLeft(p, adult, woman, answers, const {}));
+
+    // y_oxygen and y_parasites can't go, y_opd can: two services.
+    const twoServices = {'y_q1': 'yes', 'y_q2': 'yes'};
+    expect(card(twoServices), isEmpty);
+    expect(asked(step(p, answers: twoServices)), 'y_q3');
+    // y_opd gone: one service, two tests, neither can go. Asks as before.
+    const twoTests = {...twoServices, 'y_q3': 'no'};
+    expect(card(twoTests), isEmpty);
+    expect(asked(step(p, answers: twoTests)), 'y_q4');
+    // One emergency cause left that can't go: settled, though y_q4 is open.
+    for (final (answers, service, likelyTest) in [
+      ({'y_q1': 'yes', 'y_q2': 'no', 'y_q3': 'no'}, 'etu', 'Oxygen'),
+      ({'y_q1': 'no', 'y_q2': 'yes', 'y_q3': 'no'}, 'etu', 'Parasites'),
+      ({'y_q1': 'no', 'y_q2': 'no', 'y_q3': 'yes'}, 'opd', 'Oxygen'),
+    ]) {
+      expect(card(answers), hasLength(1), reason: '$answers');
+      final o = outcomeOf(step(p, answers: answers));
+      expect(o.band, UrgencyBand.emergency, reason: '$answers');
+      expect(o.service, service, reason: '$answers');
+      expect(o.likelyTest?.en, likelyTest, reason: '$answers');
+      expect(o.capped, isFalse, reason: '$answers');
+    }
   });
 
   test('the oracle never lets two rows agree on opposite answers to one '
