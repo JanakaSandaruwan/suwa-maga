@@ -48,7 +48,7 @@ flowchart LR
 | Piece | Technology | Carries |
 | --- | --- | --- |
 | App | Flutter, one codebase for Android and iOS, Noto Sans Sinhala and Tamil bundled as fonts | Q5, Q7, Q8, L1–L3, the same script rendering on every phone |
-| Sign-in | Firebase Auth: phone number with an SMS code, or a Google account (`firebase_auth`, `google_sign_in` packages) | A1, A3 (A2 changes, see Sign-in) |
+| Sign-in | Firebase Auth: phone number with an SMS code, or a Google account (`firebase_auth`, `google_sign_in` packages) | A1, A2, A3 |
 | Answer extraction | Gemini through Firebase AI Logic (`firebase_ai` package), Vertex AI backend, structured output with an enum schema | C3, C4, C5, C6 |
 | Abuse protection | Firebase App Check: Play Integrity on Android, App Attest on iPhone, debug provider while developing | Keeps the Gemini route usable only from the app |
 | Safety logic | Plain Dart in the app, no model involved: red-flag matcher, differential engine, card builder | R1–R5, T3, T4, C7, C10, C11, D1–D7, D9, E3 |
@@ -67,9 +67,11 @@ One screen, two buttons: **Continue with phone number** and **Continue with Goog
 - Both give the same kind of Firebase user, so the rest of the app doesn't care which was used.
 - The profile still lives only on the phone (P4). Firebase holds the sign-in record and nothing else.
 
-**Requirements change for the team to agree:**
-- A1 becomes "phone number or Google account (Firebase Auth)".
-- A2 says no email is collected at any point. Google sign-in gives Firebase the account's email address. Proposed wording: the app never reads, stores, shows or sends the email; it exists only in Firebase's sign-in record.
+**Decided on 5 Dec 2026 (A1, A2):**
+- A1: sign-in is Firebase Auth, by phone number (a number and a one-time code) or by Google account.
+- A2: no NIC, address or email is collected, and the app never reads, stores, shows or sends the Google account's email. From Google the app takes only the ID token, which it hands to Firebase Auth; from the Firebase user it reads only the uid.
+
+**For a person to know:** Firebase Auth's own user record, on Google's servers, holds the Google account's email. The Google ID token carries it, and Google sign-in through Firebase always stores it. The app never reads it; A2 applies to what the app collects. The Firebase ID token the Gemini SDK attaches also carries the email, and the header allowlist drops that token (X1). T12 found this ([#57](https://github.com/JanakaSandaruwan/suwa-maga/pull/57)).
 
 ## Android and iPhone
 
@@ -511,8 +513,8 @@ Not built in M1. M1 only keeps room for them.
 
 - **C9 (5 Dec 2026):** the two M1 presentations are fever (`fever`) and cough or breathing difficulty (`cough_breathing`). Both are on the designed home screen, and the design's sample flow is a fever. Their tables are `content/pathways/fever.yaml` (T06) and `content/pathways/cough_breathing.yaml` (T07).
 - **F4 (5 Dec 2026):** the directory covers Anuradhapura district, where the design's facility rows are and the province the requirements' figures describe: `content/directory/anuradhapura.csv` (T16).
+- **A1/A2 (5 Dec 2026):** sign-in is Firebase Auth, by phone number (a number and a one-time code) or by Google account. No NIC, address or email is collected, and the app never reads, stores, shows or sends the Google account's email. Firebase Auth's own user record still holds that email (see Sign-in). Sign-in is built in `app/lib/auth/` (T12).
 
 ## Open questions
 
-- The team agrees the A1 and A2 changes in Sign-in.
 - Whether Gemini handles spoken Sinhala well enough (L8): test it on day one, because the fallback changes the demo.

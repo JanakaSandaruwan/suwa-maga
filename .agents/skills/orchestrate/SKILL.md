@@ -29,7 +29,7 @@ You write no product code. You plan, delegate, review and merge, using the other
 
 Ask, with your recommended option first, and keep the loop going on other tasks meanwhile:
 
-- Open decisions: A1/A2 (sign-in), L8 (spoken Sinhala).
+- Open decisions: L8 (spoken Sinhala).
 - Any PR whose review says "Needs a person".
 - A Blocker or Should fix a coder wants to decline.
 

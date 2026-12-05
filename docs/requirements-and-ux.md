@@ -52,8 +52,8 @@ Scope: a working prototype, on video, by 10 December.
 
 | Id | Requirement | Milestone |
 | --- | --- | --- |
-| A1 | Sign-in is Google phone-number authentication (Firebase Auth): a number and a one-time code | M1 |
-| A2 | No NIC, address or email is collected at any point | M1 |
+| A1 | Sign-in is Firebase Auth, by phone number (a number and a one-time code) or by Google account | M1 |
+| A2 | No NIC, address or email is collected at any point, and the app never reads, stores, shows or sends the Google account's email | M1 |
 | A3 | The user completes one profile immediately after first sign-in | M1 |
 | A4 | The app opens into usable features with no account at all | M2 |
 | A5 | Assessment, directory, tips and the emergency button work signed out | M2 |
@@ -82,6 +82,8 @@ Scope: a working prototype, on video, by 10 December.
 - Cost: the no-account path was one of the entry's more distinctive arguments
 - For it: a single signed-in path is faster to build, simpler to demo and easier to explain in seven days
 - The decision stands for M1; revisit it immediately after submission, because the anonymous path is one screen and the cheapest thing on this list
+- A1 and A2 changed on 5 Dec (#51): sign-in adds a Google account beside the phone number
+- Google sign-in leaves the account's email in Firebase Auth's own user record on Google's servers; the app never reads it, and A2 covers what the app collects
 
 ## Assessment, red flags and routing
 
