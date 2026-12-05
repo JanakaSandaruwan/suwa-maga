@@ -1,0 +1,90 @@
+# The not-covered card (C10, D1, D6): shown when what the patient types on
+# the open prompt fits neither M1 presentation (fever, cough or breathing
+# difficulty). It says plainly that the app does not cover this, sends the
+# patient to an OPD today, and lists the warning signs below, every one of
+# them, in this order.
+#
+# NOT CLINICALLY REVIEWED. M1 is a prototype (decided 6 Dec 2026, #76): an
+# agent drafted this file from the public sources below, and no clinician
+# has signed it off.
+#
+# The Sinhala (si) and Tamil (ta) text is an agent draft awaiting a native
+# speaker (#50).
+#
+# Sources (paraphrased, never copied):
+#   [IMCI]  WHO, Integrated Management of Childhood Illness: chart booklet,
+#           March 2014.
+#   [DF-GP] Epidemiology Unit, Ministry of Health, Sri Lanka, Dengue illness
+#           fact sheet: first contact management of dengue illness in adults
+#           and children for general practitioners and primary care
+#           doctors, September 2012.
+#   [IITT]  WHO, ICRC and MSF, Interagency Integrated Triage Tool (undated
+#           poster; released by WHO in 2020).
+#
+# Band and service: we know nothing about the problem, so the card is
+# cautious rather than reassuring: see a doctor today, at an OPD. No
+# likely test, since we cannot guess one.
+#
+# Warning signs are written to follow the card's heading "Go to the
+# emergency unit now if", at about a grade-5 reading level. Their ids start
+# with danger_ and are global: a pathway may list any of them in its causes'
+# warning_signs or a question's watch_for. Card text is scanned against
+# banned-terms.yaml: no condition named, no medicine, dose, diet or fluid
+# advice.
+
+reviewed_by: "Not clinically reviewed: M1 prototype, drafted from WHO IMCI chart booklet (2014), Sri Lanka Epidemiology Unit dengue fact sheet (2012), WHO/ICRC/MSF Interagency Integrated Triage Tool"
+
+band: see_doctor_today
+service: opd
+
+warning_signs:
+  # IITT, red (both age groups): respiratory distress. IMCI 2014, "Does the
+  # child have cough or difficult breathing?": a danger sign or stridor
+  # needs urgent referral.
+  - id: danger_breathing_hard
+    text:
+      en: "You find it very hard to breathe"
+      si: "හුස්ම ගන්න ගොඩක් අමාරු වෙනවා"
+      ta: "மூச்சு விட மிகவும் சிரமமாக இருக்கிறது"
+
+  # IITT, red (age 12 and over): acute chest pain in a person over 50.
+  - id: danger_chest_pain
+    text:
+      en: "You have pain or tightness in your chest"
+      si: "පපුවේ වේදනාවක් හෝ තද ගතියක් තියෙනවා"
+      ta: "நெஞ்சில் வலி அல்லது இறுக்கம் இருக்கிறது"
+
+  # IMCI 2014, "Check for general danger signs": lethargic or unconscious.
+  # IITT, red: unresponsive, or altered mental status with other signs.
+  # DF-GP 2012, "Referral to a hospital": drowsiness or a change in
+  # behaviour.
+  - id: danger_drowsy_confused
+    text:
+      en: "You become very sleepy, hard to wake or confused"
+      si: "ගොඩක් නිදිමත, ඇහැරවන්න අමාරු, නැත්නම් ව්‍යාකූල වෙනවා"
+      ta: "மிகவும் தூக்கமாக, எழுப்ப கடினமாக அல்லது குழப்பமாக ஆகிறது"
+
+  # IMCI 2014, "Check for general danger signs": convulsions. IITT, red:
+  # convulsing now.
+  - id: danger_fits
+    text:
+      en: "You have a fit"
+      si: "වලිප්පුවක් එනවා"
+      ta: "வலிப்பு வருகிறது"
+
+  # DF-GP 2012, "Ambulatory care": come back at once for any bleeding. IITT,
+  # red: heavy bleeding.
+  - id: danger_bleeding
+    text:
+      en: "You start bleeding, such as from your gums or nose"
+      si: "විදුරුමස් හෝ නාසය වගේ තැනකින් ලේ එන්න පටන් ගන්නවා"
+      ta: "ஈறு அல்லது மூக்கு போன்ற இடங்களில் இருந்து இரத்தம் வரத் தொடங்குகிறது"
+
+  # DF-GP 2012, "Ambulatory care" and "Referral to a hospital": cold, clammy
+  # hands and feet. IITT: cold hands and feet (red, under 12); recent
+  # fainting (yellow, 12 and over).
+  - id: danger_faint
+    text:
+      en: "You faint, or your hands and feet turn cold and damp"
+      si: "ක්ලාන්ත වෙනවා, නැත්නම් අත් පා සීතල වෙලා තෙත් වෙනවා"
+      ta: "மயங்கி விழுகிறீர்கள், அல்லது கை கால்கள் குளிர்ந்து ஈரமாகின்றன"

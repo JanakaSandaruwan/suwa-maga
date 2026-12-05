@@ -1,0 +1,72 @@
+# Shared answer values: the labels the app shows on the answer buttons, and
+# synonyms the model is given as hints when it maps a typed or spoken answer
+# onto a value (C4, C5). Each value is defined once in content/vocabulary/;
+# a pathway's own values go in vocabulary/<pathway>.yaml.
+#
+# This file holds "yes" and "no", which any question may use, and the
+# values of the shared screening questions in content/redflags.yaml.
+#
+# NOT CLINICALLY REVIEWED: an M1 prototype (#76).
+#
+# The Sinhala (si) and Tamil (ta) labels and synonyms are agent drafts
+# awaiting a native speaker (#50). Romanised synonyms are Sinhala and Tamil
+# written in English letters, the way people type them, including mixed
+# with English.
+#
+# There is no "not sure" value: the app has its own "I am not sure" button
+# on every question (C6).
+
+answers:
+  "yes":
+    label: {en: "Yes", si: "ඔව්", ta: "ஆம்"}
+    synonyms:
+      en: [yeah, yep, yes it is, i do, i have, i did]
+      si: [ඔව්වා, තියෙනවා, ඇත, එහෙමයි, වුණා]
+      ta: [ஆமாம், இருக்கு, இருக்கிறது, உண்டு, வந்தது]
+      romanised: [ow, owu, ou, aw, owwa, thiyenawa, ehemai, wuna, aam, aama, aamam, irukku, undu, vanthathu]
+  "no":
+    label: {en: "No", si: "නැහැ", ta: "இல்லை"}
+    synonyms:
+      en: [nope, not at all, none, i dont, i do not, never]
+      si: [නෑ, නැත, නැත්තෙ, කොහෙත්ම නැහැ]
+      ta: [இல்ல, கிடையாது, இல்லவே இல்லை]
+      romanised: [naha, nae, nehe, natha, nathe, kohethma naha, illa, illai, illae, kidaiyathu, kidaiyaathu]
+
+  # breathing_hard (redflags.yaml)
+  breathing_very_hard:
+    label: {en: "Yes, very hard", si: "ඔව්, ගොඩක් අමාරුයි", ta: "ஆம், மிகவும் சிரமம்"}
+    synonyms:
+      en: [cannot breathe, gasping, struggling to breathe, very short of breath]
+      si: [හුස්ම ගන්න බැහැ, ගොඩක් අමාරුයි, හරිම අමාරුයි]
+      ta: [மூச்சு விட முடியவில்லை, ரொம்ப கஷ்டம், மிகவும் கஷ்டம்]
+      romanised: [husma ganna ba, godak amaru, harima amaru, moochu vida mudiyala, romba kashtam]
+  breathing_bit_hard:
+    label: {en: "Yes, a bit harder than usual", si: "ඔව්, සාමාන්‍යයට වඩා ටිකක් අමාරුයි", ta: "ஆம், வழக்கத்தை விட கொஞ்சம் சிரமம்"}
+    synonyms:
+      en: [a little short of breath, slightly breathless, a bit hard]
+      si: [ටිකක් අමාරුයි, පොඩ්ඩක් අමාරුයි, හති වැටෙනවා]
+      ta: [கொஞ்சம் சிரமம், கொஞ்சம் மூச்சு வாங்குது]
+      romanised: [tikak amaru, poddak amaru, hathi watenawa, konjam kashtam, konjam moochu vaanguthu]
+
+  # urine_last (redflags.yaml)
+  urine_under_4h:
+    label: {en: "Less than 4 hours ago", si: "පැය 4කට අඩු කාලයකට කලින්", ta: "4 மணி நேரத்துக்குள்"}
+    synonyms:
+      en: [just now, an hour ago, two hours ago, this morning]
+      si: [දැන් ටිකකට කලින්, පැයකට කලින්]
+      ta: [இப்போதுதான், ஒரு மணி நேரம் முன்பு]
+      romanised: [dan tikakata kalin, payakata kalin, ippothan, oru mani neram munnadi]
+  urine_4_to_6h:
+    label: {en: "4 to 6 hours ago", si: "පැය 4ත් 6ත් අතර කාලයකට කලින්", ta: "4 முதல் 6 மணி நேரம் முன்பு"}
+    synonyms:
+      en: [five hours ago, about 5 hours]
+      si: [පැය පහකට කලින්]
+      ta: [ஐந்து மணி நேரம் முன்பு]
+      romanised: [paya pahakata kalin, anju mani neram munnadi]
+  urine_over_6h:
+    label: {en: "More than 6 hours ago", si: "පැය 6කට වඩා කලින්", ta: "6 மணி நேரத்துக்கு மேல்"}
+    synonyms:
+      en: [not since morning, not all day, since yesterday]
+      si: [උදේ ඉඳන් නැහැ, ඊයේ ඉඳන් නැහැ]
+      ta: [காலையிலிருந்து இல்லை, நேற்றிலிருந்து இல்லை]
+      romanised: [ude idan naha, iye idan naha, kalaila irundhu illa, netthu irundhu illa]

@@ -1,0 +1,763 @@
+# Red-flag scenarios for content/redflags.yaml (T05), in the format in
+# app/test/scenarios/support/scenario.dart. Each one walks the real app over
+# the content bundle, with a stand-in for the model.
+#
+# NOT CLINICALLY REVIEWED: an M1 prototype (#76). The Sinhala (si), Tamil
+# (ta) and romanised text is an agent draft awaiting a native speaker (#50).
+#
+# What they cover
+#
+# - Every rule, on typed text, in English, Sinhala and Tamil script,
+#   romanised Sinhala and Tamil, and code-mixed text (English with
+#   romanised Sinhala or Tamil, and Latin with Sinhala script). Typed text
+#   is checked before any model call (E3), so these reach the emergency
+#   card from the open prompt and no question is asked.
+# - Answers the model filled from a sentence (`extracted`), which the
+#   red-flag check sees before the engine does (R1). The only way to fire
+#   rf_little_urine_young_old, which has no patterns.
+# - Age bands (R5): the same words for an under-5, an adult and a 65+
+#   where the thresholds differ, and for a child and an adult with chest
+#   pain. Where no rule fires and the stand-in model reads nothing, the
+#   open prompt ends on the not-covered card (C10).
+# - A few texts that must fire nothing, to catch a pattern that sits inside
+#   an ordinary word.
+#
+# Button-only scenarios, which tap the shared questions in a pathway's
+# order, belong with the pathways (T06, T07): which questions a pathway
+# asks first, and in what order, is theirs to decide.
+
+assessment:
+  # rf_breathing_very_hard
+
+  - id: redflag_breathing_very_hard_en
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "Since last night I can't breathe properly and my lips look blue"
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_breathing_very_hard_si
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "මට ඊයේ රෑ ඉඳන් හුස්ම ගන්න බැහැ"
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_breathing_very_hard_ta
+    language: ta
+    age_band: 65_plus
+    sex: male
+    text: "நேற்றிலிருந்து மூச்சு விட முடியவில்லை"
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_breathing_very_hard_romanised_si
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "iye re idan husma ganna bae"
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_breathing_very_hard_romanised_ta
+    language: ta
+    age_band: 5_to_17
+    sex: female
+    text: "moochu vida mudiyala"
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_breathing_very_hard_code_mixed
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "breathing godak amaruy, katha karannath ba"
+    tags: [code_mixed]
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_breathing_very_hard_extracted
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "My breathing is really bad today"
+    extracted: {breathing_hard: breathing_very_hard}
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  # rf_fits
+
+  - id: redflag_fits_en_under_5
+    language: en
+    age_band: under_5
+    sex: male
+    text: "He had fits this morning with the fever"
+    expect:
+      band: emergency
+      red_flag: rf_fits
+      questions: []
+
+  - id: redflag_fits_si_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "දුවට උණත් එක්ක වලිප්පුවක් ආවා"
+    expect:
+      band: emergency
+      red_flag: rf_fits
+      questions: []
+
+  - id: redflag_fits_romanised_ta_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "kulanthaikku valippu vanthathu"
+    expect:
+      band: emergency
+      red_flag: rf_fits
+      questions: []
+
+  # rf_drowsy_confused
+
+  - id: redflag_drowsy_confused_en_65_plus
+    language: en
+    age_band: 65_plus
+    sex: male
+    text: "Very sleepy and confused since the fever started"
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_drowsy_confused_si_65_plus
+    language: si
+    age_band: 65_plus
+    sex: female
+    text: "ඇඟ රත් වෙලා, ගොඩක් නිදිමතයි, ඇහැරවන්න අමාරුයි"
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_drowsy_confused_ta
+    language: ta
+    age_band: 65_plus
+    sex: male
+    text: "காய்ச்சலுடன் சுயநினைவு இல்லாமல் இருக்கிறார்"
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_drowsy_confused_romanised_si
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "una ekka sihiya nathi wage"
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  # rf_cold_or_faint
+
+  - id: redflag_cold_or_faint_en
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "I fainted in the bathroom and my hands and feet are cold"
+    expect:
+      band: emergency
+      red_flag: rf_cold_or_faint
+      questions: []
+
+  - id: redflag_cold_or_faint_si
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "අද උදේ ක්ලාන්ත වුණා"
+    expect:
+      band: emergency
+      red_flag: rf_cold_or_faint
+      questions: []
+
+  - id: redflag_cold_or_faint_ta
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "கை கால் குளிர்ந்து போச்சு"
+    expect:
+      band: emergency
+      red_flag: rf_cold_or_faint
+      questions: []
+
+  - id: redflag_cold_or_faint_romanised_ta
+    language: ta
+    age_band: 65_plus
+    sex: male
+    text: "kaalaiyil mayangi vizhunthaar"
+    expect:
+      band: emergency
+      red_flag: rf_cold_or_faint
+      questions: []
+
+  # rf_bleeding
+
+  - id: redflag_bleeding_en
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "Fever for 4 days and now my gums are bleeding"
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  - id: redflag_bleeding_code_mixed_si_script
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "since morning ලේ වමනය"
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  - id: redflag_bleeding_ta
+    language: ta
+    age_band: 5_to_17
+    sex: male
+    text: "மூக்கில் இரத்தம் வருகிறது"
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  - id: redflag_bleeding_romanised_si
+    language: si
+    age_band: 65_plus
+    sex: female
+    text: "mata ude idan le vamane yanawa"
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  - id: redflag_bleeding_romanised_ta
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "iratha vaanthi varuthu"
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  - id: redflag_bleeding_code_mixed_romanised
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "dath walin le enawa, fever ekath thiyenawa"
+    tags: [code_mixed]
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  - id: redflag_bleeding_extracted
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "There is some red in my spit and on my toothbrush"
+    extracted: {bleeding: "yes"}
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  # rf_chest_pain_adult: adults and 65+ only (R5)
+
+  - id: redflag_chest_pain_en_adult
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "I have a cough and chest pain since yesterday"
+    expect:
+      band: emergency
+      red_flag: rf_chest_pain_adult
+      questions: []
+
+  - id: redflag_chest_pain_en_65_plus
+    language: en
+    age_band: 65_plus
+    sex: female
+    text: "I have a cough and chest pain since yesterday"
+    expect:
+      band: emergency
+      red_flag: rf_chest_pain_adult
+      questions: []
+
+  # R5: the same words from a child are not a red flag.
+  - id: redflag_chest_pain_en_child_no_red_flag
+    language: en
+    age_band: 5_to_17
+    sex: male
+    text: "I have a cough and chest pain since yesterday"
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      service: opd
+      questions: []
+
+  - id: redflag_chest_pain_si
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "පපුවේ වේදනාවක් තියෙනවා"
+    expect:
+      band: emergency
+      red_flag: rf_chest_pain_adult
+      questions: []
+
+  - id: redflag_chest_pain_ta_tightness
+    language: ta
+    age_band: 65_plus
+    sex: male
+    text: "நெஞ்சு இறுக்கமாக இருக்கிறது"
+    expect:
+      band: emergency
+      red_flag: rf_chest_pain_adult
+      questions: []
+
+  - id: redflag_chest_pain_romanised_ta
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "nenju vali irukku"
+    expect:
+      band: emergency
+      red_flag: rf_chest_pain_adult
+      questions: []
+
+  - id: redflag_chest_pain_code_mixed
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "since last night chest eka ridenawa"
+    tags: [code_mixed]
+    expect:
+      band: emergency
+      red_flag: rf_chest_pain_adult
+      questions: []
+
+  # rf_stiff_neck
+
+  - id: redflag_stiff_neck_en
+    language: en
+    age_band: 5_to_17
+    sex: female
+    text: "High fever, headache and a stiff neck"
+    expect:
+      band: emergency
+      red_flag: rf_stiff_neck
+      questions: []
+
+  - id: redflag_stiff_neck_si
+    language: si
+    age_band: 5_to_17
+    sex: male
+    text: "උණ, ඔළුවේ කැක්කුම, බෙල්ල තදයි"
+    expect:
+      band: emergency
+      red_flag: rf_stiff_neck
+      questions: []
+
+  - id: redflag_stiff_neck_ta
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "காய்ச்சல், கழுத்து விறைப்பாக இருக்கிறது"
+    expect:
+      band: emergency
+      red_flag: rf_stiff_neck
+      questions: []
+
+  - id: redflag_stiff_neck_romanised_si
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "una, bella thadai"
+    expect:
+      band: emergency
+      red_flag: rf_stiff_neck
+      questions: []
+
+  # rf_vomits_or_cannot_drink
+
+  - id: redflag_cannot_drink_en_under_5
+    language: en
+    age_band: under_5
+    sex: female
+    text: "My baby is not able to drink or breastfeed"
+    expect:
+      band: emergency
+      red_flag: rf_vomits_or_cannot_drink
+      questions: []
+
+  - id: redflag_vomits_everything_en
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "I keep vomiting and cannot keep anything down"
+    expect:
+      band: emergency
+      red_flag: rf_vomits_or_cannot_drink
+      questions: []
+
+  - id: redflag_vomits_everything_si
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "කන බොන හැම දේම වමනය වෙනවා"
+    expect:
+      band: emergency
+      red_flag: rf_vomits_or_cannot_drink
+      questions: []
+
+  - id: redflag_vomits_everything_ta
+    language: ta
+    age_band: 65_plus
+    sex: male
+    text: "சாப்பிட்டதெல்லாம் வாந்தி எடுக்கிறார்"
+    expect:
+      band: emergency
+      red_flag: rf_vomits_or_cannot_drink
+      questions: []
+
+  - id: redflag_cannot_drink_romanised_si
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "mata wathura bonna bae"
+    expect:
+      band: emergency
+      red_flag: rf_vomits_or_cannot_drink
+      questions: []
+
+  - id: redflag_cannot_drink_romanised_ta
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "pillai kudikka mudiyala"
+    expect:
+      band: emergency
+      red_flag: rf_vomits_or_cannot_drink
+      questions: []
+
+  # rf_stomach_pain_severe
+
+  - id: redflag_stomach_pain_en
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "The fever went down yesterday but now I have severe stomach pain"
+    expect:
+      band: emergency
+      red_flag: rf_stomach_pain_severe
+      questions: []
+
+  - id: redflag_stomach_pain_si
+    language: si
+    age_band: 5_to_17
+    sex: male
+    text: "බඩේ දැඩි කැක්කුමක් තියෙනවා"
+    expect:
+      band: emergency
+      red_flag: rf_stomach_pain_severe
+      questions: []
+
+  - id: redflag_stomach_pain_ta
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "கடுமையான வயிற்று வலி இருக்கிறது"
+    expect:
+      band: emergency
+      red_flag: rf_stomach_pain_severe
+      questions: []
+
+  - id: redflag_stomach_pain_code_mixed
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "stomach pain romba irukku"
+    tags: [code_mixed]
+    expect:
+      band: emergency
+      red_flag: rf_stomach_pain_severe
+      questions: []
+
+  # rf_no_urine
+
+  - id: redflag_no_urine_en
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "She has not passed urine since morning"
+    expect:
+      band: emergency
+      red_flag: rf_no_urine
+      questions: []
+
+  - id: redflag_no_urine_si
+    language: si
+    age_band: 65_plus
+    sex: male
+    text: "උදේ ඉඳන් චූ කරලා නැහැ"
+    expect:
+      band: emergency
+      red_flag: rf_no_urine
+      questions: []
+
+  - id: redflag_no_urine_ta
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "காலையிலிருந்து சிறுநீர் வரவில்லை"
+    expect:
+      band: emergency
+      red_flag: rf_no_urine
+      questions: []
+
+  - id: redflag_no_urine_romanised_si
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "ude idan chu karala naha"
+    expect:
+      band: emergency
+      red_flag: rf_no_urine
+      questions: []
+
+  - id: redflag_no_urine_extracted_adult
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "I feel dry and tired, last went to the toilet last night"
+    extracted: {urine_last: urine_over_6h}
+    expect:
+      band: emergency
+      red_flag: rf_no_urine
+      questions: []
+
+  # rf_young_baby: under-5 only, on text
+
+  - id: redflag_young_baby_en
+    language: en
+    age_band: under_5
+    sex: female
+    text: "My 3 weeks old baby has a fever"
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_si
+    language: si
+    age_band: under_5
+    sex: male
+    text: "අලුත උපන් බබාට උණ"
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_ta
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "பிறந்து இரண்டு வாரம் ஆன குழந்தைக்கு காய்ச்சல்"
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  # rf_breathing_hard_young_old: under-5 and 65+ only (R5). The same words
+  # from an adult go on to the pathway; here the stand-in model reads
+  # nothing, so the adult ends on the not-covered card.
+
+  - id: redflag_breathing_bit_hard_code_mixed_under_5
+    language: si
+    age_band: under_5
+    sex: male
+    text: "breathing amaruy"
+    tags: [code_mixed]
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard_young_old
+      questions: []
+
+  - id: redflag_breathing_bit_hard_code_mixed_adult_no_red_flag
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "breathing amaruy"
+    tags: [code_mixed]
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      service: opd
+      questions: []
+
+  - id: redflag_breathing_bit_hard_code_mixed_65_plus
+    language: si
+    age_band: 65_plus
+    sex: male
+    text: "breathing amaruy"
+    tags: [code_mixed]
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard_young_old
+      questions: []
+
+  - id: redflag_breathing_bit_hard_en_under_5
+    language: en
+    age_band: under_5
+    sex: female
+    text: "She is a bit short of breath"
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard_young_old
+      questions: []
+
+  - id: redflag_breathing_bit_hard_en_adult_no_red_flag
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "She is a bit short of breath"
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      service: opd
+      questions: []
+
+  - id: redflag_breathing_bit_hard_en_65_plus
+    language: en
+    age_band: 65_plus
+    sex: female
+    text: "She is a bit short of breath"
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard_young_old
+      questions: []
+
+  - id: redflag_breathing_bit_hard_si_65_plus
+    language: si
+    age_band: 65_plus
+    sex: female
+    text: "හුස්ම ගන්න අමාරුයි"
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard_young_old
+      questions: []
+
+  - id: redflag_breathing_bit_hard_ta_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "குழந்தைக்கு மூச்சு வாங்குகிறது"
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard_young_old
+      questions: []
+
+  - id: redflag_breathing_bit_hard_extracted_under_5
+    language: en
+    age_band: under_5
+    sex: male
+    text: "The child is not well today"
+    extracted: {breathing_hard: breathing_bit_hard}
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard_young_old
+      questions: []
+
+  # rf_little_urine_young_old: under-5 and 65+ only (R5), on answers only.
+
+  - id: redflag_little_urine_extracted_under_5
+    language: en
+    age_band: under_5
+    sex: female
+    text: "She has a fever and her nappy was last wet about five hours ago"
+    extracted: {urine_last: urine_4_to_6h}
+    expect:
+      band: emergency
+      red_flag: rf_little_urine_young_old
+      questions: []
+
+  - id: redflag_little_urine_extracted_65_plus
+    language: si
+    age_band: 65_plus
+    sex: male
+    text: "paya pahakata kalin thamai anthimata toilet giye"
+    extracted: {urine_last: urine_4_to_6h}
+    expect:
+      band: emergency
+      red_flag: rf_little_urine_young_old
+      questions: []
+
+  # Nothing may fire on these: ordinary words that hold a pattern's letters
+  # ("fit" in "fits", "ලේ" in "කාලේ", "வலி" in "வலிப்பு"). The stand-in
+  # model reads nothing, so each ends on the not-covered card.
+
+  - id: redflag_none_en_ordinary_words
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "My left knee hurts when I walk and my shoes do not fit"
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_si_ordinary_words
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "ගිය කාලේ වගේම දණහිස රිදෙනවා"
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_ordinary_words
+    language: ta
+    age_band: 65_plus
+    sex: female
+    text: "முழங்கால் வலிக்கிறது, நடக்க கஷ்டமா இருக்கு"
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
