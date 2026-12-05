@@ -4,6 +4,7 @@ import 'package:suwa_maga/app/app.dart';
 import 'package:suwa_maga/app/language_scope.dart';
 import 'package:suwa_maga/app/placeholder_screen.dart';
 import 'package:suwa_maga/app/routes.dart';
+import 'package:suwa_maga/app/shell.dart';
 import 'package:suwa_maga/app/theme.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/assessment/home_screen.dart';
@@ -21,7 +22,8 @@ void main() {
       await tester.pumpWidget(SuwaMagaApp(initialLocation: route));
       await tester.pumpAndSettle();
 
-      expect(find.byType(PlaceholderScreen), findsOneWidget);
+      // Placeholders and built screens alike sit in the shell.
+      expect(find.byType(AppShell), findsOneWidget);
 
       // E1: 1990 on every screen; Q7: at least 48dp.
       final call = find.byType(Call1990Button);
