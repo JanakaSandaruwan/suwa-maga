@@ -4,26 +4,32 @@ How several people, each driving Claude Code or Antigravity, build M1 at once wi
 
 ## Who does what
 
-| Who | Does |
-| --- | --- |
-| **Task lead** (one person: Janaka, unless the team picks someone else) | Creates the `task` issues from the table below, keeps owned paths from overlapping, orders the work, and turns `proposed` issues into tasks. May have an agent draft the issues, then checks them. |
-| **Each person** | Assigns themselves one ready task (everything in its "After" column has merged), then tells their agent: "Do task #n, follow AGENTS.md." Merges PRs. |
-| **Agents** | Do the assigned task inside its owned paths, open the PR, and review other people's PRs when asked. Never create `task` issues, assign themselves, approve or merge. New work they find goes in a `proposed` issue. |
+Agents run the whole loop through the skills in `.agents/skills/`. People make the calls agents can't.
 
-Only people assign tasks, so two agents never pick up the same one.
+| Step | Who | How |
+| --- | --- | --- |
+| Create tasks | Agent | `plan-tasks`: issues from the table below, `proposed` issues triaged |
+| Claim a task | Agent, or a person for their own agent | `scripts/claim.sh <n>` refuses taken, blocked or overlapping tasks |
+| Build it | Agent | `do-task`, in its own worktree |
+| Review it | A different agent, ideally the other tool | `review-pr`, once per PR |
+| Merge it | Agent | `merge-pr`, only when the gate holds |
+| Run several at once | Agent | `orchestrate`: at most three coders |
+| Decide | Person | Open decisions (C9, F4, A1/A2, L8), PRs marked "Needs a person", declined findings, clinician sign-off |
+
+A person starts work in one of two ways: `/do-task` in their own Claude Code or Antigravity session for one task, or `/orchestrate` in one session to run several.
 
 ## Labels
 
-`task` (ready to be picked up) · `proposed` (waiting for the task lead) · `contract-change` (changes shared interfaces or the router) · `blocked` (comment says on what)
+`task` (ready) · `claimed` (someone is on it) · `blocked` (waits on a task or decision) · `proposed` (new work, waiting for `plan-tasks`) · `contract-change` (changes shared interfaces or the router) · `needs-human-review` (a person must decide before merge)
 
 ## Review and merge
 
-1. The author opens the PR when the task is done.
-2. A different person reviews it with their agent, following "Review a PR" in AGENTS.md and [review-checklist.md](review-checklist.md). If nobody is free, use the other tool: Antigravity reviews a PR written with Claude, and the other way round.
-3. The author fixes or answers every comment.
-4. A teammate who didn't write it approves; then a person squash-merges and deletes the branch.
+1. The coder opens the PR.
+2. One agent that didn't write it reviews it with `review-pr` and posts an "Agent review" comment: findings, and whether it needs a person.
+3. The coder fixes every Blocker and Should fix, pushes, and replies. No second review.
+4. `merge-pr` checks the gate (scope, one review, findings fixed, checks pass at the final head, no "Needs a person") and squash-merges.
 
-Nothing enforces this on GitHub while the repo is private on a free account; it holds because the team follows it. Once the repo is public, protect `main` to require a PR and one approval.
+Nothing on GitHub enforces this while the repo is private on a free account; the skills hold the line. Once the repo is public, protect `main` to require a PR and passing checks. Don't require approvals: agents merge with the account of the person they run for, and GitHub doesn't count your own approval.
 
 ## Tasks
 
@@ -33,7 +39,7 @@ Task keys go in issue and PR titles. Owned paths never overlap within a wave.
 
 | Key | Task | Requirements | Owned paths | After |
 | --- | --- | --- | --- | --- |
-| T01 | Workflow setup (this document) | V4 | `AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore`, `docs/workflow.md`, `docs/review-checklist.md`, `docs/ai-tools/`, `.github/` | — |
+| T01 | Workflow setup (this document) | V4 | `AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore`, `docs/workflow.md`, `docs/review-checklist.md`, `docs/ai-tools/`, `.github/`, `.agents/`, `.claude/`, `scripts/claim.sh`, `scripts/claims.sh` | — |
 | T02 | App skeleton and contracts: Flutter project, the layout below, dependencies from the architecture, Noto Sans Sinhala and Tamil, theme, router with every screen as a placeholder, app shell with a slot for the 1990 button, interfaces and models in `core/contracts/` (including the `content.json` shape), fakes, ARB files with keys for the six designed screens, `cloudbuild.yaml` | Q5, Q7 | `app/` except folders later tasks own, `cloudbuild.yaml` | T01 |
 
 ### Wave 1: parallel

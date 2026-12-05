@@ -54,30 +54,24 @@ None exist yet. Planned, per `docs/architecture.md`:
 
 ## Working in parallel
 
-Several people and agents build this at once. Process and task list: [docs/workflow.md](docs/workflow.md).
+Several people and agents, in Claude Code and Antigravity, build this at once. Each step of a task's life is a skill in `.agents/skills/`, which Antigravity loads directly and Claude Code reaches through `.claude/skills/`. Run one with `/<name>`. Process and task list: [docs/workflow.md](docs/workflow.md).
 
-### Do a task
+| Skill | Does |
+| --- | --- |
+| `plan-tasks` | Creates `task` issues from the task table and triages `proposed` ones |
+| `do-task` | Claims a task, builds it in its own worktree, opens the PR, gets one review, fixes, merges |
+| `review-pr` | Independent, read-only review against [docs/review-checklist.md](docs/review-checklist.md) |
+| `merge-pr` | Checks the merge gate and squash-merges |
+| `orchestrate` | Runs several tasks at once: plans, starts coders, gets reviews, merges |
 
-1. Work only on an open issue labelled `task`, assigned to the person you work for. No issue, no code: ask for one. Don't create `task` issues yourself; file new work you find as an issue labelled `proposed`.
-2. Read it with `gh issue view <n>`. Change only its **Owned paths**. Need something outside them? Don't edit it: comment on the issue and code against the current interface meanwhile.
-3. Use your own worktree, one agent per worktree:
-   ```bash
-   git fetch origin
-   git worktree add ../suwa-maga-<n> -b task/<n>-<slug> origin/main
-   ```
-4. Shared files: in `pubspec.yaml` add only your own dependency lines; in the ARB files add feature-prefixed keys (`outcome_…`) in alphabetical position, in all three languages; never commit `app/assets/content.json`; change `app/lib/core/contracts/` or the router only in a PR labelled `contract-change`.
-5. Before the PR: rebase on `origin/main`; run `tools/bundle`, `flutter analyze` and `flutter test`; check `git diff --name-only origin/main...HEAD` lists only Owned paths; log AI tool use in `docs/ai-tools/<github-username>.md`.
-6. Open the PR with the template, `Closes #<n>` in the body. Fix or answer every review comment.
+Rules whichever skill runs:
 
-### Review a PR
-
-1. Review only PRs you didn't write. Check it out in its own worktree:
-   ```bash
-   git worktree add --detach ../review-<n> && cd ../review-<n> && gh pr checkout <n> --detach
-   ```
-2. Review against [docs/review-checklist.md](docs/review-checklist.md). Sections 1 to 3 (safety, privacy, scope) block the merge.
-3. Post one review with `gh pr review <n> --comment --body-file <file>`: first line "No blockers" or "N blockers", then each finding as `path:line`, **Blocker**, **Should fix** or **Nit**, what goes wrong and the fix.
-4. Never approve, push to the PR or merge. The person you work for decides.
+- No code without a claimed `task` issue: `scripts/claim.sh <n>`. Change only its Owned paths; `scripts/claims.sh` lists everyone else's. New work you find goes in an issue labelled `proposed`.
+- One agent per worktree, one task per branch, `task/<n>-<slug>`.
+- Shared files: in `pubspec.yaml` add only your own dependency lines; in the ARB files add feature-prefixed keys (`outcome_…`) in alphabetical position, in all three languages; never commit `app/assets/content.json`; change `app/lib/core/contracts/` or the router only in a PR labelled `contract-change`.
+- Each PR gets one review, by an agent that didn't write it. Every Blocker and Should fix is fixed; fix commits aren't reviewed again.
+- Merge only through `merge-pr`. A PR on the checklist's "Needs a person" list waits for a person.
+- Open decisions (C9, F4, A1/A2, L8) are a person's call: stop and ask.
 
 ## Hackathon rules that affect the code
 
@@ -90,7 +84,7 @@ Several people and agents build this at once. Process and task list: [docs/workf
 ## Conventions
 
 - Commit messages carry no `Co-Authored-By` trailer or other attribution for an AI tool. AI use is recorded in `docs/ai-tools/` instead.
-- Changes reach `main` only through pull requests, squash-merged by a person. PR title: `[T08] Red-flag matcher`, with the task key.
+- Changes reach `main` only through pull requests, squash-merged through `merge-pr`. PR title: `[T08] Red-flag matcher`, with the task key.
 
 ## Open decisions
 

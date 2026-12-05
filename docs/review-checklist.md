@@ -34,3 +34,16 @@ What every PR review checks, by an agent or a person. Requirement ids refer to [
 
 - Engine, request builder and bundler rules have tests. `flutter analyze` is clean.
 - Simplest thing that meets the requirement; no M2 features. Skip formatting nits.
+
+## Needs a person
+
+An agent review alone can't merge a PR that does any of these. It gets the `needs-human-review` label and waits for a person.
+
+- Changes clinical content: `content/redflags.yaml`, `content/pathways/`, `content/vocabulary/`, `content/scenarios/`. The clinician's name goes in `reviewed_by`.
+- Changes the Gemini prompt, response schema or request builder: `content/model/`, `app/lib/gemini/`.
+- Changes `app/lib/core/contracts/` or the router (`contract-change`).
+- Adds a dependency.
+- Weakens, skips or deletes a test.
+- Changes the requirements, the architecture, or settles an open decision (C9, F4, A1/A2, L8).
+- Changes Firebase sign-in, App Check, billing, or anything holding a secret.
+- Does more than its task issue asks.
