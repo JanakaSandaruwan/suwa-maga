@@ -83,18 +83,13 @@ void main() {
     expect(find.text('TA'), findsOneWidget);
   });
 
-  testWidgets('on the language screen the button is disabled, so only one '
+  testWidgets('on the language screen the button is hidden, so only one '
       'language screen opens', (tester) async {
     await launch(tester, InMemoryLanguageStore(AppLanguage.en));
     await openPicker(tester);
 
-    final button = find.descendant(
-      of: find.byType(LanguageButton),
-      matching: find.byType(OutlinedButton),
-    );
-    expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
-    await tester.tap(button, warnIfMissed: false);
-    await tester.pumpAndSettle();
+    expectPillHidden(tester);
+    expect(find.byType(Call1990Button).hitTestable(), findsOneWidget);
 
     // One choice is enough to get back.
     await tester.tap(option(AppLanguage.si));
@@ -102,6 +97,42 @@ void main() {
     expect(find.byType(LanguageScreen), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
   });
+
+  for (final route in [Routes.home, Routes.question, Routes.tips]) {
+    for (final when in ['during', 'after']) {
+      testWidgets('going back while the choice saves stays on $route ($when '
+          'the back animation)', (tester) async {
+        final store = GatedLanguageStore(AppLanguage.en);
+        await tester.pumpWidget(
+          SuwaMagaApp(initialLocation: route, languageStore: store),
+        );
+        await tester.pumpAndSettle();
+        final router = GoRouter.of(tester.element(find.byType(LanguageButton)));
+        await openPicker(tester);
+
+        await tester.tap(option(AppLanguage.ta));
+        await tester.pump();
+        await tester.binding.handlePopRoute();
+        if (when == 'during') {
+          await tester.pump(const Duration(milliseconds: 50));
+        } else {
+          await tester.pumpAndSettle();
+        }
+        store.gate.complete();
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(LanguageScreen), findsNothing);
+        expect(router.state.matchedLocation, route);
+        // The tap applied the language before the patient went back.
+        expect(store.language, AppLanguage.ta);
+        expect(
+          Localizations.localeOf(tester.element(find.byType(LanguageButton))),
+          Locale(AppLanguage.ta.code),
+        );
+      });
+    }
+  }
 
   testWidgets('a second tap while the first choice is saving does nothing', (
     tester,

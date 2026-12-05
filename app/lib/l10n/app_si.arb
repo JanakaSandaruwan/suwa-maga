@@ -1,6 +1,6 @@
 {
   "@@locale": "si",
-  "@@x-status": "Untranslated: a value equal to app_en.arb is an English copy waiting for a human translation (L5). List them from app/ with: dart run test/features/language/translations.dart. Keys must match app_en.arb (L1).",
+  "@@x-status": "Untranslated: a value equal to app_en.arb is an English copy waiting for a human translation (L5), except the five keys meant to read the same in every language: common_app_name, common_call_1990, language_english, language_sinhala, language_tamil (sameInEveryLanguage in test/features/language/translations.dart). List the rest from app/ with: dart run test/features/language/translations.dart. Keys must match app_en.arb (L1).",
   "assessment_cancel": "Cancel",
   "assessment_change_prompt": "Tap the line you want to change.",
   "assessment_describe_title": "Tell us how you feel, in your own words",

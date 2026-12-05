@@ -85,6 +85,11 @@ void main() {
           expect(status, isNot(startsWith('Untranslated')));
         } else {
           expect(status, startsWith('Untranslated'));
+          // It names the keys that are meant to equal the English, so a
+          // translator leaves them alone.
+          for (final key in translations.sameInEveryLanguage) {
+            expect(status, contains(key));
+          }
         }
       });
     }

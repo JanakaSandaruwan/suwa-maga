@@ -137,9 +137,13 @@ void main() {
               if (!font.has(r)) 'U+${r.toRadixString(16).toUpperCase()}',
           ];
           expect(missing, isEmpty, reason: file);
-          // The check can fail: the other script is not in this font.
-          final other = language == AppLanguage.si ? tamil : sinhala;
-          expect(font.has(other.from + 0x25), isFalse, reason: file);
+          // The check can fail: this font has its own script's KA but not
+          // the other script's (U+0D9A Sinhala KA, U+0B95 Tamil KA).
+          final (own, other) = language == AppLanguage.si
+              ? (0x0D9A, 0x0B95)
+              : (0x0B95, 0x0D9A);
+          expect(font.has(own), isTrue, reason: file);
+          expect(font.has(other), isFalse, reason: file);
         }
       });
     });

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suwa_maga/app/app.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
+import 'package:suwa_maga/features/language/language_button.dart';
 import 'package:suwa_maga/features/language/language_screen.dart';
 import 'package:suwa_maga/l10n/gen/app_localizations.dart';
 
@@ -23,6 +24,24 @@ Finder option(AppLanguage language) => find.ancestor(
 /// The app language as [screen] sees it.
 Locale localeOf(WidgetTester tester, Type screen) =>
     Localizations.localeOf(tester.element(find.byType(screen)));
+
+/// On the language screen, the app bar's language pill is there (the shell
+/// puts it on every screen) but not drawn, not tappable and opens nothing.
+void expectPillHidden(WidgetTester tester) {
+  final pill = find.byType(LanguageButton);
+  expect(pill, findsOneWidget);
+  final visibility = find.descendant(
+    of: pill,
+    matching: find.byType(Visibility),
+  );
+  expect(tester.widget<Visibility>(visibility.first).visible, isFalse);
+  expect(pill.hitTestable(), findsNothing);
+  final button = find.descendant(
+    of: pill,
+    matching: find.byType(OutlinedButton),
+  );
+  expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+}
 
 /// Starts the app as `main.dart` does, reading the language from [store]
 /// first. Whatever was pumped before is thrown away, as on a relaunch.

@@ -69,12 +69,14 @@ class _LanguageScreenState extends State<LanguageScreen> {
     if (_chosen) return;
     _chosen = true;
     final router = GoRouter.of(context);
+    final route = ModalRoute.of(context);
     final languages = AppLanguageScope.of(context);
     try {
       await languages.choose(language);
     } catch (error, stack) {
-      // The language applies anyway; if it cannot be saved, the next launch
-      // asks again. The patient is never stuck on this screen.
+      // The language applies anyway. The next launch opens in the last
+      // language that was saved, or asks again if none was. The patient is
+      // never stuck on this screen.
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: error,
@@ -84,6 +86,10 @@ class _LanguageScreenState extends State<LanguageScreen> {
         ),
       );
     }
+    // The patient went back while it saved: this screen is gone or going,
+    // and navigating now would leave the screen underneath. The language has
+    // applied already.
+    if (!mounted || !(route?.isCurrent ?? true)) return;
     if (router.canPop()) {
       router.pop();
     } else {

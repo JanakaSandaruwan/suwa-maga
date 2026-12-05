@@ -12,6 +12,11 @@ import '../../l10n/gen/app_localizations.dart';
 /// A tap opens the language screen over the current screen; choosing there
 /// comes back to it in the new language. The language screen is a full screen
 /// in the shell rather than a sheet, so the 1990 button is never covered (E1).
+///
+/// On the language screen itself the pill is hidden: the screen is the
+/// language control, and a greyed "EN" before any choice would read as if
+/// English were already chosen. It keeps its place in the app bar, so the
+/// shell's every-screen check (router_test) still finds it.
 class LanguageButton extends StatelessWidget {
   const LanguageButton({super.key});
 
@@ -20,7 +25,8 @@ class LanguageButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final language = AppLanguageScope.of(context).value;
-    return Padding(
+    final hidden = OnLanguageScreen.isAbove(context);
+    final button = Padding(
       // Clear of the screen edge and of the 1990 pill beside it.
       padding: const EdgeInsetsDirectional.only(end: 8),
       child: Tooltip(
@@ -40,18 +46,24 @@ class LanguageButton extends StatelessWidget {
                 ?.copyWith(fontWeight: FontWeight.w500),
           ),
           // On the language screen itself there is nothing to open.
-          onPressed: OnLanguageScreen.isAbove(context)
-              ? null
-              : () => context.push(Routes.language),
+          onPressed: hidden ? null : () => context.push(Routes.language),
           child: Text(language.code.toUpperCase()),
         ),
       ),
+    );
+    // Not drawn, not tappable and not read out; only its size is kept.
+    return Visibility(
+      visible: !hidden,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      child: button,
     );
   }
 }
 
 /// Wraps the language screen, so the [LanguageButton] in its app bar is
-/// disabled and cannot stack a second language screen.
+/// hidden and cannot stack a second language screen.
 class OnLanguageScreen extends InheritedWidget {
   const OnLanguageScreen({super.key, required super.child});
 

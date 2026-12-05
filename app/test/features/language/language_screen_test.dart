@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:suwa_maga/app/theme.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/assessment/home_screen.dart';
-import 'package:suwa_maga/features/language/language_button.dart';
+import 'package:suwa_maga/features/emergency/call_1990_button.dart';
 import 'package:suwa_maga/features/language/language_screen.dart';
 import 'package:suwa_maga/features/onboarding/sign_in_screen.dart';
 
@@ -111,15 +111,12 @@ void main() {
     expect(localeOf(tester, SignInScreen), Locale(ta.code));
   });
 
-  testWidgets('its own language button is disabled, so it cannot open a '
-      'second language screen', (tester) async {
+  testWidgets('on first open the app bar shows no language pill, but the '
+      '1990 button is there', (tester) async {
     await launch(tester, InMemoryLanguageStore());
 
-    final button = find.descendant(
-      of: find.byType(LanguageButton),
-      matching: find.byType(OutlinedButton),
-    );
-    expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+    expectPillHidden(tester);
+    expect(find.byType(Call1990Button).hitTestable(), findsOneWidget);
   });
 
   group('the heading', () {
