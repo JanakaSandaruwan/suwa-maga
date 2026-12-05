@@ -48,10 +48,7 @@ Future<AssessmentFlow?> loadAssessmentFlow({AssetBundle? assets}) async {
     // Until Firebase is started (T03), every call fails and the screen asks
     // the patient to tap or type instead.
     extractor: firebaseAnswerExtractor(content),
-    // No profile store until T12 (#13) is wired: then add
-    // `profiles: createProfileStore(),` from storage/stores.dart. Until
-    // then everyone is Patient.fallback, an adult woman, so no build is
-    // demoed before that line lands.
+    profiles: createProfileStore(),
     // Voice stays off until T03 (#4) declares the microphone permission:
     // iOS ends an app that asks for it without NSMicrophoneUsageDescription.
   );
