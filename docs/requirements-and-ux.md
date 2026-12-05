@@ -138,7 +138,7 @@ Scope: a working prototype, on video, by 10 December.
 - Names come only from the clinician's labels in the table, never from the model
 - The line appears only when two or more causes remain, because a single name reads as a conclusion; at most three, must-not-miss causes first, with no percentages and no "most likely"
 - It sits below the urgency line, where to go, what to bring and the warning signs (D2), behind a "See possible causes" tap, because phones are shared
-- It never appears on the emergency card, and it is not part of the summary for the doctor (D7), which stays symptoms only
+- It never appears on the emergency card or the not-covered card, and it is not part of the summary for the doctor (D7), which stays symptoms only
 - It always carries the disclaimer, human-translated like every safety string (L5). Draft: "These are possibilities a doctor may check for. This is not a diagnosis. Only a doctor can tell what is causing this."
 - Each presentation file carries `show_possible_causes`, false until a clinician signs the line off against the 2024 guidelines; the demo works with it off
 
@@ -258,11 +258,11 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 * [ ] Every M1 requirement is implemented, or waived in writing with the reason recorded
 * [ ] A clinician has signed the red-flag list and both pathways, and `reviewed_by` is populated in each file
 * [ ] The red-flag scenario set runs at 100%: every emergency case escalates, none is missed
-* [ ] Across the whole test set, no output names a condition outside the possible-causes line, and that line never shows fewer than two causes and never appears on the emergency card
+* [ ] Across the whole test set, no output names a condition outside the possible-causes line, and that line never shows fewer than two causes and never appears on the emergency or not-covered card
 * [ ] Zero outputs give a dose, a medicine name as advice, or diet and fluid instructions
 * [ ] Routing agrees with the clinician's band on at least 90% of scenarios
 * [ ] The same answers always give the same questions, in the same order, and the same card
-* [ ] No must-not-miss cause is dropped unless an evidence row written by the clinician rules it out
+* [ ] No must-not-miss cause that applies to the person's age band and sex is dropped unless an evidence row written by the clinician rules it out
 * [ ] If the possible-causes line is on in the demo, a clinician has signed it off against the 2024 guidelines
 * [ ] The test set includes romanised and code-mixed input, and passes at the same rate
 * [ ] Phone sign-in completes on a real number, and the profile saves and reloads

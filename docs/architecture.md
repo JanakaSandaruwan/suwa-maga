@@ -138,46 +138,57 @@ evidence:
 
 Answer labels, in three languages with romanised and code-mixed synonyms, sit in `content/vocabulary/`. `tools/bundle` turns the YAML into the shape in `app/lib/core/contracts/`: each answer becomes an object carrying its labels and synonyms, and warning-sign and test ids become their text. Bands are a fixed list in the contracts, most urgent first: `emergency`, `see_doctor_today`, `see_doctor_soon`, `self_care`.
 
-**How the engine works.** Red flags run first on every turn and end the interview on a hit (R1–R5, E3). Then, for the presentation:
+**Shared questions and red flags.** Question ids are global: one id is one question across the bundle. Questions used by more than one presentation, including the red-flag screening questions, are defined once in `content/redflags.yaml`, written by the clinician through T05, with their text, a short label and answers. A presentation brings one into its bank by listing only its id, with `ask_first: true` when it should screen, and the bundler copies the definition in. Red-flag rules can name any question in the bundle; the bundler fails on one that doesn't exist. Points never raise a band, so a red-flag rule is the only way an answer leads to the emergency card.
+
+**How the engine works.** Red flags run first on every turn, and again on any answer fixed on the check screen. A hit ends the interview (R1–R5, E3). Then, for the presentation:
 
 1. **Start** with every cause whose `applies_to` matches the person's age band and sex, each on zero points.
 2. **Apply every answer so far,** whether tapped, typed or spoken. Each evidence row whose `when` holds removes the causes it rules out and adds a point to the causes it supports. Points never change the band: only a rule-out removes a cause.
-3. **Ask the screening questions first:** any question marked `ask_first` and not yet answered, in file order. These are the checks the clinician wants asked by button, so the offline path screens them too.
-4. **Stop** when any of these holds:
+3. **Ask the screening questions first:** any question marked `ask_first` that is not yet answered and whose `ask_if` holds, in file order. These are the checks the clinician wants asked by button, so the offline path screens them too. They are asked even when the answers so far have ruled out every cause.
+4. **If evidence has ruled out every cause,** the interview ends on the not-covered card (C10). Its band, service and warning signs are content too.
+5. **Stop** when any of these holds:
    - every remaining cause has the same band and service
-   - no question left could rule out a remaining cause
-   - the question cap is reached (C11)
-5. **Otherwise pick the next question** from those not yet answered, whose `ask_if` holds, and that could rule out a remaining cause:
-   - first, one that could rule out a remaining must-not-miss cause
-   - then, the one whose worst answer leaves the fewest causes
+   - no question is open (defined below)
+   - the question cap is reached (C11). The cap counts question screens shown, re-asks included. Answers Gemini fills for questions never shown don't count. The flow passes the count in, so the engine stays pure.
+6. **Otherwise ask an open question:**
+   - if any open question could rule out a remaining must-not-miss cause, choose among those; otherwise among all open questions
+   - pick the one whose worst answer leaves the fewest causes: for each answer, count the causes left once the rows that would then hold are applied, and take the highest count
    - ties go to the order in the file
-6. **Build the outcome** from the causes left:
+7. **Build the outcome** from the causes left:
    - the band is the most urgent among them, never a less urgent one, which is also how the cap routes to the cautious band (C11)
    - service and likely test come from the lead cause in that band: must-not-miss first, then most points, then file order (D4)
    - warning signs are those of every remaining cause, without repeats (D6)
-   - the possible-causes ids, when the line is switched on and two or more causes remain (D9)
-   - if evidence has ruled out every cause, the app shows the not-covered card instead (C10), whose band, service and warning signs are content too
+   - the possible-causes ids, when two or more causes remain (D9)
+
+**Open questions.** A question is open when it is not yet answered, its `ask_if` holds, and one of these is true:
+
+- **One of its answers could rule out a remaining cause.** That means an evidence row names that answer and rules out a remaining cause, and no answer already held contradicts the row's other pairs. A row that needs two answers is reached one question at a time.
+- **One of its answers would satisfy the `ask_if` of a question that could.** Follow-ups such as `vomiting_count` are reachable by buttons this way.
+
+A question whose answers can only add points is never chosen. Its evidence counts when Gemini fills it from what the patient typed. A question that must always be asked is marked `ask_first`. Every question is asked at most once, apart from re-asks of an uncertain answer, and the cap bounds those, so the interview always ends.
 
 ```mermaid
 flowchart TD
-  ANS["Answer: tapped, typed or spoken"] --> RF{"Red flag?"}
+  ANS["Answer: tapped, typed or spoken,<br/>or a fix on the check screen"] --> RF{"Red flag?"}
   RF -->|"yes"| EM["Emergency card and 1990"]
   RF -->|"no"| AP["Apply evidence: drop ruled-out causes,<br/>add points to supported ones"]
-  AP --> LEFT{"Any cause left?"}
-  LEFT -->|"no"| NC["Not-covered card (C10)"]
-  LEFT -->|"yes"| SCR{"Screening question<br/>not yet answered?"}
+  AP --> SCR{"Screening question<br/>not yet answered?"}
   SCR -->|"yes"| ASK1["Ask it"]
-  SCR -->|"no"| STOP{"Same band and service,<br/>nothing left can rule out,<br/>or cap reached?"}
-  STOP -->|"no"| PICK["Pick the next question:<br/>can rule out a must-not-miss cause,<br/>then fewest causes after its worst answer,<br/>then file order"]
-  PICK --> ASK2["Ask it"]
+  SCR -->|"no"| LEFT{"Any cause left?"}
+  LEFT -->|"no"| CHECK
+  LEFT -->|"yes"| STOP{"Same band and service,<br/>no open question,<br/>or cap reached?"}
+  STOP -->|"no"| PICK["Ask an open question:<br/>one that can rule out a must-not-miss cause if any,<br/>fewest causes after its worst answer,<br/>then file order"]
   STOP -->|"yes"| CHECK["Check what we understood"]
-  CHECK -->|"patient fixes an answer"| AP
+  CHECK -->|"patient fixes an answer"| ANS
+  CHECK -->|"confirmed, no cause left"| NC["Not-covered card (C10)"]
   CHECK -->|"confirmed"| CARD["Card: most urgent remaining band,<br/>lead cause's service and test,<br/>warning signs of every remaining cause,<br/>possible causes if on and two or more remain"]
   ASK1 -.-> ANS
-  ASK2 -.-> ANS
+  PICK -.-> ANS
 ```
 
-The engine has no clock, no randomness and no model call. The same answers always give the same questions in the same order and the same card (T4), so a plain unit test can walk every scenario.
+The engine has no clock, no randomness and no model call. The same answers and screen count always give the same next step, so the same answers give the same questions in the same order and the same card (T4). A plain unit test can walk every scenario.
+
+One risk stays: Gemini could mis-fill an answer to a question the patient never saw, and that answer could rule out a must-not-miss cause. The safeguard is the check screen, which plays back every answer, model-filled ones included, before any outcome (C7). A fix there goes back through the red flags and the engine.
 
 ## The Gemini call
 
@@ -227,6 +238,7 @@ sequenceDiagram
     RF-->>App: Stop
     App-->>P: Emergency card and 1990, works offline
   else Tapped a choice
+    App->>RF: Tapped answer and age band
     App->>DE: Question id and answer value carried by the button
   else Typed or spoke
     App->>G: Text or audio, language, age band, sex, current question, the bank's ids and values
@@ -241,12 +253,14 @@ sequenceDiagram
     DE-->>P: Next question chosen by the engine, with its choices
   else A stop rule holds
     App-->>P: Check what we understood, labels from the vocabulary
-    P->>App: Confirm or fix (a fix runs the engine again)
-    App-->>P: Outcome card from the remaining causes and directory rows
+    P->>App: Confirm, or fix an answer (a fix is a new answer: red flags, then the engine)
+    App-->>P: Outcome card from the remaining causes and directory rows, or the not-covered card
   end
 ```
 
-Red flags are checked twice per turn: on the raw answer, before any model call (E3), and on the extracted answers. Either hit ends the interview (R2). Answers Gemini fills for questions not yet asked are applied at once, so the engine skips those questions. The check screen plays every answer back before any outcome (C7); a correction there runs the engine again from the corrected answers and asks any question that opens up. The cap routes to the more cautious band (C11). When Gemini reports `nothing_matched`, or the symptoms fit neither presentation, the app shows the "not covered" card: it says so plainly, then gives the warning signs and the OPD (C10, D1).
+Red flags are checked on every answer: on the raw text before any model call (E3), on the extracted answers, on a tapped answer, and on any answer fixed on the check screen. A hit ends the interview (R2). Answers Gemini fills for questions not yet asked are applied at once, so the engine skips those questions. The check screen plays every answer back before any outcome (C7). A fix there is a new answer: it goes through the red flags, then the engine runs again and asks any question that opens up. The cap routes to the more cautious band (C11).
+
+When Gemini reports `nothing_matched` on the first answer, or the symptoms fit neither presentation, the app shows the not-covered card. It says so plainly, then gives the warning signs and the OPD (C10, D1). Later in the interview, `nothing_matched` means the current question is asked again (C6), like an uncertain answer.
 
 ## The possible-causes line (D9)
 
@@ -277,7 +291,8 @@ The engine picks which causes qualify (two or more remain, at most three, in tha
 ```
 content/
   redflags.yaml          rules: answers (question id and value) and keyword patterns in si, ta, en
-                         and romanised; age-band thresholds; reviewed_by
+                         and romanised; age-band thresholds; the shared screening questions; reviewed_by
+  not-covered.yaml       the not-covered card (C10): band, service, warning signs; reviewed_by
   vocabulary/            labels for every answer value in three languages, with romanised and
                          code-mixed synonyms; common.yaml (values shared across presentations and
                          the red flags) plus one file per pathway, so pathway authors don't collide
@@ -297,7 +312,10 @@ content/
 - every string exists in Sinhala, Tamil and English, cause labels included (L1)
 - every cause has a band, a service, a likely test and at least one warning sign (D4, D6)
 - every id referenced anywhere exists: causes and questions in evidence rows, `ask_if` and red-flag rules, and every answer value belongs to its question and has a label in the vocabulary
-- a presentation's `ask_first` questions alone stay under its `question_cap`
+- a presentation's `ask_first` questions alone stay under its `question_cap`, and no `ask_if` chain loops back on itself
+- question ids are global: one id is one question across the whole bundle, defined once
+- cause labels are unique within a presentation, in every language
+- the not-covered card has a band, a service and at least one warning sign (D6)
 - no card text names a condition as a conclusion, a medicine, a dose, or diet and fluid advice (scanned against a banned-terms list). Cause labels may name a condition, since they appear only in the possible-causes line, but are scanned for the rest and for wording that states a conclusion
 
 App screen strings that never change live in Flutter's `.arb` files, human-translated (L5).
@@ -406,7 +424,7 @@ design/     UI design
 | Zero doses, medicines, diet or fluid advice | Same bundler scan |
 | Routing agrees with the clinician on ≥90% | Engine test against each scenario's expected band |
 | Same answers, same questions and card | Engine test runs every scenario twice and compares each question asked and the card |
-| No must-not-miss cause dropped without rule-out evidence | Engine test traces every dropped must-not-miss cause to an evidence row that rules it out |
+| No must-not-miss cause dropped without rule-out evidence | Engine test traces every must-not-miss cause that applies to the person's age band and sex, and is dropped, to an evidence row that rules it out |
 | Romanised and code-mixed input passes at the same rate | `tools/eval` sends each scenario to Gemini on Vertex AI with the app's prompt and schema, and compares the question ids and answers it returns |
 | No identifiers reach the model | Unit test on the request builder, and one captured request |
 | Sign-in works and the profile saves and reloads | Phone sign-in on a real number and Google sign-in, each on a real Android phone and a real iPhone |
