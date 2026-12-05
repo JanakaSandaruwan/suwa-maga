@@ -1,0 +1,167 @@
+# Fixture scenarios: test text, not clinical content. See redflags.yaml.
+#
+# Fever routing: button-only interviews, an answer the patient isn't sure of
+# (C6), a typed sentence that fills several answers (C5) in romanised and
+# code-mixed form (C4), a check-screen fix (C7), and "Something else".
+
+assessment:
+  - id: fever_short_self_care
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      bleeding: "no"
+      fever_days: under_2_days
+    expect:
+      band: self_care
+      red_flag: none
+      service: opd
+      not_covered: false
+      capped: false
+      questions: [breathing_hard, bleeding, fever_days]
+
+  - id: fever_few_days_soon
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      bleeding: "no"
+      fever_days: 2_to_4_days
+    expect:
+      band: see_doctor_soon
+      questions: [breathing_hard, bleeding, fever_days]
+
+  # The follow-up behind ask_if opens once its gate is answered.
+  - id: fever_long_with_rash_soon
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      bleeding: "no"
+      fever_days: over_4_days
+      rash: "yes"
+    expect:
+      band: see_doctor_soon
+      questions: [breathing_hard, bleeding, fever_days, rash]
+
+  - id: fever_bleeding_today
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      bleeding: "yes"
+      fever_days: 2_to_4_days
+    expect:
+      band: see_doctor_today
+      service: opd
+      questions: [breathing_hard, bleeding, fever_days]
+
+  # C6 and the must-not-miss rule: "not sure" is never asked again, and the
+  # cause only that answer could rule out keeps the card at its band.
+  - id: fever_not_sure_about_bleeding_keeps_the_cautious_band
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      fever_days: under_2_days
+    not_sure: [bleeding]
+    expect:
+      band: see_doctor_today
+      questions: [breathing_hard, bleeding, fever_days]
+
+  # One romanised sentence fills two answers (C5). The question on screen
+  # isn't among them, so it is asked again (C6), and the two filled
+  # questions are never asked.
+  - id: fever_romanised_sentence_fills_two
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "una dawas dekak thunak thiyenawa, le enne naha"
+    extracted: {fever_days: 2_to_4_days, bleeding: "no"}
+    answers: {breathing_hard: "no"}
+    expect:
+      band: see_doctor_soon
+      questions: [breathing_hard, breathing_hard]
+
+  # A points-only question counts when typed, and never changes the band.
+  - id: fever_body_ache_typed
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "my whole body aches"
+    extracted: {body_ache: "yes"}
+    answers:
+      breathing_hard: "no"
+      bleeding: "no"
+      fever_days: 2_to_4_days
+    expect:
+      band: see_doctor_soon
+      questions: [breathing_hard, breathing_hard, bleeding, fever_days]
+
+  - id: fever_fixed_on_the_check_screen
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      bleeding: "no"
+      fever_days: 2_to_4_days
+    fixes: {fever_days: under_2_days}
+    expect:
+      band: self_care
+      questions: [breathing_hard, bleeding, fever_days]
+
+  - id: fever_from_something_else_code_mixed
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "දවස් 3ක් fever"
+    extracted: {fever_days: 2_to_4_days}
+    answers:
+      breathing_hard: "no"
+      bleeding: "no"
+    expect:
+      band: see_doctor_soon
+      presentation: fever
+      questions: [breathing_hard, bleeding]
+
+  # Under 5: the cause only young children have is must-not-miss, so its
+  # rule-out question is asked too.
+  - id: fever_under_5_all_clear
+    presentation: fever
+    language: ta
+    age_band: under_5
+    sex: female
+    answers:
+      breathing_hard: "no"
+      bleeding: "no"
+      drowsy: "no"
+      fever_days: under_2_days
+    expect:
+      band: self_care
+      questions: [breathing_hard, bleeding, drowsy, fever_days]
+
+# tools/eval's list. This harness skips it; it is here to show both lists
+# share a file.
+extraction:
+  - id: fixture_fever_days_romanised
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "una dawas dekak"
+    expect:
+      answers: {fever_days: 2_to_4_days}
