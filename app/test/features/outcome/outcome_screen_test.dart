@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suwa_maga/app/app.dart';
@@ -28,10 +29,53 @@ void main() {
       'Your gums start bleeding',
       'You feel drowsy',
       'Show this to the doctor',
+      'Back to the first screen',
       disclosure,
     ];
     final tops = [for (final t in inOrder) top(tester, find.text(t))];
     expect(tops, [...tops]..sort(), reason: inOrder.join(' < '));
+  });
+
+  testWidgets('the outcome and not-covered cards end with a way home (D1)', (
+    tester,
+  ) async {
+    for (final card in [outcomeCard(), outcomeCard(notCovered: true)]) {
+      await pumpScreen(tester, OutcomeScreen(card: card));
+
+      await tester.tap(find.text('Back to the first screen'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OutcomeScreen), findsNothing);
+      expect(find.text('stub ${Routes.home}'), findsOneWidget);
+    }
+  });
+
+  testWidgets('an emergency-band card has the full-width 1990 bar; other '
+      'bands have the pill (E1)', (tester) async {
+    for (final band in UrgencyBand.values) {
+      final opener = FakeUrlOpener();
+      await pumpScreen(
+        tester,
+        OutcomeScreen(card: outcomeCard(band: band)),
+        opener: opener,
+      );
+
+      final full = band == UrgencyBand.emergency;
+      expect(find.byType(Call1990Button), findsOneWidget, reason: band.name);
+      expect(
+        tester.widget<Call1990Button>(find.byType(Call1990Button)).compact,
+        !full,
+        reason: band.name,
+      );
+      expect(
+        find.text('Call 1990 now'),
+        full ? findsOneWidget : findsNothing,
+        reason: band.name,
+      );
+
+      await tester.tap(find.byType(Call1990Button));
+      expect(opener.opened, [Uri.parse('tel:1990')], reason: band.name);
+    }
   });
 
   testWidgets('each band has its own word and its own shape (Q8)', (
@@ -168,6 +212,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(opener.opened, [Uri.parse('https://maps.example.invalid/opd_1')]);
+    expect(find.text('Could not open the map on this phone.'), findsNothing);
+  });
+
+  testWidgets('says so when no app opens the map', (tester) async {
+    for (final opener in [
+      FakeUrlOpener(result: false),
+      FakeUrlOpener(error: PlatformException(code: 'ACTIVITY_NOT_FOUND')),
+    ]) {
+      await pumpScreen(
+        tester,
+        OutcomeScreen(card: outcomeCard()),
+        opener: opener,
+      );
+
+      await tester.tap(find.text('Open in maps'));
+      await tester.pump();
+
+      expect(opener.opened, [Uri.parse('https://maps.example.invalid/opd_1')]);
+      expect(
+        find.text('Could not open the map on this phone.'),
+        findsOneWidget,
+      );
+    }
   });
 
   testWidgets('shows the reviewed text in the chosen language', (tester) async {

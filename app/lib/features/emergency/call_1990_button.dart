@@ -18,21 +18,11 @@ class Call1990Button extends StatelessWidget {
   /// Opens the dialler on 1990. Nothing is awaited first: no network, no
   /// model call, no content load (E1–E3). If the phone has no dialler, or it
   /// will not open, a message asks the patient to dial 1990 themselves.
-  static Future<void> dial(BuildContext context) async {
-    final opener = UrlOpenerScope.of(context);
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final failed = AppLocalizations.of(context).emergency_dial_failed;
-    bool opened;
-    try {
-      opened = await opener.open(number);
-    } catch (_) {
-      // Whatever went wrong, the patient still needs the number.
-      opened = false;
-    }
-    if (!opened) {
-      messenger?.showSnackBar(SnackBar(content: Text(failed)));
-    }
-  }
+  static Future<void> dial(BuildContext context) => openOrExplain(
+    context,
+    number,
+    failed: AppLocalizations.of(context).emergency_dial_failed,
+  );
 
   @override
   Widget build(BuildContext context) {

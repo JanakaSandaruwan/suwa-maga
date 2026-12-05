@@ -26,13 +26,21 @@ class OutcomeScreen extends StatelessWidget {
   final OutcomeCard? card;
 
   /// Shows [card], from [CardBuilder.outcome] or [CardBuilder.notCovered].
+  /// It replaces the interview, so the card ends with its own way home.
   static void open(BuildContext context, OutcomeCard card) =>
       context.go(Routes.outcome, extra: card);
 
   @override
   Widget build(BuildContext context) {
     final shown = card ?? routeExtra<OutcomeCard>(context);
-    return AppShell(body: shown == null ? const _NoCard() : _Card(shown));
+    return AppShell(
+      // A card in the emergency band gets the full-width 1990 bar, as the
+      // emergency card does.
+      callButton: shown?.band == UrgencyBand.emergency
+          ? CallButtonStyle.full
+          : CallButtonStyle.pill,
+      body: shown == null ? const _NoCard() : _Card(shown),
+    );
   }
 }
 
@@ -121,6 +129,13 @@ class _Card extends StatelessWidget {
             ),
             icon: const Icon(Icons.description_outlined),
             label: Text(l10n.outcome_show_doctor),
+          ),
+          const SizedBox(height: 12),
+          // The card replaced the interview, so there is nothing to go back
+          // to: this is the way home (D1).
+          OutlinedButton(
+            onPressed: () => context.go(Routes.home),
+            child: Text(l10n.outcome_back_to_start),
           ),
           const SizedBox(height: 12),
           Text(

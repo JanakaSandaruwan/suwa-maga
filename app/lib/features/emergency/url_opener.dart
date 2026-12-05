@@ -39,3 +39,25 @@ class UrlOpenerScope extends InheritedWidget {
   bool updateShouldNotify(UrlOpenerScope oldWidget) =>
       opener != oldWidget.opener;
 }
+
+/// Hands [uri] to another app through the [UrlOpenerScope]. The opener is
+/// called before anything is awaited. If no app takes the URL, or opening
+/// throws, [failed] is shown, so a tap never ends in silence.
+Future<void> openOrExplain(
+  BuildContext context,
+  Uri uri, {
+  required String failed,
+}) async {
+  final opener = UrlOpenerScope.of(context);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  bool opened;
+  try {
+    opened = await opener.open(uri);
+  } catch (_) {
+    // Whatever went wrong, the patient gets the message.
+    opened = false;
+  }
+  if (!opened) {
+    messenger?.showSnackBar(SnackBar(content: Text(failed)));
+  }
+}

@@ -130,7 +130,11 @@ class FacilityDetails extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 minimumSize: const Size(minTapTarget, minTapTarget),
               ),
-              onPressed: () => UrlOpenerScope.of(context).open(maps),
+              onPressed: () => openOrExplain(
+                context,
+                maps,
+                failed: l10n.outcome_maps_failed,
+              ),
               icon: const Icon(Icons.place_outlined),
               label: Text(l10n.outcome_open_in_maps),
             ),
