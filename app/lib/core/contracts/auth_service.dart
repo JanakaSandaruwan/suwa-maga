@@ -13,7 +13,8 @@ abstract interface class AuthService {
     String code,
   );
 
-  /// Pending the team's A1/A2 decision.
+  /// Signs in with a Google account (A1). The app never reads, stores, shows
+  /// or sends the account's email (A2).
   Future<AuthUser> signInWithGoogle();
 
   Future<void> signOut();

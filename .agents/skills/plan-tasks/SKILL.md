@@ -43,7 +43,7 @@ You create the work other agents pick up. You write no product code.
    ````
 
 4. Owned paths must not overlap any other open task's, except with a task listed in its After. A task bigger than a day becomes two issues with separate paths.
-5. Add `blocked` when an After task is still open or an open decision (A1/A2, L8) is unresolved. Remove it when that clears: run this whenever a task merges.
+5. Add `blocked` when an After task is still open or an open decision (L8) is unresolved. Remove it when that clears: run this whenever a task merges.
 6. **Triage `proposed` issues:** turn each into a task (rewrite the body in the shape above, swap the label to `task`), fold it into an existing task with a comment, or close it with the reason. A proposal that changes requirements, the architecture or a decision goes to a person.
 7. Add a task to the table in `docs/workflow.md` only through a PR.
 

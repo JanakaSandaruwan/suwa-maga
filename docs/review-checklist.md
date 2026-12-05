@@ -45,6 +45,6 @@ An agent review alone can't merge a PR that does any of these. It gets the `need
 - Changes `app/lib/core/contracts/`, the router, or the router and shell tests in `app/test/app/` (`contract-change`), apart from the edit a placeholder-screen replacement forces there (docs/workflow.md, App layout).
 - Adds a dependency.
 - Weakens, skips or deletes a test.
-- Changes the requirements, the architecture, or settles an open decision (A1/A2, L8).
+- Changes the requirements, the architecture, or settles an open decision (L8).
 - Changes Firebase sign-in, App Check, billing, or anything holding a secret.
 - Does more than its task issue asks.
