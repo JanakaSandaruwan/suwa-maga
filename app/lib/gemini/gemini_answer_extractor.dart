@@ -34,9 +34,13 @@ class GeminiAnswerExtractor implements AnswerExtractor {
     }
   }
 
-  /// Zero-fills the clip once the call has returned or failed, so no copy of
-  /// the patient's voice stays in memory through this request. The recorder
-  /// that made the clip deletes its own file.
+  /// Overwrites the caller's clip buffer, [SpokenAnswer.audio], with zeros
+  /// once the call settles, whether it answered or failed. If the flow's
+  /// timeout fires first, this still waits for the call to settle.
+  ///
+  /// Only that buffer is wiped. The base64 copy in the request body and any
+  /// buffers inside the SDK or the HTTP client are left to garbage
+  /// collection, and a file the recorder wrote is the recorder's to delete.
   static void _deleteClip(PatientAnswer answer) {
     if (answer is! SpokenAnswer) return;
     try {

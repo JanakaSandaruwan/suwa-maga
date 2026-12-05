@@ -57,6 +57,27 @@ void main() {
     expect(config.containsKey('responseSchema'), isFalse);
   });
 
+  test('samples at temperature 0 with no thinking, as the eval does', () {
+    final request = builder.build(typedRequest('una'));
+    final config = generationConfigFor(request).toJson();
+    final body = request.toJson()['generationConfig']! as Map;
+
+    expect(geminiTemperature, 0);
+    expect(geminiThinkingBudget, 0);
+    for (final json in [config, body]) {
+      expect(json['temperature'], geminiTemperature);
+      expect(json['thinkingConfig'], {'thinkingBudget': geminiThinkingBudget});
+    }
+  });
+
+  test('sends through the header filter', () {
+    final source = File('lib/gemini/firebase_gemini_transport.dart')
+        .readAsStringSync();
+
+    expect(source, contains('GeminiHeaderFilter('));
+    expect(source, contains('httpClient: _client'));
+  });
+
   test('defaults to Gemini on Vertex AI near Sri Lanka', () {
     final transport = FirebaseGeminiTransport();
 

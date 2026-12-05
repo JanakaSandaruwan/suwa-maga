@@ -10,15 +10,18 @@ import 'gemini_extraction_exception.dart';
 ///   an unknown id in `uncertain`.
 /// - A question listed as uncertain loses any answer given for it, so the
 ///   flow asks it again rather than guessing (C6).
-/// - `nothing_matched` holds only when no answer and no uncertain question is
-///   left.
+/// - `nothing_matched` holds only when the model says so and returned no
+///   answer, no uncertain question and no id outside the bank.
 /// - A spoken answer's transcript is kept verbatim; a typed answer's result
 ///   has none.
 ///
-/// Throws [GeminiExtractionException], never returning an empty result for a
-/// failure, when the text is not a JSON object, a required field is missing
-/// or of the wrong type, a spoken answer has a null or blank transcript, or
-/// every id the model returned was dropped and nothing else is left.
+/// Throws [GeminiExtractionException] when the text is not a JSON object, a
+/// required field is missing or of the wrong type, or a spoken answer has a
+/// null or blank transcript. It also throws when no answer and no uncertain
+/// question is left and either an id was dropped or `nothing_matched` is
+/// false: such a response says nothing the flow can use, so it is a failure,
+/// and a failure is never returned as an empty or nothing-matched result (the
+/// flow then asks the patient to tap or type).
 ExtractionResult parseExtraction(String raw, ExtractionRequest request) {
   final Object? json;
   try {
@@ -57,12 +60,24 @@ ExtractionResult parseExtraction(String raw, ExtractionRequest request) {
   }
   answers.removeWhere((question, _) => uncertain.contains(question));
 
-  final nothingMatched = switch (json['nothing_matched']) {
-    final bool value => value && answers.isEmpty && uncertain.isEmpty,
+  final saidNothingMatched = switch (json['nothing_matched']) {
+    final bool value => value,
     _ => throw const GeminiExtractionException(
       'The response has no "nothing_matched" true or false',
     ),
   };
+  final leftEmpty = answers.isEmpty && uncertain.isEmpty;
+  if (leftEmpty && dropped > 0) {
+    throw const GeminiExtractionException(
+      'Every id in the response was outside the question bank',
+    );
+  }
+  if (leftEmpty && !saidNothingMatched) {
+    throw const GeminiExtractionException(
+      'The response holds no answer, no uncertain question and no '
+      'nothing_matched',
+    );
+  }
 
   String? transcript;
   if (request.answer is SpokenAnswer) {
@@ -74,16 +89,10 @@ ExtractionResult parseExtraction(String raw, ExtractionRequest request) {
     };
   }
 
-  if (dropped > 0 && answers.isEmpty && uncertain.isEmpty && !nothingMatched) {
-    throw const GeminiExtractionException(
-      'Every id in the response was outside the question bank',
-    );
-  }
-
   return ExtractionResult(
     answers: answers,
     uncertain: uncertain,
-    nothingMatched: nothingMatched,
+    nothingMatched: leftEmpty,
     transcript: transcript,
   );
 }

@@ -5,6 +5,7 @@ import '../core/contracts/answer_extractor.dart';
 import '../core/contracts/common.dart';
 import '../core/contracts/content_bundle.dart';
 import 'gemini_extraction_exception.dart';
+import 'gemini_model.dart';
 import 'response_schema.dart';
 
 /// Assembles every request to Gemini, from an [ExtractionRequest] and the
@@ -168,8 +169,10 @@ final class GeminiRequest {
       },
     ],
     'generationConfig': {
+      'temperature': geminiTemperature,
       'responseMimeType': responseMimeType,
       'responseJsonSchema': responseSchema,
+      'thinkingConfig': {'thinkingBudget': geminiThinkingBudget},
     },
   };
 }

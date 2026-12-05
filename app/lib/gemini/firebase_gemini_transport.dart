@@ -1,12 +1,14 @@
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 
 import '../core/contracts/answer_extractor.dart';
 import '../core/contracts/content_bundle.dart';
 import 'gemini_answer_extractor.dart';
 import 'gemini_extraction_exception.dart';
 import 'gemini_model.dart';
+import 'header_filter.dart';
 import 'request_builder.dart';
 
 /// The app's [AnswerExtractor], once Firebase is started (T03).
@@ -20,16 +22,24 @@ AnswerExtractor firebaseAnswerExtractor(ContentBundle content) =>
 /// (`FirebaseAI.agentPlatform`, formerly `vertexAI`), never the Gemini
 /// Developer API, so prompts are not used for training. App Check protects
 /// the route once T03 turns it on.
+///
+/// Every request goes through [GeminiHeaderFilter]: the SDK attaches the
+/// signed-in user's Firebase ID token, which holds their uid and phone
+/// number or email, and the filter drops it with any other header not in
+/// [allowedGeminiHeaders] (X1, X2).
 class FirebaseGeminiTransport implements GeminiTransport {
+  /// [httpClient] is the client below the header filter; tests pass a fake.
   FirebaseGeminiTransport({
     this.model = geminiModel,
     this.location = vertexLocation,
     this._app,
-  });
+    http.Client? httpClient,
+  }) : _client = GeminiHeaderFilter(httpClient ?? http.Client());
 
   final String model;
   final String location;
   final FirebaseApp? _app;
+  final http.Client _client;
 
   @override
   Future<String> send(GeminiRequest request) async {
@@ -38,6 +48,7 @@ class FirebaseGeminiTransport implements GeminiTransport {
           model: model,
           systemInstruction: systemInstructionFor(request),
           generationConfig: generationConfigFor(request),
+          httpClient: _client,
         );
     final response = await generative.generateContent([contentFor(request)]);
     final text = response.text;
@@ -66,6 +77,10 @@ Content contentFor(GeminiRequest request) => Content.multi([
 
 @visibleForTesting
 GenerationConfig generationConfigFor(GeminiRequest request) => GenerationConfig(
+  // Deprecated because Gemini 3 ignores it; gemini-2.5-flash honours it.
+  // ignore: deprecated_member_use
+  temperature: geminiTemperature,
   responseMimeType: GeminiRequest.responseMimeType,
   responseJsonSchema: request.responseSchema,
+  thinkingConfig: ThinkingConfig.withThinkingBudget(geminiThinkingBudget),
 );

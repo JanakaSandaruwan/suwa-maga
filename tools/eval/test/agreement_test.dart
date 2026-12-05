@@ -114,7 +114,8 @@ void main() {
         'q_rash': 'yes',
       }),
       'උණ deka': _response({'q_days': 'under_3'}, uncertain: ['q_rash']),
-      'கால் வலி': _response({}),
+      // Same answers (none), but not nothing_matched as the scenario expects.
+      'கால் வலி': _response({}, uncertain: ['q_days']),
     });
     final byId = {for (final o in outcomes) o.scenario.id: o};
 

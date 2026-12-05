@@ -1,3 +1,5 @@
 .dart_tool/
-# Resolved from app/pubspec.lock through the path dependency.
+# Not committed yet: this package resolves its own versions (a path dependency
+# doesn't share app/pubspec.lock, so they can drift from the app's), and no one
+# has run `flutter pub get` here. Commit the lock once someone has.
 pubspec.lock

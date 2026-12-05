@@ -183,8 +183,10 @@ void main() {
       ],
     });
     expect(json['generationConfig'], {
+      'temperature': 0.0,
       'responseMimeType': 'application/json',
       'responseJsonSchema': request.responseSchema,
+      'thinkingConfig': {'thinkingBudget': 0},
     });
     expect(
       ((request.responseSchema['properties']! as Map)['answers']!

@@ -1,12 +1,21 @@
-// X1, X2: nothing identifying reaches the model. Only the answer, language,
-// age band, sex, the bank's ids (with their reviewed text) and the current
-// question may.
+// X1, X2: nothing identifying reaches the model, in the body or the headers.
+// Only the answer, language, age band, sex, the bank's ids (with their
+// reviewed text) and the current question may.
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:firebase_ai/firebase_ai.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/gemini/firebase_gemini_transport.dart';
+import 'package:suwa_maga/gemini/gemini_model.dart';
+import 'package:suwa_maga/gemini/header_filter.dart';
 import 'package:suwa_maga/gemini/request_builder.dart';
 
 import 'gemini_test_support.dart';
@@ -25,6 +34,14 @@ final _profile = const Profile(
   sex: Sex.female,
 );
 const _user = AuthUser(uid: _uid);
+
+/// A Firebase ID token as the SDK would attach it: it holds the uid and the
+/// phone number (here base64 of `{"user_id": …, "phone_number": …}`).
+final _idToken =
+    'eyJhbGciOiJSUzI1NiJ9.'
+    '${base64Url.encode(utf8.encode(jsonEncode({'user_id': _uid, 'phone_number': _phone})))}'
+    '.c2lnbmF0dXJl';
+const _appCheckToken = 'app-check-token-for-the-app';
 final _history = [
   AssessmentSession(
     id: 'session-earlier-41d7',
@@ -81,6 +98,18 @@ List<String> _wireForms(GeminiRequest request) => [
     'generationConfig': generationConfigFor(request).toJson(),
   }),
 ];
+
+/// Takes the sampling settings out of a wire form, after checking they are
+/// exactly the app's constants: the only numbers a request may carry.
+Map<String, Object?> _withoutSampling(String wire) {
+  final json = jsonDecode(wire) as Map<String, Object?>;
+  final config = json['generationConfig']! as Map<String, Object?>;
+  expect(config.remove('temperature'), geminiTemperature);
+  expect(config.remove('thinkingConfig'), {
+    'thinkingBudget': geminiThinkingBudget,
+  });
+  return json;
+}
 
 /// Every string, key or value, in [json], with the context part decoded too.
 void _collect(Object? json, Set<String> strings, List<Object?> others) {
@@ -180,7 +209,7 @@ void main() {
         for (final wire in _wireForms(request)) {
           final strings = <String>{};
           final others = <Object?>[];
-          _collect(jsonDecode(wire), strings, others);
+          _collect(_withoutSampling(wire), strings, others);
 
           expect(strings.difference(allowed), isEmpty);
           expect(others, isEmpty, reason: 'no number may reach the model');
@@ -198,4 +227,133 @@ void main() {
     expect(context['age_band'], '18_to_64');
     expect(context.values, isNot(contains(_birthYear)));
   });
+
+  group('the headers of a call', () {
+    late FirebaseApp app;
+
+    setUpAll(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      setupFirebaseCoreMocks();
+      app = await Firebase.initializeApp(
+        name: 'gemini-privacy-test',
+        options: const FirebaseOptions(
+          apiKey: 'test-api-key',
+          appId: 'test-app-id',
+          messagingSenderId: 'test-sender',
+          projectId: 'test-project',
+        ),
+      );
+      // A patient is signed in, and App Check is on, as after T03 and T12.
+      app.registerService<FirebaseAuth>(_SignedInAuth());
+      app.registerService<FirebaseAppCheck>(_FakeAppCheck());
+    });
+
+    /// Answers every call with an empty extraction and keeps the requests.
+    MockClient recorder(List<http.Request> sent) => MockClient((request) async {
+      sent.add(request);
+      return http.Response(
+        jsonEncode({
+          'candidates': [
+            {
+              'content': {
+                'role': 'model',
+                'parts': [
+                  {
+                    'text':
+                        '{"answers":{},"uncertain":[],"nothing_matched":true}',
+                  },
+                ],
+              },
+              'finishReason': 'STOP',
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+
+    test('without the filter, firebase_ai would send the patient\'s ID '
+        'token', () async {
+      final sent = <http.Request>[];
+      final unfiltered = FirebaseAI.agentPlatform(
+        app: app,
+        location: vertexLocation,
+      ).generativeModel(model: geminiModel, httpClient: recorder(sent));
+
+      await unfiltered.generateContent([Content.text('sample')]);
+
+      expect(sent.single.headers['Authorization'], 'Firebase $_idToken');
+    });
+
+    test('carry no ID token, uid, phone, email or other identifier', () async {
+      final sent = <http.Request>[];
+      final transport = FirebaseGeminiTransport(
+        app: app,
+        httpClient: recorder(sent),
+      );
+
+      await transport.send(
+        RequestBuilder(contentWithModel())
+            .build(_requestFor(const TypedAnswer('una dawas thunai'))),
+      );
+
+      final headers = sent.single.headers;
+      expect(
+        headers.keys.map((name) => name.toLowerCase()),
+        everyElement(isIn(allowedGeminiHeaders)),
+      );
+      expect(
+        headers.keys.map((name) => name.toLowerCase()),
+        isNot(contains('authorization')),
+      );
+      final wire = jsonEncode(headers);
+      for (final identifier in [
+        _idToken,
+        'Firebase ',
+        ..._forbidden,
+        'test-sender',
+      ]) {
+        expect(wire, isNot(contains(identifier)), reason: identifier);
+      }
+      // App Check stays: it attests the app, not the person.
+      expect(headers['X-Firebase-AppCheck'], _appCheckToken);
+    });
+  });
+}
+
+class _SignedInAuth implements FirebaseAuth {
+  @override
+  User? get currentUser => _SignedInUser();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _SignedInUser implements User {
+  @override
+  String get uid => _uid;
+
+  @override
+  String? get phoneNumber => _phone;
+
+  @override
+  String? get email => _email;
+
+  @override
+  Future<String?> getIdToken([bool forceRefresh = false]) async => _idToken;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeAppCheck implements FirebaseAppCheck {
+  @override
+  Future<String?> getToken([bool? forceRefresh]) async => _appCheckToken;
+
+  @override
+  Future<String> getLimitedUseToken() async => _appCheckToken;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

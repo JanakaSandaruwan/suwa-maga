@@ -133,12 +133,16 @@ void main() {
     );
   });
 
-  test('an empty response that broke nothing stays empty', () {
-    final result = parseExtraction(responseJson(), typed);
-
-    expect(result.answers, isEmpty);
-    expect(result.uncertain, isEmpty);
-    expect(result.nothingMatched, isFalse);
+  test('an empty response without nothing_matched is an error, never an '
+      'empty result', () {
+    expect(() => parseExtraction(responseJson(), typed), throwsExtraction);
+    expect(
+      () => parseExtraction(
+        responseJson(answers: {'q_days': null}, uncertain: []),
+        typed,
+      ),
+      throwsExtraction,
+    );
   });
 
   test('a typed answer has no transcript, even if the model sends one', () {
@@ -220,6 +224,24 @@ void main() {
             answers: {'q_made_up': 'yes', 'q_days': 'forever'},
             uncertain: ['q_other'],
           ),
+          typed,
+        ),
+        throwsExtraction,
+      );
+    });
+
+    test('every id outside the bank, even with nothing_matched, so a first '
+        'answer never gets the not-covered card from a failure', () {
+      expect(
+        () => parseExtraction(
+          responseJson(answers: {'q_made_up': 'yes'}, nothingMatched: true),
+          typed,
+        ),
+        throwsExtraction,
+      );
+      expect(
+        () => parseExtraction(
+          responseJson(uncertain: ['q_other'], nothingMatched: true),
           typed,
         ),
         throwsExtraction,
