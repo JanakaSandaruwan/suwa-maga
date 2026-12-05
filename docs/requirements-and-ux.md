@@ -52,8 +52,8 @@ Scope: a working prototype, on video, by 10 December.
 
 | Id | Requirement | Milestone |
 | --- | --- | --- |
-| A1 | Sign-in is Google phone-number authentication (Firebase Auth): a number and a one-time code | M1 |
-| A2 | No NIC, address or email is collected at any point | M1 |
+| A1 | Sign-in is Firebase Auth, by phone number (a number and a one-time code) or by Google account | M1 |
+| A2 | No NIC, address or email is collected at any point, and the app never reads, stores, shows or sends the Google account's email | M1 |
 | A3 | The user completes one profile immediately after first sign-in | M1 |
 | A4 | The app opens into usable features with no account at all | M2 |
 | A5 | Assessment, directory, tips and the emergency button work signed out | M2 |
@@ -78,10 +78,14 @@ Scope: a working prototype, on video, by 10 December.
 | N7 | A forwarded message can be pasted in and checked against official content | M2 |
 
 - Putting A4 to A6 in M2 reverses the earlier decision to answer before asking
-- Cost: the highest-volume flow now processes special-category health data against a phone number, weakening the position under the Data Protection Act rather than strengthening it
+- Cost: the highest-volume flow now processes special-category health data against a phone number or a Google account, weakening the position under the Data Protection Act rather than strengthening it
 - Cost: the no-account path was one of the entry's more distinctive arguments
 - For it: a single signed-in path is faster to build, simpler to demo and easier to explain in seven days
 - The decision stands for M1; revisit it immediately after submission, because the anonymous path is one screen and the cheapest thing on this list
+- A1 and A2 changed on 5 Dec (#51): sign-in adds a Google account beside the phone number
+- A2's "never reads, stores, shows or sends" covers the app's own code and stores, not the sign-in SDKs inside the app or Google's servers
+- Firebase Auth's user record on Google's servers holds the Google account's email, name and photo URL, or the number for a phone sign-in; it stays in the team's Firebase project, with no deletion in M1 (A8 is M2)
+- On the phone, the Firebase Auth SDK keeps the signed-in user, email included, until sign-out; on iPhone, Google Sign-In also keeps the account in the keychain
 
 ## Assessment, red flags and routing
 
@@ -224,7 +228,7 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 4. **Offer a choice before asking for words.** Any question with known answers is a set of buttons drawn from that question's own answer values in the differential table. Typing and voice stay available on every question, as the fallback rather than the path.
 5. **The urgency line is the first thing read.** It sits at the top, in words, with an icon and a word, never colour alone. Everything else on the card is subordinate to it.
 6. **Show what you understood.** Before any outcome, play back the symptoms in the user's own language and let them fix it. A wrong extraction should be caught by the patient, not discovered at the clinic.
-7. **Ask for the account once, and say what it buys.** M1 signs the user in before anything else, which is a real cost. The screen that asks takes a number and nothing else, and states in one line what it unlocks.
+7. **Ask for the account once, and say what it buys.** M1 signs the user in before anything else, which is a real cost. The screen that asks offers a phone number or a Google account and asks for nothing else, and states in one line what it unlocks.
 8. **Plain words, short sentences, grade 5.** No clinical terms without a plain gloss, no English loanwords in Sinhala or Tamil where an ordinary word exists, and no sentence that needs reading twice.
 
 - Two principles from the first draft are deferred with the features they belong to, and should come back in M2: answer before you ask, with the no-account path, and say who it is for, with family profiles
@@ -265,7 +269,7 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 * [ ] No must-not-miss cause that applies to the person's age band and sex is dropped unless an evidence row written by the clinician rules it out
 * [ ] If the possible-causes line is on in the demo, a clinician has signed it off against the 2024 guidelines
 * [ ] The test set includes romanised and code-mixed input, and passes at the same rate
-* [ ] Phone sign-in completes on a real number, and the profile saves and reloads
+* [ ] Phone sign-in on a real number and Google sign-in both complete, and the profile saves and reloads
 * [ ] Choice-first questions render correctly, with text and voice reachable on every question
 * [ ] Sinhala and Tamil render correctly on a real Android device, not only in an emulator
 * [ ] Reading level is checked in all three languages, not just English

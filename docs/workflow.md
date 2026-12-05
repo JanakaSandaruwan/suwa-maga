@@ -14,7 +14,7 @@ Agents run the whole loop through the skills in `.agents/skills/`. People make t
 | Review it | A different agent, ideally the other tool | `review-pr`, once per PR |
 | Merge it | Agent | `merge-pr`, only when the gate holds |
 | Run several at once | Agent | `orchestrate`: at most three coders |
-| Decide | Person | Open decisions (A1/A2, L8), PRs marked "Needs a person", declined findings, clinician sign-off |
+| Decide | Person | Open decisions (L8), PRs marked "Needs a person", declined findings, clinician sign-off |
 
 A person starts work in one of two ways: `/do-task` in their own Claude Code or Antigravity session for one task, or `/orchestrate` in one session to run several.
 
@@ -65,6 +65,7 @@ Task keys go in issue and PR titles. Owned paths never overlap between tasks tha
 | T15 | Outcome card with the possible-causes line and disclaimer behind its switch, emergency card, 1990 button | D2, D3, D7, D9, E1, E2, Q8 | `app/lib/features/outcome/`, `app/lib/features/emergency/`, matching tests | T02 |
 | T16 | Tips and directory (Anuradhapura district), screens and content | H1–H4, F1–F4, Q3 | `app/lib/features/tips/`, `app/lib/features/directory/`, `content/tips/`, `content/directory/`, matching tests | T02 |
 | T26 | Engine stop rule: keep asking while an open question could still change the band or service, or rule out every cause ([#39](https://github.com/JanakaSandaruwan/suwa-maga/issues/39)); a `contract-change` | T3, C10, C11, D1 | `app/lib/core/contracts/differential_engine.dart`, `app/lib/engine/differential/`, `app/test/engine/differential/`, `docs/architecture.md` | T09, T25 |
+| T27 | A1/A2: record the sign-in decision, phone number or Google account with no email collected ([#51](https://github.com/JanakaSandaruwan/suwa-maga/issues/51)); a `contract-change` for one doc comment | A1, A2 | `docs/requirements-and-ux.md`, `AGENTS.md`, `docs/architecture.md`, `docs/review-checklist.md`, `docs/workflow.md`, `.agents/skills/do-task/SKILL.md`, `.agents/skills/orchestrate/SKILL.md`, `.agents/skills/plan-tasks/SKILL.md`, `app/lib/core/contracts/auth_service.dart` (doc comment only) | T26 |
 
 ### Wave 2: integration and acceptance
 

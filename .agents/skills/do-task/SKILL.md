@@ -10,7 +10,7 @@ description: Build one Suwa Maga task end to end - claim the GitHub issue, work 
 1. No issue number given: pick the lowest-numbered open issue labelled `task` without `claimed` or `blocked` whose After tasks are closed. Only one of a person's sessions picks this way at a time; parallel sessions get an issue number each.
 2. `scripts/claim.sh <n>`. It succeeds again for a task already claimed by you (an orchestrator may have claimed it). If it refuses, pick another; never work around it.
 3. Read the issue (`gh issue view <n>`), `AGENTS.md`, and every requirement it cites in `docs/requirements-and-ux.md`.
-4. Stop and ask a person if the task depends on an open decision (A1/A2, L8) or contradicts a requirement.
+4. Stop and ask a person if the task depends on an open decision (L8) or contradicts a requirement.
 
 ## 2. Build
 

@@ -48,7 +48,7 @@ flowchart LR
 | Piece | Technology | Carries |
 | --- | --- | --- |
 | App | Flutter, one codebase for Android and iOS, Noto Sans Sinhala and Tamil bundled as fonts | Q5, Q7, Q8, L1–L3, the same script rendering on every phone |
-| Sign-in | Firebase Auth: phone number with an SMS code, or a Google account (`firebase_auth`, `google_sign_in` packages) | A1, A3 (A2 changes, see Sign-in) |
+| Sign-in | Firebase Auth: phone number with an SMS code, or a Google account (`firebase_auth`, `google_sign_in` packages) | A1, A2, A3 |
 | Answer extraction | Gemini through Firebase AI Logic (`firebase_ai` package), Vertex AI backend, structured output with an enum schema | C3, C4, C5, C6 |
 | Abuse protection | Firebase App Check: Play Integrity on Android, App Attest on iPhone, debug provider while developing | Keeps the Gemini route usable only from the app |
 | Safety logic | Plain Dart in the app, no model involved: red-flag matcher, differential engine, card builder | R1–R5, T3, T4, C7, C10, C11, D1–D7, D9, E3 |
@@ -65,11 +65,19 @@ One screen, two buttons: **Continue with phone number** and **Continue with Goog
 - **Phone number:** Firebase sends a one-time SMS code. On Android the code can fill in automatically.
 - **Google account:** one tap with the account already on the phone. On iPhone it opens Google's account sheet.
 - Both give the same kind of Firebase user, so the rest of the app doesn't care which was used.
-- The profile still lives only on the phone (P4). Firebase holds the sign-in record and nothing else.
+- The profile still lives only on the phone (P4). On Google's servers, Firebase holds the sign-in record and nothing else. What that record and the sign-in SDKs on the phone keep is below.
 
-**Requirements change for the team to agree:**
-- A1 becomes "phone number or Google account (Firebase Auth)".
-- A2 says no email is collected at any point. Google sign-in gives Firebase the account's email address. Proposed wording: the app never reads, stores, shows or sends the email; it exists only in Firebase's sign-in record.
+**Decided on 5 Dec 2026 (A1, A2):**
+- A1: sign-in is Firebase Auth, by phone number (a number and a one-time code) or by Google account.
+- A2: no NIC, address or email is collected, and the app never reads, stores, shows or sends the Google account's email.
+
+**For a person to know:** A2's "never reads, stores, shows or sends" covers the app's own code and stores. It does not cover the sign-in SDKs inside the app or Google's servers, which hold more.
+- **The app's own code and stores:** from Google the app takes only the ID token, which it hands to Firebase Auth; from the Firebase user it reads only the uid. No screen, log, store the app writes or Gemini request holds the Google account's email.
+- **Firebase Auth's user record, on Google's servers:** for a Google sign-in, the account's email, name and photo URL, which Firebase copies from the Google ID token; for a phone sign-in, the number. It all stays in the team's Firebase project, visible in the console, and M1 cannot delete it (A8 is M2).
+- **The SDKs on the phone:** the Firebase Auth SDK keeps the signed-in user, email included, in its own storage until sign-out; that is how a patient stays signed in after a relaunch. On iPhone, Google Sign-In also keeps the account in the keychain.
+- **The Firebase ID token** the Gemini SDK attaches carries the uid and details from that user record, such as the email or phone number. The header allowlist drops it (X1).
+
+The reviews of T12 ([#57](https://github.com/JanakaSandaruwan/suwa-maga/pull/57#issuecomment-7440420403)) and T27 ([#58](https://github.com/JanakaSandaruwan/suwa-maga/pull/58#issuecomment-7440426685)) found these.
 
 ## Android and iPhone
 
@@ -388,7 +396,8 @@ An assessment answered with buttons only never needs the model, so the main path
 ## Privacy
 
 - The profile and every session stay on the phone (P4, X3).
-- Firebase holds only the sign-in record: a phone number, or a Google account's email.
+- Firebase holds only the sign-in record: a phone number, or a Google account's email, name and photo URL. M1 cannot delete it (A8 is M2).
+- On the phone, the Firebase Auth SDK, and on iPhone Google Sign-In, keep the signed-in account, email included, in their own storage until sign-out. The app's own code never reads it, and nothing the app writes holds it (see Sign-in).
 - A voice clip could contain a spoken name. The question screen asks for symptoms only, and the app deletes the clip once Gemini has answered. This is a residual risk for the submission's responsible AI section.
 - A spoken red flag is caught a few seconds later than a typed one, once Gemini returns the transcript, and not at all if the call fails; the patient is then asked to tap or type. Even when the call succeeds, a red flag Gemini drops, paraphrases or translates in the transcript slips past `matchText`, more likely in Sinhala (L8). `matchAnswers` catches it only if it maps to a bank answer. The 1990 button is on screen throughout. This is the second residual risk for that section.
 - A unit test (`app/test/gemini/privacy_test.dart`) proves no identifier reaches Gemini, in the request body or its headers, plus one captured request for the video.
@@ -511,8 +520,8 @@ Not built in M1. M1 only keeps room for them.
 
 - **C9 (5 Dec 2026):** the two M1 presentations are fever (`fever`) and cough or breathing difficulty (`cough_breathing`). Both are on the designed home screen, and the design's sample flow is a fever. Their tables are `content/pathways/fever.yaml` (T06) and `content/pathways/cough_breathing.yaml` (T07).
 - **F4 (5 Dec 2026):** the directory covers Anuradhapura district, where the design's facility rows are and the province the requirements' figures describe: `content/directory/anuradhapura.csv` (T16).
+- **A1/A2 (5 Dec 2026):** sign-in is Firebase Auth, by phone number (a number and a one-time code) or by Google account. No NIC, address or email is collected, and the app never reads, stores, shows or sends the Google account's email. That covers the app's own code and stores: Firebase Auth's user record and the sign-in SDKs on the phone still hold the email (see Sign-in). Sign-in is built in `app/lib/auth/` (T12).
 
 ## Open questions
 
-- The team agrees the A1 and A2 changes in Sign-in.
 - Whether Gemini handles spoken Sinhala well enough (L8): test it on day one, because the fallback changes the demo.
