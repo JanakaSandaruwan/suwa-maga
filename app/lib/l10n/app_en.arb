@@ -97,8 +97,6 @@
 
   "home_health_tips": "Health tips",
   "@home_health_tips": {"description": "Home screen: link to health tips."},
-  "home_hold_to_speak": "Hold to speak instead",
-  "@home_hold_to_speak": {"description": "Home screen: voice input button."},
   "home_something_else": "Something else",
   "@home_something_else": {"description": "Home screen: choice for a presentation not listed."},
   "home_something_else_hint": "Tell us in your own words",
@@ -114,6 +112,8 @@
   "@language_sinhala": {"description": "Language picker: Sinhala, always written in Sinhala (L2)."},
   "language_tamil": "தமிழ்",
   "@language_tamil": {"description": "Language picker: Tamil, always written in Tamil (L2)."},
+  "language_title": "Choose your language",
+  "@language_title": {"description": "Language screen: heading above the three language buttons. The screen shows it in every language that has a translation, so a patient can read it before choosing (L2)."},
 
   "outcome_ai_disclosure": "Suwa Maga is an AI assistant. It has not named an illness and it is not a diagnosis.",
   "@outcome_ai_disclosure": {"description": "Outcome card: AI disclosure at the end of every card."},
