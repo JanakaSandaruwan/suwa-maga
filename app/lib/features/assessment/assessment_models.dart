@@ -127,6 +127,7 @@ class CheckModel {
     this.age,
     this.sex,
     this.onChangeProblem,
+    this.onProfileClosed,
     this.onBack,
   });
 
@@ -164,6 +165,13 @@ class CheckModel {
 
   /// The "Main problem" line was tapped. Null leaves that line fixed.
   final void Function(BuildContext context)? onChangeProblem;
+
+  /// The patient opened their profile from the profile line, and has closed
+  /// it again, perhaps with a new year of birth or sex (P3). The flow reads
+  /// the profile again: a new age band or sex is a new answer (R1). Null
+  /// leaves the profile line fixed, so no change can be made that nothing
+  /// reads.
+  final void Function(BuildContext context)? onProfileClosed;
 
   /// As [QuestionModel.onBack]. While an answer is open for changing, back
   /// closes it first.

@@ -11,28 +11,41 @@ AppLanguage languageOf(BuildContext context) =>
 
 /// A screen body that scrolls when Sinhala or Tamil text runs long, with
 /// [bottom] at the foot of the screen when everything fits (Q5).
+///
+/// Laid out without intrinsic heights: a child that reports less than it
+/// takes, such as an answer box whose hidden hint wraps (#59), scrolls with
+/// the rest rather than overflowing.
 class AssessmentBody extends StatelessWidget {
   const AssessmentBody({super.key, required this.top, this.bottom = const []});
 
   final List<Widget> top;
   final List<Widget> bottom;
 
+  static const _gap = 14.0;
+
   @override
   Widget build(BuildContext context) {
-    return CustomScrollView(
-      slivers: [
-        SliverFillRemaining(
-          hasScrollBody: false,
+    Widget group(List<Widget> children) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: _gap,
+      children: children,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 14,
-              children: [...top, const Spacer(), ...bottom],
+              // Never closer than a gap either side of a spacer would be.
+              spacing: _gap * 2,
+              children: [group(top), if (bottom.isNotEmpty) group(bottom)],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -68,12 +81,18 @@ class NoticeBox extends StatelessWidget {
   }
 }
 
-/// The text for an [AssessmentNotice].
-String noticeText(AppLocalizations l10n, AssessmentNotice notice) =>
-    switch (notice) {
-      AssessmentNotice.askAgain => l10n.assessment_notice_ask_again,
-      AssessmentNotice.tapOrType => l10n.assessment_notice_tap_or_type,
-    };
+/// The text for an [AssessmentNotice]. With [openPrompt], the wording for
+/// the open prompt after "Something else", which has nothing to tap (C3, C6).
+String noticeText(
+  AppLocalizations l10n,
+  AssessmentNotice notice, {
+  bool openPrompt = false,
+}) => switch ((notice, openPrompt)) {
+  (AssessmentNotice.askAgain, false) => l10n.assessment_notice_ask_again,
+  (AssessmentNotice.askAgain, true) => l10n.assessment_notice_open_ask_again,
+  (AssessmentNotice.tapOrType, false) => l10n.assessment_notice_tap_or_type,
+  (AssessmentNotice.tapOrType, true) => l10n.assessment_notice_open_tap_or_type,
+};
 
 /// Shown while the flow waits on the model. Nothing else waits with it: the
 /// 1990 button stays live (E3).

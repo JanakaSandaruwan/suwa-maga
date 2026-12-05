@@ -130,7 +130,13 @@ class _QuestionViewState extends State<QuestionView> with VoiceScreen {
                   ),
                 ),
                 if (model.notice case final notice?)
-                  NoticeBox(text: noticeText(l10n, notice)),
+                  NoticeBox(
+                    text: noticeText(
+                      l10n,
+                      notice,
+                      openPrompt: question == null,
+                    ),
+                  ),
                 if (question != null) ...[
                   for (final answer in question.answers)
                     ChoiceButton(

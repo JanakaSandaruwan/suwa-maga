@@ -91,8 +91,8 @@ Directory tempRoot() {
 List<FileSystemEntity> leftIn(Directory root) => root.listSync(recursive: true);
 
 /// Hosts an assessment view the way the app does: theme, localizations,
-/// language scope and a router with the tips route. Set [screen] to replace
-/// the view, for example to dispose it.
+/// language scope and a router with stubs for the tips and profile routes.
+/// Set [screen] to replace the view, for example to dispose it.
 class AssessmentHarness {
   AssessmentHarness(Widget view, AppLanguage language)
     : screen = ValueNotifier(view),
@@ -113,6 +113,10 @@ class AssessmentHarness {
       GoRoute(
         path: Routes.tips,
         builder: (_, _) => const Scaffold(body: Text('Tips stub')),
+      ),
+      GoRoute(
+        path: Routes.profile,
+        builder: (_, _) => const Scaffold(body: Text('Profile stub')),
       ),
     ],
   );
