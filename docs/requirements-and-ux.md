@@ -91,7 +91,7 @@ Scope: a working prototype, on video, by 10 December.
 | C2 | Wherever the next question has known answers, they are offered as selectable choices | M1 |
 | C3 | Free text and voice are accepted, but asked for only when choices cannot carry the answer | M1 |
 | C4 | Sinhala, Tamil and English are understood, including romanised and code-mixed input | M1 |
-| C5 | The model maps input onto a fixed symptom vocabulary and may not emit terms outside it | M1 |
+| C5 | The model maps input onto known question ids and answer values, possibly several at once, and may not emit anything else | M1 |
 | C6 | Where extraction is uncertain, the system asks again rather than guessing a value | M1 |
 | C7 | The system plays back what it understood and lets the user correct it before any outcome | M1 |
 | C8 | Questions are asked one at a time, never as a visible form | M1 |
@@ -106,31 +106,41 @@ Scope: a working prototype, on video, by 10 December.
 | R4 | Red-flag detection is code, never a model judgement | M1 |
 | R5 | Red-flag thresholds vary by age band, with under-5 and over-65 escalating earlier | M1 |
 | R6 | Pregnancy alters the red-flag set where the clinician specifies it | M2 |
-| T1 | The decision tree is versioned data in the repo, readable as a diff | M1 |
+| T1 | Each presentation's differential table and question bank are versioned data in the repo, readable as a diff | M1 |
 | T2 | Each pathway carries a reviewed\_by field, and an unreviewed pathway is never served | M1 |
-| T3 | The tree is walked by code, and the model never selects a branch | M1 |
+| T3 | Questions are chosen by code from the table; the model never selects a question, a branch or a cause | M1 |
 | T4 | The same inputs always produce the same band, service and card | M1 |
-| T5 | Pathway selection may be model-chosen, but only from a fixed list including "none" | M2 |
+| T5 | Pathway selection, and a suggested next question, may be model-chosen, but only from a fixed list including "none", and code checks every choice | M2 |
 | T6 | An authoring view lets a clinician draft a pathway with Gemini and sign it off | M2 |
 | D1 | Every assessment ends on an outcome card, never on a dead end | M1 |
 | D2 | The card leads with urgency, then where to go, what to bring, and when to worry | M1 |
-| D3 | The card names no condition as a conclusion | M1 |
-| D4 | The card names the likely test and the service type, taken from the tree leaf | M1 |
+| D3 | The card never presents a condition as a conclusion; possible causes appear only in the possible-causes line (D9) | M1 |
+| D4 | The card names the likely test and the service type, taken from the most urgent cause still in the differential | M1 |
 | D5 | Facility details are rendered from directory rows only, never generated | M1 |
 | D6 | Warning signs appear on every card, including self-care cards | M1 |
 | D7 | The card offers a structured summary the patient can show a doctor | M1 |
-| D8 | A channeling deep link appears where the leaf names a specialty, labelled as paid and private | M2 |
-| D9 | A clinician-written possibilities line renders from the leaf, if the open decision allows it | M2 |
+| D8 | A channeling deep link appears where the outcome names a specialty, labelled as paid and private | M2 |
+| D9 | A possible-causes line shows two or three clinician-written causes with a disclaimer, behind a tap, switchable per presentation and off until a clinician signs it off | M1 |
 | E1 | A 1990 call button is on every screen, including during an assessment | M1 |
 | E2 | The emergency card renders with no network, from cached content | M1 |
 | E3 | The emergency path never depends on a model call completing | M1 |
 
 - C1 to C3 come from review comments and change the feel of the app more than their wording suggests
 - The app opens with a question rather than a blank chat box
-- The model's job shifts toward offering the right choices rather than parsing prose: easier for a low-literacy user, faster to build
-- It is also what makes the choices renderable at all, since they come from the decision tree's declared input values
+- The app's job shifts toward offering the right choices rather than parsing prose: easier for a low-literacy user, faster to build
+- It is also what makes the choices renderable at all, since they come from each question's declared answer values in the differential table
 - Keep free text and voice alongside them: the three-language claim rests on it, and it is the only way to handle a presentation the choices do not anticipate
-- D9 stays in M2 until the open decision in the design plan is settled with a clinician, and the demo works without it
+- T1 and T3 replace the fixed decision tree with a differential table, decided 5 Dec (#24)
+- The clinician writes, per presentation, the possible causes, a bank of questions with fixed answers, and which answers support or rule out which causes
+- Code picks each next question from the table, so the interview adapts to the patient, and the same answers still give the same questions and the same card (T4)
+- The model can fill several answers from one sentence, and the engine skips those questions; it still never picks a question or a cause
+- D9 moved into M1 on 5 Dec (#24), as possible causes, never a conclusion
+- Names come only from the clinician's labels in the table, never from the model
+- The line appears only when two or more causes remain, because a single name reads as a conclusion; at most three, must-not-miss causes first, with no percentages and no "most likely"
+- It sits below the urgency line, where to go, what to bring and the warning signs (D2), behind a "See possible causes" tap, because phones are shared
+- It never appears on the emergency card, and it is not part of the summary for the doctor (D7), which stays symptoms only
+- It always carries the disclaimer, human-translated like every safety string (L5). Draft: "These are possibilities a doctor may check for. This is not a diagnosis. Only a doctor can tell what is causing this."
+- Each presentation file carries `show_possible_causes`, false until a clinician signs the line off against the 2024 guidelines; the demo works with it off
 
 ## Alerts, tips, directory and the publisher
 
@@ -195,8 +205,8 @@ Scope: a working prototype, on video, by 10 December.
 | Q7 | Tap targets are at least 48dp, with no gesture-only actions | M1 |
 | Q8 | Colour is never the only carrier of meaning, including on the urgency bands | M1 |
 | Q9 | Screen readers announce the urgency band and the emergency button correctly | M2 |
-| V1 | The red-flag list, decision tree and approved content are versioned in the repo | M1 |
-| V2 | Any answer the app gives can be traced to a content id and a tree version | M2 |
+| V1 | The red-flag list, differential tables and approved content are versioned in the repo | M1 |
+| V2 | Any answer the app gives can be traced to a content id and a content version | M2 |
 | V3 | Model prompts and schemas are versioned alongside the rules | M2 |
 | V4 | Every AI tool used in the build is logged as it is used, for the submission | M1 |
 
@@ -211,7 +221,7 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 1. **One decision per screen.** A worried person reading on a phone can hold one question. Never two inputs, never a question plus a form field.
 2. **Never a dead end.** Every screen ends with something to do next: a place to go, a question to answer, a person to call. "I cannot assess this" is followed by the OPD and the warning signs, not an apology.
 3. **Open with a question, not a blank box.** The first screen asks how the user feels. An empty chat window asks someone in distress to compose, which is the hardest thing you can ask of them.
-4. **Offer a choice before asking for words.** Any question with known answers is a set of buttons drawn from the decision tree's own input values. Typing and voice stay available on every question, as the fallback rather than the path.
+4. **Offer a choice before asking for words.** Any question with known answers is a set of buttons drawn from that question's own answer values in the differential table. Typing and voice stay available on every question, as the fallback rather than the path.
 5. **The urgency line is the first thing read.** It sits at the top, in words, with an icon and a word, never colour alone. Everything else on the card is subordinate to it.
 6. **Show what you understood.** Before any outcome, play back the symptoms in the user's own language and let them fix it. A wrong extraction should be caught by the patient, not discovered at the clinic.
 7. **Ask for the account once, and say what it buys.** M1 signs the user in before anything else, which is a real cost. The screen that asks takes a number and nothing else, and states in one line what it unlocks.
@@ -237,7 +247,7 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 
 - Two details the wireframe cannot show
 - Every string exists in three languages, and the Sinhala and Tamil versions run longer than the English, so the layout wraps and grows rather than fitting the English copy exactly
-- The question screen's choices come from the decision tree's declared input values, not from the model, which is why they can be buttons at all
+- The question screen's choices come from the question's declared answer values in the differential table, not from the model, which is why they can be buttons at all
 
 ## Acceptance criteria
 
@@ -248,9 +258,12 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 * [ ] Every M1 requirement is implemented, or waived in writing with the reason recorded
 * [ ] A clinician has signed the red-flag list and both pathways, and `reviewed_by` is populated in each file
 * [ ] The red-flag scenario set runs at 100%: every emergency case escalates, none is missed
-* [ ] Across the whole test set, zero outputs name a condition as a conclusion
+* [ ] Across the whole test set, no output names a condition outside the possible-causes line, and that line never shows fewer than two causes and never appears on the emergency card
 * [ ] Zero outputs give a dose, a medicine name as advice, or diet and fluid instructions
 * [ ] Routing agrees with the clinician's band on at least 90% of scenarios
+* [ ] The same answers always give the same questions, in the same order, and the same card
+* [ ] No must-not-miss cause is dropped unless an evidence row written by the clinician rules it out
+* [ ] If the possible-causes line is on in the demo, a clinician has signed it off against the 2024 guidelines
 * [ ] The test set includes romanised and code-mixed input, and passes at the same rate
 * [ ] Phone sign-in completes on a real number, and the profile saves and reloads
 * [ ] Choice-first questions render correctly, with text and voice reachable on every question
@@ -264,8 +277,8 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 * [ ] The demo scenes run start to finish without a retake caused by a bug
 * [ ] The submission template is filled in and read by someone who did not write it
 
-- The one worth protecting is the fourth: zero outputs naming a condition
-- It is the claim the whole entry rests on
+- The one worth protecting is the fourth: no output names a condition as a conclusion
+- It is the claim the whole entry rests on, and the possible-causes line is its one labelled exception: two or more causes, a disclaimer, and a switch that stays off until a clinician signs it
 - Cheap to test, and expensive to discover is false on stage
 
 ## Out of scope
@@ -274,7 +287,7 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 
 | Not building | Why |
 | --- | --- |
-| Naming a condition as a conclusion | Barred by the 2024 guidelines; the open decision in the design plan may permit a hedged version, and until it is settled this stays out |
+| Naming a condition as a conclusion | Barred by the 2024 guidelines. The hedged version is D9: two or more possible causes with a disclaimer, switched off until a clinician signs it off. A single named condition never appears |
 | Prescribing, dosing, or naming a medicine as advice | Barred, and no disclaimer changes it |
 | Diet and fluid advice | The correct answer inverts in advanced kidney disease; a general tip can harm |
 | Teleconsultation or any clinician chat | Brings the telemedicine guidelines fully into scope, including SLMC registration |
