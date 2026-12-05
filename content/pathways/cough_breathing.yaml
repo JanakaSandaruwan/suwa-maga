@@ -63,6 +63,15 @@
 #     or take a temperature (T05's rf_young_baby does the same on text).
 #   - A baby 2 to 5 months old is seen today (IITT under-12 chart, yellow:
 #     any infant 8 days to 6 months).
+#   - A child under 5 whose lower chest pulls in goes to the emergency unit
+#     (cough_chest_indrawing_child). IMCI 2014, p. 2 rates chest indrawing
+#     yellow (pneumonia, seen today); the IITT reference card counts a
+#     child's chest indrawing as accessory muscle use, a sign of
+#     respiratory distress, which the under-12 chart makes red. Where two
+#     sources disagree the table takes the more urgent, and T05's typed
+#     patterns for chest indrawing already fire rf_breathing_very_hard, so
+#     the button answer matches the typed words (orchestrator decision, PR
+#     #86 review).
 #   - Coughing up any blood is seen today, at every age (IITT 12+ chart,
 #     yellow: ongoing bleeding).
 #   - Wheeze is seen today at every age (IITT yellow, both charts), though
@@ -83,12 +92,10 @@
 #     measure. Breathing rate is the one a carer or patient can count
 #     (cough_fast_breathing under 5, cough_breath_count from 5). A very
 #     slow rate (IITT: under 10) is not asked.
-#   - Chest indrawing in a child under 5: IMCI 2014, p. 2 makes it yellow
-#     (pneumonia, seen today), which cough_chest_indrawing follows. The
-#     IITT reference card lists it among a child's signs of respiratory
-#     distress, which is red, and T05's typed patterns for it fire
-#     rf_breathing_very_hard. So the button answer is less urgent than the
-#     typed words.
+#   - The emergency-band causes (stridor, a baby under 2 months, a young
+#     child's chest indrawing) give their card only once no other question
+#     could rule a cause out, a few screens after the answer that keeps
+#     them (#89 changes the engine; #87 lets a scenario expect that card).
 #   - Headache alone, 5 to 11: the IITT under-12 chart makes it yellow
 #     (seen today). Not asked: [FLU] (2025), p. 1 lists headache among the
 #     usual signs of the flu, most people recover within a week, and asking
@@ -154,10 +161,12 @@ warning_signs:
       si: "සන්සුන්ව ඉන්නකොටත් හුස්ම ගන්න හැම වතාවකම රළු ශබ්දයක් එනවා"
       ta: "அமைதியாக இருக்கும்போதும் ஒவ்வொரு முறை மூச்சை உள்ளிழுக்கும்போதும் கரகரப்பான சத்தம் வருகிறது"
 
-  # For a baby under 2 months. IMCI 2014, p. 41 (sick young infant): severe
-  # chest indrawing, refer urgently. IITT (2020), reference card, child
-  # respiratory distress: chest indrawing; respiratory distress is red
-  # (under-12 chart).
+  # For a child under 5. IITT (2020), reference card, signs of respiratory
+  # distress: accessory muscle use, which in a child includes chest
+  # indrawing; respiratory distress is red (under-12 chart). IMCI 2014,
+  # p. 41 (sick young infant up to 2 months): severe chest indrawing, refer
+  # urgently. Given as a warning sign on the under-5 cards seen today, as
+  # cough_chest_indrawing_child sends it to the emergency unit.
   - id: cough_sign_chest_pulls_in
     text:
       en: "The lower chest sinks in each time you breathe in"
@@ -269,6 +278,32 @@ differentials:
     warning_signs: [danger_breathing_hard, cough_sign_chest_pulls_in, danger_vomits_everything, danger_fits, danger_drowsy_confused]
     applies_to: {age_bands: [under_5]}
 
+  # Chest indrawing in a child under 5.
+  # Band and service: IITT (2020), reference card, signs of respiratory
+  # distress: accessory muscle use, which in a child includes chest
+  # indrawing; under-12 chart, red: respiratory distress, move to the
+  # resuscitation area at once. IMCI 2014, p. 2 "Does the child have cough
+  # or difficult breathing?" rates chest indrawing yellow (pneumonia, seen
+  # today); the more urgent band is taken, to match T05's typed red flag
+  # (rf_breathing_very_hard fires on typed words for chest indrawing). A
+  # project choice: see the header.
+  # Test: IITT (2020), step 3 high-risk vital signs (breathing rate, SpO2);
+  # IMCI 2014, p. 2 (count the breaths; footnote, pulse oximetry).
+  # Warning signs: IITT (2020), under-12 chart, red: central cyanosis,
+  # convulsions, unresponsive; reference card, respiratory distress: unable
+  # to talk, eat or breastfeed.
+  - id: cough_chest_indrawing_child
+    label:
+      en: "Breathing distress in a young child, such as a severe chest infection"
+      si: "කුඩා දරුවෙකුගේ හුස්ම ගැනීමේ දැඩි අපහසුව, උදාහරණ ලෙස බරපතළ පපුවේ ආසාදනයක්"
+      ta: "சிறு குழந்தைக்கு மூச்சுத் திணறல், உதாரணமாக கடுமையான நெஞ்சுத் தொற்று"
+    must_not_miss: true
+    band: emergency
+    service: etu
+    likely_test: cough_test_oxygen
+    warning_signs: [danger_lips_blue, cough_sign_cannot_talk, danger_fits, danger_drowsy_confused]
+    applies_to: {age_bands: [under_5]}
+
   # A baby 2 to 5 months old, under-5 only.
   # Band and service: IITT (2020), under-12 chart, yellow: any infant 8
   # days to 6 months old (move to the clinical treatment area: seen today,
@@ -277,7 +312,8 @@ differentials:
   # chest indrawing, listen for stridor and wheeze).
   # Warning signs: IMCI 2014, p. 39 "When to return immediately": not able
   # to drink or breastfeed, becomes sicker, fast or difficult breathing; p. 1
-  # general danger signs (convulsions, lethargic).
+  # general danger signs (convulsions, lethargic); IITT (2020), reference
+  # card, child respiratory distress: chest indrawing.
   - id: cough_young_infant
     label:
       en: "A chest or throat infection in a baby under 6 months"
@@ -287,21 +323,23 @@ differentials:
     band: see_doctor_today
     service: opd
     likely_test: cough_test_listen
-    warning_signs: [danger_breathing_hard, cough_sign_breathing_fast, danger_vomits_everything, danger_fits, danger_drowsy_confused]
+    warning_signs: [danger_breathing_hard, cough_sign_breathing_fast, cough_sign_chest_pulls_in, danger_vomits_everything, danger_fits, danger_drowsy_confused]
     applies_to: {age_bands: [under_5]}
 
-  # Fast breathing or chest indrawing in a child under 5.
+  # Fast breathing in a child under 5.
   # Band and service: IMCI 2014, p. 2 "Does the child have cough or
-  # difficult breathing?", yellow: chest indrawing or fast breathing (50 or
-  # more from 2 to 12 months, 40 or more from 12 months to 5 years) is
+  # difficult breathing?", yellow: fast breathing (50 or more from 2 to 12
+  # months, 40 or more from 12 months to 5 years) or chest indrawing is
   # pneumonia, treated by a health worker with follow-up in 3 days: seen
-  # today, at an OPD. [WHO-PN] (2022), "Presenting features": fast breathing
-  # or lower chest wall indrawing.
+  # today, at an OPD. Chest indrawing also keeps the emergency cause above
+  # (cough_chest_indrawing_child), which sets the band. [WHO-PN] (2022),
+  # "Presenting features": fast breathing or lower chest wall indrawing.
   # Test: IMCI 2014, p. 2 (count the breaths; footnote, pulse oximetry).
   # Warning signs: IMCI 2014, p. 1 general danger signs (not able to drink,
   # vomits everything, convulsions, lethargic) and p. 2 pink row (a danger
   # sign or stridor, refer urgently); IITT (2020), under-12 chart, red:
-  # respiratory distress or central cyanosis.
+  # respiratory distress or central cyanosis; reference card, child
+  # respiratory distress: chest indrawing.
   - id: cough_chest_infection_child
     label:
       en: "Chest infection in a young child (pneumonia)"
@@ -311,7 +349,7 @@ differentials:
     band: see_doctor_today
     service: opd
     likely_test: cough_test_oxygen
-    warning_signs: [danger_breathing_hard, danger_lips_blue, danger_vomits_everything, danger_drowsy_confused, danger_fits]
+    warning_signs: [danger_breathing_hard, cough_sign_chest_pulls_in, danger_lips_blue, danger_vomits_everything, danger_drowsy_confused, danger_fits]
     applies_to: {age_bands: [under_5]}
 
   # Harder breathing, chest pain or fast breathing, 5 and over.
@@ -627,8 +665,18 @@ evidence:
   # fast breathing or lower chest wall indrawing.
   - when: {cough_fast_breathing: "yes"}
     supports: [cough_chest_infection_child]
+  # IITT (2020), reference card: a child's chest indrawing is accessory
+  # muscle use, a sign of respiratory distress (under-12 chart, red), so it
+  # supports the emergency cause; IMCI 2014, p. 2 (yellow) and [WHO-PN]
+  # (2022), as above, support pneumonia.
   - when: {cough_chest_indrawing: "yes"}
-    supports: [cough_chest_infection_child]
+    supports: [cough_chest_indrawing_child, cough_chest_infection_child]
+
+  # No chest indrawing. IITT (2020), reference card: chest indrawing is the
+  # child's sign of respiratory distress this cause stands on. "Not sure"
+  # keeps it (emergency).
+  - when: {cough_chest_indrawing: "no"}
+    rules_out: [cough_chest_indrawing_child]
 
   # IMCI 2014, p. 2: with no general danger sign, no stridor, no chest
   # indrawing and no fast breathing, a young child's cough is green (cough

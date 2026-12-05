@@ -30,10 +30,11 @@
 #   [WHO-TB] WHO, Tuberculosis: fact sheet, 2026.
 #            https://www.who.int/news-room/fact-sheets/detail/tuberculosis
 #
-# Stridor is never answered "yes" here, and no baby is under 2 months:
-# those causes give an outcome card in the emergency band, and the harness
-# reads band `emergency` as the emergency card only, so no scenario can
-# expect them yet (#87 changes the harness, #89 the engine).
+# Stridor and chest indrawing are never answered "yes" here, and no baby
+# is under 2 months: those causes give an outcome card in the emergency
+# band, and the harness reads band `emergency` as the emergency card only,
+# so no scenario can expect them yet (#87 changes the harness, #89 the
+# engine).
 #
 # Typed answers go on the first screen, breathing_hard. When the model
 # reads no breathing answer from them, the app asks breathing_hard again
@@ -375,6 +376,7 @@ assessment:
       cough_stridor: "no"
       cough_child_age: cough_age_6_months_plus
       cough_fast_breathing: "yes"
+      cough_chest_indrawing: "no"
       cough_duration: cough_under_1_week
       cough_blood: "no"
       cough_tb_signs: "no"
@@ -382,36 +384,6 @@ assessment:
     # IMCI 2014, p. 2, yellow: fast breathing (40 or more from 12 months to
     # 5 years) is pneumonia, treated by a health worker with follow-up in 3
     # days: seen today.
-    expect:
-      band: see_doctor_today
-      service: opd
-      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age, cough_fast_breathing, cough_duration, cough_blood, cough_tb_signs, cough_wheeze]
-
-  # A child under 5 whose lower chest pulls in, with a normal breath count.
-  - id: cough_under5_chest_indrawing_today
-    presentation: cough_breathing
-    language: ta
-    age_band: under_5
-    sex: male
-    answers:
-      breathing_hard: "no"
-      chest_pain: "no"
-      drowsy_confused: "no"
-      stiff_neck: "no"
-      fits: "no"
-      vomits_or_cannot_drink: "no"
-      cold_or_faint: "no"
-      cough_stridor: "no"
-      cough_child_age: cough_age_6_months_plus
-      cough_fast_breathing: "no"
-      cough_chest_indrawing: "yes"
-      cough_duration: cough_under_1_week
-      cough_blood: "no"
-      cough_tb_signs: "no"
-      cough_wheeze: "no"
-    # IMCI 2014, p. 2, yellow: chest indrawing is pneumonia, treated by a
-    # health worker with follow-up in 3 days: seen today. WHO-PN 2022,
-    # "Presenting features": lower chest wall indrawing.
     expect:
       band: see_doctor_today
       service: opd
