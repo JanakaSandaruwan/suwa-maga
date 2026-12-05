@@ -6,10 +6,13 @@ import 'package:suwa_maga/app/placeholder_screen.dart';
 import 'package:suwa_maga/core/content/content_loader.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/emergency/call_1990_button.dart';
+import 'package:suwa_maga/features/outcome/prototype_notice.dart';
 import 'package:suwa_maga/features/tips/tips_screen.dart';
+import 'package:suwa_maga/l10n/gen/app_localizations.dart';
 
 import '../../fakes/fakes.dart';
 import '../directory/harness.dart';
+import '../outcome/notice_checks.dart';
 
 Tip tip(
   String id,
@@ -249,6 +252,52 @@ void main() {
     await tester.pumpAndSettle();
 
     expectTapTargets(tester);
+  });
+
+  group('the prototype notice (D10)', () {
+    for (final language in AppLanguage.values) {
+      final strings = lookupAppLocalizations(Locale(language.code));
+      for (final textScale in [1.0, 2.0]) {
+        testWidgets('${language.name} at 360x640, text at ${textScale}x: at '
+            'the foot of the screen, readable and whole', (tester) async {
+          await pumpScreen(
+            tester,
+            TipsScreen(content: twoTopics()),
+            language: language,
+            size: phone,
+            textScale: textScale,
+          );
+          expect(tester.takeException(), isNull);
+
+          final notice = find.byType(PrototypeNotice);
+          expect(notice, findsOneWidget);
+          final line = find.descendant(
+            of: notice,
+            matching: find.text(strings.tips_prototype_notice),
+          );
+          expect(line, findsOneWidget);
+          // After the tips, with the source note.
+          final lastTip = find.textContaining('Sample tip');
+          expect(
+            tester.getTopLeft(notice).dy,
+            greaterThan(tester.getBottomLeft(lastTip).dy),
+          );
+          expect(
+            tester.getTopLeft(notice).dy,
+            lessThan(tester.getTopLeft(find.text(strings.tips_source_note)).dy),
+          );
+
+          await expectReadableNotice(
+            tester,
+            line,
+            screen: phone,
+            textScale: textScale,
+          );
+          await scrollToEnd(tester);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
   });
 
   group('layout (Q5)', () {
