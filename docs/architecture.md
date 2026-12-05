@@ -465,9 +465,12 @@ Not built in M1. M1 only keeps room for them.
 - **In-country model:** MedGemma behind the same request builder, through a Cloud Run endpoint.
 - **Live voice:** Gemini Live API through Firebase AI Logic, for a spoken conversation instead of clip uploads.
 
+## Decisions
+
+- **C9 (5 Dec 2026):** the two M1 presentations are fever (`fever`) and cough or breathing difficulty (`cough_breathing`). Both are on the designed home screen, and the design's sample flow is a fever. Their tables are `content/pathways/fever.yaml` (T06) and `content/pathways/cough_breathing.yaml` (T07).
+- **F4 (5 Dec 2026):** the directory covers Anuradhapura district, where the design's facility rows are and the province the requirements' figures describe: `content/directory/anuradhapura.csv` (T16).
+
 ## Open questions
 
 - The team agrees the A1 and A2 changes in Sign-in.
-- Which two presentations M1 covers (C9): this decides which differential tables get authored first.
-- Which district the directory covers (F4).
 - Whether Gemini handles spoken Sinhala well enough (L8): test it on day one, because the fallback changes the demo.

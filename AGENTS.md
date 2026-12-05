@@ -73,7 +73,7 @@ Rules whichever skill runs:
 - After a PR's review, bring in `main` with `git merge origin/main`; never rebase or force-push a reviewed branch.
 - Each PR gets one review, by an agent that didn't write it. Every Blocker and Should fix is fixed; fix commits aren't reviewed again.
 - Merge only through `merge-pr`. A PR on the checklist's "Needs a person" list waits for a person.
-- Open decisions (C9, F4, A1/A2, L8) are a person's call: stop and ask.
+- Open decisions (A1/A2, L8) are a person's call: stop and ask.
 
 ## Hackathon rules that affect the code
 
@@ -91,5 +91,6 @@ Rules whichever skill runs:
 ## Open decisions
 
 - Team agreement on the A1/A2 sign-in change.
-- Which two presentations M1 covers (C9) and which district the directory covers (F4).
 - Whether Gemini handles spoken Sinhala well enough (L8); test early, because the fallback changes the demo.
+
+Decided on 5 Dec 2026: the two M1 presentations (C9) are fever (`fever`) and cough or breathing difficulty (`cough_breathing`), and the directory covers Anuradhapura district (F4).
