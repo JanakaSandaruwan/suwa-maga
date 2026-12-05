@@ -550,6 +550,111 @@ void main() {
         expect(outcomeOf(step(p, unsure: {'q_gate'})).capped, isFalse);
       });
 
+      test('follows a chain of gates two deep to a question that could rule '
+          'out the last cause (#55)', () {
+        // The issue's example: g2 waits on g1, f on g2, and {f: yes} rules
+        // out viral, the last cause.
+        final p = table(
+          causes: [cause('viral', band: care)],
+          questions: [
+            question('g1'),
+            question('g2', askIf: {'g1': 'yes'}),
+            question('f', askIf: {'g2': 'yes'}),
+          ],
+          evidence: [
+            row({'f': 'yes'}, rulesOut: ['viral']),
+          ],
+        );
+        expect(asked(step(p)), 'g1');
+        expect(asked(step(p, answers: {'g1': 'yes'})), 'g2');
+        expect(asked(step(p, answers: {'g1': 'yes', 'g2': 'yes'})), 'f');
+        expect(
+          step(p, answers: {'g1': 'yes', 'g2': 'yes', 'f': 'yes'}),
+          isA<NotCovered>(),
+        );
+        for (final answers in [
+          {'g1': 'no'},
+          {'g1': 'yes', 'g2': 'no'},
+        ]) {
+          final o = outcomeOf(step(p, answers: answers));
+          expect(o.capped, isFalse, reason: '$answers');
+          expect(o.band, care, reason: '$answers');
+        }
+      });
+
+      test('and to a question behind two unanswered gates (#55)', () {
+        final p = table(
+          causes: [cause('a'), cause('b')],
+          questions: [
+            question('q_follow', askIf: {'q_g1': 'yes', 'q_g2': 'yes'}),
+            question('q_g1'),
+            question('q_g2'),
+          ],
+          evidence: [
+            row({'q_follow': 'yes'}, rulesOut: ['a', 'b']),
+          ],
+        );
+        expect(asked(step(p)), 'q_g1');
+        expect(asked(step(p, answers: {'q_g1': 'yes'})), 'q_g2');
+        expect(asked(step(p, answers: {'q_g2': 'yes'})), 'q_g1');
+        expect(outcomeOf(step(p, answers: {'q_g2': 'no'})).capped, isFalse);
+      });
+
+      group('rows behind opposite answers to one gate do not agree (#55, '
+          'review of #61)', () {
+        // a goes only through q1, which waits on h: yes; b only through q2,
+        // which waits on h: no. No answers the buttons could give rule out
+        // both, so on a shared band nothing could change the card.
+        Presentation clash({required String q2Gate, int cap = 8}) => table(
+          causes: [
+            cause('a', band: care),
+            cause('b', band: care),
+            cause('c', band: care),
+          ],
+          questions: [
+            question('h'),
+            question('q1', askIf: {'h': 'yes'}),
+            question('q2', askIf: {'h': q2Gate}),
+            question('q3'),
+          ],
+          evidence: [
+            row({'q1': 'yes'}, rulesOut: ['a']),
+            row({'q2': 'yes'}, rulesOut: ['b']),
+            row({'q3': 'yes'}, rulesOut: ['c']),
+          ],
+          cap: cap,
+        );
+
+        test('below the cap, q3 is not asked: no way to no cause needs it', () {
+          final o = outcomeOf(step(clash(q2Gate: 'no')));
+          expect(o.capped, isFalse);
+          expect(o.band, care);
+          expect(o.possibleCauseIds, ['a', 'b', 'c']);
+          // With h answered, the gate is settled and one row stays out of
+          // reach: still nothing to ask.
+          for (final h in ['yes', 'no']) {
+            expect(
+              step(clash(q2Gate: 'no'), answers: {'h': h}),
+              isA<EngineOutcome>(),
+              reason: h,
+            );
+          }
+        });
+
+        test('without the clash, the same rows keep it going', () {
+          final p = clash(q2Gate: 'yes');
+          expect(asked(step(p)), 'h');
+          expect(asked(step(p, answers: {'h': 'yes'})), 'q1');
+          expect(
+            step(
+              p,
+              answers: {'h': 'yes', 'q1': 'yes', 'q2': 'yes', 'q3': 'yes'},
+            ),
+            isA<NotCovered>(),
+          );
+        });
+      });
+
       test('asks only a question that could lead there', () {
         // q_x is open, since it could rule out a, but only with q_all: no,
         // which keeps b. By file order it would go first; q_all is asked.
@@ -668,6 +773,33 @@ void main() {
         // One frame is 16 ms.
         expect(bestMicros(none), lessThan(16000));
         expect(bestMicros(all), lessThan(16000));
+
+        // The same rows, each question behind one chain of twelve gates
+        // (#55): every gate is on the way to all 48 questions.
+        Presentation chained({required bool lastRuledOut}) {
+          final p = many(lastRuledOut: lastRuledOut);
+          return table(
+            causes: p.differentials,
+            questions: [
+              for (var g = 0; g < 12; g++)
+                question(
+                  'gate$g',
+                  askIf: g == 0 ? {} : {'gate${g - 1}': 'yes'},
+                ),
+              for (final q in p.questions)
+                question(q.id, askIf: {'gate11': 'yes'}),
+            ],
+            evidence: p.evidence,
+            cap: 80,
+          );
+        }
+
+        final chainedNone = chained(lastRuledOut: false);
+        final chainedAll = chained(lastRuledOut: true);
+        expect(outcomeOf(step(chainedNone)).capped, isFalse);
+        expect(asked(step(chainedAll)), 'gate0');
+        expect(bestMicros(chainedNone), lessThan(16000));
+        expect(bestMicros(chainedAll), lessThan(16000));
       });
 
       test('still asks screening questions first', () {
@@ -959,8 +1091,8 @@ void main() {
         expect(step(points), isA<EngineOutcome>());
       });
 
-      test('a gate opens a question only when its answer completes the whole '
-          'ask_if', () {
+      test('a question behind two unanswered gates opens both, while both '
+          'can still be given what it needs (#55)', () {
         final twoPairs = table(
           causes: [
             cause('a', band: today),
@@ -975,10 +1107,95 @@ void main() {
             row({'q_follow': 'yes'}, rulesOut: ['a']),
           ],
         );
-        expect(step(twoPairs), isA<EngineOutcome>());
+        // Neither answer alone completes the ask_if; together they do.
+        expect(asked(step(twoPairs)), 'q_gate');
         expect(asked(step(twoPairs, answers: {'q_x': 'yes'})), 'q_gate');
         expect(asked(step(twoPairs, answers: {'q_gate': 'yes'})), 'q_x');
+        expect(
+          asked(step(twoPairs, answers: {'q_gate': 'yes', 'q_x': 'yes'})),
+          'q_follow',
+        );
         expect(step(twoPairs, answers: {'q_x': 'no'}), isA<EngineOutcome>());
+        expect(step(twoPairs, answers: {'q_gate': 'no'}), isA<EngineOutcome>());
+        expect(step(twoPairs, unsure: {'q_x'}), isA<EngineOutcome>());
+      });
+
+      group('a chain of gates two deep (#55)', () {
+        // q_follow waits on q_mid, which waits on q_top: nothing is open on
+        // the way unless the engine follows the whole chain.
+        final chain = table(
+          causes: [
+            cause('a', band: today),
+            cause('b', band: soon),
+          ],
+          questions: [
+            question('q_follow', askIf: {'q_mid': 'yes'}),
+            question('q_mid', askIf: {'q_top': 'yes'}),
+            question('q_top'),
+          ],
+          evidence: [
+            row({'q_follow': 'yes'}, rulesOut: ['a']),
+          ],
+        );
+
+        test('opens its first gate, then each in turn', () {
+          expect(asked(step(chain)), 'q_top');
+          expect(asked(step(chain, answers: {'q_top': 'yes'})), 'q_mid');
+          expect(
+            asked(step(chain, answers: {'q_top': 'yes', 'q_mid': 'yes'})),
+            'q_follow',
+          );
+          expect(
+            outcomeOf(
+              step(
+                chain,
+                answers: {'q_top': 'yes', 'q_mid': 'yes', 'q_follow': 'yes'},
+              ),
+            ).band,
+            soon,
+          );
+        });
+
+        test('opens nothing once a gate anywhere on the way is answered '
+            'otherwise or unsure', () {
+          for (final (answers, unsure) in [
+            ({'q_top': 'no'}, <String>{}),
+            ({'q_top': 'yes', 'q_mid': 'no'}, <String>{}),
+            (<String, String>{}, {'q_top'}),
+            ({'q_top': 'yes'}, {'q_mid'}),
+          ]) {
+            final o = outcomeOf(step(chain, answers: answers, unsure: unsure));
+            expect(o.band, today, reason: '$answers $unsure');
+            expect(o.capped, isFalse, reason: '$answers $unsure');
+          }
+        });
+
+        test('stops at a gate already answered, by tap or by extraction', () {
+          // q_mid filled from what was typed, though q_top was never
+          // asked: q_follow can be asked now.
+          expect(asked(step(chain, answers: {'q_mid': 'yes'})), 'q_follow');
+        });
+
+        test('opens nothing when the way needs one gate answered two ways', () {
+          // q_follow needs q_mid: yes and q_side: yes; q_mid waits on
+          // q_top: yes, q_side on q_top: no.
+          final clash = table(
+            causes: [
+              cause('a', band: today),
+              cause('b', band: soon),
+            ],
+            questions: [
+              question('q_follow', askIf: {'q_mid': 'yes', 'q_side': 'yes'}),
+              question('q_mid', askIf: {'q_top': 'yes'}),
+              question('q_side', askIf: {'q_top': 'no'}),
+              question('q_top'),
+            ],
+            evidence: [
+              row({'q_follow': 'yes'}, rulesOut: ['a']),
+            ],
+          );
+          expect(step(clash), isA<EngineOutcome>());
+        });
       });
     });
 
@@ -1432,6 +1649,74 @@ void main() {
         expect(en(o.warningSigns), ['Sign a', 'Not-covered sign']);
       });
 
+      test('and to a row behind a chain of gates two deep (#55)', () {
+        final p = table(
+          causes: [cause('a', band: care)],
+          questions: [
+            question('g1'),
+            question('g2', askIf: {'g1': 'yes'}),
+            question('f', askIf: {'g2': 'yes'}),
+          ],
+          evidence: [
+            row({'f': 'yes'}, rulesOut: ['a']),
+          ],
+          cap: 1,
+        );
+        for (final answers in [
+          <String, String>{},
+          {'g1': 'yes'},
+          {'g1': 'yes', 'g2': 'yes'},
+        ]) {
+          final o = outcomeOf(step(p, answers: answers, shown: 1));
+          expect(o.capped, isTrue, reason: '$answers');
+          expect(o.band, soon, reason: '$answers');
+          expect(en(o.warningSigns), [
+            'Sign a',
+            'Not-covered sign',
+          ], reason: '$answers');
+        }
+      });
+
+      test('the review of #61: three self_care causes at the cap, two behind '
+          'opposite answers to one gate, stay self_care (#55)', () {
+        // No answers the buttons could give rule out all three: q1 needs
+        // h: yes, q2 needs h: no. So nothing could change the shared band,
+        // no question is open, and the cap isn't what ends it.
+        final p = table(
+          causes: [
+            cause('a', band: care),
+            cause('b', band: care),
+            cause('c', band: care),
+          ],
+          questions: [
+            question('h'),
+            question('q1', askIf: {'h': 'yes'}),
+            question('q2', askIf: {'h': 'no'}),
+            question('q3'),
+          ],
+          evidence: [
+            row({'q1': 'yes'}, rulesOut: ['a']),
+            row({'q2': 'yes'}, rulesOut: ['b']),
+            row({'q3': 'yes'}, rulesOut: ['c']),
+          ],
+          cap: 1,
+        );
+        final o = outcomeOf(
+          step(
+            p,
+            shown: 1,
+            notCoveredBand: today,
+            notCoveredService: 'general',
+          ),
+        );
+        expect(o.band, care);
+        expect(o.service, 'opd');
+        expect(o.likelyTest, isNull);
+        expect(en(o.warningSigns), ['Sign a', 'Sign b', 'Sign c']);
+        expect(o.possibleCauseIds, ['a', 'b', 'c']);
+        expect(o.capped, isFalse);
+      });
+
       group('not when answers still possible can\'t leave no cause: the cap '
           'ends as before', () {
         // Each table is capped with a and b left, a's band the most urgent,
@@ -1519,6 +1804,47 @@ void main() {
                   cap: 1,
                 ),
                 const {'q_gate': 'no'},
+                const {},
+              ),
+              'a row behind a gate two levels up answered otherwise (#55)': (
+                table(
+                  causes: [
+                    cause('a', band: soon),
+                    cause('b', band: care),
+                  ],
+                  questions: [
+                    question('q1'),
+                    question('q_top'),
+                    question('q_mid', askIf: {'q_top': 'yes'}),
+                    question('q_follow', askIf: {'q_mid': 'yes'}),
+                  ],
+                  evidence: [
+                    row({'q1': 'yes'}, rulesOut: ['a']),
+                    row({'q_follow': 'yes'}, rulesOut: ['b']),
+                  ],
+                  cap: 1,
+                ),
+                const {'q_top': 'no'},
+                const {},
+              ),
+              'rows behind opposite answers to one gate (#55, review of #61)': (
+                table(
+                  causes: [
+                    cause('a', band: soon),
+                    cause('b', band: care),
+                  ],
+                  questions: [
+                    question('h'),
+                    question('q1', askIf: {'h': 'yes'}),
+                    question('q2', askIf: {'h': 'no'}),
+                  ],
+                  evidence: [
+                    row({'q1': 'yes'}, rulesOut: ['a']),
+                    row({'q2': 'yes'}, rulesOut: ['b']),
+                  ],
+                  cap: 1,
+                ),
+                const {},
                 const {},
               ),
             };

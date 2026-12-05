@@ -20,11 +20,15 @@ import '../../core/contracts/contracts.dart';
 /// - An evidence row that needs an answer to an unsure question can never
 ///   hold, so it counts as contradicted when deciding which questions are
 ///   open.
-/// - With a shared band and service, rows agree when none needs an unsure
-///   question, an answer outside the bank, or a question whose `ask_if` names
-///   a gate answered otherwise or unsure; and no two of them, or a row and an
-///   answer held, give one question different answers. A gate still
-///   unanswered is checked one level only, as for any open question (#55).
+/// - `ask_if` gates are followed to any depth (#55), as rule 5 says. A
+///   question's way there is the answers held plus the answer each gate on
+///   its way is needed with. Working it out adds each question once, so the
+///   search stays bounded by the bank even if a chain looped. A gate whose
+///   needed answer is outside the bank closes the way too.
+/// - Rows agree as rule 5 says: `_assume` adds a row's pairs and the
+///   way to each of its questions not yet answered to the answers assumed
+///   so far, and fails on the first question given two answers. So a later
+///   row whose questions need a gate answered the other way doesn't agree.
 /// - [EngineOutcome.capped] is true only when the cap ended the interview:
 ///   a question was still open, which with a shared band and service means
 ///   one whose answer could still be needed to rule out every remaining
@@ -90,6 +94,29 @@ class _Walk {
       ],
   };
 
+  /// The ids of the causes left.
+  late final Set<String> _remainingIds = {
+    for (final d in tally.remaining) d.id,
+  };
+
+  /// For each question not answered and not unsure, the answers held plus
+  /// its way there: the answers its gates still unanswered need, to any
+  /// depth. Null when the buttons can never reach it.
+  late final Map<String, Map<String, String>?> _wayTo = {
+    for (final q in table.questions)
+      if (!held.containsKey(q.id) && !unsure.contains(q.id))
+        q.id: switch (_withGates(q.askIf, held)) {
+          // A gate that leads back to the question itself never opens it.
+          final way? when !way.containsKey(q.id) => way,
+          _ => null,
+        },
+  };
+
+  /// [_couldRuleOutOnceReached] and [_neededOnceReached] by question id,
+  /// worked out once per call however many gates lead to the question.
+  final Map<String, bool> _couldOnceReachedMemo = {};
+  final Map<String, bool> _neededOnceReachedMemo = {};
+
   EngineStep next() {
     // Rule 3: screening questions first, in file order, whatever the causes
     // left or the screens shown. One still waiting on its `ask_if` has its
@@ -107,13 +134,10 @@ class _Walk {
     // Rule 5. Causes only ever drop out, so while every remaining cause
     // shares band and service the one change left is to no cause at all
     // (rule 4). Then only a question that could lead there is open.
-    final remainingIds = {for (final d in remaining) d.id};
     final shared = {for (final d in remaining) (d.band, d.service)}.length == 1;
     final open = [
       for (final q in table.questions)
-        if (_isOpen(q, remainingIds) &&
-            (!shared || _couldRuleOutAll(q, remainingIds)))
-          q,
+        if (_isOpen(q) && (!shared || _couldRuleOutAll(q))) q,
     ];
     if (open.isEmpty) return _outcome(capped: false);
     if (questionsShown >= table.questionCap) {
@@ -121,7 +145,7 @@ class _Walk {
       // that agree rule out every remaining cause; rule 7 weighs it then.
       return _outcome(
         capped: true,
-        weighNotCovered: _cover(remainingIds, held, (_) => true),
+        weighNotCovered: _cover(_remainingIds, held, (_) => true),
       );
     }
 
@@ -176,12 +200,11 @@ class _Walk {
       _holds(q.askIf, answers);
 
   /// Open, as the contract defines it: askable, and either one of its answers
-  /// could rule out a remaining cause, or one of its answers would open the
-  /// `ask_if` of a question that could.
-  bool _isOpen(Question q, Set<String> remainingIds) =>
+  /// could rule out a remaining cause, or it is on the way to a question
+  /// that could, at any depth.
+  bool _isOpen(Question q) =>
       _askable(q, held) &&
-      (_couldRuleOut(q, held, remainingIds) ||
-          _opensOneThatCould(q, remainingIds));
+      (_couldRuleOut(q, held, _remainingIds) || _opensOneThatCould(q));
 
   /// Whether an evidence row names one of [q]'s answers and rules out one of
   /// [targets], with no pair contradicted by [answers]. A row that needs
@@ -213,44 +236,47 @@ class _Walk {
     return false;
   }
 
-  /// Whether one of [q]'s answers completes the `ask_if` of another question
-  /// that could then rule out a remaining cause.
-  bool _opensOneThatCould(Question q, Set<String> remainingIds) {
-    for (final a in q.answers) {
-      final after = {...held, q.id: a.id};
-      for (final followUp in table.questions) {
-        if (followUp.id == q.id || followUp.askIf[q.id] != a.id) continue;
-        if (_askable(followUp, after) &&
-            _couldRuleOut(followUp, after, remainingIds)) {
-          return true;
-        }
-      }
-    }
-    return false;
-  }
+  /// Whether [q] is on the way to another question that could rule out a
+  /// remaining cause once its way there is given.
+  bool _opensOneThatCould(Question q) => table.questions.any(
+    (f) => _onTheWay(q, f) && _couldRuleOutOnceReached(f),
+  );
 
   /// Whether [q] could change a shared band and service, by leading to no
   /// cause: one of its answers is needed to rule out every remaining cause,
-  /// or would open the `ask_if` of a question whose answer is.
-  bool _couldRuleOutAll(Question q, Set<String> remainingIds) {
-    if (_neededToRuleOutAll(q, held, remainingIds)) return true;
-    for (final a in q.answers) {
-      final after = {...held, q.id: a.id};
-      for (final followUp in table.questions) {
-        if (followUp.id == q.id || followUp.askIf[q.id] != a.id) continue;
-        if (_askable(followUp, after) &&
-            _neededToRuleOutAll(followUp, after, remainingIds)) {
-          return true;
-        }
-      }
-    }
-    return false;
-  }
+  /// or it is on the way to a question whose answer is.
+  bool _couldRuleOutAll(Question q) =>
+      _neededToRuleOutAll(q, held, _remainingIds) ||
+      table.questions.any((f) => _onTheWay(q, f) && _neededOnceReached(f));
+
+  /// Whether [q], not answered yet, is a gate on [f]'s way there, at any
+  /// depth.
+  bool _onTheWay(Question q, Question f) =>
+      f.id != q.id &&
+      !held.containsKey(q.id) &&
+      (_wayTo[f.id]?.containsKey(q.id) ?? false);
+
+  /// Whether [f] could rule out a remaining cause once its way there is
+  /// given.
+  bool _couldRuleOutOnceReached(Question f) =>
+      _couldOnceReachedMemo[f.id] ??= switch (_wayTo[f.id]) {
+        final way? => _couldRuleOut(f, way, _remainingIds),
+        null => false,
+      };
+
+  /// Whether one of [f]'s answers is needed to rule out every remaining
+  /// cause once its way there is given.
+  bool _neededOnceReached(Question f) =>
+      _neededOnceReachedMemo[f.id] ??= switch (_wayTo[f.id]) {
+        final way? => _neededToRuleOutAll(f, way, _remainingIds),
+        null => false,
+      };
 
   /// Whether one of [q]'s answers is needed to rule out every one of
   /// [targets]: it is in an evidence row that rules out one of them, rows
   /// agreeing with that one and with [answers] rule out the rest, and
-  /// without [q]'s answer one of [targets] would stay.
+  /// without [q]'s answer one of [targets] would stay. The answers the rows'
+  /// gates need are evidence too, so they stay in.
   bool _neededToRuleOutAll(
     Question q,
     Map<String, String> answers,
@@ -286,7 +312,7 @@ class _Walk {
     if (targets.isEmpty) return accept(answers);
     for (final target in targets) {
       final rows = _rowsRulingOut[target] ?? const <Evidence>[];
-      if (!rows.any((row) => _agrees(row, answers))) return false;
+      if (!rows.any((row) => _assume(row, answers) != null)) return false;
     }
     for (final row in _rowsRulingOut[targets.first] ?? const <Evidence>[]) {
       final assumed = _assume(row, answers);
@@ -297,35 +323,42 @@ class _Walk {
     return false;
   }
 
-  /// [answers] with [row]'s pairs added, or null when they don't agree.
+  /// [answers] with [row]'s pairs added, and the way to each question in it
+  /// not answered yet; or null when the buttons could never make [row] hold
+  /// with [answers]. [answers] already holds the way to each question it
+  /// gives that isn't held, so a row whose questions need a gate answered
+  /// otherwise than a row assumed before doesn't agree with it.
   Map<String, String>? _assume(Evidence row, Map<String, String> answers) =>
-      _agrees(row, answers) ? {...answers, ...row.when} : null;
+      _withGates(row.when, answers);
 
-  /// Whether the buttons could still make [row] hold with [answers]: no pair
-  /// answered otherwise, naming an unsure question, or outside the bank; and
-  /// no question not yet answered, in [row] or [answers], whose `ask_if`
-  /// names a gate answered otherwise or unsure. Gates are checked one level,
-  /// as in rule 3.
-  bool _agrees(Evidence row, Map<String, String> answers) {
-    for (final MapEntry(key: question, value: answer) in row.when.entries) {
+  /// [answers] with [pairs] added, and for each question added, the answers
+  /// its `ask_if` needs, followed through each gate's own `ask_if` to any
+  /// depth: what the buttons would have to give for every pair to hold. A
+  /// question already in [answers] isn't followed further. Null when they
+  /// can't: a question unsure or outside the bank, an answer outside the
+  /// bank, or one question needing two answers. Each question is added at
+  /// most once, so a chain that loops still ends.
+  Map<String, String>? _withGates(
+    Map<String, String> pairs,
+    Map<String, String> answers,
+  ) {
+    final out = {...answers};
+    bool add(String question, String answer) {
+      if (out[question] case final given?) return given == answer;
       if (unsure.contains(question)) return false;
-      if (_questions[question]?.answer(answer) == null) return false;
-      if (answers[question] case final given? when given != answer) {
-        return false;
-      }
-    }
-    bool reachable(String question) {
-      if (held.containsKey(question)) return true;
-      final askIf = _questions[question]?.askIf ?? const {};
-      for (final MapEntry(key: gate, value: answer) in askIf.entries) {
-        if (unsure.contains(gate)) return false;
-        final given = row.when[gate] ?? answers[gate];
-        if (given != null && given != answer) return false;
+      final q = _questions[question];
+      if (q == null || q.answer(answer) == null) return false;
+      out[question] = answer;
+      for (final MapEntry(key: gate, value: needed) in q.askIf.entries) {
+        if (!add(gate, needed)) return false;
       }
       return true;
     }
 
-    return row.when.keys.every(reachable) && answers.keys.every(reachable);
+    for (final MapEntry(key: question, value: answer) in pairs.entries) {
+      if (!add(question, answer)) return null;
+    }
+    return out;
   }
 
   /// The most causes any one of [q]'s answers would leave.

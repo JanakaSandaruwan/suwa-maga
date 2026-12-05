@@ -17,22 +17,32 @@ import 'common.dart';
 ///    [EngineInput.questionsShown] reaches the question cap (`capped`, C11).
 ///    A question is open when it is unanswered, not unsure, its `ask_if`
 ///    holds, and either one of its answers could rule out a remaining cause
-///    through an evidence row not contradicted by the answers held, or one of
-///    its answers would open the `ask_if` of such a question. When every
-///    remaining cause shares band and service, the only answers that could
-///    change that are ones that rule out every remaining cause, which gives
-///    [NotCovered]. So a question is open then only if one of its answers is
-///    needed to rule out every remaining cause, or would open the `ask_if`
-///    of a question whose answer is. An answer is needed when it is in such a
-///    row, other rows agreeing with that one and with the answers held rule
-///    out the rest, and without that answer a remaining cause would stay.
-///    Rows don't agree if they give one question two answers, or need an
-///    unsure question or a question whose `ask_if` gate is answered
-///    otherwise. With no such question, the engine stops on the shared band
-///    and service. At the cap, whatever the bands, the engine checks whether
-///    answers still possible could leave no cause: whether rows that agree
-///    with one another and with the answers held rule out every remaining
-///    cause. If they could, rule 7 weighs the not-covered card.
+///    through an evidence row not contradicted by the answers held, or it is
+///    a gate on the way to such a question. `ask_if` gates are followed to
+///    any depth: the gates on a question's way are the unanswered questions
+///    its `ask_if` names, and the unanswered questions theirs name, and so on.
+///    A gate already answered, by tap or by extraction, isn't followed
+///    further. The way is open only when every gate on it can be given the
+///    answer it is needed with, all at once: none answered otherwise, unsure
+///    or needed with two answers. So a question that waits on two unanswered
+///    gates puts both on its way. When every remaining cause shares band and
+///    service, the only answers that could change that are ones that rule
+///    out every remaining cause, which gives [NotCovered]. So a question is
+///    open then only if one of its answers is needed to rule out every
+///    remaining cause, or it is a gate on the way to a question whose answer
+///    is. An answer is needed when it is in such a row, other rows agreeing
+///    with that one and with the answers held rule out the rest, and without
+///    that answer a remaining cause would stay. Rows agree only when one set
+///    of answers makes them all hold by button: their pairs, the answers
+///    held, and the answers the gates on the way to each of their questions
+///    are needed with, to any depth, with no question given two answers and
+///    none unsure. Those gate answers count as evidence too. So two rows
+///    whose questions need one gate answered two ways never agree. With no
+///    such question, the engine stops on the shared band and service. At the
+///    cap, whatever the bands, the engine checks whether answers still
+///    possible could leave no cause: whether rows that agree with one another
+///    and with the answers held rule out every remaining cause. If they
+///    could, rule 7 weighs the not-covered card.
 /// 6. Otherwise choose among the open questions that could rule out a
 ///    remaining must-not-miss cause if there are any, else among all open
 ///    questions; within that group take the one whose worst answer leaves the

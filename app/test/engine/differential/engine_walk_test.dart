@@ -11,13 +11,20 @@
 /// screening question is skipped, and the band, service, test, warning signs
 /// and possible causes. It checks the stop too (rule 5): an ending the cap
 /// didn't cause leaves no answers the buttons could still get that would
-/// have left no cause, and where the causes left share band and service, a
-/// question asked is one whose answer some way to no cause needs. At the
-/// cap, when such answers are left, the card weighs the not-covered card
-/// (rule 7, #52): the more urgent band, the not-covered service and test if
-/// its band is more urgent, its warning signs too, and no possible causes.
-/// The oracle follows `ask_if` chains all the way, the engine one gate deep
-/// (#55); no table here has a deeper chain.
+/// have left no cause, nor, where the causes left differ in band or service,
+/// any that would rule one out; and where the causes left share band and
+/// service, a question asked is one whose answer some way to no cause needs.
+/// On one band and service the cap ends the interview only when the buttons
+/// could still get there. At the cap, when such answers are left, the card
+/// weighs the not-covered card (rule 7, #52): the more urgent band, the
+/// not-covered service and test if its band is more urgent, its warning
+/// signs too, and no possible causes.
+///
+/// Answers the buttons could get are a whole set, each question in it asked
+/// only once its `ask_if` holds in the set: every gate, to any depth, gets
+/// the one answer it needs (#55). The chain table has gates two deep and a
+/// question behind two gates; the clash table has two rows behind opposite
+/// answers to one gate.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -130,6 +137,60 @@ Presentation sharedTable() => table(
   ],
 );
 
+/// Gates more than one level deep (#55). Each cause goes only through a
+/// question no answer yet opens, so the engine has to follow the whole chain:
+/// - `k_self` goes through `f`, behind `g2`, behind `g1`: two levels.
+/// - `k_today`, must-not-miss on another band, goes through `f2`, which
+///   waits on two gates at once, `e1` and `e2`.
+/// The causes start on two bands and end on one, so both of rule 5's stops
+/// meet the chains; the cap lets the buttons reach the not-covered card only
+/// with every answer given at the first try.
+Presentation chainTable() => table(
+  id: 'chain',
+  cap: 6,
+  causes: [
+    cause('k_today', band: UrgencyBand.seeDoctorToday, mustNotMiss: true),
+    cause('k_self', band: UrgencyBand.selfCare),
+  ],
+  questions: [
+    question('g1'),
+    question('g2', askIf: {'g1': 'yes'}),
+    question('f', askIf: {'g2': 'yes'}),
+    question('e1'),
+    question('e2'),
+    question('f2', askIf: {'e1': 'yes', 'e2': 'yes'}),
+  ],
+  evidence: [
+    row({'f': 'yes'}, rulesOut: ['k_self']),
+    row({'f2': 'yes'}, rulesOut: ['k_today']),
+  ],
+);
+
+/// The case from the review of #61: three causes on one band and service,
+/// two of them behind opposite answers to the gate `h`. No set of answers
+/// the buttons could give rules out all three, so nothing is asked, and at
+/// the cap the not-covered card isn't weighed.
+Presentation clashTable() => table(
+  id: 'clash',
+  cap: 1,
+  causes: [
+    cause('x_a', band: UrgencyBand.selfCare),
+    cause('x_b', band: UrgencyBand.selfCare),
+    cause('x_c', band: UrgencyBand.selfCare),
+  ],
+  questions: [
+    question('h'),
+    question('q1', askIf: {'h': 'yes'}),
+    question('q2', askIf: {'h': 'no'}),
+    question('q3'),
+  ],
+  evidence: [
+    row({'q1': 'yes'}, rulesOut: ['x_a']),
+    row({'q2': 'yes'}, rulesOut: ['x_b']),
+    row({'q3': 'yes'}, rulesOut: ['x_c']),
+  ],
+);
+
 /// Screening questions and every question their `ask_if` leads back to.
 /// Only these may be asked at or past the cap.
 Set<String> screeningAndGates(Presentation p) {
@@ -221,31 +282,74 @@ Iterable<Question> addedTo(
     if (!answers.containsKey(id)) p.question(id)!,
 ];
 
-/// Whether answers still possible would leave no cause, so the not-covered
-/// card could still follow: in any order, as extraction fills them, or with
-/// [byButton] only questions whose `ask_if` holds once they are in, as the
-/// buttons would ask them, gate after gate.
+/// Whether the buttons could give [given] after [answers]: each question it
+/// adds is asked only once its `ask_if` holds, so its gates are answered as
+/// it needs, in [answers] or added in turn with their own gates, to any
+/// depth. One map holds one answer per question, so two questions needing
+/// one gate answered two ways can't both be added.
+bool byButtonAfter(
+  Presentation p,
+  Map<String, String> answers,
+  Map<String, String> given,
+) => addedTo(
+  p,
+  answers,
+  given,
+).every((q) => q.askIf.entries.every((g) => given[g.key] == g.value));
+
+/// Whether answers the buttons could still give ([byButtonAfter]) would
+/// leave no cause, so the not-covered card could still follow.
 bool couldLeaveNone(
   Presentation p,
   AgeBand ageBand,
   Sex sex,
   Map<String, String> answers,
-  Set<String> unsure, {
-  required bool byButton,
-}) => stillPossible(p, answers, unsure).any(
+  Set<String> unsure,
+) => stillPossible(p, answers, unsure).any(
   (given) =>
       causesLeft(p, ageBand, sex, given, unsure).isEmpty &&
-      (!byButton ||
-          addedTo(p, answers, given).every(
-            (q) => q.askIf.entries.every((g) => given[g.key] == g.value),
-          )),
+      byButtonAfter(p, answers, given),
 );
 
-/// Whether some answers still possible leave no cause and need an answer to
-/// [id]: without it, or without a question it opens that they also answer,
-/// a cause would stay. None of them may answer a question whose `ask_if`
-/// names a gate answered otherwise or unsure, which the buttons can never
-/// ask. Like the engine, this looks one gate deep (#55).
+/// Whether answers the buttons could still give would rule out a cause left.
+bool couldRuleOutOne(
+  Presentation p,
+  AgeBand ageBand,
+  Sex sex,
+  Map<String, String> answers,
+  Set<String> unsure,
+) {
+  final left = causesLeft(p, ageBand, sex, answers, unsure).length;
+  return stillPossible(p, answers, unsure).any(
+    (given) =>
+        causesLeft(p, ageBand, sex, given, unsure).length < left &&
+        byButtonAfter(p, answers, given),
+  );
+}
+
+/// The questions not in [answers] that [f]'s `ask_if` leads back to, to any
+/// depth: the gates the buttons must answer before they can ask [f]. A gate
+/// already answered isn't followed further.
+Set<String> gatesOnTheWay(
+  Presentation p,
+  Map<String, String> answers,
+  Question f,
+) {
+  final gates = <String>{};
+  void add(Question q) {
+    for (final id in q.askIf.keys) {
+      if (answers.containsKey(id) || !gates.add(id)) continue;
+      if (p.question(id) case final gate?) add(gate);
+    }
+  }
+
+  add(f);
+  return gates;
+}
+
+/// Whether some answers still possible that the buttons could give leave no
+/// cause and need an answer to [id]: without it, or without a question it
+/// is a gate for, at any depth, a cause would stay.
 bool neededToLeaveNone(
   Presentation p,
   AgeBand ageBand,
@@ -257,21 +361,12 @@ bool neededToLeaveNone(
   bool leavesOne(Map<String, String> given) =>
       causesLeft(p, ageBand, sex, given, unsure).isNotEmpty;
   for (final given in stillPossible(p, answers, unsure)) {
-    final answer = given[id];
-    if (answer == null || leavesOne(given)) continue;
-    final added = addedTo(p, answers, given);
-    final deadGate = added.any(
-      (q) => q.askIf.entries.any(
-        (g) =>
-            unsure.contains(g.key) ||
-            (given[g.key] != null && given[g.key] != g.value),
-      ),
-    );
-    if (deadGate) continue;
+    if (!given.containsKey(id) || leavesOne(given)) continue;
+    if (!byButtonAfter(p, answers, given)) continue;
     if (leavesOne({...given}..remove(id))) return true;
-    for (final f in added) {
+    for (final f in addedTo(p, answers, given)) {
       if (f.id != id &&
-          f.askIf[id] == answer &&
+          gatesOnTheWay(p, answers, f).contains(id) &&
           leavesOne({...given}..remove(f.id))) {
         return true;
       }
@@ -458,26 +553,26 @@ void checkEnding(
       expect(left, isEmpty, reason: 'not covered with causes left: $where');
     case final EngineOutcome o:
       expect(left, isNotEmpty, reason: where);
-      bool couldStill({required bool byButton}) => couldLeaveNone(
+      // Answers the buttons could still give would leave no cause, so the
+      // not-covered card could still follow.
+      final couldStillByButton = couldLeaveNone(
         p,
         ageBand,
         sex,
         e.answers,
         e.unsure,
-        byButton: byButton,
       );
-      // Answers the buttons could still give would leave no cause, so the
-      // not-covered card could still follow.
-      final couldStillByButton = couldStill(byButton: true);
 
       // Rule 5: the buttons stop short of no cause only at the cap. On one
       // band and service, the only change left is to no cause, so the cap
-      // ends the interview there only if it could still have come.
+      // ends the interview there only if the buttons could still get there.
+      // On more than one, they stop before the cap only once no answer they
+      // could still get would rule out a cause.
       if (o.capped) {
         expect(e.shown, greaterThanOrEqualTo(p.questionCap), reason: where);
         if (oneBandAndService(left)) {
           expect(
-            couldStill(byButton: false),
+            couldStillByButton,
             isTrue,
             reason: 'capped with nothing left to change: $where',
           );
@@ -488,6 +583,13 @@ void checkEnding(
           isFalse,
           reason: 'stopped short of none: $where',
         );
+        if (!oneBandAndService(left)) {
+          expect(
+            couldRuleOutOne(p, ageBand, sex, e.answers, e.unsure),
+            isFalse,
+            reason: 'stopped while a cause could still go: $where',
+          );
+        }
       }
 
       // Rule 7. At the cap, when no cause could still be left, the
@@ -573,6 +675,8 @@ void main() {
   final tables = <String, (ContentBundle Function(), String)>{
     'walk table': (() => bundle([walkTable()]), 'walk'),
     'shared table': (() => bundle([sharedTable()]), 'shared'),
+    'chain table': (() => bundle([chainTable()]), 'chain'),
+    'clash table': (() => bundle([clashTable()]), 'clash'),
     'sample bundle': (sampleContent, 'sample_fever'),
   };
 
@@ -755,14 +859,7 @@ void main() {
             final causesBand = left
                 .map((d) => d.band)
                 .reduce((a, b) => a.moreUrgent(b));
-            if (!couldLeaveNone(
-              p,
-              ageBand,
-              sex,
-              e.answers,
-              e.unsure,
-              byButton: true,
-            )) {
+            if (!couldLeaveNone(p, ageBand, sex, e.answers, e.unsure)) {
               kinds.add('capped, no way to no cause');
             } else if (band != causesBand) {
               kinds.add('capped on the not-covered band');
@@ -820,5 +917,74 @@ void main() {
     expect(asked, isNot(contains('q_x')));
     expect(asked, isNot(contains('q_r')));
     expect(notCovered, isTrue);
+  });
+
+  test('the walk follows gates two deep, and a question behind two gates, '
+      'all the way to the not-covered card (#55)', () {
+    final p = chainTable();
+    final engine = TableDifferentialEngine(bundle([p]));
+    // Nothing on the way to f or f2 is answered yet, so only following the
+    // whole chain finds a question to ask.
+    expect(asked(step(p)), 'g1');
+    final kinds = <String>{};
+    final asks = <String>{};
+    for (final e in walk(
+      engine,
+      p,
+      ageBand: AgeBand.age18To64,
+      sex: Sex.female,
+    )) {
+      asks.addAll(e.log.map((l) => l.split(RegExp('[= ]')).first));
+      if (e.step is NotCovered) kinds.add('not covered');
+      if (e.step case EngineOutcome(capped: true)) {
+        // g1 answered no closes f's way, two gates up: the cap weighs the
+        // not-covered card only while every chain left is still open.
+        kinds.add(
+          couldLeaveNone(p, AgeBand.age18To64, Sex.female, e.answers, e.unsure)
+              ? 'capped, weighed'
+              : 'capped, a chain closed',
+        );
+      }
+    }
+    expect(asks, containsAll(['g1', 'g2', 'f', 'e1', 'e2', 'f2']));
+    expect(
+      kinds,
+      containsAll(['not covered', 'capped, weighed', 'capped, a chain closed']),
+    );
+  });
+
+  test('the oracle never lets two rows agree on opposite answers to one '
+      'gate, so the clash table asks nothing and weighs nothing (#55)', () {
+    final clash = clashTable();
+    // The same table without the clash: q2 waits on h: yes too.
+    final noClash = table(
+      id: clash.id,
+      cap: clash.questionCap,
+      causes: clash.differentials,
+      questions: [
+        for (final q in clash.questions)
+          q.id == 'q2' ? question('q2', askIf: {'h': 'yes'}) : q,
+      ],
+      evidence: clash.evidence,
+    );
+    const adult = AgeBand.age18To64;
+    const woman = Sex.female;
+    for (final (p, reachable) in [(clash, false), (noClash, true)]) {
+      expect(couldLeaveNone(p, adult, woman, const {}, const {}), reachable);
+      for (final id in ['h', 'q3']) {
+        expect(
+          neededToLeaveNone(p, adult, woman, const {}, const {}, id),
+          reachable,
+          reason: id,
+        );
+      }
+    }
+    // So with the clash, the cap leaves the card on the causes' own band.
+    for (final shown in [0, clash.questionCap]) {
+      final o = outcomeOf(step(clash, shown: shown));
+      expect(o.band, UrgencyBand.selfCare);
+      expect(en(o.warningSigns), ['Sign x_a', 'Sign x_b', 'Sign x_c']);
+    }
+    expect(asked(step(noClash)), 'h');
   });
 }
