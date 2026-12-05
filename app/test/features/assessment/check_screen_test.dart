@@ -198,6 +198,41 @@ void main() {
     );
   });
 
+  testWidgets('with the possible-causes line on (D9), the footer no longer '
+      'promises not to name an illness', (tester) async {
+    const noName =
+        'I will not name an illness. I will tell you how soon to be seen and '
+        'where to go.';
+    const withCauses =
+        'I will not tell you what illness you have. I will tell you how soon '
+        'to be seen, where to go, and what a doctor may check for.';
+    final withLine = Presentation(
+      id: presentation.id,
+      reviewedBy: presentation.reviewedBy,
+      label: presentation.label,
+      hint: presentation.hint,
+      questionCap: presentation.questionCap,
+      differentials: presentation.differentials,
+      questions: presentation.questions,
+      evidence: presentation.evidence,
+      showPossibleCauses: true,
+    );
+
+    await pumpAssessment(tester, CheckView(model: model()));
+    expect(find.text(noName), findsOneWidget);
+    expect(find.text(withCauses), findsNothing);
+
+    await pumpAssessment(
+      tester,
+      CheckView(
+        key: const ValueKey(2),
+        model: model(shown: withLine),
+      ),
+    );
+    expect(find.text(withCauses), findsOneWidget);
+    expect(find.text(noName), findsNothing);
+  });
+
   test('checkLines keeps the table order and splits asked from told', () {
     final lines = checkLines(
       model(

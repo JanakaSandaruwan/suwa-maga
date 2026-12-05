@@ -11,6 +11,8 @@
   "@assessment_done": {"description": "Voice input: stop recording and send the answer."},
   "assessment_listening": "Listening. Tap Done when you have finished.",
   "@assessment_listening": {"description": "Voice input: shown while recording (C3)."},
+  "assessment_no_diagnosis_possible_causes": "I will not tell you what illness you have. I will tell you how soon to be seen, where to go, and what a doctor may check for.",
+  "@assessment_no_diagnosis_possible_causes": {"description": "Check screen: footer promise when the presentation shows the possible-causes line (D3, D9). Replaces check_no_diagnosis, which would be untrue then."},
   "assessment_notice_ask_again": "I was not sure what you meant. Please tap one of these, or say it another way.",
   "@assessment_notice_ask_again": {"description": "Question screen: the answer was unclear, so the question is asked again (C6)."},
   "assessment_notice_tap_or_type": "I could not catch that just now. Please tap a choice, or type your answer.",

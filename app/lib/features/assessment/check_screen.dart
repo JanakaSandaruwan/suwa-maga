@@ -183,8 +183,13 @@ class _CheckViewState extends State<CheckView> {
               child: Text(l10n.check_change),
             ),
           ],
+          // With the possible-causes line on (D9), the card may list causes
+          // a doctor may check for, so "I will not name an illness" would be
+          // untrue; that presentation gets its own promise.
           Text(
-            l10n.check_no_diagnosis,
+            model.presentation.showPossibleCauses
+                ? l10n.assessment_no_diagnosis_possible_causes
+                : l10n.check_no_diagnosis,
             style: text.bodySmall?.copyWith(color: AppColors.muted),
           ),
         ],
