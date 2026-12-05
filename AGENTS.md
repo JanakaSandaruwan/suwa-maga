@@ -6,7 +6,7 @@ Shared instructions for every coding agent on this repo: Claude Code, Google Ant
 
 Suwa Maga, a patient companion app for Sri Lanka (Sinhala, Tamil, English), built for the DevFest Sri Lanka "AI Kasthiram" hackathon (https://hack.devfest.lk). Submissions close **Thu 10 Dec 2026, 23:59 Sri Lanka time**; finalists are announced 21 Dec and showcase on 3 Jan.
 
-The repo is docs-only so far: no app code exists yet.
+The app is being built task by task: the Flutter app in `app/`, clinical content as data in `content/`, and the content bundler and Gemini eval in `tools/`. The task list, and which task owns which files, is in `docs/workflow.md`.
 
 | File | Role |
 | --- | --- |
@@ -32,25 +32,25 @@ Cite requirements by id (A1, C5, R4 …). Ids are stable: a dropped requirement 
 - **Gemini is called from the app through Firebase AI Logic with the Vertex AI backend** (not the free Gemini Developer API, for health-data privacy), protected by Firebase App Check. There is no backend of our own and no database in M1.
 - **Sign-in:** Firebase Auth, phone number or Google account. This changes A1/A2, which the team still has to agree.
 - **On the phone only:** profile, sessions, language (P4, X3). Year of birth becomes an age band before any request.
-- **What may reach the model:** the answer, language, age band, sex, the presentation's question ids and answer values, and the current question as a hint. Never name, phone, email, Firebase uid, profile id or device id (X1, X2). One request-builder class is the only code that talks to Gemini.
+- **What may reach the model:** the answer, language, age band, sex, the presentation's question ids and answer values, the bank's reviewed question text, answer labels and synonyms (C4; approved 5 Dec 2026, #40), and the current question as a hint. Never name, phone, email, Firebase uid or Firebase ID token, profile id or device id (X1, X2). One request-builder class assembles every request, and only `app/lib/gemini/` talks to Gemini; its header allowlist drops the ID token the SDK attaches while a user is signed in.
 - **Offline:** emergency card, 1990 button, tips, directory and button-only assessments work with no network (E2, Q3). Only typed or spoken answers need the network.
 
-## Content model (planned layout)
+## Content model
 
-Clinical content is data in the repo, not code: `content/redflags.yaml` (rules, plus the shared screening questions; question ids are global), `not-covered.yaml` (the C10 card), `vocabulary/` (answer labels and synonyms; one file per pathway plus `common.yaml`, so pathway authors don't edit the same file), `pathways/<name>.yaml` (the differential table: causes, question bank, evidence, `question_cap`, `show_possible_causes`, `reviewed_by`), `tips/`, `directory/<district>.csv` (with `synthetic` and `last_updated` columns), `model/` (prompt and response schema), `scenarios/` (test cases). `tools/bundle` validates it and writes `app/assets/content.json`; the build must fail on an unreviewed pathway (T2), a missing translation (L1), a cause without band, service, test or warning signs (D4, D6), an unknown id, or banned card text (condition as conclusion, medicine, dose, diet or fluid advice).
+Clinical content is data in the repo, not code: `content/redflags.yaml` (rules, plus the shared screening questions; question ids are global), `not-covered.yaml` (the C10 card), `vocabulary/` (answer labels and synonyms; one file per pathway plus `common.yaml`, so pathway authors don't edit the same file), `pathways/<name>.yaml` (the differential table: causes, question bank, evidence, `question_cap`, `show_possible_causes`, `reviewed_by`), `tips/`, `directory/<district>.csv` (with `synthetic` and `last_updated` columns), `model/model.yaml` (prompt and response schema), `scenarios/` (test cases), `banned-terms.yaml` (the D3 scan list). `tools/bundle` validates it and writes `app/assets/content.json`; the build fails on an unreviewed pathway (T2), a missing translation (L1), a cause without band, service, test or warning signs (D4, D6), an unknown id, or banned card text (condition as conclusion, medicine, dose, diet or fluid advice).
+
+**Writing content:** the input format of every file (keys, which are required, how ids are defined and referred to, with examples) is the library doc at the top of `tools/bundle/lib/bundle.dart`. Unknown keys are errors, and every error names the file and the place in it.
 
 Question choices are rendered from the question's declared answer values in the table, not from the model. Safety-critical strings are human-translated and served, never machine-translated live (L5).
 
 ## Commands
 
-None exist yet. Planned, per `docs/architecture.md`:
-
-- `tools/bundle`: validate `content/` and write the app's content bundle; run before every app build.
-- `flutter analyze` and `flutter test`, from `app/`.
-- `flutter build apk` for Android; iPhone builds go through Xcode on a Mac.
-- `flutterfire configure` registers the Android and iOS apps and writes the Firebase config files.
-- `tools/eval`: send each scenario to Gemini on Vertex AI with the app's prompt and schema, and compare ids.
-- `cloudbuild.yaml`: content checks and Dart tests on every push.
+- **Content bundle**, before every app build: `cd tools/bundle && flutter pub get && dart run bin/bundle.dart`. It checks `content/` and writes `app/assets/content.json` (never committed); it exits 1 on any error. `--allow-incomplete` makes content that isn't there yet a notice and writes nothing, while every file that is there is still checked in full. CI uses it while content lands, never an app build, and [#46](https://github.com/JanakaSandaruwan/suwa-maga/issues/46) tracks dropping it. `--help` lists the other options.
+- **App checks:** `flutter analyze` and `flutter test`, from `app/`. The tools have their own: the same two commands from `tools/bundle/` and `tools/eval/`.
+- **Extraction eval:** `cd tools/eval && flutter pub get && dart run bin/eval.dart --project=<Google Cloud project id>`, after the bundle is written. It sends each extraction scenario in `content/scenarios/` to Gemini on Vertex AI with the app's request builder, prompt and schema, and reports question and answer agreement. Every scenario is one paid Gemini call; the access token comes from `VERTEX_ACCESS_TOKEN` or `gcloud auth print-access-token`.
+- **Builds:** `flutter build apk` for Android; iPhone builds go through Xcode on a Mac.
+- **Firebase:** `flutterfire configure` registers the Android and iOS apps and writes the Firebase config files (T03).
+- **CI:** `cloudbuild.yaml` runs on every push: the bundler's analyze, tests and `bundle.dart --allow-incomplete`, then the app's `flutter analyze` and `flutter test`. T03 sets up the Cloud Build trigger.
 
 ## Working in parallel
 
@@ -68,7 +68,7 @@ Rules whichever skill runs:
 
 - No code without a claimed `task` issue: `scripts/claim.sh <n>`. Change only its Owned paths; `scripts/claims.sh` lists everyone else's. New work you find goes in an issue labelled `proposed`.
 - One agent per worktree, one task per branch, `task/<n>-<slug>`.
-- **Shared-file exceptions**, the only edits allowed outside Owned paths: your own dependency lines in `app/pubspec.yaml` (on a conflict keep both, take `main`'s `pubspec.lock` and re-run `flutter pub get`), and your own feature-prefixed keys (`outcome_…`) in `app/lib/l10n/app_{en,si,ta}.arb`, in alphabetical position and all three languages. Never commit `app/assets/content.json`. Change `app/lib/core/contracts/` or the router only in a PR labelled `contract-change`.
+- **Shared-file exceptions**, the only edits allowed outside Owned paths: your own dependency lines in `app/pubspec.yaml` (on a conflict keep both, take `main`'s `pubspec.lock` and re-run `flutter pub get`), and your own feature-prefixed keys (`outcome_…`) in `app/lib/l10n/app_{en,si,ta}.arb`, in alphabetical position and all three languages. Never commit `app/assets/content.json`. Change `app/lib/core/contracts/`, the router, or the router and shell tests in `app/test/app/` only in a PR labelled `contract-change` (one exception for replacing a placeholder screen: see App layout in [docs/workflow.md](docs/workflow.md)).
 - Log AI tool use (V4) in the PR description. Work done outside a PR goes in `docs/ai-tools/<github-username>.md` through its own docs PR.
 - After a PR's review, bring in `main` with `git merge origin/main`; never rebase or force-push a reviewed branch.
 - Each PR gets one review, by an agent that didn't write it. Every Blocker and Should fix is fixed; fix commits aren't reviewed again.

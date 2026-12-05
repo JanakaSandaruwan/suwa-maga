@@ -47,7 +47,7 @@ body:
     attributes:
       label: After
       description: Tasks or decisions that must be done first.
-      placeholder: "#3 (T02), C9 decided"
+      placeholder: "#3 (T02), L8 decided"
   - type: textarea
     id: done
     attributes:

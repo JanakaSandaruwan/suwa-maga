@@ -5,24 +5,25 @@ What every PR review checks, by an agent or a person. Requirement ids refer to [
 ## 1. Patient safety
 
 - Red flags are checked on typed text before any model call, and again on the returned ids (E3). A spoken answer is the one exception: the matcher runs on the transcript Gemini returns before any answer is used, and a failed or timed-out call falls back to tapping or typing. Any other path that reaches the Gemini client first is a blocker.
-- Red flags, tree branches and the urgency band are decided by plain Dart, never the model (R4, T3).
+- Plain Dart decides the red flags, the next question and the outcome: the red-flag matcher, then the differential engine over the presentation's table, then the card builder. The model never picks a question, a branch or a cause, and never judges a red flag (R4, T3).
 - No model-written text reaches the screen; every patient-facing string comes from the content bundle or ARB files.
-- Returned ids are checked against the vocabulary; unknown ids are dropped (C5). Uncertain answers are asked again (C6); the question cap routes to the more cautious band (C11).
-- Same inputs give the same card (T4): no randomness, clock or network state in the engine.
+- Returned question ids and answer values are checked against the presentation's question bank, and any pair not in it is dropped (C5). An uncertain answer is asked again; a question still uncertain after that, or answered "I am not sure", goes in the engine's `unsure` set, is never asked again and gives no evidence (C6). The question cap routes to the more cautious band (C11).
+- The possible-causes line (D9): clinician labels only, two or three causes, never one, behind a tap with the disclaimer, never on the emergency card, an emergency-band card or the not-covered card, and off unless the presentation's `show_possible_causes` is true. The card builder and the outcome screen both enforce these limits; a change to one changes the other.
+- Same inputs give the same questions and card (T4): no randomness, clock or network state in the engine.
 - The emergency card and 1990 button work offline and never wait on a model call (E1–E3).
 - Card text names no condition as a conclusion, and gives no medicine, dose, diet or fluid advice (D3).
 - Facility details come only from directory rows (D5); synthetic rows are labelled in the UI (F3).
 
 ## 2. Privacy
 
-- Only the request builder in `app/lib/gemini/` calls Gemini.
-- A request carries only the answer, language, age band, sex and allowed ids (X1, X2). Never name, phone, email, uid, profile id, device id, year of birth or history.
+- Only `app/lib/gemini/` calls Gemini, and its request builder assembles every request.
+- A request carries only the answer, language, age band, sex, the current question as a hint, the bank's question ids and answer values, and the bank's reviewed question text, answer labels and synonyms (X1, X2, C4). Never name, phone, email, uid, the Firebase ID token, profile id, device id, year of birth or history. The header allowlist in `app/lib/gemini/header_filter.dart` drops the ID token the SDK attaches; a change that lets it through is a blocker.
 - Profile and sessions stay on the phone (P4, X3); no new network calls, analytics or logs that could carry them. Voice clips are deleted after the call.
 - No secrets committed (the two Firebase config files are fine).
 
 ## 3. Scope
 
-- The PR closes one `task` issue and changes only its Owned paths plus the shared-file exceptions in AGENTS.md (own dependency lines, own prefixed ARB keys), unless labelled `contract-change`.
+- The PR closes one `task` issue and changes only its Owned paths plus the shared-file exceptions in AGENTS.md (own dependency lines, own prefixed ARB keys), unless labelled `contract-change`. A task that replaces a placeholder screen may also make the edit in `app/test/app/` that the replacement forces, and says so in its PR.
 - `app/assets/content.json` isn't committed. The PR description lists the AI tools used (V4).
 
 ## 4. Language and accessibility
@@ -41,7 +42,7 @@ An agent review alone can't merge a PR that does any of these. It gets the `need
 
 - Changes clinical content: `content/redflags.yaml`, `content/pathways/`, `content/vocabulary/`, `content/scenarios/`. The clinician's name goes in `reviewed_by`.
 - Changes the Gemini prompt, response schema or request builder: `content/model/`, `app/lib/gemini/`.
-- Changes `app/lib/core/contracts/` or the router (`contract-change`).
+- Changes `app/lib/core/contracts/`, the router, or the router and shell tests in `app/test/app/` (`contract-change`), apart from the edit a placeholder-screen replacement forces there (docs/workflow.md, App layout).
 - Adds a dependency.
 - Weakens, skips or deletes a test.
 - Changes the requirements, the architecture, or settles an open decision (A1/A2, L8).
