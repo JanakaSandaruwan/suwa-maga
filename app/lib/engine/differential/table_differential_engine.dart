@@ -13,6 +13,10 @@ import '../../core/contracts/contracts.dart';
 ///   ignored: unsure questions give no evidence.
 /// - Screening questions (rule 3) are asked even once the question cap is
 ///   reached, so a red-flag check is never cut short by the cap.
+/// - A screening question whose `ask_if` doesn't hold yet but still can has
+///   its gate questions asked first, in rule 3, even when a gate isn't
+///   `ask_first` or open itself. Otherwise a gated red-flag check would be
+///   skipped on the button path. A gate answered otherwise drops it.
 /// - An evidence row that needs an answer to an unsure question can never
 ///   hold, so it counts as contradicted when deciding which questions are
 ///   open.
@@ -58,9 +62,12 @@ class _Walk {
 
   EngineStep next() {
     // Rule 3: screening questions first, in file order, whatever the causes
-    // left or the screens shown.
+    // left or the screens shown. One still waiting on its `ask_if` has its
+    // gate questions asked first, so it is never skipped.
     for (final q in table.questions) {
-      if (q.askFirst && _askable(q, held)) return AskQuestion(q.id);
+      if (!q.askFirst) continue;
+      final ask = _towardScreening(q, {});
+      if (ask != null) return AskQuestion(ask);
     }
 
     // Rule 4.
@@ -99,6 +106,27 @@ class _Walk {
       }
     }
     return AskQuestion(best.id);
+  }
+
+  /// The question to ask now on the way to screening question [q]: [q] itself
+  /// once its `ask_if` holds, otherwise the first unanswered gate question in
+  /// file order, followed the same way through the gate's own `ask_if`. Null
+  /// when [q] is answered or unsure, or its `ask_if` can no longer hold: a
+  /// gate answered otherwise, or unsure.
+  String? _towardScreening(Question q, Set<String> visited) {
+    if (held.containsKey(q.id) || unsure.contains(q.id)) return null;
+    if (!visited.add(q.id)) return null;
+    if (_holds(q.askIf, held)) return q.id;
+    for (final MapEntry(key: gate, value: answer) in q.askIf.entries) {
+      if (unsure.contains(gate)) return null;
+      if (held[gate] case final given? when given != answer) return null;
+    }
+    for (final gate in table.questions) {
+      if (!q.askIf.containsKey(gate.id) || held.containsKey(gate.id)) continue;
+      final ask = _towardScreening(gate, visited);
+      if (ask != null) return ask;
+    }
+    return null;
   }
 
   /// Not answered, not unsure, and its `ask_if` holds in [answers].

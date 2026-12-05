@@ -29,12 +29,13 @@ final directory = [
 ];
 
 EngineOutcome result({
+  UrgencyBand band = UrgencyBand.seeDoctorToday,
   String service = 'opd',
   List<String> signs = const ['Sign a', 'Sign b'],
   List<String> possibleCauseIds = const ['a', 'b'],
   bool capped = false,
 }) => EngineOutcome(
-  band: UrgencyBand.seeDoctorToday,
+  band: band,
   service: service,
   likelyTest: text('Test a'),
   warningSigns: [for (final s in signs) text(s)],
@@ -138,6 +139,18 @@ void main() {
           );
         }
       });
+
+      test('never in the emergency band', () {
+        final card = outcome(from: result(band: UrgencyBand.emergency));
+        expect(card.band, UrgencyBand.emergency);
+        expect(card.possibleCauses, isEmpty);
+        for (final band in UrgencyBand.values.skip(1)) {
+          expect(
+            outcome(from: result(band: band)).possibleCauses,
+            hasLength(2),
+          );
+        }
+      });
     });
   });
 
@@ -173,11 +186,30 @@ void main() {
       expect(cards.notCovered().summary, isEmpty);
     });
 
-    test('content with no not-covered warning signs is refused (D6)', () {
-      expect(
-        () => ContentCardBuilder(bundle([p], notCoveredSigns: [])),
-        throwsArgumentError,
+    test('content with no not-covered warning signs gives no card without '
+        'them (D6), and the emergency card still builds (E2)', () {
+      final bare = ContentCardBuilder(
+        bundle([p], directory: directory, notCoveredSigns: []),
       );
+      expect(bare.notCovered, throwsStateError);
+      expect(
+        () => bare.outcome(
+          presentation: p,
+          result: result(signs: []),
+          answers: const {},
+        ),
+        throwsStateError,
+      );
+      expect(
+        en(
+          bare
+              .outcome(presentation: p, result: result(), answers: const {})
+              .warningSigns,
+        ),
+        ['Sign a', 'Sign b'],
+      );
+      final emergency = bare.emergency(null);
+      expect(emergency.facilities.map((f) => f.id), ['etu_1', 'both']);
     });
   });
 

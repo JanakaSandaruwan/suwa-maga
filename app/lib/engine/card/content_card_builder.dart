@@ -4,14 +4,9 @@ import '../../core/contracts/contracts.dart';
 /// presentation and the not-covered content, facility details from directory
 /// rows (D3, D5). Same inputs, same card (T4).
 class ContentCardBuilder implements CardBuilder {
-  /// Throws [ArgumentError] if the not-covered content has no warning signs,
-  /// so content that could give a card without them fails at start-up rather
-  /// than mid-assessment (D6).
-  ContentCardBuilder(this.content, {this.emergencyService = 'etu'}) {
-    if (content.notCovered.warningSigns.isEmpty) {
-      throw ArgumentError('The not-covered card needs warning signs (D6)');
-    }
-  }
+  /// Builds whatever the content holds, so [emergency] always works (E1–E3).
+  /// A card that would have no warning signs throws instead (D6).
+  ContentCardBuilder(this.content, {this.emergencyService = 'etu'});
 
   final ContentBundle content;
 
@@ -31,7 +26,7 @@ class ContentCardBuilder implements CardBuilder {
     likelyTest: result.likelyTest,
     warningSigns: _warningSigns(result.warningSigns),
     summary: _summary(presentation.questions, answers),
-    possibleCauses: _possibleCauses(presentation, result.possibleCauseIds),
+    possibleCauses: _possibleCauses(presentation, result),
     capped: result.capped,
   );
 
@@ -66,11 +61,15 @@ class ContentCardBuilder implements CardBuilder {
   );
 
   /// Never empty (D6): if [signs] is, the not-covered card's reviewed warning
-  /// signs stand in, which the constructor checked are there.
-  List<LocalizedText> _warningSigns(List<LocalizedText> signs) =>
-      List.unmodifiable(
-        signs.isNotEmpty ? signs : content.notCovered.warningSigns,
-      );
+  /// signs stand in. Throws [StateError] if those are empty too: the bundler
+  /// rejects such content, and a card without warning signs must not show.
+  List<LocalizedText> _warningSigns(List<LocalizedText> signs) {
+    final shown = signs.isNotEmpty ? signs : content.notCovered.warningSigns;
+    if (shown.isEmpty) {
+      throw StateError('A card needs warning signs (D6)');
+    }
+    return List.unmodifiable(shown);
+  }
 
   /// What the patient told us, for the doctor (D7): each answered question's
   /// short label and the chosen answer's label, in file order. Symptoms only:
@@ -99,14 +98,16 @@ class ContentCardBuilder implements CardBuilder {
   /// The clinician's labels for the engine's possible-cause ids, in the
   /// engine's order: only when the presentation switches the line on, and
   /// only two or three of them, because one name alone would read as a
-  /// conclusion (D3, D9).
+  /// conclusion (D3, D9). Never in the emergency band, where the card reads
+  /// like the emergency card.
   List<LocalizedText> _possibleCauses(
     Presentation presentation,
-    List<String> ids,
+    EngineOutcome result,
   ) {
     if (!presentation.showPossibleCauses) return const [];
+    if (result.band == UrgencyBand.emergency) return const [];
     final labels = [
-      for (final id in ids.toSet())
+      for (final id in result.possibleCauseIds.toSet())
         if (presentation.differential(id) case final cause?) cause.label,
     ];
     if (labels.length < 2) return const [];

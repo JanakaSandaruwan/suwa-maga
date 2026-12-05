@@ -231,6 +231,120 @@ void main() {
       expect(asked(step(p, unsure: {'s1'})), 's2');
       expect(asked(step(p, unsure: {'s1', 's2'})), 'q_split');
     });
+
+    group('gated on a question that is not screening', () {
+      // The architecture's example: `vomiting_count` is a red-flag check
+      // asked only after `vomiting: yes`. Neither has evidence rows, so
+      // neither is ever open; only `fever_days` can rule a cause out.
+      final p = table(
+        causes: [
+          cause('mnm', band: today, mustNotMiss: true),
+          cause('viral', band: care),
+        ],
+        questions: [
+          question('fever_days', answers: ['under_2_days', 'over_2_days']),
+          question('vomiting'),
+          question(
+            'vomiting_count',
+            answers: ['once_or_twice', 'three_or_more'],
+            askFirst: true,
+            askIf: {'vomiting': 'yes'},
+          ),
+        ],
+        evidence: [
+          row({'fever_days': 'under_2_days'}, rulesOut: ['mnm']),
+        ],
+        cap: 2,
+      );
+
+      test('asks the gate first, then the screening question', () {
+        expect(asked(step(p)), 'vomiting');
+        expect(asked(step(p, answers: {'vomiting': 'yes'})), 'vomiting_count');
+      });
+
+      test('asks the gate even with one cause left or at the cap', () {
+        expect(
+          asked(step(p, answers: {'fever_days': 'under_2_days'}, shown: 1)),
+          'vomiting',
+        );
+        expect(asked(step(p, shown: 5)), 'vomiting');
+        expect(
+          asked(step(p, answers: {'vomiting': 'yes'}, shown: 5)),
+          'vomiting_count',
+        );
+      });
+
+      test('drops the screening question once its gate is answered otherwise '
+          'or unsure', () {
+        expect(asked(step(p, answers: {'vomiting': 'no'})), 'fever_days');
+        expect(asked(step(p, unsure: {'vomiting'})), 'fever_days');
+        final o = outcomeOf(
+          step(p, answers: {'vomiting': 'no', 'fever_days': 'under_2_days'}),
+        );
+        expect(o.band, care);
+      });
+
+      test('follows a gate through its own ask_if', () {
+        final deep = table(
+          causes: [
+            cause('a', band: today),
+            cause('b', band: soon),
+          ],
+          questions: [
+            question('q_split'),
+            question('s', askFirst: true, askIf: {'g2': 'yes'}),
+            question('g2', askIf: {'g1': 'yes'}),
+            question('g1'),
+          ],
+          evidence: [
+            row({'q_split': 'yes'}, rulesOut: ['a']),
+          ],
+        );
+        expect(asked(step(deep)), 'g1');
+        expect(asked(step(deep, answers: {'g1': 'yes'})), 'g2');
+        expect(asked(step(deep, answers: {'g1': 'yes', 'g2': 'yes'})), 's');
+        expect(asked(step(deep, answers: {'g1': 'no'})), 'q_split');
+        expect(
+          asked(step(deep, answers: {'g1': 'yes', 'g2': 'no'})),
+          'q_split',
+        );
+      });
+
+      test('does not ask one gate once another is answered otherwise or '
+          'unsure', () {
+        final twoGates = table(
+          causes: [
+            cause('a', band: today),
+            cause('b', band: soon),
+          ],
+          questions: [
+            question('s', askFirst: true, askIf: {'g1': 'yes', 'g2': 'yes'}),
+            question('g1'),
+            question('g2'),
+          ],
+        );
+        expect(asked(step(twoGates)), 'g1');
+        expect(asked(step(twoGates, answers: {'g1': 'yes'})), 'g2');
+        expect(step(twoGates, answers: {'g1': 'no'}), isA<EngineOutcome>());
+        expect(step(twoGates, unsure: {'g1'}), isA<EngineOutcome>());
+      });
+
+      test('keeps screening questions in file order', () {
+        final ordered = table(
+          causes: [
+            cause('a', band: today),
+            cause('b', band: soon),
+          ],
+          questions: [
+            question('g'),
+            question('s1', askFirst: true),
+            question('s2', askFirst: true, askIf: {'g': 'yes'}),
+          ],
+        );
+        expect(asked(step(ordered)), 's1');
+        expect(asked(step(ordered, answers: {'s1': 'no'})), 'g');
+      });
+    });
   });
 
   group('rule 4: NotCovered', () {
