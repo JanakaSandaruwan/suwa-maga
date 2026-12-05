@@ -276,8 +276,8 @@ void main() {
             matching: find.text(strings.tips_prototype_notice),
           );
           expect(line, findsOneWidget);
-          // After the tips, with the source note.
-          final lastTip = find.textContaining('Sample tip');
+          // After the whole of the last tip, with the source note.
+          final lastTip = find.byKey(const ValueKey('sample_tip'));
           expect(
             tester.getTopLeft(notice).dy,
             greaterThan(tester.getBottomLeft(lastTip).dy),
