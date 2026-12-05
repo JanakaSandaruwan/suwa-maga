@@ -21,13 +21,14 @@ import '../../core/contracts/contracts.dart';
 ///   hold, so it counts as contradicted when deciding which questions are
 ///   open.
 /// - With a shared band and service, rows agree when none needs an unsure
-///   question or an answer outside the bank, and no two of them, or a row and
-///   an answer held, give one question different answers. As for any open
-///   question, the `ask_if` of a row's other questions isn't followed: they
-///   are reached one question at a time.
+///   question, an answer outside the bank, or a question whose `ask_if` names
+///   a gate answered otherwise or unsure; and no two of them, or a row and an
+///   answer held, give one question different answers. A gate still
+///   unanswered is checked one level only, as for any open question (#55).
 /// - [EngineOutcome.capped] is true only when the cap ended the interview:
 ///   a question was still open, which with a shared band and service means
-///   one that could still rule out every remaining cause.
+///   one whose answer could still be needed to rule out every remaining
+///   cause.
 /// - An unknown presentation id gives [NotCovered], so the patient still gets
 ///   a card (D1).
 class TableDifferentialEngine implements DifferentialEngine {
@@ -65,6 +66,20 @@ class _Walk {
   final Map<String, String> held;
   final List<Differential> causes;
   late final _Tally tally;
+
+  /// The bank's questions by id.
+  late final Map<String, Question> _questions = {
+    for (final q in table.questions) q.id: q,
+  };
+
+  /// For each cause, the evidence rows that rule it out, in file order.
+  late final Map<String, List<Evidence>> _rowsRulingOut = {
+    for (final d in causes)
+      d.id: [
+        for (final row in table.evidence)
+          if (row.rulesOut.contains(d.id)) row,
+      ],
+  };
 
   EngineStep next() {
     // Rule 3: screening questions first, in file order, whatever the causes
@@ -199,17 +214,16 @@ class _Walk {
   }
 
   /// Whether [q] could change a shared band and service, by leading to no
-  /// cause: one of its answers is in an evidence row that, with rows agreeing
-  /// with it and with the answers held, could rule out every remaining cause;
-  /// or one of its answers would open the `ask_if` of a question that could.
+  /// cause: one of its answers is needed to rule out every remaining cause,
+  /// or would open the `ask_if` of a question whose answer is.
   bool _couldRuleOutAll(Question q, Set<String> remainingIds) {
-    if (_inRuleOutOfAll(q, held, remainingIds)) return true;
+    if (_neededToRuleOutAll(q, held, remainingIds)) return true;
     for (final a in q.answers) {
       final after = {...held, q.id: a.id};
       for (final followUp in table.questions) {
         if (followUp.id == q.id || followUp.askIf[q.id] != a.id) continue;
         if (_askable(followUp, after) &&
-            _inRuleOutOfAll(followUp, after, remainingIds)) {
+            _neededToRuleOutAll(followUp, after, remainingIds)) {
           return true;
         }
       }
@@ -217,58 +231,85 @@ class _Walk {
     return false;
   }
 
-  /// Whether an evidence row names one of [q]'s answers, rules out one of
-  /// [targets], and with rows agreeing with it and with [answers] could rule
-  /// out every one of [targets].
-  bool _inRuleOutOfAll(
+  /// Whether one of [q]'s answers is needed to rule out every one of
+  /// [targets]: it is in an evidence row that rules out one of them, rows
+  /// agreeing with that one and with [answers] rule out the rest, and
+  /// without [q]'s answer one of [targets] would stay.
+  bool _neededToRuleOutAll(
     Question q,
     Map<String, String> answers,
     Set<String> targets,
   ) {
+    bool needsQ(Map<String, String> cover) {
+      final without = {...cover}..remove(q.id);
+      return _tally(without).remaining.any((d) => targets.contains(d.id));
+    }
+
     for (final row in table.evidence) {
       final answer = row.when[q.id];
       if (answer == null || q.answer(answer) == null) continue;
       if (!row.rulesOut.any(targets.contains)) continue;
       final assumed = _assume(row, answers);
       if (assumed == null) continue;
-      if (_rowsRuleOut(targets.difference(row.rulesOut.toSet()), assumed)) {
-        return true;
-      }
+      final left = targets.difference(row.rulesOut.toSet());
+      if (_cover(left, assumed, needsQ)) return true;
     }
     return false;
   }
 
   /// Whether evidence rows that agree with one another and with [answers]
-  /// could rule out every one of [targets]: for the first target, tries each
-  /// row that rules it out, then the targets still left.
-  bool _rowsRuleOut(Set<String> targets, Map<String, String> answers) {
-    if (targets.isEmpty) return true;
-    final target = targets.first;
-    for (final row in table.evidence) {
-      if (!row.rulesOut.contains(target)) continue;
+  /// rule out every one of [targets], giving answers that [accept] takes:
+  /// for the first target, tries each row that rules it out, then the
+  /// targets still left. Every target needs a row that agrees: if one has
+  /// none, no choice below can help, so the search stops there.
+  bool _cover(
+    Set<String> targets,
+    Map<String, String> answers,
+    bool Function(Map<String, String>) accept,
+  ) {
+    if (targets.isEmpty) return accept(answers);
+    for (final target in targets) {
+      final rows = _rowsRulingOut[target] ?? const <Evidence>[];
+      if (!rows.any((row) => _agrees(row, answers))) return false;
+    }
+    for (final row in _rowsRulingOut[targets.first] ?? const <Evidence>[]) {
       final assumed = _assume(row, answers);
       if (assumed == null) continue;
-      if (_rowsRuleOut(targets.difference(row.rulesOut.toSet()), assumed)) {
-        return true;
-      }
+      final left = targets.difference(row.rulesOut.toSet());
+      if (_cover(left, assumed, accept)) return true;
     }
     return false;
   }
 
-  /// [answers] with [row]'s pairs added, or null when the row can never hold
-  /// with them: a pair answered otherwise, naming an unsure question, or
-  /// outside the bank.
-  Map<String, String>? _assume(Evidence row, Map<String, String> answers) {
-    final assumed = {...answers};
+  /// [answers] with [row]'s pairs added, or null when they don't agree.
+  Map<String, String>? _assume(Evidence row, Map<String, String> answers) =>
+      _agrees(row, answers) ? {...answers, ...row.when} : null;
+
+  /// Whether the buttons could still make [row] hold with [answers]: no pair
+  /// answered otherwise, naming an unsure question, or outside the bank; and
+  /// no question not yet answered, in [row] or [answers], whose `ask_if`
+  /// names a gate answered otherwise or unsure. Gates are checked one level,
+  /// as in rule 3.
+  bool _agrees(Evidence row, Map<String, String> answers) {
     for (final MapEntry(key: question, value: answer) in row.when.entries) {
-      if (unsure.contains(question)) return null;
-      if (table.question(question)?.answer(answer) == null) return null;
-      if (assumed[question] case final given? when given != answer) {
-        return null;
+      if (unsure.contains(question)) return false;
+      if (_questions[question]?.answer(answer) == null) return false;
+      if (answers[question] case final given? when given != answer) {
+        return false;
       }
-      assumed[question] = answer;
     }
-    return assumed;
+    bool reachable(String question) {
+      if (held.containsKey(question)) return true;
+      final askIf = _questions[question]?.askIf ?? const {};
+      for (final MapEntry(key: gate, value: answer) in askIf.entries) {
+        if (unsure.contains(gate)) return false;
+        final given = row.when[gate] ?? answers[gate];
+        if (given != null && given != answer) return false;
+      }
+      return true;
+    }
+
+    return row.when.keys.every(reachable) && answers.keys.every(reachable);
   }
 
   /// The most causes any one of [q]'s answers would leave.

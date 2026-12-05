@@ -554,6 +554,111 @@ void main() {
         expect(outcomeOf(step(p, answers: {'q_all': 'no'})).capped, isFalse);
       });
 
+      test('does not ask a question whose answer no way there needs', () {
+        // q1 can rule out a, but b goes only through q_all, which rules out
+        // a too: q1 never matters. By file order it would go first.
+        final p = table(
+          causes: [cause('a'), cause('b')],
+          questions: [question('q1'), question('q_all')],
+          evidence: [
+            row({'q1': 'yes'}, rulesOut: ['a']),
+            row({'q_all': 'yes'}, rulesOut: ['a', 'b']),
+          ],
+        );
+        expect(asked(step(p)), 'q_all');
+        expect(outcomeOf(step(p, answers: {'q_all': 'no'})).capped, isFalse);
+      });
+
+      test('does not count a row the buttons can never reach: its gate is '
+          'answered otherwise or unsure', () {
+        // From the review of #53: with q_gate answered no, q_follow can never
+        // be asked, so q1 and q_follow can't finish together. Asking q1
+        // would spend the last screen, and the cap would cut off q_ok, which
+        // alone gives the not-covered card.
+        final p = table(
+          causes: [cause('a'), cause('b')],
+          questions: [
+            question('q1'),
+            question('q_gate'),
+            question('q_follow', askIf: {'q_gate': 'yes'}),
+            question('q_ok'),
+          ],
+          evidence: [
+            row({'q1': 'yes'}, rulesOut: ['a']),
+            row({'q_follow': 'yes'}, rulesOut: ['b']),
+            row({'q_ok': 'yes'}, rulesOut: ['a', 'b']),
+          ],
+          cap: 2,
+        );
+        for (final gate in [
+          (answers: {'q_gate': 'no'}, unsure: <String>{}),
+          (answers: <String, String>{}, unsure: {'q_gate'}),
+        ]) {
+          expect(
+            asked(
+              step(p, answers: gate.answers, unsure: gate.unsure, shown: 1),
+            ),
+            'q_ok',
+            reason: '$gate',
+          );
+          expect(
+            step(
+              p,
+              answers: {...gate.answers, 'q_ok': 'yes'},
+              unsure: gate.unsure,
+              shown: 2,
+            ),
+            isA<NotCovered>(),
+          );
+        }
+        // With the gate open, q1 and q_follow can finish together.
+        expect(asked(step(p, answers: {'q_gate': 'yes'}, shown: 1)), 'q1');
+      });
+
+      test('stays well inside a frame with many causes on one band', () {
+        // Twelve causes on one band and service, four rows each, each row on
+        // its own question. A search that tried every choice of rows would
+        // take minutes when the last cause can't be ruled out.
+        Presentation many({required bool lastRuledOut}) => table(
+          causes: [for (var c = 0; c < 12; c++) cause('c$c')],
+          questions: [
+            for (var c = 0; c < 12; c++)
+              for (var r = 0; r < 4; r++) question('q${c}_$r'),
+          ],
+          evidence: [
+            for (var c = 0; c < 12; c++)
+              if (c < 11 || lastRuledOut)
+                for (var r = 0; r < 4; r++)
+                  row({'q${c}_$r': 'yes'}, rulesOut: ['c$c']),
+          ],
+          cap: 60,
+        );
+        final none = many(lastRuledOut: false);
+        final all = many(lastRuledOut: true);
+        expect(outcomeOf(step(none)).capped, isFalse);
+        expect(asked(step(all)), 'q0_0');
+        // The best of five, after warming up: tests run unoptimised code at
+        // first, and the app runs compiled code.
+        int bestMicros(Presentation p) {
+          for (var i = 0; i < 5; i++) {
+            step(p);
+          }
+          var best = 1 << 30;
+          for (var i = 0; i < 5; i++) {
+            final watch = Stopwatch()..start();
+            step(p);
+            if (watch.elapsedMicroseconds < best) {
+              best = watch.elapsedMicroseconds;
+            }
+          }
+          return best;
+        }
+
+        // One frame is 16 ms.
+        expect(bestMicros(none), lessThan(16000));
+        expect(bestMicros(all), lessThan(16000));
+      });
+
       test('still asks screening questions first', () {
         final p = table(
           causes: [cause('a')],

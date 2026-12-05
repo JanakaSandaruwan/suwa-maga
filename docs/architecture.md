@@ -173,7 +173,7 @@ Each call returns one step: the next question, the outcome, or the not-covered c
 3. **Ask the screening questions first:** any question marked `ask_first` that is neither answered nor unsure, in file order. One whose `ask_if` doesn't hold yet, but still can, has its gate questions asked first; once a gate is answered otherwise, or is unsure, it is dropped. These are the checks the clinician wants asked by button, so the offline path screens them too. They are asked even when the answers so far have ruled out every cause, and even once the question cap is reached, so the cap never cuts a screening check short.
 4. **If evidence has ruled out every cause,** the interview ends on the not-covered card (C10). Its band, service and warning signs are content too.
 5. **Stop** when any of these holds:
-   - no question is open (defined below). When every remaining cause has the same band and service, a question is open only if it could change that, by leading to the not-covered card; so the engine stops on a shared band and service as soon as no question could rule out every remaining cause.
+   - no question is open (defined below). When every remaining cause has the same band and service, a question is open only if it could change that, by leading to the not-covered card; so the engine stops on a shared band and service as soon as no question's answer is needed to rule out every remaining cause.
    - the question cap is reached (C11). The cap counts question screens shown, re-asks included. Answers Gemini fills for questions never shown don't count. The flow passes the count in, so the engine stays pure.
 6. **Otherwise ask an open question:**
    - if any open question could rule out a remaining must-not-miss cause, choose among those; otherwise among all open questions
@@ -192,8 +192,8 @@ Each call returns one step: the next question, the outcome, or the not-covered c
 
 **When every remaining cause has the same band and service,** an answer can change the card only by ruling out every remaining cause, because causes only ever drop out; the not-covered card follows (C10). So a question is open then only if it could lead there as well:
 
-- **One of its answers is in a row that could rule out a remaining cause and that, with other rows, could rule out all of them.** The rows must agree: none contradicted by an answer held or needing an unsure question, and no two giving one question different answers.
-- **Or one of its answers would satisfy the `ask_if` of a question that could.**
+- **One of its answers is needed to rule out all of them.** The answer is in a row that rules out a remaining cause, other rows rule out the rest, and without that answer a remaining cause would stay. So a question that only repeats what another question's row already does is not asked. The rows must agree: none contradicted by an answer held, needing an unsure question, or needing a question whose `ask_if` gate is answered otherwise or unsure (the buttons could never ask it); and no two giving one question different answers.
+- **Or one of its answers would satisfy the `ask_if` of a question whose answer is needed.** Like the open-question test above, this looks one gate deep ([#55](https://github.com/JanakaSandaruwan/suwa-maga/issues/55)).
 
 Example: only `viral` is left (`self_care` at the OPD), and the row `{long_fever: "yes"}` rules it out. A patient who types "fever for ten days" has `long_fever: yes` filled and gets the not-covered card, so by button the engine asks `long_fever` before it stops, and `yes` gives the same card. If instead `cause_a` and `cause_c` share a band and service and a question can rule out only `cause_a`, every answer still leaves `cause_c`: that question doesn't keep the interview going. The cap still bounds the interview: reached first, it ends on the shared band, marked capped.
 
