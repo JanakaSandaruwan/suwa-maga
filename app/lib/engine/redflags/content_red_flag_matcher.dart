@@ -17,10 +17,17 @@ import 'normalize.dart';
 /// the two ways of writing a Sinhala or Tamil vowel sign don't matter.
 ///
 /// - A pattern that starts with a Latin letter or digit must start a word, and
-///   may end inside one: `vomit` matches "vomiting", `fits` does not match
-///   "benefits".
-/// - A Sinhala or Tamil pattern matches anywhere, since case endings attach to
-///   the word and spaces are often left out: `ரத்தம்` matches "இரத்தம்".
+///   may end inside one; each space in it may be left out: `vomit` matches
+///   "vomiting", `nenju vali` matches "nenjuvali", and `fits` does not match
+///   "benefits". This has costs for whoever writes the patterns:
+///   - The pattern must be distinctive as the start of a word, because it
+///     fires on every word it starts: `le` matches "my left leg".
+///   - A spelling with something in front needs its own pattern:
+///     `ratha vaanthi` misses "iratha vaanthi".
+///   - So does an English compound: `bleed` misses "nosebleed".
+/// - A Sinhala or Tamil pattern matches anywhere, with spaces ignored on both
+///   sides, since case endings attach to the word and spaces are often left
+///   out: `ரத்த வாந்தி` matches "இரத்தவாந்தி".
 /// - A pattern with no letters or digits is ignored, so it can never match
 ///   every answer.
 ///
@@ -36,8 +43,9 @@ class ContentRedFlagMatcher implements RedFlagMatcher {
 
   @override
   RedFlagRule? matchText(String rawAnswer, {required AgeBand ageBand}) {
-    final answer = normalizeForMatching(rawAnswer);
-    if (answer.isEmpty) return null;
+    final text = normalizeForMatching(rawAnswer);
+    if (text.isEmpty) return null;
+    final answer = (text: text, joined: text.replaceAll(' ', ''));
     for (final r in _rules) {
       if (r.rule.appliesTo(ageBand) && r.patterns.any((p) => p.isIn(answer))) {
         return r.rule;
@@ -79,25 +87,28 @@ class _CompiledRule {
   final List<_Pattern> patterns;
 }
 
+/// A normalised answer, as typed and with its spaces removed.
+typedef _Answer = ({String text, String joined});
+
+/// One normalised, non-empty pattern.
 class _Pattern {
-  _Pattern(this.text) : startsWord = isLatinWordCharAt(text, 0);
+  _Pattern(String text)
+    : _latin = isLatinWordCharAt(text, 0) ? _startOfWord(text) : null,
+      _joined = text.replaceAll(' ', '');
 
-  /// Normalised and never empty.
-  final String text;
+  /// For a pattern starting with a Latin letter or digit: it must not follow
+  /// one, and each of its spaces may be left out.
+  final RegExp? _latin;
 
-  /// Whether a match must not follow a Latin letter or digit.
-  final bool startsWord;
+  /// For any other pattern: its text without spaces, found anywhere in the
+  /// answer without spaces.
+  final String _joined;
 
-  bool isIn(String answer) {
-    for (
-      var at = answer.indexOf(text);
-      at >= 0;
-      at = answer.indexOf(text, at + 1)
-    ) {
-      if (!startsWord || at == 0 || !isLatinWordCharAt(answer, at - 1)) {
-        return true;
-      }
-    }
-    return false;
-  }
+  bool isIn(_Answer answer) =>
+      _latin?.hasMatch(answer.text) ?? answer.joined.contains(_joined);
+
+  static RegExp _startOfWord(String text) => RegExp(
+    '(?<!$latinWordChar)${text.split(' ').map(RegExp.escape).join(' ?')}',
+    unicode: true,
+  );
 }

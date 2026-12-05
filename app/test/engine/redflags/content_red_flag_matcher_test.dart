@@ -190,6 +190,29 @@ void main() {
         null,
       ),
 
+      // A space in the pattern left out of the answer.
+      ('Tamil, the space left out', 'நெஞ்சுவலி', adult, 'rf_chest_pain'),
+      (
+        'Tamil, the space left out of a longer spelling',
+        'இரத்தவாந்தி',
+        adult,
+        'rf_vomit_blood',
+      ),
+      ('Sinhala, the space left out', 'ලේවමනය', adult, 'rf_vomit_blood'),
+      ('romanised, the space left out', 'nenjuvali', adult, 'rf_chest_pain'),
+      (
+        'romanised, the space left out, in a sentence',
+        'mage papuwekakkuma wadi',
+        adult,
+        'rf_chest_pain',
+      ),
+      (
+        'romanised, the space left out, still has to start a word',
+        'anenjuvali',
+        adult,
+        null,
+      ),
+
       // Code-mixed.
       (
         'romanised Sinhala mixed with English',

@@ -29,8 +29,11 @@ String normalizeForMatching(String text) {
   return folded.toString().replaceAll(_separators, ' ').trim();
 }
 
-/// Whether the character at [index] of normalised text is a Latin letter or
-/// an ASCII digit. A Latin-script pattern must not start right after one.
+/// A Latin letter or an ASCII digit, as a RegExp character class for
+/// `unicode: true`. A Latin-script pattern must not start right after one.
+const latinWordChar = r'[\p{Script=Latin}0-9]';
+
+/// Whether the character at [index] of normalised text is a [latinWordChar].
 bool isLatinWordCharAt(String normalized, int index) =>
     _latinWordChar.hasMatch(normalized[index]);
 
@@ -44,7 +47,7 @@ final _ignorable = RegExp(
 /// Everything but letters, vowel signs and other marks, and digits.
 final _separators = RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true);
 
-final _latinWordChar = RegExp(r'[\p{Script=Latin}0-9]', unicode: true);
+final _latinWordChar = RegExp(latinWordChar, unicode: true);
 
 /// Code point to its folded form: canonical decompositions for Sinhala and
 /// Tamil, and accented lower-case Latin letters to their base letter
