@@ -1,0 +1,7 @@
+.dart_tool/
+# flutter test writes its cache here.
+build/
+# Not committed, as in tools/eval: this package resolves its own versions (a
+# path dependency doesn't share app/pubspec.lock), so a committed lock would
+# show up as a change whenever the app's dependencies move.
+pubspec.lock

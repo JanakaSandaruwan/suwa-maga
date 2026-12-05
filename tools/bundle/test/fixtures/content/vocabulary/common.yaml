@@ -1,0 +1,9 @@
+# Sample content for the bundler's tests; not clinical content.
+answers:
+  "yes":
+    label: {en: "Yes", si: "[si] Yes", ta: "[ta] Yes"}
+    synonyms:
+      en: [yeah]
+      romanised: [sample ow]
+  "no":
+    label: {en: "No", si: "[si] No", ta: "[ta] No"}

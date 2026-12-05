@@ -1,0 +1,7 @@
+# Sample content for the bundler's tests; not clinical content.
+reviewed_by: Sample reviewer (not clinical content)
+band: see_doctor_soon
+service: opd
+warning_signs:
+  - id: ws_not_covered
+    text: {en: Sample not-covered warning, si: "[si] Sample not-covered warning", ta: "[ta] Sample not-covered warning"}

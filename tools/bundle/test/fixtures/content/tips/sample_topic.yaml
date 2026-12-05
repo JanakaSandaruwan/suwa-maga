@@ -1,0 +1,9 @@
+# Sample content for the bundler's tests; not clinical content.
+topic: sample_topic
+label: {en: Sample topic, si: "[si] Sample topic", ta: "[ta] Sample topic"}
+tips:
+  - id: sample_tip
+    title: {en: Sample tip, si: "[si] Sample tip", ta: "[ta] Sample tip"}
+    summary: {en: Sample summary, si: "[si] Sample summary", ta: "[ta] Sample summary"}
+    source: {en: Sample source, si: "[si] Sample source", ta: "[ta] Sample source"}
+    published: 2026-11-14

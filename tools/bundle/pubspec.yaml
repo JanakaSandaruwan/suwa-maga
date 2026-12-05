@@ -1,0 +1,23 @@
+name: suwa_maga_bundle
+description: >-
+  Checks the clinical content in content/ against the build rules and writes
+  the app's content bundle, app/assets/content.json.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+# Resolve with `flutter pub get` and test with `flutter test`: the app package
+# depends on the Flutter SDK, though every file this tool imports from it is
+# plain Dart (the contracts and the red-flag text folding), so `dart run`
+# runs the tool. The app's own classes read the bundle back, so the output is
+# exactly what the app accepts.
+dependencies:
+  suwa_maga:
+    path: ../../app
+  yaml: ^3.1.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

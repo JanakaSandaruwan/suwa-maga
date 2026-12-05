@@ -1,0 +1,140 @@
+/// `tools/bundle`: checks the clinical content in `content/` and writes the
+/// app's content bundle, `app/assets/content.json` (T1, T2, L1, D3, D4, D6,
+/// V1). Run it before every app build:
+///
+/// ```sh
+/// cd tools/bundle
+/// flutter pub get                     # once
+/// dart run bin/bundle.dart             # check and write; exit 1 on an error
+/// dart run bin/bundle.dart --allow-incomplete   # CI, while content lands
+/// ```
+///
+/// The output is the shape in `app/lib/core/contracts/content_bundle.dart`,
+/// and the bundler reads it back with the app's own `ContentBundle.fromJson`
+/// before writing it. Its `content_version` is a hash of the bundle, so the
+/// same content always gets the same version.
+///
+/// A full build needs `redflags.yaml`, `not-covered.yaml`, a pathway for
+/// each C9 presentation (`fever`, `cough_breathing`), `model/model.yaml` and
+/// a directory file. With `--allow-incomplete`, what isn't there yet (a
+/// missing file, or an id only such a file could define) is a notice and
+/// nothing is written; everything that is there is still checked. Every
+/// error names the file and the place in it.
+///
+/// # What it reads
+///
+/// Text is always `{en: …, si: …, ta: …}`, every language filled in (L1).
+/// Ids are lower-case letters, digits and underscores; quote any that YAML
+/// would read as something else, such as `"yes"`, `"no"` or `"true"`.
+/// Unknown keys are errors, so a typo never drops a field in silence.
+///
+/// **Warning signs and tests** are defined once, with an id and text, in a
+/// `warning_signs:` or `tests:` list of a pathway, `not-covered.yaml` or (for
+/// warning signs) `redflags.yaml`, and referred to by id anywhere. Their ids
+/// are global.
+///
+/// ```yaml
+/// warning_signs:
+///   - id: bleeding_gums
+///     text: {en: "…", si: "…", ta: "…"}
+/// tests:
+///   - id: full_blood_count
+///     text: {en: "…", si: "…", ta: "…"}
+/// ```
+///
+/// **`pathways/<presentation>.yaml`**, one differential table (T1), named
+/// after its presentation id:
+///
+/// ```yaml
+/// presentation: fever                # the file name
+/// reviewed_by: "Dr …"                # required (T2)
+/// show_possible_causes: false        # false when left out (D9)
+/// label: {en, si, ta}                # the home screen choice
+/// hint: {en, si, ta}
+/// question_cap: 8                    # above the number of ask_first questions (C11)
+/// warning_signs: [...]               # definitions, as above
+/// tests: [...]
+/// differentials:
+///   - id: cause_a
+///     label: {en, si, ta}            # unique in every language
+///     must_not_miss: true            # false when left out
+///     band: see_doctor_today         # emergency, see_doctor_today, see_doctor_soon, self_care
+///     service: opd                   # needs a directory row with this service type
+///     likely_test: full_blood_count  # a test id (D4)
+///     warning_signs: [bleeding_gums] # at least one (D6)
+///     applies_to: {age_bands: [under_5], sex: [female]}   # left out, or [all]: everyone
+/// questions:
+///   - id: fever_days                 # defined here: id, text, label, answers
+///     text: {en, si, ta}
+///     label: {en, si, ta}            # short form for the check screen
+///     answers: [under_2_days, 2_to_4_days, over_4_days]  # labels from vocabulary/
+///     watch_for: [bleeding_gums]     # optional, warning sign ids
+///     ask_if: {vomiting: "yes"}      # optional, questions in this bank
+///   - id: breathing_hard             # listed by id: a shared question
+///     ask_first: true                # a screening question
+/// evidence:
+///   - when: {fever_days: over_4_days}   # required; every pair must hold
+///     supports: [cause_a]
+///     rules_out: [cause_c]
+/// ```
+///
+/// **`redflags.yaml`**: `reviewed_by`; optional `warning_signs` (definitions,
+/// for `watch_for`); `questions`, the shared questions (id, text, label,
+/// answers, watch_for), which a presentation brings in by listing the id,
+/// with its own `ask_first` and `ask_if`; and `rules`:
+///
+/// ```yaml
+/// rules:
+///   - id: rf_bleeding
+///     reason: {en, si, ta}           # shown on the emergency card
+///     when: {bleeding: "yes"}        # any question in the bundle
+///     patterns:                      # en, si, ta, romanised
+///       en: ["bleeding gums"]
+///     age_bands: [under_5]           # left out, or [all]: every band
+/// ```
+///
+/// **`not-covered.yaml`**: `reviewed_by`, `band`, `service`, an optional
+/// `likely_test` (a test id, with `tests` definitions if needed), and
+/// `warning_signs`: definitions, all shown on the card, at least one (C10,
+/// D6).
+///
+/// **`vocabulary/*.yaml`**: a label and optional synonyms for every answer
+/// value, each value defined once; `common.yaml` holds the shared ones.
+///
+/// ```yaml
+/// answers:
+///   "yes":
+///     label: {en: "Yes", si: "…", ta: "…"}
+///     synonyms: {en: [yeah], romanised: [ow, aam]}   # en, si, ta, romanised
+/// ```
+///
+/// **`tips/<topic>.yaml`**: `topic` (the file name), `label`, and `tips`,
+/// each with `id`, `title`, `summary`, optional `body`, `source` and
+/// `published` (YYYY-MM-DD).
+///
+/// **`directory/<district>.csv`**, one file per district: columns `id`,
+/// `name_en`, `name_si`, `name_ta`, `service_types` (separated by `;`, e.g.
+/// `opd;etu`), `clinic_days_*`, `hours_*`, `services_*`, `bring_*` (each in
+/// en, si and ta), `free` and `synthetic` (`true` or `false`), `last_updated`
+/// (YYYY-MM-DD), and an optional `maps_url` (https). Emergency units have
+/// the service type `etu`.
+///
+/// **`model/model.yaml`**: copied unchanged into the bundle's `model`; it
+/// needs `version`, `prompt` and `response_schema`.
+///
+/// **`banned-terms.yaml`**: the terms card text must not contain (D3); its
+/// header says what is scanned for what.
+library;
+
+export 'src/banned_terms.dart' show BannedKind, BannedTerms, Scan;
+export 'src/builder.dart'
+    show
+        BundleResult,
+        buildBundle,
+        c9Presentations,
+        contentVersion,
+        emergencyService;
+export 'src/cli.dart' show findRepoRoot, runBundle, usage;
+export 'src/csv.dart' show parseCsv;
+export 'src/report.dart';
+export 'src/sources.dart' show plain, readContent;

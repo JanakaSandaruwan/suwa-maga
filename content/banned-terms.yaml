@@ -1,0 +1,225 @@
+# Terms card text must never contain (D3, and the acceptance list: no
+# condition named as a conclusion, and no medicine, dose, diet or fluid
+# advice). tools/bundle fails the build on any match.
+#
+# This is a starter list. The clinician extends it, and a native speaker
+# extends the Sinhala and Tamil entries, which are few so far.
+#
+# What is scanned, and for which lists:
+#
+#   card text: warning signs (watch_for included),     every list
+#     likely tests, red-flag reasons, the not-covered
+#     card
+#   cause labels, shown only in the possible-causes    every list but
+#     line (D9)                                        conditions
+#   tips: title, summary, body                         medicines, doses,
+#                                                      diet_and_fluids
+#
+# Question text and answer labels are not scanned: a question may ask about
+# a condition the patient already knows they have, or a medicine they took.
+#
+# How a term matches. The text and the term are first folded the way the
+# red-flag matcher folds text, so case, accents, punctuation and spacing
+# don't matter.
+#   - A term in Latin letters matches whole words: "tb" matches "TB test" but
+#     not "tablet". End it with * to match the start of a word, so
+#     "antibiotic*" also matches "antibiotics".
+#   - A Sinhala or Tamil term matches anywhere, spaces ignored, since case
+#     endings attach to the word.
+#   - patterns are regular expressions over the lower-case text, punctuation
+#     kept, so they can match "500mg" or "80%".
+# Every term is checked against the text in every language.
+#
+# Keep terms specific. A term that also describes a symptom blocks a real
+# warning sign: "drink" alone would block "not able to drink", so the list
+# has "drink plenty" instead.
+
+conditions:
+  terms:
+    - dengue
+    - dhf
+    - typhoid
+    - paratyphoid
+    - enteric fever
+    - malaria
+    - leptospirosis
+    - rat fever
+    - chikungunya
+    - influenza
+    - flu
+    - covid*
+    - coronavirus
+    - pneumonia
+    - bronchitis
+    - bronchiolitis
+    - tuberculosis
+    - tb
+    - whooping cough
+    - pertussis
+    - asthma
+    - copd
+    - sepsis
+    - septicaemia
+    - septicemia
+    - meningitis
+    - encephalitis
+    - hepatitis
+    - measles
+    - chickenpox
+    - chicken pox
+    - mumps
+    - urinary tract infection
+    - uti
+    - appendicitis
+    - heart attack
+    - heart failure
+    - viral fever
+    - viral infection
+    - bacterial infection
+    - cancer
+    # Sinhala: dengue, malaria, typhoid, pneumonia, rat fever
+    - ඩෙංගු
+    - මැලේරියා
+    - ටයිෆොයිඩ්
+    - නියුමෝනියා
+    - මී උණ
+    # Tamil: dengue, malaria, typhoid, pneumonia, rat fever
+    - டெங்கு
+    - மலேரியா
+    - டைபாய்டு
+    - நிமோனியா
+    - எலிக்காய்ச்சல்
+
+conclusions:
+  terms:
+    - diagnos*
+    - you are suffering
+    - suffering from
+    - you have got
+    - confirmed
+    - definitely
+    - certainly
+    - most likely
+    - probably
+    - probable
+    - percent
+    - per cent
+  patterns:
+    - '\d+\s*%'
+
+medicines:
+  terms:
+    - paracetamol
+    - panadol
+    - acetaminophen
+    - ibuprofen
+    - brufen
+    - aspirin
+    - diclofenac
+    - mefenamic
+    - nsaid*
+    - painkiller*
+    - pain killer*
+    - antibiotic*
+    - amoxicillin
+    - amoxycillin
+    - augmentin
+    - azithromycin
+    - ciprofloxacin
+    - doxycycline
+    - antimalarial*
+    - chloroquine
+    - primaquine
+    - steroid*
+    - prednisolone
+    - dexamethasone
+    - salbutamol
+    - ventolin
+    - antihistamine*
+    - cetirizine
+    - chlorpheniramine
+    - piriton
+    - domperidone
+    - ondansetron
+    - omeprazole
+    - antacid*
+    - vitamin*
+    - supplement*
+    - paspanguwa
+    # Sinhala: paracetamol, Panadol
+    - පැරසිටමෝල්
+    - පැනඩෝල්
+    # Tamil: paracetamol, Panadol
+    - பாராசிட்டமால்
+    - பனடோல்
+
+doses:
+  terms:
+    - mg
+    - mcg
+    - ml
+    - milligram*
+    - microgram*
+    - millilitre*
+    - milliliter*
+    - tablet*
+    - capsule*
+    - syrup*
+    - teaspoon*
+    - tablespoon*
+    - dose*
+    - dosage*
+    # Tamil: tablet
+    - மாத்திரை
+  patterns:
+    - '\d+(\.\d+)?\s*(mg|mcg|ml|g)\b'
+
+diet_and_fluids:
+  terms:
+    - drink plenty
+    - drink more
+    - drink lots
+    - drink enough
+    - drink at least
+    - keep drinking
+    - should drink
+    - must drink
+    - plenty of fluids
+    - plenty of water
+    - more fluids
+    - extra fluids
+    - fluid intake
+    - glasses of water
+    - cups of
+    - litres of
+    - liters of
+    - oral rehydration
+    - ors
+    - jeevani
+    - king coconut
+    - thambili
+    - kurumba
+    - kanji
+    - kola kanda
+    - porridge
+    - rice water
+    - soup
+    - juice
+    - papaya lea*
+    - koththamalli
+    - kothamalli
+    - coriander
+    - diet*
+    - eat plenty
+    - eat more
+    - eat less
+    - eat only
+    - should eat
+    - avoid eating
+    - do not eat
+    # Sinhala: Jeevani (oral rehydration salts), king coconut
+    - ජීවනී
+    - තැඹිලි
+    # Tamil: tender coconut water, kanji
+    - இளநீர்
+    - கஞ்சி

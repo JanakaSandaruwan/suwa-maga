@@ -1,0 +1,67 @@
+# Sample content for the bundler's tests; not clinical content.
+presentation: sample_fever
+reviewed_by: Sample reviewer (not clinical content)
+show_possible_causes: false
+label: {en: Sample fever, si: "[si] Sample fever", ta: "[ta] Sample fever"}
+hint: {en: Sample hint, si: "[si] Sample hint", ta: "[ta] Sample hint"}
+question_cap: 4
+
+warning_signs:
+  - id: ws_a
+    text: {en: Sample warning A, si: "[si] Sample warning A", ta: "[ta] Sample warning A"}
+  - id: ws_b
+    text: {en: Sample warning B, si: "[si] Sample warning B", ta: "[ta] Sample warning B"}
+  - id: ws_c
+    text: {en: Sample warning C, si: "[si] Sample warning C", ta: "[ta] Sample warning C"}
+  - id: ws_days
+    text: {en: Sample warning to watch for, si: "[si] Sample warning to watch for", ta: "[ta] Sample warning to watch for"}
+
+tests:
+  - id: t_sample
+    text: {en: Sample test, si: "[si] Sample test", ta: "[ta] Sample test"}
+
+differentials:
+  - id: cause_a
+    label: {en: Sample cause A, si: "[si] Sample cause A", ta: "[ta] Sample cause A"}
+    must_not_miss: true
+    band: see_doctor_today
+    service: opd
+    likely_test: t_sample
+    warning_signs: [ws_a]
+  - id: cause_b
+    label: {en: Sample cause B, si: "[si] Sample cause B", ta: "[ta] Sample cause B"}
+    band: self_care
+    service: opd
+    likely_test: t_sample
+    warning_signs: [ws_b, ws_a]
+  - id: cause_c
+    label: {en: Sample cause C, si: "[si] Sample cause C", ta: "[ta] Sample cause C"}
+    band: see_doctor_soon
+    service: opd
+    likely_test: t_sample
+    warning_signs: [ws_c]
+    applies_to:
+      age_bands: [under_5]
+      sex: [female, male]
+
+questions:
+  - id: q_screen_bleeding
+    ask_first: true
+  - id: q_days
+    text: {en: "How many days, sample?", si: "[si] How many days, sample?", ta: "[ta] How many days, sample?"}
+    label: {en: How long, si: "[si] How long", ta: "[ta] How long"}
+    answers: [under_3, 3_plus]
+    watch_for: [ws_days]
+  - id: q_rash
+    text: {en: Sample rash question?, si: "[si] Sample rash question?", ta: "[ta] Sample rash question?"}
+    label: {en: Rash, si: "[si] Rash", ta: "[ta] Rash"}
+    answers: ["yes", "no"]
+    ask_if: {q_days: 3_plus}
+
+evidence:
+  - when: {q_days: under_3}
+    supports: [cause_b]
+    rules_out: [cause_a]
+  - when: {q_days: 3_plus, q_rash: "yes"}
+    supports: [cause_a]
+    rules_out: [cause_b]

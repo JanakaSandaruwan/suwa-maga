@@ -1,0 +1,13 @@
+# Sample banned terms for the bundler's tests; not the real list.
+conditions:
+  terms: [samplitis, "sample fever syndrome"]
+conclusions:
+  terms: ["diagnos*"]
+  patterns: ['\d+\s*%']
+medicines:
+  terms: ["samplomycin*"]
+doses:
+  terms: ["tablet*"]
+  patterns: ['\b\d+\s*mg\b']
+diet_and_fluids:
+  terms: ["drink plenty"]

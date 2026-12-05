@@ -1,15 +1,16 @@
 # Checks on every push, run by the Cloud Build trigger on the GitHub repo (T03 sets it up).
-# T04 adds the content bundle step (tools/bundle) before the app checks.
+# The content bundle comes first: tools/bundle checks content/ and writes
+# app/assets/content.json, then the app checks run.
 #
 # Flutter is pinned to the version the team builds with; bump _FLUTTER_VERSION when the
 # team upgrades. No published Flutter image carries 3.50 yet, so the step clones the tag.
+# One step, so the Flutter checkout is shared by the bundler and the app.
 substitutions:
   _FLUTTER_VERSION: 3.50.1
 
 steps:
-  - id: app-checks
+  - id: checks
     name: ubuntu:24.04
-    dir: app
     entrypoint: bash
     args:
       - -euo
@@ -23,9 +24,27 @@ steps:
         export PATH="/opt/flutter/bin:$$PATH"
         flutter --disable-analytics
         flutter --version
-        flutter pub get
-        flutter analyze
-        flutter test
+
+        echo "--- Content bundle (tools/bundle)"
+        # --allow-incomplete while content is still landing (T05, T06, T07, T10, T16):
+        # a file that isn't there yet is a notice and nothing is written, but every
+        # file that is there is checked in full. Drop the flag once content/ is
+        # complete, so a missing file fails the build.
+        (
+          cd tools/bundle
+          flutter pub get
+          flutter analyze
+          flutter test
+          dart run bin/bundle.dart --allow-incomplete
+        )
+
+        echo "--- App (app)"
+        (
+          cd app
+          flutter pub get
+          flutter analyze
+          flutter test
+        )
 
 timeout: 1800s
 options:

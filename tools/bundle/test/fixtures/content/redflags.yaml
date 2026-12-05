@@ -1,0 +1,27 @@
+# Sample content for the bundler's tests; not clinical content.
+reviewed_by: Sample reviewer (not clinical content)
+
+warning_signs:
+  - id: ws_shared
+    text: {en: Sample shared warning, si: "[si] Sample shared warning", ta: "[ta] Sample shared warning"}
+
+questions:
+  - id: q_screen_bleeding
+    text: {en: Sample screening question?, si: "[si] Sample screening question?", ta: "[ta] Sample screening question?"}
+    label: {en: Screening, si: "[si] Screening", ta: "[ta] Screening"}
+    answers: ["yes", "no"]
+    watch_for: [ws_shared]
+
+rules:
+  - id: rf_sample_bleeding
+    reason: {en: sample bleeding, si: "[si] sample bleeding", ta: "[ta] sample bleeding"}
+    when: {q_screen_bleeding: "yes"}
+    patterns:
+      en: [sample bleeding]
+      si: ["[si] sample bleeding"]
+      ta: ["[ta] sample bleeding"]
+      romanised: [sample le]
+  - id: rf_sample_child_days
+    reason: {en: a long sample fever in a young child, si: "[si] a long sample fever in a young child", ta: "[ta] a long sample fever in a young child"}
+    when: {q_days: 3_plus}
+    age_bands: [under_5]

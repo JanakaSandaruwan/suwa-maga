@@ -1,0 +1,9 @@
+# Sample content for the bundler's tests; not clinical content.
+answers:
+  under_3:
+    label: {en: Under 3 days, si: "[si] Under 3 days", ta: "[ta] Under 3 days"}
+    synonyms:
+      en: [two days]
+      romanised: [deka]
+  3_plus:
+    label: {en: 3 days or more, si: "[si] 3 days or more", ta: "[ta] 3 days or more"}
