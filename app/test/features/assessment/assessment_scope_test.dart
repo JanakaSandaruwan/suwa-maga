@@ -10,6 +10,7 @@ import 'package:suwa_maga/features/assessment/home_screen.dart';
 import 'package:suwa_maga/features/assessment/question_screen.dart';
 import 'package:suwa_maga/features/emergency/call_1990_button.dart';
 import 'package:suwa_maga/features/language/language_button.dart';
+import 'package:suwa_maga/features/tips/tips_screen.dart';
 
 import 'assessment_test_support.dart';
 
@@ -189,6 +190,8 @@ void main() {
     await tester.tap(find.text('Health tips'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Placeholder \u00B7 built in T16'), findsOneWidget);
+    // TipsScreen shows its placeholder with no content bundle and the tips
+    // with one; either way it is the tips route.
+    expect(find.byType(TipsScreen), findsOneWidget);
   });
 }
