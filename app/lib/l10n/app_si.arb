@@ -152,6 +152,6 @@
   "tips_prototype_notice": "This is a test version. A doctor has not checked these tips yet.",
   "tips_published": "Published {date}",
   "tips_source": "Source: {source}",
-  "tips_source_note": "Every tip here comes from Ministry of Health or Health Promotion Bureau material, with the date it was published. Nothing on this screen is written by AI.",
+  "tips_source_note": "Every tip here is based on Ministry of Health material, with the date it was published. The app never makes up a tip.",
   "tips_title": "Health tips"
 }

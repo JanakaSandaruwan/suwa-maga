@@ -361,9 +361,8 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(
             find.text(
-              'Every tip here comes from Ministry of Health or Health '
-              'Promotion Bureau material, with the date it was published. '
-              'Nothing on this screen is written by AI.',
+              'Every tip here is based on Ministry of Health material, with '
+              'the date it was published. The app never makes up a tip.',
             ),
             findsOneWidget,
           );

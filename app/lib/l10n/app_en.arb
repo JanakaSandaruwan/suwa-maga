@@ -342,7 +342,7 @@
     "description": "Tips screen: who published the tip, shown on every tip (H2). {source} is reviewed content, for example 'Health Promotion Bureau'.",
     "placeholders": {"source": {"type": "String"}}
   },
-  "tips_source_note": "Every tip here comes from Ministry of Health or Health Promotion Bureau material, with the date it was published. Nothing on this screen is written by AI.",
+  "tips_source_note": "Every tip here is based on Ministry of Health material, with the date it was published. The app never makes up a tip.",
   "@tips_source_note": {"description": "Tips screen: footer about sources (H2, H3)."},
   "tips_title": "Health tips",
   "@tips_title": {"description": "Tips screen: title (H1)."}
