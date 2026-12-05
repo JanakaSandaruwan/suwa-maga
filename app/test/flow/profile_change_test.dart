@@ -13,28 +13,12 @@ import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/engine/differential/table_differential_engine.dart';
 import 'package:suwa_maga/features/assessment/check_screen.dart';
 
-import '../fakes/fakes.dart';
 import 'flow_support.dart';
 
 /// The rig's year is 2026: born 1986 is 40 (18 to 64), 1985 is 41, 1956 is
 /// 70 (65 and over), 2023 is 3 (under 5).
 Profile sunil({int birthYear = 1986, Sex sex = Sex.male, String? name}) =>
     Profile(name: name ?? 'Sunil Perera', birthYear: birthYear, sex: sex);
-
-/// A store whose next reads can be held, or fail.
-class _Store extends InMemoryProfileStore {
-  _Store(super.profile);
-
-  Completer<void>? gate;
-  bool fail = false;
-
-  @override
-  Future<Profile?> load() async {
-    await gate?.future;
-    if (fail) throw StateError('unreadable');
-    return profile;
-  }
-}
 
 /// The flow content with fever's causes limited: the serious one to women,
 /// and one more for 65 and over only, which no answer rules out.
@@ -91,13 +75,13 @@ ContentBundle limitedContent() {
 void main() {
   /// Starts an interview for [profile] and taps [answers] to the check
   /// screen.
-  Future<(FlowRig, _Store)> toCheck(
+  Future<(FlowRig, HeldProfileStore)> toCheck(
     WidgetTester tester,
     List<String> answers, {
     Profile? profile,
     ContentBundle? content,
   }) async {
-    final store = _Store(profile ?? sunil());
+    final store = HeldProfileStore(profile ?? sunil());
     final rig = FlowRig(content: content, profiles: store);
     await rig.pump(tester);
     await tapText(tester, 'Fever');

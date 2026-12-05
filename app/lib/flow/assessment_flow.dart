@@ -28,7 +28,21 @@ import 'patient.dart';
 ///    at either check ends the interview on the emergency card (R2).
 /// 3. The engine picks the next question or stops (T3). Once it stops, the
 ///    check screen plays every answer back (C7); a fix there is a new answer
-///    and starts again at 2. Confirming builds the card.
+///    and starts again at 2, with what the patient typed or said matched
+///    again first (below). Confirming builds the card.
+///
+/// **What the patient typed or said** in this interview is kept on it, in
+/// memory only: every typed answer, the open prompt's included, and every
+/// transcript, as matched at 1. Back doesn't drop it: the answer is undone,
+/// but the words were still said. A fix, or a new age band or sex from the
+/// profile, matches all of it again with the current patient, then the
+/// answers, then runs the engine (R1, E3 order), so a rule limited to the
+/// new age band can fire on words typed before the change (R5). A fix alone
+/// can't make a text-only rule newly match, since the age band is the
+/// matcher's only other input, but it runs the same check. The kept text
+/// is never stored, logged or added to a model request; it is dropped when
+/// the interview ends (a card, or back home), when a new one starts, and
+/// with the app when it closes (P4, X1).
 ///
 /// The model is only ever reached through [AnswerExtractor], so the request
 /// builder in `lib/gemini/` is the one place that talks to Gemini (X1, X2).
@@ -85,10 +99,14 @@ import 'patient.dart';
 ///
 /// **A profile changed mid-interview (P3).** The check screen's profile line
 /// opens the profile, and when it closes the flow reads it again. A new age
-/// band or sex is a new answer, as a fix is (R1): red flags, then the engine,
-/// on the answers so far, which may give the emergency card (R5), more
-/// questions, or a new check screen. A new age in the same band only changes
-/// the profile line; a new name changes nothing. Confirm waits for the read.
+/// band or sex is a new answer, as a fix is (R1): red flags on what the
+/// patient typed or said and on the answers so far, then the engine, which
+/// may give the emergency card (R5), more questions, or a new check screen.
+/// If Back left the check screen while the profile was read, that check runs
+/// when the question on screen is answered: for a typed or spoken answer,
+/// before the model call (E3). A new age in the same band only
+/// changes the profile line; a new name changes nothing. Confirm waits for
+/// the read.
 class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// Callers name the private parameters without the underscore:
   /// `content:`, `redFlags:`, `engine:`, `cards:`, `extractor:`, `profiles:`.
@@ -198,6 +216,8 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
       return null;
     }
     _homeNotice = null;
+    // P4: nothing typed or said in an earlier interview carries over.
+    _interview?.said.clear();
     return _interview = _Interview(patient);
   }
 
@@ -222,6 +242,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     if (interview == null || step.busy) return;
     // E3: red flags on the raw text, before any model call.
     if (_textHit(context, interview, text)) return;
+    if (_recheckHit(context, interview, step)) return;
     final result = await _read(context, interview, step, TypedAnswer(text));
     if (result == null || !context.mounted) return;
     _useReading(context, interview, step, result);
@@ -234,6 +255,8 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   ) async {
     final interview = _current(step);
     if (interview == null || step.busy) return _wipe(clip);
+    // E3: what is known before the call is checked before it.
+    if (_recheckHit(context, interview, step)) return _wipe(clip);
     final result = await _read(context, interview, step, clip);
     if (result == null || !context.mounted) return;
     // E3: the transcript before any answer from the call is used.
@@ -272,7 +295,9 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     final question = step.state.presentation?.question(id);
     if (interview == null || question?.answer(answer) == null) return;
     if (step.state.answers[id] == answer) return;
-    // R1: a fix is a new answer: red flags, then the engine.
+    // R1: a fix is a new answer: red flags, what was typed or said first,
+    // then the engine.
+    interview.recheck = true;
     _advance(context, interview, step.state.answer({id: answer}));
   }
 
@@ -282,6 +307,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
       return;
     }
     if (step.state.unsure.contains(id)) return;
+    interview.recheck = true;
     _advance(context, interview, step.state.notSure(id));
   }
 
@@ -293,9 +319,11 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
 
   /// The patient closed the profile they opened from the check screen (P3).
   /// It is read again and becomes the interview's patient. A new age band or
-  /// sex is a new answer, as a fix is (R1); a new age in the same band only
-  /// changes the profile line; a new name changes nothing. A profile that
-  /// can't be read leaves the patient as it was.
+  /// sex is a new answer, as a fix is (R1), and what the patient typed or
+  /// said is matched again first: a rule limited to the new age band may
+  /// match words typed before (R5). A new age in the same band only changes
+  /// the profile line; a new name changes nothing. A profile that can't be
+  /// read leaves the patient as it was.
   Future<void> _onProfileClosed(_Check step, BuildContext context) async {
     final interview = _current(step);
     final store = _profiles;
@@ -310,10 +338,15 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     final before = interview.patient;
     final after = Patient.fromProfile(profile, year: _year());
     interview.patient = after;
+    final changed = after.ageBand != before.ageBand || after.sex != before.sex;
+    // Before the next answers are used: at once on the check screen, or when
+    // Back left it meanwhile, once the question on screen is answered, and
+    // for a typed or spoken answer before the model call (E3).
+    if (changed) interview.recheck = true;
     // On a question, its answer runs the engine with the new patient.
     final top = interview.top;
     if (top is! _Check || !context.mounted) return;
-    if (after.ageBand != before.ageBand || after.sex != before.sex) {
+    if (changed) {
       _advance(context, interview, top.state);
     } else if (after.age != before.age) {
       _show(context, interview, top, from: top);
@@ -342,7 +375,8 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
 
   // The interview.
 
-  /// Red flags on the answer set, then the engine: the next question, the
+  /// Red flags on the answer set (after a fix or a new age band or sex, on
+  /// what was typed or said first), then the engine: the next question, the
   /// check screen, or with [confirmed] the card. [from] is the question just
   /// answered, so that asking it again is shown as a re-ask (C6).
   void _advance(
@@ -353,10 +387,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     bool confirmed = false,
   }) {
     final presentation = state.presentation!;
-    final rule = _redFlags.matchAnswers(
-      state.answers,
-      ageBand: interview.patient.ageBand,
-    );
+    final rule = _redFlagIn(interview, state.answers);
     if (rule != null) return _emergency(context, _cards.emergency(rule));
 
     final next = _engine.next(
@@ -443,10 +474,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     ExtractionResult result,
   ) {
     final answers = _inBank(result.answers, _bank(_content.presentations));
-    final rule = _redFlags.matchAnswers(
-      answers,
-      ageBand: interview.patient.ageBand,
-    );
+    final rule = _redFlagIn(interview, answers);
     if (rule != null) return _emergency(context, _cards.emergency(rule));
 
     final presentation = _presentationFor(answers);
@@ -569,9 +597,41 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     return null;
   }
 
-  /// R2: a red flag in typed text or a transcript ends the interview.
+  /// R2: a red flag in typed text or a transcript ends the interview. The
+  /// text is kept on the interview, to match again if the patient changes.
   bool _textHit(BuildContext context, _Interview interview, String text) {
+    interview.said.add(text);
     final rule = _redFlags.matchText(text, ageBand: interview.patient.ageBand);
+    if (rule == null) return false;
+    _emergency(context, _cards.emergency(rule));
+    return true;
+  }
+
+  /// R1: the rule the whole answer set [answers] triggers, or null. After a
+  /// fix or a new age band or sex ([_Interview.recheck]), everything the
+  /// patient typed or said in this interview is matched first, again, with
+  /// the current patient: text before answers, as at the first check (E3),
+  /// so a rule limited to the new age band can fire on earlier words (R5).
+  RedFlagRule? _redFlagIn(_Interview interview, Map<String, String> answers) {
+    final ageBand = interview.patient.ageBand;
+    if (interview.recheck) {
+      interview.recheck = false;
+      for (final said in interview.said) {
+        final rule = _redFlags.matchText(said, ageBand: ageBand);
+        if (rule != null) return rule;
+      }
+    }
+    return _redFlags.matchAnswers(answers, ageBand: ageBand);
+  }
+
+  /// A new age band or sex not yet checked: the profile read landed after
+  /// Back left the check screen ([_Interview.recheck]). A typed or spoken
+  /// answer to [step] runs that check, kept text then the answers so far,
+  /// before its model call, so the emergency card never waits on the call
+  /// and still shows when it fails (E3).
+  bool _recheckHit(BuildContext context, _Interview interview, _Ask step) {
+    if (!interview.recheck) return false;
+    final rule = _redFlagIn(interview, step.state.answers);
     if (rule == null) return false;
     _emergency(context, _cards.emergency(rule));
     return true;
@@ -585,6 +645,8 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// Ends the interview. The screens keep their last models until they are
   /// gone; callbacks from them find no interview and do nothing.
   void _finish() {
+    // P4, X1: what the patient typed or said goes with the interview.
+    _interview?.said.clear();
     _interview = null;
     _homeBusy = false;
     _homeNotice = null;
@@ -723,6 +785,16 @@ class _Interview {
 
   /// The profile being read again; Confirm waits for it.
   Future<Object?>? reloading;
+
+  /// What the patient typed, and the transcripts of what they said, in this
+  /// interview, oldest first: every text [AssessmentFlow._textHit] matched.
+  /// In memory only, and only here: never stored, logged or sent to the
+  /// model, and cleared when the interview ends or another starts (P4, X1).
+  final List<String> said = [];
+
+  /// Whether [said] is matched again, with the current patient, before the
+  /// next answers are used: set by a fix and by a new age band or sex.
+  bool recheck = false;
 
   final List<_Step> steps = [];
 
