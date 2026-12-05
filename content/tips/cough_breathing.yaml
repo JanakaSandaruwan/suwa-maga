@@ -22,6 +22,16 @@
 #   Chest Diseases. `published` is the issue's printed date, 23-29 March
 #   2026, which the report prints on every page.
 #   https://www.epid.gov.lk/storage/post/pdfs/en_6a151f4c02ac1_Vol_53_no_13-english.pdf
+#
+#   Annual Performance Report 2024, Ministry of Health & Mass Media,
+#   presented to Parliament on 7 October 2025. Section 1.1 backs "free" in
+#   cough_two_weeks: the Ministry gives healthcare to all citizens free of
+#   charge at the point of delivery. Not shown in the app; the tip's
+#   `source` stays the Weekly Epidemiological Report, which also says it.
+#   https://www.parliament.lk/uploads/businessdocs/english/22539_english_2025-10-07.pdf
+#
+# Each tip has a comment with the page and section of its source it
+# paraphrases.
 
 topic: cough_breathing
 label: {en: "Cough and breathing", si: "කැස්ස සහ හුස්ම ගැනීම", ta: "இருமல் மற்றும் சுவாசம்"}
@@ -35,6 +45,7 @@ tips:
       en: "When you cough or sneeze, cover your nose and mouth with a tissue or handkerchief. Throw the tissue away safely after you use it."
       si: "කසින විට හෝ කිවිසුම් යන විට ටිෂූ කඩදාසියකින් හෝ ලේන්සුවකින් නාසය සහ මුව වසා ගන්න. භාවිත කළ ටිෂූ කඩදාසිය ආරක්ෂිතව ඉවත් කරන්න."
       ta: "இருமும்போதும் தும்மும்போதும் டிஷ்யூ அல்லது கைக்குட்டையால் மூக்கையும் வாயையும் மூடுங்கள். பயன்படுத்திய டிஷ்யூவைப் பாதுகாப்பாக அப்புறப்படுத்துங்கள்."
+    # Influenza fact sheet p.3, "Prevention and Vaccination", bullet 1.
     source: &influenza_fact_sheet
       en: "Epidemiology Unit, Ministry of Health: Seasonal Influenza Fact Sheet"
       si: "වසංගත රෝග විද්‍යා අංශය, සෞඛ්‍ය අමාත්‍යාංශය: සෘතුමය ඉන්ෆ්ලුවන්සා පිළිබඳ තොරතුරු පත්‍රිකාව"
@@ -50,6 +61,7 @@ tips:
       en: "Wash your hands with soap and water many times a day, most of all after you cough or sneeze. Try not to touch your eyes, nose or mouth."
       si: "දිනකට කිහිප වතාවක් සබන් සහ වතුරෙන් අත් සෝදන්න, විශේෂයෙන් කැස්සෙන් හෝ කිවිසුමෙන් පසු. ඇස්, නාසය හෝ මුව අතින් ඇල්ලීමෙන් වළකින්න."
       ta: "ஒரு நாளில் பல முறை சவர்க்காரமும் நீரும் கொண்டு கைகளைக் கழுவுங்கள், குறிப்பாக இருமிய பின் அல்லது தும்மிய பின். கண், மூக்கு, வாயைத் தொடாமல் இருக்க முயலுங்கள்."
+    # Influenza fact sheet p.3, "Prevention and Vaccination", bullets 2 and 3.
     source: *influenza_fact_sheet
     published: 2025-07-29
 
@@ -66,6 +78,7 @@ tips:
       en: "Try to keep away from people who are sick."
       si: "අසනීප වූ අය සමඟ සමීපව ගැවසීමෙන් වළකින්න."
       ta: "நோயுற்றவர்களுடன் நெருக்கமாக இருப்பதைத் தவிர்க்க முயலுங்கள்."
+    # Influenza fact sheet p.3, "Prevention and Vaccination", bullets 4 and 5.
     source: *influenza_fact_sheet
     published: 2025-07-29
 
@@ -82,6 +95,7 @@ tips:
       en: "A long-term illness means something like heart, lung, kidney or liver disease, or diabetes. Anyone whose cough or fever is getting worse should also see a doctor."
       si: "දිගුකාලීන රෝග යනු හෘද, පෙනහළු, වකුගඩු හෝ අක්මා රෝග, හෝ දියවැඩියාව වැනි දේය. කැස්ස හෝ උණ වැඩි වන ඕනෑම කෙනෙක් ද වෛද්‍යවරයෙකු හමුවිය යුතුය."
       ta: "நீண்டகால நோய் என்பது இதயம், நுரையீரல், சிறுநீரகம் அல்லது ஈரல் நோய், அல்லது நீரிழிவு போன்றவை. இருமல் அல்லது காய்ச்சல் மோசமாகும் எவரும் வைத்தியரைச் சந்திக்க வேண்டும்."
+    # Influenza fact sheet p.2, "Who is at Risk" and "Treatment".
     source: *influenza_fact_sheet
     published: 2025-07-29
 
@@ -98,6 +112,9 @@ tips:
       en: "Weight loss, fever or sweating at night with a long cough are more reasons to go. A doctor can check it for TB."
       si: "දිගු කැස්සක් සමඟ බර අඩු වීම, උණ හෝ රාත්‍රියේ දහඩිය දැමීම ඇත්නම්, යාමට තවත් හේතු වේ. වෛද්‍යවරයෙකුට එය ක්ෂය රෝගය (TB) දැයි පරීක්ෂා කළ හැක."
       ta: "நீண்ட இருமலுடன் எடை குறைதல், காய்ச்சல் அல்லது இரவில் வியர்த்தல் இருந்தால், செல்ல இன்னும் காரணம் உண்டு. அது காசநோயா (TB) என்று வைத்தியர் பரிசோதிக்கலாம்."
+    # Weekly Epidemiological Report p.1, "National Response", and p.2, the
+    # box for medical officers. "Free": also the Annual Performance Report
+    # 2024, section 1.1 (see the header).
     source:
       en: "Epidemiology Unit, Ministry of Health: Weekly Epidemiological Report, Vol. 53 No. 13"
       si: "වසංගත රෝග විද්‍යා අංශය, සෞඛ්‍ය අමාත්‍යාංශය: සතිපතා වසංගත රෝග විද්‍යා වාර්තාව, 53 වෙළුම, 13 අංකය"
