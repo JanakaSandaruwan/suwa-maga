@@ -41,32 +41,33 @@ Task keys go in issue and PR titles. Owned paths never overlap within a wave.
 | --- | --- | --- | --- | --- |
 | T01 | Workflow setup (this document) | V4 | `AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore`, `docs/workflow.md`, `docs/review-checklist.md`, `docs/ai-tools/`, `docs/architecture.md`, `.github/`, `.agents/`, `.claude/`, `scripts/claim.sh`, `scripts/claims.sh` | — |
 | T02 | App skeleton and contracts: Flutter project, the layout below, dependencies from the architecture, Noto Sans Sinhala and Tamil, theme, router with every screen as a placeholder, app shell with a slot for the 1990 button, interfaces and models in `core/contracts/` (including the `content.json` shape), fakes, ARB files with keys for the six designed screens, `cloudbuild.yaml` | Q5, Q7 | `app/` except folders later tasks own, `cloudbuild.yaml` | T01 |
+| T22 | Differential engine and possible-causes line: requirements and design ([#24](https://github.com/JanakaSandaruwan/suwa-maga/issues/24)) | T1, T3, T4, T5, T6, C5, C6, C11, D3, D9, V1 | `docs/requirements-and-ux.md`, `docs/architecture.md`, `docs/workflow.md`, `AGENTS.md` | T01 |
 
 ### Wave 1: parallel
 
 | Key | Task | Requirements | Owned paths | After |
 | --- | --- | --- | --- | --- |
 | T03 | Firebase and platform setup: project, Blaze, budget alert, Auth providers, test numbers, `flutterfire configure`, App Check, key restrictions, Cloud Build trigger; mic permission text, Google sign-in URL schemes, `tel:` queries | A1, E1 | `app/android/`, `app/ios/`, `app/lib/firebase_options.dart`, `app/lib/app/bootstrap.dart` | T02 |
-| T04 | Content bundler and checks | T1, T2, L1, D3, D6, V1 | `tools/bundle/`, `content/banned-terms.yaml`, `cloudbuild.yaml` | T02 |
-| T05 | Red flags and shared vocabulary, with the clinician | R1, R3, R5, V1 | `content/redflags.yaml`, `content/vocabulary/common.yaml`, `content/scenarios/redflags/` | T02 |
-| T06 | Pathway A content | C9, D2, D4, D6, T2 | `content/pathways/<a>.yaml`, `content/vocabulary/<a>.yaml`, `content/scenarios/<a>/` | T02, C9 decided |
-| T07 | Pathway B content | C9, D2, D4, D6, T2 | `content/pathways/<b>.yaml`, `content/vocabulary/<b>.yaml`, `content/scenarios/<b>/` | T02, C9 decided |
+| T04 | Content bundler and checks for differential tables: reviewed_by, three languages, every cause with band, service, test and warning signs, every id and answer value known, screening questions under the cap, banned terms | T1, T2, L1, D3, D4, D6, V1 | `tools/bundle/`, `content/banned-terms.yaml`, `cloudbuild.yaml` | T02 |
+| T05 | Red flags, shared screening questions, the not-covered card and shared vocabulary, with the clinician | R1, R3, R5, C10, D6, V1 | `content/redflags.yaml`, `content/not-covered.yaml`, `content/vocabulary/common.yaml`, `content/scenarios/redflags/` | T02 |
+| T06 | Pathway A content: differential table, question bank and evidence, with the clinician; `show_possible_causes` stays false until sign-off | C9, D2, D4, D6, D9, T1, T2 | `content/pathways/<a>.yaml`, `content/vocabulary/<a>.yaml`, `content/scenarios/<a>/` | T02, C9 decided |
+| T07 | Pathway B content: differential table, question bank and evidence, with the clinician; `show_possible_causes` stays false until sign-off | C9, D2, D4, D6, D9, T1, T2 | `content/pathways/<b>.yaml`, `content/vocabulary/<b>.yaml`, `content/scenarios/<b>/` | T02, C9 decided |
 | T08 | Red-flag matcher | R1–R5, E3 | `app/lib/engine/redflags/`, `app/test/engine/redflags/` | T02 |
-| T09 | Tree walker and card builder | T3, T4, C6, C10, C11, D1–D7 | `app/lib/engine/tree/`, `app/lib/engine/card/`, matching tests | T02 |
-| T10 | Gemini extraction: request builder, client, prompt and schema, eval tool | C4, C5, C6, X1, X2, V3 | `app/lib/gemini/`, `app/test/gemini/`, `content/model/`, `tools/eval/` | T02 |
+| T09 | Differential engine and card builder: question choice, stop rules, outcome from the remaining causes, possible-causes ids | T3, T4, C6, C10, C11, D1–D7, D9 | `app/lib/engine/differential/`, `app/lib/engine/card/`, matching tests | T02 |
+| T10 | Gemini extraction: request builder, client, prompt and schema with one enum per question so one sentence can fill several answers, eval tool | C4, C5, C6, X1, X2, V3 | `app/lib/gemini/`, `app/test/gemini/`, `content/model/`, `tools/eval/` | T02 |
 | T11 | Spoken Sinhala test, start now | L8 | `docs/spikes/l8-spoken-sinhala.md`, `tools/spikes/l8/` | — |
 | T12 | Sign-in, profile, on-device storage | A1–A3, P1–P4, X3 | `app/lib/auth/`, `app/lib/profile/`, `app/lib/storage/`, `app/lib/features/onboarding/`, matching tests | T02; T03 for real sign-in |
 | T13 | Language picker and app strings in three languages | L1–L3, L5 | `app/lib/features/language/`, `app/test/features/language/`; translations go in the ARB files under the shared-file rule | T02 |
 | T14 | Assessment screens: home, question, check | C1–C3, C7, C8 | `app/lib/features/assessment/`, matching tests | T02 |
-| T15 | Outcome card, emergency card, 1990 button | D2, D7, E1, E2, Q8 | `app/lib/features/outcome/`, `app/lib/features/emergency/`, matching tests | T02 |
+| T15 | Outcome card with the possible-causes line and disclaimer behind its switch, emergency card, 1990 button | D2, D3, D7, D9, E1, E2, Q8 | `app/lib/features/outcome/`, `app/lib/features/emergency/`, matching tests | T02 |
 | T16 | Tips and directory, screens and content | H1–H4, F1–F4, Q3 | `app/lib/features/tips/`, `app/lib/features/directory/`, `content/tips/`, `content/directory/`, matching tests | T02, F4 decided |
 
 ### Wave 2: integration and acceptance
 
 | Key | Task | Requirements | Owned paths | After |
 | --- | --- | --- | --- | --- |
-| T17 | Assessment flow: wire screens to matcher, walker, Gemini client and card builder | E3, C6, C7, R2 | `app/lib/flow/`, `app/test/flow/` | T08, T09, T10, T14, T15 |
-| T18 | Scenario and acceptance tests: red flags 100%, routing ≥90%, no identifiers reach the model | Acceptance list | `app/test/scenarios/`, `app/integration_test/` | T17 |
+| T17 | Assessment flow: wire screens to matcher, engine, Gemini client and card builder | E3, C6, C7, R2 | `app/lib/flow/`, `app/test/flow/` | T08, T09, T10, T14, T15 |
+| T18 | Scenario and acceptance tests: red flags 100%, routing ≥90%, same answers give the same questions and card, no must-not-miss cause dropped without rule-out evidence, possible-causes rules, no identifiers reach the model | Acceptance list | `app/test/scenarios/`, `app/integration_test/` | T17 |
 | T19 | Device pass: offline, real Android and iPhone, Sinhala and Tamil rendering; bugs filed as `proposed` | E2, Q3, L1 | none | T17 |
 | T20 | Translation review and grade-5 reading check | L6, H4 | none; fixes go in `proposed` issues | T13, T16 |
 | T21 | Submission: demo video, write-up, AI tool list from merged PR descriptions and `docs/ai-tools/`, repo made public | V4 | `docs/submission/` | T18, T19 |
@@ -82,7 +83,7 @@ app/lib/
   core/contracts/                  shared interfaces, models   contract-change PRs only
   core/content/                    content bundle loader       T02
   engine/redflags/                                             T08
-  engine/tree/, engine/card/                                   T09
+  engine/differential/, engine/card/                           T09
   gemini/                                                      T10
   auth/, profile/, storage/, features/onboarding/              T12
   features/language/                                           T13
