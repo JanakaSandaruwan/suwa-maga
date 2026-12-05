@@ -1,0 +1,634 @@
+# Fever (C9): the differential table for presentation A (T06, #7).
+#
+# NOT CLINICALLY REVIEWED. M1 is a prototype (decided 6 Dec 2026, #76): an
+# agent drafted this file from the public sources below, and no clinician
+# has signed it off. Where a source leaves room, the table takes the more
+# urgent band (over-triage rather than miss); each such choice says so.
+#
+# The Sinhala (si) and Tamil (ta) text is an agent draft awaiting a native
+# speaker (#50). L5 stays open until then.
+#
+# Sources (paraphrased, never copied). Each cause, evidence row and choice
+# below names the source, year and section or page it comes from.
+#   [DF-GP]   Epidemiology Unit, Ministry of Health, Sri Lanka. Dengue
+#             illness fact sheet: first contact management of dengue
+#             illness in adults and children for general practitioners and
+#             primary care doctors. September 2012 (based on the national
+#             guidelines on management of DF and DHF, September 2012).
+#             Pages are the fact sheet's own (1 to 4).
+#             https://www.epid.gov.lk/storage/post/pdfs/fact_sheet_on_dengue_for_primary_care_doctors.pdf
+#   [DF-2025] Epidemiology Unit, Ministry of Health & Mass Media, Sri Lanka.
+#             Dengue Fever Fact Sheet, last update June 2025 (4 pages).
+#             https://www.epid.gov.lk/storage/post/pdfs/en_6887cbc5daa14_Dengue_UPDATED.pdf
+#   [LEPTO]   Epidemiology Unit, Ministry of Health and Mass Media, Sri
+#             Lanka. Leptospirosis Fact Sheet, last update May 2025 (3
+#             pages).
+#             https://www.epid.gov.lk/storage/post/pdfs/en_6824d58d6dd63_Leptospirosis_Fact_Sheet_TD.pdf
+#   [IMCI]    WHO. Integrated Management of Childhood Illness: chart
+#             booklet, March 2014. For children 2 months up to 5 years.
+#             Pages are the PDF's page numbers.
+#             https://cdn.who.int/media/docs/default-source/mca-documents/9789241506823_chartbook_eng.pdf
+#   [ITH]     WHO. International Travel and Health, chapter 7: Malaria
+#             (2020 update). Pages are the PDF's page numbers.
+#             https://cdn.who.int/media/docs/default-source/travel-and-health/9789241580472-eng-chapter-7.pdf
+#   [MAL-FS]  WHO. Malaria fact sheet, 4 December 2025.
+#             https://www.who.int/news-room/fact-sheets/detail/malaria
+#   [MAL-SL]  WHO South-East Asia. "WHO certifies Sri Lanka malaria-free",
+#             news release, 5 September 2016.
+#             https://www.who.int/southeastasia/news/detail/05-09-2016-who-certifies-sri-lanka-malaria-free
+#             WHO Sri Lanka. "Sri Lanka's success in eliminating malaria
+#             but need for vigilance against re-introduction", 24 April
+#             2022.
+#             https://www.who.int/srilanka/news/detail/24-04-2022-sri-lanka-s-success-in-eliminating-malaria-but-need-for-vigilance-against-re-introduction
+#   [TYPHOID] WHO. Typhoid fact sheet, 30 March 2023.
+#             https://www.who.int/news-room/fact-sheets/detail/typhoid
+#
+# How the table works (docs/architecture.md, The differential engine)
+#
+# - Emergencies come only from red flags: the nine shared screening
+#   questions from content/redflags.yaml (T05) are asked first, by button
+#   too, and every rule fires on them. No cause here has the emergency band.
+# - Dengue is split by what changes the band in DF-GP: the day of the
+#   fever, pregnancy, a long-term illness, early signs of shock, and age.
+#   Each part is a cause of its own, because a cause has one band.
+# - No cause is self-care. DF-2025 (p. 4) advises seeing a doctor for a
+#   high fever with no clear reason that lasts more than a few days, and
+#   DF-GP (p. 2) has the first blood count on the third day, so the least
+#   urgent card is "see a doctor soon".
+# - Under-5s and people 65 and over always get "see a doctor today" (R5):
+#   only the dengue cause for them, which no answer rules out, decides it.
+#   So, after screening, every cause left for them shares band and service
+#   and the interview stops there.
+# - The question cap (C11) is above the nine screening questions plus the
+#   longest button path (six), with one re-ask to spare.
+#
+# The signs content/redflags.yaml leaves to the pathways (its header, "For
+# the pathways"), and what this table does with each:
+#   - Breathing a bit harder than usual, or no urine for 4 to 6 hours, ages
+#     5 to 64 (DF-GP 2012, p. 4): the cause fever_dengue_shock_signs, at
+#     "see a doctor today". DF-GP refers these patients at once after day
+#     3, which only a red-flag rule can do.
+#   - Fever with headache, 12 and over (IITT, "any two of"): not asked.
+#     Headache is one of dengue's usual signs (DF-GP 2012, p. 1; DF-2025,
+#     p. 1), so it would send nearly every fever to the emergency unit. The
+#     stiff-neck and sleepy-or-confused questions fire on their own.
+#   - Stomach pain that is not severe, adults: not asked. DF-GP 2012 (p. 3,
+#     "Admission to a hospital") makes abdominal pain a warning sign from
+#     day 3, when the band here is already "today"; typed words fire
+#     rf_abdominal_pain_adult.
+#   - Stridor, coughing up blood and wheeze: not asked here. They are
+#     breathing and cough signs (IMCI 2014, PDF p. 6, "Does the child have
+#     cough or difficult breathing?"), for the cough pathway (T07); typed
+#     words for stridor fire rf_breathing_very_hard.
+#   - How many days of fever: fever_days. Severe headache: not asked, as in
+#     redflags.yaml.
+#
+# Card text (warning signs, tests) is scanned against banned-terms.yaml: no
+# condition named, no medicine, dose, diet or fluid advice. Cause labels
+# appear only in the possible-causes line, which stays off (D9).
+
+presentation: fever
+reviewed_by: "Not clinically reviewed: M1 prototype, drafted from Sri Lanka Epidemiology Unit dengue fact sheets (2012, 2025) and leptospirosis fact sheet (2025), WHO IMCI chart booklet (2014), WHO International Travel and Health malaria chapter (2020), WHO malaria (2025) and typhoid (2023) fact sheets"
+show_possible_causes: false
+label:
+  en: "Fever"
+  si: "උණ"
+  ta: "காய்ச்சல்"
+hint:
+  en: "A hot body, chills or a high temperature"
+  si: "ඇඟ රත් වීම, සීතල ගතිය හෝ අධික උෂ්ණත්වය"
+  ta: "உடல் சூடு, குளிர் நடுக்கம் அல்லது அதிக வெப்பநிலை"
+question_cap: 16
+
+# Defined here and used by the causes and watch_for below. The danger_*
+# signs the causes also list are defined in redflags.yaml and
+# not-covered.yaml (T05). Every sign follows the card's heading "Go to the
+# emergency unit now if".
+warning_signs:
+  # DF-GP 2012, p. 2, "Ambulatory care": come back at once for clinical
+  # deterioration as the fever settles; p. 4, "Referral to a hospital":
+  # refer at once if the patient is worse, or not better, once the fever
+  # is gone or low.
+  - id: fever_ws_worse_as_fever_drops
+    text:
+      en: "You feel worse as the fever comes down"
+      si: "උණ අඩු වෙද්දී ඔබට තවත් අසනීප ගතියක් දැනෙනවා"
+      ta: "காய்ச்சல் குறையும்போது உங்கள் உடல்நிலை மேலும் மோசமாகிறது"
+
+tests:
+  # DF-GP 2012, p. 2, "Ambulatory care": review daily with a full blood
+  # count, the first on the third day of fever, or on the first day for a
+  # pregnant patient or one with a long-term illness.
+  - id: fever_test_fbc
+    text:
+      en: "Full blood count (FBC)"
+      si: "සම්පූර්ණ රුධිර ගණනය (FBC)"
+      ta: "முழு இரத்த எண்ணிக்கை (FBC)"
+
+  # LEPTO 2025, p. 2, "How is leptospirosis diagnosed?": a urine full report
+  # and a white cell and differential count help the doctor decide, and
+  # decide whether to admit.
+  - id: fever_test_urine_and_blood
+    text:
+      en: "Urine test (UFR) and a blood count"
+      si: "මුත්‍රා පරීක්ෂණය (UFR) සහ රුධිර ගණනය"
+      ta: "சிறுநீர் பரிசோதனை (UFR) மற்றும் இரத்த எண்ணிக்கை"
+
+  # MAL-FS 2025, "Treatment": WHO recommends confirming every suspected case
+  # with a parasite test, by microscopy or a rapid diagnostic test.
+  - id: fever_test_parasites
+    text:
+      en: "Blood test for parasites (blood film or rapid test)"
+      si: "පරපෝෂිතයන් සොයන රුධිර පරීක්ෂණය (රුධිර ආලේපනය හෝ ක්ෂණික පරීක්ෂණය)"
+      ta: "ஒட்டுண்ணிகளைக் கண்டறியும் இரத்தப் பரிசோதனை (இரத்தப் பூச்சு அல்லது விரைவுப் பரிசோதனை)"
+
+  # TYPHOID 2023, "Symptoms": it can be confirmed by a blood test. IMCI 2014,
+  # PDF p. 8, "Does the child have fever?": a fever every day for more than
+  # 7 days is referred for assessment.
+  - id: fever_test_long_fever
+    text:
+      en: "Blood tests to find the cause of the fever"
+      si: "උණට හේතුව සොයන රුධිර පරීක්ෂණ"
+      ta: "காய்ச்சலுக்கான காரணத்தைக் கண்டறியும் இரத்தப் பரிசோதனைகள்"
+
+differentials:
+  # Dengue from the third day of fever.
+  # Band see_doctor_today, service opd, test FBC: DF-GP 2012, p. 2,
+  # "Ambulatory care": the first blood count is on the third day of fever,
+  # then the patient is reviewed daily; p. 3, "Differentiation of DHF from
+  # DF": plasma leakage and its complications usually come after the third
+  # day, and may show as the fever settles.
+  # Warning signs: DF-GP 2012, p. 2, "Ambulatory care", the signs to come
+  # back for at once beyond day three: worse as the fever settles; cannot
+  # keep fluids down; severe abdominal pain; cold, clammy hands and feet;
+  # lethargy or restlessness; any bleeding; no urine for more than 6 hours.
+  # (danger_faint also names fainting, which T05 takes from the WHO triage
+  # tool.)
+  # Kept for a fever of more than 7 days (over-triage): DF-GP gives no day
+  # after which it stops.
+  - id: fever_dengue_critical
+    label:
+      en: "Dengue (day three onwards)"
+      si: "ඩෙංගු (තුන්වන දින සිට)"
+      ta: "டெங்கு (மூன்றாம் நாள் முதல்)"
+    must_not_miss: true
+    band: see_doctor_today
+    service: opd
+    likely_test: fever_test_fbc
+    warning_signs:
+      - fever_ws_worse_as_fever_drops
+      - danger_vomits_everything
+      - danger_stomach_pain
+      - danger_faint
+      - danger_drowsy_confused
+      - danger_bleeding
+      - danger_no_urine
+
+  # Dengue in its first two days, for ages 5 to 64 (under-5s and 65+ have
+  # fever_dengue_young_old instead).
+  # Band see_doctor_soon, service opd, test FBC: DF-GP 2012, p. 2,
+  # "Ambulatory care": the first blood count is on the third day of fever;
+  # DF-2025, p. 4: see a qualified doctor for a high fever with no clear
+  # reason that lasts more than a few days. "Soon" is "a doctor should check
+  # it in the next few days", which reaches the third day.
+  # Warning signs: DF-GP 2012, p. 2, "Ambulatory care", as for
+  # fever_dengue_critical: the signs to watch for as the illness goes on.
+  - id: fever_dengue_early
+    label:
+      en: "Dengue (first two days)"
+      si: "ඩෙංගු (පළමු දින දෙක)"
+      ta: "டெங்கு (முதல் இரண்டு நாட்கள்)"
+    must_not_miss: true
+    band: see_doctor_soon
+    service: opd
+    likely_test: fever_test_fbc
+    warning_signs:
+      - fever_ws_worse_as_fever_drops
+      - danger_vomits_everything
+      - danger_stomach_pain
+      - danger_faint
+      - danger_drowsy_confused
+      - danger_bleeding
+      - danger_no_urine
+    applies_to:
+      age_bands: [5_to_17, 18_to_64]
+
+  # Dengue in pregnancy, any day of the fever. Ages 5 to 17 are included
+  # (over-triage), since a pregnant teenager is at the same risk.
+  # Band see_doctor_today, service opd, test FBC: DF-GP 2012, p. 2,
+  # "Ambulatory care": a blood count on the first day of fever for a
+  # pregnant patient; p. 3, "Admission to a hospital": a pregnant mother is
+  # admitted on the second day of fever and followed with a daily blood
+  # count.
+  # Warning signs: DF-GP 2012, p. 2, "Ambulatory care", as for
+  # fever_dengue_critical.
+  - id: fever_dengue_pregnancy
+    label:
+      en: "Dengue in pregnancy"
+      si: "ගර්භණී සමයේ ඩෙංගු"
+      ta: "கர்ப்ப காலத்தில் டெங்கு"
+    must_not_miss: true
+    band: see_doctor_today
+    service: opd
+    likely_test: fever_test_fbc
+    warning_signs:
+      - fever_ws_worse_as_fever_drops
+      - danger_vomits_everything
+      - danger_stomach_pain
+      - danger_faint
+      - danger_drowsy_confused
+      - danger_bleeding
+      - danger_no_urine
+    applies_to:
+      age_bands: [5_to_17, 18_to_64]
+      sex: [female]
+
+  # Dengue with a long-term illness or obesity, any day of the fever, ages 5
+  # to 64.
+  # Band see_doctor_today, service opd, test FBC: DF-GP 2012, p. 2,
+  # "Ambulatory care": a blood count on the first day of fever for a patient
+  # with a long-term illness; p. 3, "Admission to a hospital": obese
+  # patients, and those with diabetes, long-term kidney failure, heart
+  # disease, thalassaemia or another major illness, may need admission even
+  # without warning signs.
+  # Warning signs: DF-GP 2012, p. 2, "Ambulatory care", as for
+  # fever_dengue_critical.
+  - id: fever_dengue_long_term_illness
+    label:
+      en: "Dengue with a long-term illness"
+      si: "දිගුකාලීන රෝගයක් සමඟ ඩෙංගු"
+      ta: "நீண்டகால நோயுடன் டெங்கு"
+    must_not_miss: true
+    band: see_doctor_today
+    service: opd
+    likely_test: fever_test_fbc
+    warning_signs:
+      - fever_ws_worse_as_fever_drops
+      - danger_vomits_everything
+      - danger_stomach_pain
+      - danger_faint
+      - danger_drowsy_confused
+      - danger_bleeding
+      - danger_no_urine
+    applies_to:
+      age_bands: [5_to_17, 18_to_64]
+
+  # Dengue with early signs of shock that no red flag covers at ages 5 to
+  # 64: breathing a bit harder than usual, or no urine for 4 to 6 hours.
+  # (Under-5s and 65+ get the emergency card for both, from T05's
+  # rf_breathing_hard_young_old and rf_little_urine_young_old.)
+  # Band see_doctor_today, service opd, test FBC: DF-GP 2012, p. 4,
+  # "Referral to a hospital": shortness of breath, and no urine for 4 to 6
+  # hours, may mean shock is coming after day 3, and the patient is
+  # referred to hospital at once; p. 2, "Ambulatory care": daily review
+  # with a blood count. Only a red-flag rule gives the emergency card, so
+  # "today" is the most urgent band a cause can give; the rest is left to
+  # content/redflags.yaml (see the header). Kept on days 1 and 2 too
+  # (over-triage): DF-GP names these signs after day 3.
+  # Warning signs: DF-GP 2012, p. 4, "Referral to a hospital": worse, or no
+  # better, once the fever is low; abdominal pain; persistent vomiting;
+  # shortness of breath; sweating with cold, clammy skin; drowsiness or a
+  # change in behaviour; no urine.
+  - id: fever_dengue_shock_signs
+    label:
+      en: "Dengue with early signs of shock"
+      si: "කම්පන තත්ත්වයේ මුල් ලකුණු සහිත ඩෙංගු"
+      ta: "அதிர்ச்சி நிலையின் ஆரம்ப அறிகுறிகளுடன் டெங்கு"
+    must_not_miss: true
+    band: see_doctor_today
+    service: opd
+    likely_test: fever_test_fbc
+    warning_signs:
+      - fever_ws_worse_as_fever_drops
+      - danger_stomach_pain
+      - danger_vomits_everything
+      - danger_breathing_hard
+      - danger_faint
+      - danger_drowsy_confused
+      - danger_no_urine
+    applies_to:
+      age_bands: [5_to_17, 18_to_64]
+
+  # Dengue in a child under 5 or a person 65 or over, any day of the fever.
+  # No answer rules it out, so these age bands always get at least "see a
+  # doctor today" (R5).
+  # Band see_doctor_today, service opd, test FBC: DF-GP 2012, p. 3,
+  # "Admission to a hospital": elderly patients and infants may need
+  # admission even without warning signs; p. 2, "Ambulatory care": daily
+  # review with a blood count. Over-triage: DF-GP names infants, and the
+  # table takes the whole under-5 band; IMCI 2014 (PDF p. 8) would let a
+  # child of 2 months to 5 years with no danger sign be watched at home and
+  # seen again in 2 days.
+  # Warning signs: DF-GP 2012, p. 2, "Ambulatory care", as for
+  # fever_dengue_critical.
+  - id: fever_dengue_young_old
+    label:
+      en: "Dengue in a young child or an older person"
+      si: "කුඩා දරුවෙකුට හෝ වැඩිහිටියෙකුට ඩෙංගු"
+      ta: "சிறு குழந்தை அல்லது முதியவருக்கு டெங்கு"
+    must_not_miss: true
+    band: see_doctor_today
+    service: opd
+    likely_test: fever_test_fbc
+    warning_signs:
+      - fever_ws_worse_as_fever_drops
+      - danger_vomits_everything
+      - danger_stomach_pain
+      - danger_faint
+      - danger_drowsy_confused
+      - danger_bleeding
+      - danger_no_urine
+    applies_to:
+      age_bands: [under_5, 65_plus]
+
+  # Leptospirosis (rat fever), every age.
+  # Band see_doctor_today, service opd: LEPTO 2025, p. 2, "How is
+  # leptospirosis treated?": treatment should start as soon as it is
+  # suspected, without waiting for test results; p. 3, "How can you prevent
+  # leptospirosis?": recognise it early and treat it as soon as possible.
+  # Test: LEPTO 2025, p. 2, "How is leptospirosis diagnosed?": a urine full
+  # report and a white cell and differential count.
+  # Warning signs: LEPTO 2025, p. 2, "What are the symptoms?": heavy
+  # bleeding, in the lungs or all over the body, is among the causes of
+  # death.
+  - id: fever_leptospirosis
+    label:
+      en: "Leptospirosis (rat fever)"
+      si: "මී උණ (ලෙප්ටොස්පයිරෝසිස්)"
+      ta: "எலிக்காய்ச்சல் (லெப்டோஸ்பைரோசிஸ்)"
+    must_not_miss: true
+    band: see_doctor_today
+    service: opd
+    likely_test: fever_test_urine_and_blood
+    warning_signs:
+      - danger_bleeding
+
+  # Malaria caught abroad, every age. Sri Lanka has had no local malaria
+  # since October 2012 and was certified malaria-free in 2016 (MAL-SL); the
+  # cases it still sees come from travel, mostly to Africa and India
+  # (MAL-SL, WHO Sri Lanka 2022).
+  # Band see_doctor_today, service opd: ITH 2020, PDF p. 2, section 7.1: a
+  # fever within 3 months of leaving a country with malaria is a possible
+  # medical emergency and needs urgent tests; PDF p. 3, section 7.1.3: seek
+  # diagnosis straight away, and a delay of more than 24 hours can be fatal.
+  # MAL-FS 2025, "Overview": the most dangerous kind can become severe and
+  # kill within 24 hours. "Today" is the most urgent band a cause has (only
+  # a red flag gives the emergency card), so this is the nearest the table
+  # can come to "straight away".
+  # Test: MAL-FS 2025, "Treatment": confirm with a parasite test, by
+  # microscopy or a rapid test.
+  # Warning signs: MAL-FS 2025, "Symptoms": severe illness brings impaired
+  # consciousness, repeated convulsions, difficulty breathing and abnormal
+  # bleeding, and needs emergency care at once.
+  - id: fever_malaria
+    label:
+      en: "Malaria after travel"
+      si: "විදේශ ගමනකින් පසු මැලේරියාව"
+      ta: "பயணத்திற்குப் பின் மலேரியா"
+    must_not_miss: true
+    band: see_doctor_today
+    service: opd
+    likely_test: fever_test_parasites
+    warning_signs:
+      - danger_drowsy_confused
+      - danger_fits
+      - danger_breathing_hard
+      - danger_bleeding
+
+  # A fever of more than 7 days, such as typhoid, every age.
+  # Band see_doctor_today, service opd: IMCI 2014, PDF p. 8, "Does the child
+  # have fever?": a fever every day for more than 7 days is referred for
+  # assessment; PDF p. 33, "Fever: no malaria": on follow-up, a fever that
+  # has lasted 7 days is referred for assessment. TYPHOID 2023, "Overview":
+  # a life-threatening infection; "Symptoms": a long high fever. DF-2025,
+  # p. 4: see a doctor for a high fever with no clear reason that lasts more
+  # than a few days. Over-triage: IMCI's referral is not marked urgent; the
+  # table takes "today".
+  # Test: TYPHOID 2023, "Symptoms": confirmed by a blood test.
+  # Warning signs: IMCI 2014, PDF p. 5, "Check for general danger signs"
+  # (not able to drink, vomits everything, convulsions, lethargic or
+  # unconscious), and PDF p. 33: a child whose fever goes on and who has a
+  # general danger sign is treated as very severe febrile disease. IMCI is
+  # for children under 5; the table shows the same signs at every age
+  # (project choice).
+  - id: fever_long
+    label:
+      en: "A long fever, such as typhoid"
+      si: "ටයිෆොයිඩ් වැනි දිගු උණක්"
+      ta: "டைபாய்டு போன்ற நீண்ட காய்ச்சல்"
+    must_not_miss: true
+    band: see_doctor_today
+    service: opd
+    likely_test: fever_test_long_fever
+    warning_signs:
+      - danger_vomits_everything
+      - danger_fits
+      - danger_drowsy_confused
+
+questions:
+  # The shared screening questions (content/redflags.yaml, T05), asked
+  # first and in this order, by button too. Every one feeds a red-flag
+  # rule; T05's header suggests this set for fever.
+  - id: breathing_hard
+    ask_first: true
+  - id: drowsy_confused
+    ask_first: true
+  - id: fits
+    ask_first: true
+  - id: stiff_neck
+    ask_first: true
+  - id: bleeding
+    ask_first: true
+  - id: vomits_or_cannot_drink
+    ask_first: true
+  - id: cold_or_faint
+    ask_first: true
+  - id: stomach_pain_severe
+    ask_first: true
+  - id: urine_last
+    ask_first: true
+
+  # This pathway's own questions. The engine picks among them (rule 6);
+  # ties go to this order.
+  - id: fever_days
+    text:
+      en: "How long have you had the fever?"
+      si: "ඔබට උණ තියෙන්නේ කොච්චර කාලයක ඉඳන්ද?"
+      ta: "உங்களுக்கு எவ்வளவு நாட்களாகக் காய்ச்சல் இருக்கிறது?"
+    label:
+      en: "Days of fever"
+      si: "උණ තිබූ දින"
+      ta: "காய்ச்சல் நாட்கள்"
+    answers: [fever_under_2_days, fever_2_to_7_days, fever_over_7_days]
+    watch_for: [fever_ws_worse_as_fever_drops]
+
+  - id: fever_pregnant
+    text:
+      en: "Are you pregnant, or could you be pregnant?"
+      si: "ඔබ ගැබිනියක්ද, නැත්නම් ගැබ් ගෙන තිබෙන්න පුළුවන්ද?"
+      ta: "நீங்கள் கர்ப்பமாக இருக்கிறீர்களா, அல்லது கர்ப்பமாக இருக்கக்கூடுமா?"
+    label:
+      en: "Pregnant"
+      si: "ගැබිනි බව"
+      ta: "கர்ப்பம்"
+    answers: ["yes", "no"]
+
+  - id: fever_long_term_illness
+    text:
+      en: "Do you have a long-term illness, such as diabetes, kidney disease, heart disease or thalassaemia? Or are you very overweight?"
+      si: "ඔබට දියවැඩියාව, වකුගඩු රෝග, හෘද රෝග හෝ තැලසීමියාව වැනි දිගුකාලීන රෝගයක් තියෙනවද? නැත්නම් ඔබේ බර ගොඩක් වැඩිද?"
+      ta: "உங்களுக்கு நீரிழிவு, சிறுநீரக நோய், இதய நோய் அல்லது தலசீமியா போன்ற நீண்டகால நோய் இருக்கிறதா? அல்லது உங்கள் உடல் எடை மிக அதிகமா?"
+    label:
+      en: "Long-term illness or very overweight"
+      si: "දිගුකාලීන රෝග හෝ අධික බර"
+      ta: "நீண்டகால நோய் அல்லது அதிக எடை"
+    answers: ["yes", "no"]
+
+  - id: fever_water_contact
+    text:
+      en: "In the last month, have you worked in a paddy field or in mud, walked in flood water, bathed in a river or tank, or cleaned drains or canals?"
+      si: "පසුගිය මාසය ඇතුළත ඔබ කුඹුරක හෝ මඩේ වැඩ කළාද, ගංවතුරේ ඇවිද්දාද, ගඟක හෝ වැවක නෑවාද, නැත්නම් කාණු හෝ ඇළ පිරිසිදු කළාද?"
+      ta: "கடந்த ஒரு மாதத்தில், நீங்கள் வயலில் அல்லது சேற்றில் வேலை செய்தீர்களா, வெள்ள நீரில் நடந்தீர்களா, ஆற்றில் அல்லது குளத்தில் குளித்தீர்களா, அல்லது வடிகால் அல்லது கால்வாய்களைச் சுத்தம் செய்தீர்களா?"
+    label:
+      en: "Paddy field, mud or flood water"
+      si: "කුඹුරු, මඩ හෝ ගංවතුර"
+      ta: "வயல், சேறு அல்லது வெள்ள நீர்"
+    answers: ["yes", "no"]
+
+  - id: fever_lepto_signs
+    text:
+      en: "Are your eyes red, are your eyes or skin yellow, or do the muscles at the back of your lower legs (calves) hurt?"
+      si: "ඔබේ ඇස් රතු වෙලාද, ඇස් හෝ සම කහ පාට වෙලාද, නැත්නම් කෙණ්ඩා (පාදයේ පහළ පිටුපස) මස් පිඬු රිදෙනවද?"
+      ta: "உங்கள் கண்கள் சிவந்துள்ளனவா, கண்கள் அல்லது தோல் மஞ்சளாக உள்ளனவா, அல்லது கெண்டைக்கால் (காலின் கீழ்ப் பின்பகுதி) தசைகள் வலிக்கின்றனவா?"
+    label:
+      en: "Red or yellow eyes, or calf pain"
+      si: "රතු හෝ කහ ඇස්, නැත්නම් කෙණ්ඩා වේදනාව"
+      ta: "சிவந்த அல்லது மஞ்சள் கண், அல்லது கெண்டைக்கால் வலி"
+    answers: ["yes", "no"]
+
+  - id: fever_travel
+    text:
+      en: "In the last 3 months, have you been to a country where there is malaria, such as a country in Africa, or India?"
+      si: "පසුගිය මාස 3 ඇතුළත ඔබ අප්‍රිකාවේ රටක් හෝ ඉන්දියාව වැනි මැලේරියාව තියෙන රටකට ගියාද?"
+      ta: "கடந்த 3 மாதங்களில், ஆப்பிரிக்க நாடு அல்லது இந்தியா போன்ற மலேரியா உள்ள நாட்டுக்குச் சென்றீர்களா?"
+    label:
+      en: "Travel to a country with malaria"
+      si: "මැලේරියාව තියෙන රටකට ගමන්"
+      ta: "மலேரியா உள்ள நாட்டுக்குப் பயணம்"
+    answers: ["yes", "no"]
+
+evidence:
+  # Fever for less than 2 days: day 1 or 2.
+  # Rules out fever_dengue_critical: DF-GP 2012, p. 2, "Ambulatory care":
+  # the first blood count is on the third day and the signs to come back for
+  # are those beyond day three; p. 3, "Differentiation of DHF from DF":
+  # plasma leakage and its complications usually come after the third day.
+  # A patient who says "2 days" may be on day 3, so 2 days falls in the next
+  # answer (over-triage).
+  # Rules out fever_long: IMCI 2014, PDF p. 8, and TYPHOID 2023,
+  # "Symptoms": that cause is a fever lasting more than 7 days.
+  # Supports fever_dengue_early: DF-GP 2012, p. 2, as above.
+  - when: {fever_days: fever_under_2_days}
+    supports: [fever_dengue_early]
+    rules_out: [fever_dengue_critical, fever_long]
+
+  # Fever for 2 to 7 days.
+  # Rules out fever_dengue_early: that cause is the first two days (DF-GP
+  # 2012, p. 2, "Ambulatory care").
+  # Rules out fever_long: IMCI 2014, PDF p. 8, "Does the child have fever?":
+  # referral is for a fever every day for more than 7 days.
+  # Supports fever_dengue_critical: DF-2025, p. 1, "Dengue Fever (DF)": the
+  # fever lasts 2 to 7 days; DF-GP 2012, p. 3, as above.
+  - when: {fever_days: fever_2_to_7_days}
+    supports: [fever_dengue_critical]
+    rules_out: [fever_dengue_early, fever_long]
+
+  # Fever for more than 7 days.
+  # Rules out fever_dengue_early: that cause is the first two days (DF-GP
+  # 2012, p. 2, "Ambulatory care"). fever_dengue_critical stays
+  # (over-triage, see above).
+  # Supports fever_long: IMCI 2014, PDF p. 8, "Does the child have fever?":
+  # a fever every day for more than 7 days is referred for assessment;
+  # TYPHOID 2023, "Symptoms": a long high fever.
+  - when: {fever_days: fever_over_7_days}
+    supports: [fever_long]
+    rules_out: [fever_dengue_early]
+
+  # Breathing no harder than usual, and urine in the last 4 hours (both
+  # screening questions).
+  # Rules out fever_dengue_shock_signs: the cause is defined by these two
+  # signs (DF-GP 2012, p. 4, "Referral to a hospital"). Either one
+  # unanswered or unsure keeps it.
+  - when: {breathing_hard: "no", urine_last: urine_under_4h}
+    rules_out: [fever_dengue_shock_signs]
+
+  # Breathing a bit harder than usual: DF-GP 2012, p. 4, "Referral to a
+  # hospital" (shortness of breath).
+  - when: {breathing_hard: breathing_bit_hard}
+    supports: [fever_dengue_shock_signs]
+
+  # No urine for 4 to 6 hours: DF-GP 2012, p. 4, "Referral to a hospital".
+  - when: {urine_last: urine_4_to_6h}
+    supports: [fever_dengue_shock_signs]
+
+  # Not pregnant: the cause is defined by pregnancy (DF-GP 2012, p. 2,
+  # "Ambulatory care"; p. 3, "Admission to a hospital").
+  - when: {fever_pregnant: "no"}
+    rules_out: [fever_dengue_pregnancy]
+
+  # Pregnant: DF-GP 2012, p. 2 and p. 3, as above.
+  - when: {fever_pregnant: "yes"}
+    supports: [fever_dengue_pregnancy]
+
+  # No long-term illness and not very overweight: the cause is defined by
+  # these (DF-GP 2012, p. 2, "Ambulatory care"; p. 3, "Admission to a
+  # hospital").
+  - when: {fever_long_term_illness: "no"}
+    rules_out: [fever_dengue_long_term_illness]
+
+  # A long-term illness or very overweight: DF-GP 2012, p. 2 and p. 3, as
+  # above.
+  - when: {fever_long_term_illness: "yes"}
+    supports: [fever_dengue_long_term_illness]
+
+  # No contact with paddy fields, mud, flood water, rivers, tanks or drains
+  # in the last month, and none of red eyes, yellow eyes or skin, or calf
+  # pain.
+  # Rules out fever_leptospirosis: LEPTO 2025, p. 2, "What are the
+  # symptoms?": consider it in a sudden fever with chills, red eyes,
+  # headache, muscle pain (mostly the calves and lower back) and yellow
+  # skin or eyes; "How is leptospirosis diagnosed?": suspect it more after
+  # contact at work or at play; p. 1, "How do leptospires enter the body of
+  # humans?" and "How soon do symptoms appear?": through water or soil
+  # soiled by animal urine, 2 to 30 days before the illness; p. 3, "How can
+  # you prevent leptospirosis?": farming, cleaning drains and canals,
+  # walking in flood water. With neither the contact nor the signs the fact
+  # sheet singles out, the table drops it (project reading); either one
+  # alone keeps it.
+  - when: {fever_water_contact: "no", fever_lepto_signs: "no"}
+    rules_out: [fever_leptospirosis]
+
+  # Contact with paddy fields, mud or flood water: LEPTO 2025, p. 2, "How
+  # is leptospirosis diagnosed?", and p. 3, as above.
+  - when: {fever_water_contact: "yes"}
+    supports: [fever_leptospirosis]
+
+  # Red eyes, yellow eyes or skin, or calf pain: LEPTO 2025, p. 2, "What are
+  # the symptoms?", as above.
+  - when: {fever_lepto_signs: "yes"}
+    supports: [fever_leptospirosis]
+
+  # No travel to a country with malaria in the last 3 months.
+  # Rules out fever_malaria: MAL-SL 2016: no malaria has been caught in Sri
+  # Lanka since October 2012; IMCI 2014, PDF p. 8, "Does the child have
+  # fever?": with no malaria risk and no travel to a malaria area, a fever
+  # is classified without malaria; ITH 2020, PDF p. 3, section 7.1.3, and
+  # PDF p. 6, section 7.2: think of malaria in a fever from 7 days after
+  # the first exposure up to 3 months (rarely more) after the last.
+  - when: {fever_travel: "no"}
+    rules_out: [fever_malaria]
+
+  # Travel to a country with malaria in the last 3 months: ITH 2020, PDF p.
+  # 2, section 7.1, and PDF p. 3, section 7.1.3, as above.
+  - when: {fever_travel: "yes"}
+    supports: [fever_malaria]

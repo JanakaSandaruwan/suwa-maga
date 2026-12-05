@@ -1,0 +1,804 @@
+# Fever scenarios with a typed answer (T06, #7), in the format in
+# app/test/scenarios/support/scenario.dart: English, Sinhala and Tamil
+# script, romanised Sinhala and Tamil, and code-mixed text (C4), several of
+# them answering more than one question in one sentence (C5). `extracted`
+# is what the model should read from the text; a stand-in returns it here,
+# and tools/eval measures the real model. Questions the text doesn't
+# answer are tapped.
+#
+# NOT CLINICALLY REVIEWED: an M1 prototype (#76). Each `expect` has the
+# source for its band beside it; the pathway file says which choices are
+# over-triage.
+#
+# The Sinhala (si), Tamil (ta) and romanised text is an agent draft
+# awaiting a native speaker (#50).
+#
+# Sources (the same keys as content/pathways/fever.yaml):
+#   [DF-GP]   Epidemiology Unit, Ministry of Health, Sri Lanka. Dengue
+#             illness fact sheet for general practitioners and primary care
+#             doctors, September 2012. Pages are the fact sheet's own.
+#             https://www.epid.gov.lk/storage/post/pdfs/fact_sheet_on_dengue_for_primary_care_doctors.pdf
+#   [DF-2025] Epidemiology Unit, Sri Lanka. Dengue Fever Fact Sheet, June
+#             2025.
+#             https://www.epid.gov.lk/storage/post/pdfs/en_6887cbc5daa14_Dengue_UPDATED.pdf
+#   [LEPTO]   Epidemiology Unit, Sri Lanka. Leptospirosis Fact Sheet, May
+#             2025.
+#             https://www.epid.gov.lk/storage/post/pdfs/en_6824d58d6dd63_Leptospirosis_Fact_Sheet_TD.pdf
+#   [IMCI]    WHO. IMCI chart booklet, March 2014. PDF page numbers.
+#             https://cdn.who.int/media/docs/default-source/mca-documents/9789241506823_chartbook_eng.pdf
+#   [ITH]     WHO. International Travel and Health, chapter 7: Malaria,
+#             2020 update. PDF page numbers.
+#             https://cdn.who.int/media/docs/default-source/travel-and-health/9789241580472-eng-chapter-7.pdf
+#   [TYPHOID] WHO. Typhoid fact sheet, 30 March 2023.
+#             https://www.who.int/news-room/fact-sheets/detail/typhoid
+#
+# Red-flag scenarios cite the source T05 gives for its rule in
+# content/redflags.yaml; the band is the emergency card (R2). A red flag in
+# typed text fires before any model call (E3), so nothing is extracted.
+
+assessment:
+  # --- English ---
+
+  - id: fever_typed_en_three_days_body_ache
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "I have had a fever for three days and my whole body aches"
+    extracted: {fever_days: fever_2_to_7_days}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care" (blood count from the
+    # third day, daily review); p. 3, "Differentiation of DHF from DF".
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      questions: [breathing_hard, breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last]
+
+  - id: fever_typed_en_pregnant
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "Fever since yesterday. I am five months pregnant."
+    extracted: {fever_days: fever_under_2_days, fever_pregnant: "yes"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_long_term_illness: "no"
+      fever_water_contact: "no"
+      fever_lepto_signs: "no"
+      fever_travel: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care" (blood count on the first
+    # day in pregnancy); p. 3, "Admission to a hospital" (admitted on the
+    # second day).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  # Five answers from one sentence; the rest by button.
+  - id: fever_typed_en_several_answers_soon
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "The fever started this morning. My breathing is fine, there is no bleeding, I am not throwing up, and I passed urine an hour ago."
+    extracted:
+      fever_days: fever_under_2_days
+      breathing_hard: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      urine_last: urine_under_4h
+    answers:
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      fever_long_term_illness: "no"
+      fever_water_contact: "no"
+      fever_lepto_signs: "no"
+      fever_travel: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care" (first blood count on the
+    # third day); DF-2025, p. 4 (see a doctor if a high fever lasts more
+    # than a few days).
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      service: opd
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, cold_or_faint, stomach_pain_severe, fever_long_term_illness, fever_water_contact, fever_lepto_signs, fever_travel]
+
+  - id: fever_typed_en_paddy_farmer
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "Fever and chills since yesterday. I work in the paddy fields and my calves hurt."
+    extracted: {fever_days: fever_under_2_days, fever_water_contact: "yes", fever_lepto_signs: "yes"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_long_term_illness: "no"
+      fever_travel: "no"
+    # Expect: LEPTO 2025, p. 2, "What are the symptoms?" (fever, chills,
+    # calf pain), "How is leptospirosis diagnosed?" (contact at work), "How
+    # is leptospirosis treated?" (treat as soon as suspected).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_en_after_travel
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "I came back from Nigeria two weeks ago and the fever started yesterday"
+    extracted: {fever_days: fever_under_2_days, fever_travel: "yes"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_pregnant: "no"
+      fever_long_term_illness: "no"
+      fever_water_contact: "no"
+      fever_lepto_signs: "no"
+    # Expect: ITH 2020, PDF p. 2, section 7.1 (a fever within 3 months of
+    # leaving a malaria country needs urgent tests) and PDF p. 3, section
+    # 7.1.3 (seek diagnosis straight away).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_en_short_of_breath_day1
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "Fever since last night and I feel a bit short of breath"
+    extracted: {fever_days: fever_under_2_days, breathing_hard: breathing_bit_hard}
+    answers:
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_pregnant: "no"
+      fever_long_term_illness: "no"
+      fever_water_contact: "no"
+      fever_lepto_signs: "no"
+      fever_travel: "no"
+    # Expect: DF-GP 2012, p. 4, "Referral to a hospital": shortness of
+    # breath may mean shock is coming after day 3. On day 1, "today" is the
+    # table's over-triage.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_en_ten_days
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "The fever has gone on for ten days now"
+    extracted: {fever_days: fever_over_7_days}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+    # Expect: IMCI 2014, PDF p. 8 (a fever every day for more than 7 days
+    # is referred for assessment); TYPHOID 2023, "Overview" and "Symptoms".
+    # "Today" is the table's over-triage.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_en_gums_bleeding
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "Fever for four days and now my gums are bleeding"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care": come back at once for any
+    # bleeding (rule rf_bleeding, T05).
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: [breathing_hard]
+
+  - id: fever_typed_en_no_urine
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "Fever for two days and I have not passed urine since last night"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care": no urine for more than 6
+    # hours (rule rf_no_urine, T05).
+    expect:
+      band: emergency
+      red_flag: rf_no_urine
+      questions: [breathing_hard]
+
+  # From "Something else": the model reads the days, which only the fever
+  # table asks, so the fever interview follows.
+  - id: fever_typed_en_from_something_else
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "I have had a high temperature for about four days"
+    extracted: {fever_days: fever_2_to_7_days}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care" and p. 3,
+    # "Differentiation of DHF from DF" (the third day onwards).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      presentation: fever
+      service: opd
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last]
+
+  # --- Sinhala and Tamil script ---
+
+  - id: fever_typed_si_three_days
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "මට දවස් තුනක ඉඳන් උණ, ඇඟ රිදෙනවා"
+    extracted: {fever_days: fever_2_to_7_days}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care" and p. 3,
+    # "Differentiation of DHF from DF" (the third day onwards).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_ta_since_yesterday_soon
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "நேற்றிலிருந்து காய்ச்சல், வேறு எதுவும் இல்லை"
+    extracted: {fever_days: fever_under_2_days}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_long_term_illness: "no"
+      fever_water_contact: "no"
+      fever_lepto_signs: "no"
+      fever_travel: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care" (first blood count on the
+    # third day); DF-2025, p. 4.
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_si_pregnant
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "ඊයේ ඉඳන් උණ. මම ගැබිනියි."
+    extracted: {fever_days: fever_under_2_days, fever_pregnant: "yes"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_long_term_illness: "no"
+      fever_water_contact: "no"
+      fever_lepto_signs: "no"
+      fever_travel: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care", and p. 3, "Admission to a
+    # hospital" (pregnancy).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_ta_over_a_week_65_plus
+    presentation: fever
+    language: ta
+    age_band: 65_plus
+    sex: female
+    text: "ஒரு வாரத்துக்கு மேலாக காய்ச்சல்"
+    extracted: {fever_days: fever_over_7_days}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+    # Expect: DF-GP 2012, p. 3, "Admission to a hospital" (elderly
+    # patients); IMCI 2014, PDF p. 8 (more than 7 days: referred for
+    # assessment); TYPHOID 2023, "Overview".
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_ta_paddy_red_eyes
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "வயலில் வேலை செய்கிறேன், இரண்டு நாளாக காய்ச்சல், கண்கள் சிவந்திருக்கு"
+    extracted: {fever_days: fever_2_to_7_days, fever_water_contact: "yes", fever_lepto_signs: "yes"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+    # Expect: LEPTO 2025, p. 2, "What are the symptoms?" (red eyes),
+    # "How is leptospirosis diagnosed?" (contact at work), "How is
+    # leptospirosis treated?"; DF-GP 2012, p. 2 (the third day onwards).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_ta_under_5
+    presentation: fever
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "குழந்தைக்கு இரண்டு நாளாக காய்ச்சல்"
+    extracted: {fever_days: fever_2_to_7_days}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+    # Expect: DF-GP 2012, p. 3, "Admission to a hospital" (infants); p. 2,
+    # "Ambulatory care" (the third day onwards); R5.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_si_nose_bleed
+    presentation: fever
+    language: si
+    age_band: 5_to_17
+    sex: female
+    text: "උණ දවස් හතරයි, නාසයෙන් ලේ එනවා"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care": come back at once for any
+    # bleeding (rule rf_bleeding, T05).
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: [breathing_hard]
+
+  # --- Romanised Sinhala and Tamil ---
+
+  - id: fever_typed_rom_si_yesterday_soon
+    presentation: fever
+    language: si
+    age_band: 5_to_17
+    sex: male
+    text: "iye idan una, wena mukuth naha"
+    extracted: {fever_days: fever_under_2_days}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_long_term_illness: "no"
+      fever_water_contact: "no"
+      fever_lepto_signs: "no"
+      fever_travel: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care" (first blood count on the
+    # third day); DF-2025, p. 4.
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_rom_si_paddy
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "dawas dekak una, kumbure wada karanawa"
+    extracted: {fever_days: fever_2_to_7_days, fever_water_contact: "yes"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+    # Expect: DF-GP 2012, p. 2 (the third day onwards); LEPTO 2025, p. 2,
+    # "How is leptospirosis diagnosed?" and "How is leptospirosis treated?".
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_rom_ta_two_days
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "rendu naala kaichal"
+    extracted: {fever_days: fever_2_to_7_days}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care" and p. 3,
+    # "Differentiation of DHF from DF" (the third day onwards).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_rom_ta_pregnant
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "netru mudhal kaichal, naan karppama irukken"
+    extracted: {fever_days: fever_under_2_days, fever_pregnant: "yes"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_long_term_illness: "no"
+      fever_water_contact: "no"
+      fever_lepto_signs: "no"
+      fever_travel: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care", and p. 3, "Admission to a
+    # hospital" (pregnancy).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_rom_ta_over_a_week
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "oru vaarathukku mela kaichal"
+    extracted: {fever_days: fever_over_7_days}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+    # Expect: IMCI 2014, PDF p. 8 (more than 7 days: referred for
+    # assessment); TYPHOID 2023, "Overview". "Today" is over-triage.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_rom_si_65_plus
+    presentation: fever
+    language: si
+    age_band: 65_plus
+    sex: male
+    text: "mata dawas dekak una"
+    extracted: {fever_days: fever_2_to_7_days}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+    # Expect: DF-GP 2012, p. 3, "Admission to a hospital" (elderly
+    # patients); p. 2 (the third day onwards); R5.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  # Three answers from one sentence, the screening question on screen among
+  # them, so it isn't asked again.
+  - id: fever_typed_rom_si_several_answers_soon
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "ada ude idan una, husma ganna amaru naha, le yanne naha"
+    extracted: {fever_days: fever_under_2_days, breathing_hard: "no", bleeding: "no"}
+    answers:
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_pregnant: "no"
+      fever_long_term_illness: "no"
+      fever_water_contact: "no"
+      fever_lepto_signs: "no"
+      fever_travel: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care" (first blood count on the
+    # third day); DF-2025, p. 4.
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      service: opd
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_pregnant, fever_long_term_illness, fever_water_contact, fever_lepto_signs, fever_travel]
+
+  - id: fever_typed_rom_si_vomit_blood
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "una dawas thunai, wamane le thibba"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care": come back at once for any
+    # bleeding (rule rf_bleeding, T05).
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: [breathing_hard]
+
+  # --- Code-mixed: English with Sinhala or Tamil script ---
+
+  - id: fever_typed_cm_si_five_days
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "දවස් 5ක් fever, body pain"
+    extracted: {fever_days: fever_2_to_7_days}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care" and p. 3,
+    # "Differentiation of DHF from DF" (the third day onwards).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_cm_ta_pregnant
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "நேற்று முதல் fever, I am pregnant"
+    extracted: {fever_days: fever_under_2_days, fever_pregnant: "yes"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_long_term_illness: "no"
+      fever_water_contact: "no"
+      fever_lepto_signs: "no"
+      fever_travel: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care", and p. 3, "Admission to a
+    # hospital" (pregnancy).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_cm_si_after_travel
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "ඊයේ ඉඳන් fever. last month Africa ගිහින් ආවා"
+    extracted: {fever_days: fever_under_2_days, fever_travel: "yes"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_long_term_illness: "no"
+      fever_water_contact: "no"
+      fever_lepto_signs: "no"
+    # Expect: ITH 2020, PDF p. 2, section 7.1, and PDF p. 3, section 7.1.3
+    # (a fever within 3 months of travel: urgent tests, straight away).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_cm_ta_one_day_soon
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "fever ஒரு நாள் தான், வேற ஒன்னும் இல்ல"
+    extracted: {fever_days: fever_under_2_days}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_long_term_illness: "no"
+      fever_water_contact: "no"
+      fever_lepto_signs: "no"
+      fever_travel: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care" (first blood count on the
+    # third day); DF-2025, p. 4.
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_cm_si_several_answers_soon
+    presentation: fever
+    language: si
+    age_band: 5_to_17
+    sex: female
+    text: "අද උදේ ඉඳන් fever, vomiting නැහැ, bleeding නැහැ"
+    extracted: {fever_days: fever_under_2_days, vomits_or_cannot_drink: "no", bleeding: "no"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_pregnant: "no"
+      fever_long_term_illness: "no"
+      fever_water_contact: "no"
+      fever_lepto_signs: "no"
+      fever_travel: "no"
+    # Expect: DF-GP 2012 covers children; p. 2, "Ambulatory care" (first
+    # blood count on the third day); DF-2025, p. 4.
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_cm_si_nose_bleed
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "fever දවස් 3යි, නාසයෙන් ලේ එනවා"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care": come back at once for any
+    # bleeding (rule rf_bleeding, T05).
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: [breathing_hard]
