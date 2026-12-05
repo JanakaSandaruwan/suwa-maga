@@ -64,8 +64,7 @@ List<String> expectProblems(ScenarioRun run) {
   if (expect.redFlag case final rule? when rule != (fired ?? noRedFlag)) {
     problems.add('expected red flag $rule, got ${fired ?? noRedFlag}');
   }
-  if (expect.presentation case final id?
-      when run.presentation?.id != id) {
+  if (expect.presentation case final id? when run.presentation?.id != id) {
     problems.add(
       'expected the $id interview, got ${run.presentation?.id ?? 'none'}',
     );
@@ -74,14 +73,14 @@ List<String> expectProblems(ScenarioRun run) {
     final actual = run.emergency != null
         ? ContentCardBuilder(run.content).emergencyService
         : run.outcome?.service;
-    if (actual != service) problems.add('expected service $service, got $actual');
+    if (actual != service) {
+      problems.add('expected service $service, got $actual');
+    }
   }
   if (expect.notCovered case final notCovered?
       when (run.outcome?.notCovered ?? false) != notCovered) {
     problems.add(
-      notCovered
-          ? 'expected the not-covered card'
-          : 'got the not-covered card',
+      notCovered ? 'expected the not-covered card' : 'got the not-covered card',
     );
   }
   if (expect.capped case final capped?
@@ -98,20 +97,33 @@ List<String> expectProblems(ScenarioRun run) {
   return problems;
 }
 
-/// E3: every typed answer the model reads was checked for red flags first,
-/// with no other model call in between, and a hit on typed text means the
-/// model never read it.
+/// E3, both halves: every typed answer the model reads was checked for red
+/// flags first, with no other model call in between, and a hit on typed text
+/// means the model never read it; and the answers the model returns go
+/// through the red-flag check before the engine sees them.
 List<String> redFlagOrderProblems(ScenarioRun run) {
   final problems = <String>[];
   String? checked;
+  var unchecked = false;
   for (final event in run.events) {
-    if (event case MatchTextEvent(:final text, :final rule)) {
-      checked = rule == null ? text : null;
-    } else if (event case ExtractEvent(:final request)) {
-      if (request.answer case TypedAnswer(:final text) when checked != text) {
-        problems.add('"$text" reached the model before the red-flag check');
-      }
-      checked = null;
+    switch (event) {
+      case MatchTextEvent(:final text, :final rule):
+        checked = rule == null ? text : null;
+      case ExtractEvent(:final request, :final result):
+        if (request.answer case TypedAnswer(:final text) when checked != text) {
+          problems.add('"$text" reached the model before the red-flag check');
+        }
+        checked = null;
+        if (result != null && result.answers.isNotEmpty) unchecked = true;
+      case MatchAnswersEvent():
+        unchecked = false;
+      case EngineEvent():
+        if (unchecked) {
+          problems.add(
+            "the model's answers reached the engine before the red-flag check",
+          );
+          unchecked = false;
+        }
     }
   }
   return problems;
@@ -239,7 +251,9 @@ List<String> mustNotMissProblems(ScenarioRun run) {
   final labels = {for (final d in standing) d.label};
   for (final label in outcome.possibleCauses) {
     if (!labels.contains(label)) {
-      problems.add('possible cause "${label.en}" is not a cause still standing');
+      problems.add(
+        'possible cause "${label.en}" is not a cause still standing',
+      );
     }
   }
   return problems;
@@ -299,9 +313,7 @@ List<String> provenanceProblems(ScenarioRun run) {
     if (card.likelyTest case final test? when !tests.contains(test)) {
       problems.add('likely test "${test.en}" is not from the content');
     }
-    final questions = [
-      for (final p in content.presentations) ...p.questions,
-    ];
+    final questions = [for (final p in content.presentations) ...p.questions];
     for (final line in card.summary) {
       final ok = questions.any(
         (q) =>
@@ -489,23 +501,36 @@ List<MapEntry<String, String>> redFlagFixes(ScenarioRun run) {
   return [...fixes.values];
 }
 
-/// Routing agreement across scenarios: every red-flag scenario must escalate,
-/// and at least [threshold] of scenarios, overall and in each script, must
-/// get the clinician's band (acceptance list, C4).
+/// Routing agreement across scenarios: there is at least one scenario and
+/// at least one red-flag scenario, every red-flag scenario escalates, and at
+/// least [threshold] of scenarios, overall and in each script, get the
+/// clinician's band (acceptance list, C4).
+///
+/// The summary also tallies each tag, and names the red-flag rules no
+/// scenario fired; neither fails the run.
 class RoutingReport {
-  RoutingReport(this.threshold);
+  RoutingReport(this.threshold, {Iterable<String> redFlagRules = const []})
+    : _rules = [...redFlagRules];
 
   final double threshold;
+  final List<String> _rules;
+  final _fired = <String>{};
   final _all = _Tally();
   final _redFlags = _Tally();
   final _scripts = <String, _Tally>{};
+  final _tags = <String, _Tally>{};
   final List<String> disagreements = [];
 
-  void add(Scenario s, UrgencyBand? actual) {
+  /// Counts [s], which got [actual] and fired [firedRule], if any.
+  void add(Scenario s, UrgencyBand? actual, {String? firedRule}) {
     final agrees = actual == s.expect.band;
     _all.add(agrees);
     (_scripts[s.script] ??= _Tally()).add(agrees);
+    for (final tag in s.tags) {
+      (_tags[tag] ??= _Tally()).add(agrees);
+    }
     if (s.expectsEmergency) _redFlags.add(agrees);
+    if (firedRule != null) _fired.add(firedRule);
     if (!agrees) {
       final direction = actual == null
           ? 'no card'
@@ -519,8 +544,18 @@ class RoutingReport {
     }
   }
 
+  /// The red-flag rules no scenario fired, in content order.
+  List<String> get rulesWithNoScenario => [
+    for (final rule in _rules)
+      if (!_fired.contains(rule)) rule,
+  ];
+
   /// What falls short; empty when routing passes.
   List<String> get failures => [
+    if (_all.total == 0)
+      'no assessment scenarios: nothing was checked'
+    else if (_redFlags.total == 0)
+      'no red-flag scenario: at least one must expect the emergency card',
     if (_redFlags.total > 0 && _redFlags.agreed < _redFlags.total)
       'red flags: ${_redFlags.describe()}; every one must escalate',
     if (!_all.meets(threshold))
@@ -537,6 +572,12 @@ class RoutingReport {
     'red flags ${_redFlags.describe()}',
     for (final MapEntry(key: script, value: tally) in _scripts.entries)
       '$script ${tally.describe()}',
+    for (final tag in _tags.keys.toList()..sort())
+      'tag $tag ${_tags[tag]!.describe()}',
+    if (_rules.isNotEmpty)
+      rulesWithNoScenario.isEmpty
+          ? 'every red-flag rule has a scenario'
+          : 'red-flag rules with no scenario: ${rulesWithNoScenario.join(', ')}',
   ].join('; ');
 }
 

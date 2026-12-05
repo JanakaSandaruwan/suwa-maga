@@ -35,7 +35,8 @@
 ///     not_sure: [rash]               # optional: "I am not sure" (C6)
 ///     fixes: {fever_days: under_2_days}  # optional: changed on the check
 ///                                    # screen, in order (C7)
-///     tags: [needs_review]           # optional, for the report
+///     tags: [needs_review]           # optional: the routing report tallies
+///                                    # each tag (it never fails on one)
 ///     expect:
 ///       band: see_doctor_soon        # required: the clinician's band, one of
 ///                                    # emergency, see_doctor_today,
@@ -73,7 +74,9 @@
 /// failed one by one: routing must agree with the clinician on at least 90%
 /// of scenarios, and in each script (english, native, romanised,
 /// code-mixed, buttons only), so romanised and code-mixed input passes at
-/// the same rate.
+/// the same rate. Once there are scenarios, at least one must expect the
+/// emergency card; the report names the red-flag rules no scenario fires,
+/// without failing on them.
 library;
 
 import 'dart:io';
@@ -128,6 +131,8 @@ class Scenario {
 
   /// Check-screen changes, in order.
   final Map<String, String> fixes;
+
+  /// Tallied in the routing report, which never fails on a tag.
   final Set<String> tags;
   final ScenarioExpect expect;
 
@@ -275,7 +280,10 @@ ScenarioSet parseScenarioFile(String yaml, {required String file}) {
   final items = doc[assessmentKey];
   if (items == null) return ScenarioSet(const [], errors);
   if (items is! List) {
-    return ScenarioSet(const [], [...errors, '$file: "$assessmentKey" must be a list']);
+    return ScenarioSet(const [], [
+      ...errors,
+      '$file: "$assessmentKey" must be a list',
+    ]);
   }
   final scenarios = <Scenario>[];
   for (final (i, item) in items.indexed) {
@@ -424,7 +432,9 @@ Scenario _scenario(Object? item, String file, int index) {
     _ => fail('"expect.$key" must be true or false'),
   };
   final redFlag = optional(expect, 'red_flag', 'expect.');
-  if (redFlag != null && redFlag != noRedFlag && band != UrgencyBand.emergency) {
+  if (redFlag != null &&
+      redFlag != noRedFlag &&
+      band != UrgencyBand.emergency) {
     fail('"expect.red_flag" names a rule, so "expect.band" must be emergency');
   }
   if (redFlag == noRedFlag && band == UrgencyBand.emergency) {
@@ -478,9 +488,10 @@ List<String> idProblems(Scenario s, ContentBundle content) {
     }
   }
   final bank = <String, Question>{
-    for (final p in s.presentation == null && s.expect.presentation == null
-        ? content.presentations
-        : presentations)
+    for (final p
+        in s.presentation == null && s.expect.presentation == null
+            ? content.presentations
+            : presentations)
       for (final q in p.questions) q.id: q,
   };
   void pairs(String key, Map<String, String> answers) {

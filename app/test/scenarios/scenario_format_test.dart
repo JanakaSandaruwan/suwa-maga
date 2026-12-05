@@ -99,10 +99,7 @@ void main() {
       'not YAML': ('assessment: [', 'not valid YAML'),
       'empty': ('', 'expected a map'),
       'a list': ('- id: a', 'expected a map'),
-      'an unknown top-level key': (
-        'assesment: []',
-        'unknown key "assesment"',
-      ),
+      'an unknown top-level key': ('assesment: []', 'unknown key "assesment"'),
       'assessment not a list': ('assessment: {id: a}', 'must be a list'),
     };
     for (final MapEntry(key: name, value: (yaml, message)) in cases.entries) {
@@ -121,11 +118,11 @@ void main() {
         'assessment:\n  - just text\n',
         'f.yaml, assessment item 1: expected a map',
       ),
-      'no id': (
-        'assessment:\n  - presentation: fever\n',
-        '"id" must be text',
+      'no id': ('assessment:\n  - presentation: fever\n', '"id" must be text'),
+      'an unknown key': (
+        _one('$_minimal\n    answer: {}'),
+        'unknown key "answer"',
       ),
-      'an unknown key': (_one('$_minimal\n    answer: {}'), 'unknown key "answer"'),
       'no language': (
         _one(_minimal.replaceFirst('    language: en\n', '')),
         '"language" must be text',
@@ -155,7 +152,9 @@ void main() {
         '"answers" must map question ids to answer ids',
       ),
       'a question both answered and not sure': (
-        _one('$_minimal\n    answers: {bleeding: "no"}\n    not_sure: [bleeding]'),
+        _one(
+          '$_minimal\n    answers: {bleeding: "no"}\n    not_sure: [bleeding]',
+        ),
         'bleeding is both answered and "not_sure"',
       ),
       'no expect': (
@@ -171,18 +170,26 @@ void main() {
         '"expect.band" has an unknown value "see_doctor_now"',
       ),
       'an unknown expect key': (
-        _one(_minimal.replaceFirst('band: self_care', 'band: self_care, card: x')),
+        _one(
+          _minimal.replaceFirst('band: self_care', 'band: self_care, card: x'),
+        ),
         'unknown key "expect.card"',
       ),
       'a red flag on a band that is not emergency': (
         _one(
-          _minimal.replaceFirst('band: self_care', 'band: self_care, red_flag: rf_x'),
+          _minimal.replaceFirst(
+            'band: self_care',
+            'band: self_care, red_flag: rf_x',
+          ),
         ),
         'so "expect.band" must be emergency',
       ),
       'emergency with no red flag': (
         _one(
-          _minimal.replaceFirst('band: self_care', 'band: emergency, red_flag: none'),
+          _minimal.replaceFirst(
+            'band: self_care',
+            'band: emergency, red_flag: none',
+          ),
         ),
         'cannot be none',
       ),
@@ -196,12 +203,20 @@ void main() {
         'never the emergency card',
       ),
       'capped not true or false': (
-        _one(_minimal.replaceFirst('band: self_care', 'band: self_care, capped: 3')),
+        _one(
+          _minimal.replaceFirst(
+            'band: self_care',
+            'band: self_care, capped: 3',
+          ),
+        ),
         '"expect.capped" must be true or false',
       ),
       'questions not a list': (
         _one(
-          _minimal.replaceFirst('band: self_care', 'band: self_care, questions: a'),
+          _minimal.replaceFirst(
+            'band: self_care',
+            'band: self_care, questions: a',
+          ),
         ),
         '"expect.questions" must be a list',
       ),
@@ -307,9 +322,8 @@ $_minimal
     addTearDown(() => dir.deleteSync(recursive: true));
     Directory('${dir.path}/fever').createSync();
     File('${dir.path}/fever/b.yaml').writeAsStringSync(_one(_minimal));
-    File(
-      '${dir.path}/a.yml',
-    ).writeAsStringSync(_one(_minimal).replaceFirst('s1', 's0'));
+    File('${dir.path}/a.yml')
+        .writeAsStringSync(_one(_minimal).replaceFirst('s1', 's0'));
     File('${dir.path}/fever/c.yaml').writeAsStringSync(_one(_minimal));
     File('${dir.path}/notes.txt').writeAsStringSync('not a scenario');
 

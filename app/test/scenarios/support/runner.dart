@@ -92,9 +92,12 @@ final class MatchAnswersEvent extends FlowEvent {
 }
 
 final class ExtractEvent extends FlowEvent {
-  const ExtractEvent(this.request);
+  const ExtractEvent(this.request, [this.result]);
 
   final ExtractionRequest request;
+
+  /// What the model returned; null when the call failed.
+  final ExtractionResult? result;
 }
 
 final class EngineEvent extends FlowEvent {
@@ -140,7 +143,9 @@ class ScenarioRun {
   /// The first rule that fired, and whether on typed text.
   ({RedFlagRule rule, bool onText})? get fired {
     for (final e in events) {
-      if (e case MatchTextEvent(:final rule?)) return (rule: rule, onText: true);
+      if (e case MatchTextEvent(:final rule?)) {
+        return (rule: rule, onText: true);
+      }
       if (e case MatchAnswersEvent(:final rule?)) {
         return (rule: rule, onText: false);
       }
@@ -154,8 +159,7 @@ class ScenarioRun {
   ];
 
   /// The engine's last input and step, or null if it never ran.
-  EngineEvent? get lastEngine =>
-      events.whereType<EngineEvent>().lastOrNull;
+  EngineEvent? get lastEngine => events.whereType<EngineEvent>().lastOrNull;
 
   /// The presentation the interview walked, or null if none was chosen.
   Presentation? get presentation => switch (lastEngine) {
@@ -168,10 +172,8 @@ class ScenarioRun {
       emergency != null ? UrgencyBand.emergency : outcome?.band;
 
   @override
-  String toString() => [
-    ...transcript,
-    if (error != null) 'error: $error',
-  ].join('\n');
+  String toString() =>
+      [...transcript, if (error != null) 'error: $error'].join('\n');
 }
 
 /// Drives scenarios over one content bundle.
@@ -384,13 +386,12 @@ class _StandInModel implements AnswerExtractor {
 
   @override
   Future<ExtractionResult> extract(ExtractionRequest request) {
-    _events.add(ExtractEvent(request));
     final answers = _answers;
-    return Future.value(
-      answers == null || answers.isEmpty
-          ? const ExtractionResult(nothingMatched: true)
-          : ExtractionResult(answers: answers),
-    );
+    final result = answers == null || answers.isEmpty
+        ? const ExtractionResult(nothingMatched: true)
+        : ExtractionResult(answers: answers);
+    _events.add(ExtractEvent(request, result));
+    return Future.value(result);
   }
 }
 

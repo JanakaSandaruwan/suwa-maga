@@ -1,6 +1,8 @@
 // The harness's checks catch what they are for: each test breaks one thing,
 // in a scenario or in the app's parts, and expects the problem it should
 // raise. A harness that passes everything would pass here too, and fail.
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/engine/card/content_card_builder.dart';
@@ -32,6 +34,7 @@ Scenario _scenario({
   UrgencyBand band = UrgencyBand.seeDoctorToday,
   String? redFlag,
   List<String>? questions,
+  Set<String> tags = const {},
 }) => Scenario(
   id: id,
   file: 'checks_test',
@@ -43,6 +46,7 @@ Scenario _scenario({
   extracted: extracted,
   answers: answers,
   notSure: notSure,
+  tags: tags,
   expect: ScenarioExpect(band: band, redFlag: redFlag, questions: questions),
 );
 
@@ -85,11 +89,7 @@ class _Cards implements CardBuilder {
     required EngineOutcome result,
     required Map<String, String> answers,
   }) => change(
-    _real.outcome(
-      presentation: presentation,
-      result: result,
-      answers: answers,
-    ),
+    _real.outcome(presentation: presentation, result: result, answers: answers),
     presentation,
   );
 
@@ -242,7 +242,10 @@ void main() {
         cards: _Cards(
           (c, p) => _with(
             c,
-            possibleCauses: [p.differentials[0].label, p.differentials[2].label],
+            possibleCauses: [
+              p.differentials[0].label,
+              p.differentials[2].label,
+            ],
           ),
         ),
       );
@@ -263,7 +266,9 @@ void main() {
       );
       expect(
         made,
-        contains('possible cause "Other" is not one of the clinician\'s labels'),
+        contains(
+          'possible cause "Other" is not one of the clinician\'s labels',
+        ),
       );
     });
 
@@ -373,10 +378,13 @@ void main() {
       final second = await runner.run(tester, _scenario());
 
       expect(sameRunProblems(first, first), isEmpty);
-      expect(sameRunProblems(first, second).single, startsWith(
-        'a second run differs (T4) at step 7: "outcome: '
-        'band=see_doctor_today',
-      ));
+      expect(
+        sameRunProblems(first, second).single,
+        startsWith(
+          'a second run differs (T4) at step 7: "outcome: '
+          'band=see_doctor_today',
+        ),
+      );
     });
 
     testWidgets('a check screen offers the red-flag fixes for the person\'s '
@@ -406,9 +414,8 @@ void main() {
         ),
       );
 
-      String fixes(ScenarioRun run) => [
-        for (final f in redFlagFixes(run)) '${f.key}=${f.value}',
-      ].join(', ');
+      String fixes(ScenarioRun run) =>
+          [for (final f in redFlagFixes(run)) '${f.key}=${f.value}'].join(', ');
       expect(fixes(adult), 'breathing_hard=yes');
       expect(fixes(old), 'breathing_hard=yes, fever_days=over_4_days');
       final fixed = await runner.run(
@@ -474,6 +481,56 @@ void main() {
       );
     });
 
+    test('answers the model returned that reach the engine before the '
+        'red-flag check fail (E3)', () {
+      final engine = EngineEvent(
+        EngineInput(
+          presentationId: 'fever',
+          answers: const {'drowsy': 'yes'},
+          ageBand: AgeBand.age18To64,
+          sex: Sex.female,
+          questionsShown: 1,
+        ),
+        const AskQuestion('bleeding'),
+      );
+      const found = ExtractionResult(answers: {'drowsy': 'yes'});
+      expect(
+        redFlagOrderProblems(
+          run([
+            const MatchTextEvent('hot', null),
+            ExtractEvent(request('hot'), found),
+            const MatchAnswersEvent({'drowsy': 'yes'}, null),
+            engine,
+          ]),
+        ),
+        isEmpty,
+      );
+      expect(
+        redFlagOrderProblems(
+          run([
+            const MatchTextEvent('hot', null),
+            ExtractEvent(request('hot'), found),
+            engine,
+          ]),
+        ),
+        ["the model's answers reached the engine before the red-flag check"],
+      );
+      expect(
+        redFlagOrderProblems(
+          run([
+            const MatchTextEvent('hot', null),
+            ExtractEvent(
+              request('hot'),
+              const ExtractionResult(nothingMatched: true),
+            ),
+            engine,
+          ]),
+        ),
+        isEmpty,
+        reason: 'the model found nothing, so there is nothing to check',
+      );
+    });
+
     test('a model request with the wrong age band, or the patient\'s name '
         'or year of birth, fails (X1, X2)', () {
       expect(privacyProblems(run([ExtractEvent(request('hot'))])), isEmpty);
@@ -485,9 +542,7 @@ void main() {
       );
       expect(
         privacyProblems(
-          run([
-            ExtractEvent(request('I am $scenarioPatientName, born 1987')),
-          ]),
+          run([ExtractEvent(request('I am $scenarioPatientName, born 1987'))]),
         ),
         containsAll([
           'a model request carried "$scenarioPatientName" (X1)',
@@ -550,7 +605,8 @@ void main() {
         band: band ?? UrgencyBand.selfCare,
       );
       RoutingReport report(int agree, int disagree, {String? text}) {
-        final r = RoutingReport(routingThreshold);
+        final r = RoutingReport(routingThreshold)
+          ..add(s(-1, band: UrgencyBand.emergency), UrgencyBand.emergency);
         for (var i = 0; i < agree + disagree; i++) {
           r.add(s(i, text: text), i < agree ? UrgencyBand.selfCare : null);
         }
@@ -559,11 +615,12 @@ void main() {
 
       expect(report(9, 1).failures, isEmpty);
       expect(report(8, 2).failures, [
-        'routing: 8 of 10 (80%); at least 90% must agree with the clinician',
-        'buttons: 8 of 10 (80%); each script must reach 90%',
+        'routing: 9 of 11 (82%); at least 90% must agree with the clinician',
+        'buttons: 9 of 11 (82%); each script must reach 90%',
       ]);
 
-      final mixed = RoutingReport(routingThreshold);
+      final mixed = RoutingReport(routingThreshold)
+        ..add(s(-1, band: UrgencyBand.emergency), UrgencyBand.emergency);
       for (var i = 0; i < 18; i++) {
         mixed.add(s(i), UrgencyBand.selfCare);
       }
@@ -590,6 +647,107 @@ void main() {
       expect(missed.disagreements.single, contains('(LESS urgent)'));
     });
 
+    test('routing with no scenarios, or no red-flag scenario, fails; '
+        'red-flag rules no scenario fired are named but do not fail', () {
+      Scenario s(int i, {UrgencyBand band = UrgencyBand.selfCare}) =>
+          _scenario(id: 's$i', band: band);
+      const emergency = UrgencyBand.emergency;
+
+      expect(RoutingReport(routingThreshold).failures, [
+        'no assessment scenarios: nothing was checked',
+      ]);
+
+      final noRedFlag = RoutingReport(routingThreshold)
+        ..add(s(0), UrgencyBand.selfCare);
+      expect(noRedFlag.failures, [
+        'no red-flag scenario: at least one must expect the emergency card',
+      ]);
+
+      final coverage =
+          RoutingReport(
+              routingThreshold,
+              redFlagRules: ['rf_a', 'rf_b', 'rf_c'],
+            )
+            ..add(s(0, band: emergency), emergency, firedRule: 'rf_b')
+            ..add(s(1), UrgencyBand.selfCare);
+      expect(coverage.failures, isEmpty);
+      expect(coverage.rulesWithNoScenario, ['rf_a', 'rf_c']);
+      expect(
+        coverage.summary,
+        contains('red-flag rules with no scenario: rf_a, rf_c'),
+      );
+      coverage
+        ..add(s(2, band: emergency), emergency, firedRule: 'rf_a')
+        ..add(s(3, band: emergency), emergency, firedRule: 'rf_c');
+      expect(coverage.rulesWithNoScenario, isEmpty);
+      expect(coverage.summary, contains('every red-flag rule has a scenario'));
+    });
+
+    test('the routing report tallies each tag, and never fails on one', () {
+      final report = RoutingReport(routingThreshold)
+        ..add(
+          _scenario(
+            id: 't0',
+            band: UrgencyBand.emergency,
+            tags: const {'needs_review'},
+          ),
+          UrgencyBand.emergency,
+        )
+        ..add(
+          _scenario(
+            id: 't1',
+            band: UrgencyBand.selfCare,
+            tags: const {'needs_review', 'rural'},
+          ),
+          UrgencyBand.seeDoctorSoon,
+        );
+
+      expect(
+        report.summary,
+        allOf(
+          contains('tag needs_review 1 of 2 (50%)'),
+          contains('tag rural 0 of 1 (0%)'),
+        ),
+      );
+      expect(report.failures.where((f) => f.startsWith('tag')), isEmpty);
+    });
+
+    test('the clinician\'s scenarios are skipped, never passed, until there '
+        'are assessment scenarios and a content bundle', () {
+      expect(
+        notReadyToRun(null, hasBundle: true),
+        startsWith('content/scenarios/ does not exist yet'),
+      );
+
+      final dir = Directory.systemTemp.createTempSync('t18_ready_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      ScenarioSet read() => readScenarioFolder(dir, label: (path) => path);
+      File('${dir.path}/fever.yaml')
+          .writeAsStringSync('extraction:\n  - id: e\n');
+      expect(
+        notReadyToRun(read(), hasBundle: true),
+        allOf(
+          startsWith('content/scenarios/ has no assessment scenarios yet'),
+          contains('none of its 1 files'),
+        ),
+      );
+
+      File('${dir.path}/red_flags.yaml').writeAsStringSync('''
+assessment:
+  - id: a
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    expect: {band: self_care}
+''');
+      expect(
+        notReadyToRun(read(), hasBundle: false),
+        startsWith('There is no app/assets/content.json'),
+      );
+      expect(notReadyToRun(read(), hasBundle: true), isNull);
+    });
+
     test('banned terms match as tools/bundle matches them', () {
       expect(_banned.find(BannedKind.medicines, 'Take PANADOL now'), 'panadol');
       expect(_banned.find(BannedKind.doses, 'two tablets'), 'tablet*');
@@ -602,7 +760,44 @@ void main() {
         _banned.find(BannedKind.dietAndFluids, 'Drink plenty of water'),
         isNotNull,
       );
-      expect(_banned.find(BannedKind.dietAndFluids, 'Not able to drink'), isNull);
+      expect(
+        _banned.find(BannedKind.dietAndFluids, 'Not able to drink'),
+        isNull,
+      );
+    });
+
+    test('banned-terms.yaml with a list or key tools/bundle would reject, or '
+        'a list missing, does not read', () {
+      const lists =
+          'conditions: {terms: [a]}\n'
+          'conclusions: {terms: [b]}\n'
+          'medicines: {terms: [c]}\n'
+          'doses: {terms: [d]}\n'
+          'diet_and_fluids: {terms: [e], patterns: [f]}\n';
+      Matcher fails(String message) => throwsA(
+        isA<FormatException>().having((e) => e.message, 'message', message),
+      );
+
+      expect(BannedTerms.parse(lists).find(BannedKind.doses, 'd'), 'd');
+      expect(
+        () => BannedTerms.parse('${lists}devices: {terms: [g]}\n'),
+        fails(
+          'Unknown list "devices": restate it in BannedKind, as in '
+          'tools/bundle',
+        ),
+      );
+      expect(
+        () => BannedTerms.parse(
+          lists.replaceFirst('{terms: [a]}', '{terms: [a], words: [z]}'),
+        ),
+        fails('Unknown key "words" in "conditions": only terms and patterns'),
+      );
+      expect(
+        () => BannedTerms.parse(
+          lists.replaceFirst('medicines: {terms: [c]}\n', ''),
+        ),
+        fails('Missing list "medicines"'),
+      );
     });
   });
 }

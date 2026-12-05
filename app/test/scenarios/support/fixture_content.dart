@@ -250,7 +250,11 @@ final fixtureCough = Presentation(
       'How long',
       answers: ['under_1_week', '1_to_3_weeks', 'over_3_weeks'],
     ),
-    _question('wheeze', 'Is there a whistling sound when you breathe?', 'Wheeze'),
+    _question(
+      'wheeze',
+      'Is there a whistling sound when you breathe?',
+      'Wheeze',
+    ),
     _question('phlegm', 'Do you cough up phlegm?', 'Phlegm'),
     _question('night_sweats', 'Do you sweat a lot at night?', 'Night sweats'),
   ],

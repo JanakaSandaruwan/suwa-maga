@@ -34,28 +34,40 @@ enum BannedKind {
 
   /// Cause labels show only in the possible-causes line (D9): they may name
   /// a condition, nothing else.
-  static const causeLabel = {
-    conclusions,
-    medicines,
-    doses,
-    dietAndFluids,
-  };
+  static const causeLabel = {conclusions, medicines, doses, dietAndFluids};
 }
 
 class BannedTerms {
   BannedTerms._(this._terms, this._patterns);
 
   /// Reads the YAML text of `banned-terms.yaml`. Throws [FormatException] if
-  /// a list is missing, which would turn its check off in silence.
+  /// a list is missing, which would turn its check off in silence, or on a
+  /// key the bundler would reject: a new list fails here until it is
+  /// restated.
   factory BannedTerms.parse(String yaml) {
     final doc = loadYaml(yaml);
     if (doc is! Map) throw const FormatException('Expected a map');
+    final known = {for (final kind in BannedKind.values) kind.key};
+    for (final key in doc.keys) {
+      if (!known.contains(key)) {
+        throw FormatException(
+          'Unknown list "$key": restate it in BannedKind, as in tools/bundle',
+        );
+      }
+    }
     final terms = <BannedKind, List<BannedTerm>>{};
     final patterns = <BannedKind, List<RegExp>>{};
     for (final kind in BannedKind.values) {
       final lists = doc[kind.key];
       if (lists is! Map) {
         throw FormatException('Missing list "${kind.key}"');
+      }
+      for (final key in lists.keys) {
+        if (key != 'terms' && key != 'patterns') {
+          throw FormatException(
+            'Unknown key "$key" in "${kind.key}": only terms and patterns',
+          );
+        }
       }
       terms[kind] = [
         for (final t in lists['terms'] as List? ?? const [])

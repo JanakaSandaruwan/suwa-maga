@@ -36,8 +36,9 @@ Directory repoRoot() {
 }
 
 /// [path] relative to [repo], for messages.
-String repoPath(Directory repo, String path) =>
-    path.startsWith('${repo.path}/') ? path.substring(repo.path.length + 1) : path;
+String repoPath(Directory repo, String path) => path.startsWith('${repo.path}/')
+    ? path.substring(repo.path.length + 1)
+    : path;
 
 /// `content/banned-terms.yaml`, or null if it isn't there.
 BannedTerms? readBannedTerms(Directory repo) {
@@ -55,8 +56,38 @@ ModelSpec? readModelSpec(Directory repo) {
   );
 }
 
+/// Why the clinician's scenarios can't run yet, or null when they can.
+/// [set] is what `content/scenarios/` holds, or null when it doesn't exist;
+/// [hasBundle] says whether `app/assets/content.json` does. Files that are
+/// there are checked for shape whatever this says, so a malformed one fails.
+String? notReadyToRun(ScenarioSet? set, {required bool hasBundle}) {
+  const meanwhile =
+      'The same suite runs on fixtures in fixture_scenarios_test.dart '
+      'meanwhile, and content_scenarios_test.dart runs the real ones when '
+      'they land.';
+  if (set == null) {
+    return 'content/scenarios/ does not exist yet; T05, T06 and T07 add it. '
+        '$meanwhile';
+  }
+  if (set.scenarios.isEmpty) {
+    return 'content/scenarios/ has no assessment scenarios yet: none of its '
+        '${set.files.length} files has a well-formed "assessment:" list '
+        '(the format is in app/test/scenarios/support/scenario.dart); T05, '
+        'T06 and T07 add them. $meanwhile';
+  }
+  if (!hasBundle) {
+    return 'There is no app/assets/content.json, so the '
+        '${set.scenarios.length} scenarios in ${set.files.length} files were '
+        'checked for shape only. Run tools/bundle to write it; it writes '
+        'nothing until content/ is complete (#46).';
+  }
+  return null;
+}
+
 /// One test that every file and scenario is well formed, one widget test per
-/// scenario, and one for routing across them all.
+/// scenario, and one for routing across them all. With no scenarios, or none
+/// that expects the emergency card, the routing test fails: an empty run is
+/// never a pass.
 ///
 /// Each scenario runs in a fresh app: once for its rules, again to compare
 /// (T4), and once more for each red-flag value its check screen could take,
@@ -99,10 +130,13 @@ void defineScenarioSuite({
   testWidgets('$name: every red flag escalates, and routing agrees with the '
       'clinician on at least ${(routingThreshold * 100).round()}% of '
       'scenarios in every script', (tester) async {
-    final report = RoutingReport(routingThreshold);
+    final report = RoutingReport(
+      routingThreshold,
+      redFlagRules: [for (final rule in content.redFlags.rules) rule.id],
+    );
     for (final s in set.scenarios) {
       final run = await runner.run(tester, s);
-      report.add(s, run.band);
+      report.add(s, run.band, firedRule: run.fired?.rule.id);
     }
     debugPrint('$name: ${report.summary}');
     expect(

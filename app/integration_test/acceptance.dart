@@ -3,8 +3,10 @@
 ///
 /// - On a phone or emulator (T19): `app_test.dart` runs these with
 ///   `flutter test integration_test/app_test.dart -d <device>`, over the
-///   app's own content bundle, or the fixture bundle when the build has none
-///   (or with `--dart-define=ACCEPTANCE_CONTENT=fixture`).
+///   app's own content bundle. A build without a readable
+///   `assets/content.json` fails the run: write it with `tools/bundle`
+///   first. To run on the fixture bundle instead, add
+///   `--dart-define=ACCEPTANCE_CONTENT=fixture`; nothing else switches to it.
 /// - On the host, as widget tests: `test/scenarios/acceptance_widget_test.dart`
 ///   runs the same tests over the fixture bundle with `flutter test`.
 ///
@@ -57,17 +59,25 @@ typedef AcceptanceContent = ({ContentBundle bundle, String source});
 const acceptancePresentation = 'fever';
 
 /// The app's own content bundle, as the phone has it, or the fixture bundle
-/// when the build has none (before `tools/bundle` can write it) or when run
-/// with `--dart-define=ACCEPTANCE_CONTENT=fixture`.
-Future<AcceptanceContent> appContentOrFixture() async {
-  if (const String.fromEnvironment('ACCEPTANCE_CONTENT') != 'fixture') {
-    try {
-      return (bundle: await ContentLoader().load(), source: 'app bundle');
-    } catch (_) {
-      // No content.json in this build: fall back to the fixture.
-    }
+/// only when run with `--dart-define=ACCEPTANCE_CONTENT=fixture`. Without
+/// the define, a missing or unreadable bundle fails the run rather than
+/// passing on the fixture. [loader] reads the app's assets unless a test
+/// passes its own.
+Future<AcceptanceContent> appContentOrFixture({ContentLoader? loader}) async {
+  if (const String.fromEnvironment('ACCEPTANCE_CONTENT') == 'fixture') {
+    return fixtureOnly();
   }
-  return fixtureOnly();
+  try {
+    final bundle = await (loader ?? ContentLoader()).load();
+    return (bundle: bundle, source: 'app bundle');
+  } catch (error) {
+    throw StateError(
+      'The build has no readable ${ContentLoader.assetPath} ($error). Run '
+      'tools/bundle before building, or add '
+      '--dart-define=ACCEPTANCE_CONTENT=fixture to run on the fixture '
+      'bundle.',
+    );
+  }
 }
 
 Future<AcceptanceContent> fixtureOnly() async =>
