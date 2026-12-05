@@ -9,11 +9,15 @@
 /// At every ending, an oracle computed from the table, not the engine, checks
 /// that no cause is dropped without a row that rules it out, that no
 /// screening question is skipped, and the band, service, test, warning signs
-/// and possible causes. Where the causes left share band and service, it
-/// checks the stop too (rule 5): no answers the buttons could still get
-/// would have left no cause, and a question asked there is one whose answer
-/// some way to no cause needs. The oracle follows `ask_if` chains all the
-/// way, the engine one gate deep (#55); no table here has a deeper chain.
+/// and possible causes. It checks the stop too (rule 5): an ending the cap
+/// didn't cause leaves no answers the buttons could still get that would
+/// have left no cause, and where the causes left share band and service, a
+/// question asked is one whose answer some way to no cause needs. At the
+/// cap, when such answers are left, the card weighs the not-covered card
+/// (rule 7, #52): the more urgent band, the not-covered service and test if
+/// its band is more urgent, its warning signs too, and no possible causes.
+/// The oracle follows `ask_if` chains all the way, the engine one gate deep
+/// (#55); no table here has a deeper chain.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -405,9 +409,16 @@ void checkAsked(
   }
 }
 
-/// Checks an ending against the table directly, without the engine: the
-/// causes left are those that apply and that no holding row rules out.
-void checkEnding(Presentation p, AgeBand ageBand, Sex sex, Ending e) {
+/// Checks an ending against the table and the not-covered content directly,
+/// without the engine: the causes left are those that apply and that no
+/// holding row rules out.
+void checkEnding(
+  Presentation p,
+  NotCoveredContent notCovered,
+  AgeBand ageBand,
+  Sex sex,
+  Ending e,
+) {
   final where = '${ageBand.json} ${sex.json} after ${e.log}';
   bool holds(Map<String, String> pairs) => pairs.entries.every(
     (w) => !e.unsure.contains(w.key) && e.answers[w.key] == w.value,
@@ -447,7 +458,47 @@ void checkEnding(Presentation p, AgeBand ageBand, Sex sex, Ending e) {
       expect(left, isEmpty, reason: 'not covered with causes left: $where');
     case final EngineOutcome o:
       expect(left, isNotEmpty, reason: where);
-      final band = left.map((d) => d.band).reduce((a, b) => a.moreUrgent(b));
+      bool couldStill({required bool byButton}) => couldLeaveNone(
+        p,
+        ageBand,
+        sex,
+        e.answers,
+        e.unsure,
+        byButton: byButton,
+      );
+      // Answers the buttons could still give would leave no cause, so the
+      // not-covered card could still follow.
+      final couldStillByButton = couldStill(byButton: true);
+
+      // Rule 5: the buttons stop short of no cause only at the cap. On one
+      // band and service, the only change left is to no cause, so the cap
+      // ends the interview there only if it could still have come.
+      if (o.capped) {
+        expect(e.shown, greaterThanOrEqualTo(p.questionCap), reason: where);
+        if (oneBandAndService(left)) {
+          expect(
+            couldStill(byButton: false),
+            isTrue,
+            reason: 'capped with nothing left to change: $where',
+          );
+        }
+      } else {
+        expect(
+          couldStillByButton,
+          isFalse,
+          reason: 'stopped short of none: $where',
+        );
+      }
+
+      // Rule 7. At the cap, when no cause could still be left, the
+      // not-covered card is weighed too (#52).
+      final weighed = o.capped && couldStillByButton;
+      final causesBand = left
+          .map((d) => d.band)
+          .reduce((a, b) => a.moreUrgent(b));
+      final band = weighed
+          ? causesBand.moreUrgent(notCovered.band)
+          : causesBand;
       expect(o.band, band, reason: 'band: $where');
 
       // Must-not-miss first, then points, then file order.
@@ -459,49 +510,40 @@ void checkEnding(Presentation p, AgeBand ageBand, Sex sex, Ending e) {
           final byPoints = (points[b.id] ?? 0) - (points[a.id] ?? 0);
           return byPoints != 0 ? byPoints : i - j;
         });
-      final lead = ranked.map((x) => x.$2).firstWhere((d) => d.band == band);
-      expect(o.service, lead.service, reason: 'service: $where');
-      expect(o.likelyTest, lead.likelyTest, reason: 'test: $where');
+      final lead = ranked
+          .map((x) => x.$2)
+          .firstWhere((d) => d.band == causesBand);
+      // Only a not-covered band strictly more urgent brings its service and
+      // test.
+      final fromNotCovered = band != causesBand;
+      expect(
+        o.service,
+        fromNotCovered ? notCovered.service : lead.service,
+        reason: 'service: $where',
+      );
+      expect(
+        o.likelyTest,
+        fromNotCovered ? notCovered.likelyTest : lead.likelyTest,
+        reason: 'test: $where',
+      );
 
-      // Every cause left, must-not-miss ones above all, is still on the card:
-      // all its warning signs, once each.
-      final signs = {for (final d in left) ...d.warningSigns};
+      // Every cause left, must-not-miss ones above all, is still on the card,
+      // and the not-covered card when weighed: all their warning signs, once
+      // each.
+      final signs = {
+        for (final d in left) ...d.warningSigns,
+        if (weighed) ...notCovered.warningSigns,
+      };
       expect(o.warningSigns.toSet(), signs, reason: 'signs: $where');
       expect(o.warningSigns, hasLength(signs.length), reason: where);
 
       expect(
         o.possibleCauseIds,
-        left.length < 2 ? isEmpty : [for (final x in ranked.take(3)) x.$2.id],
+        weighed || left.length < 2
+            ? isEmpty
+            : [for (final x in ranked.take(3)) x.$2.id],
         reason: 'possible causes: $where',
       );
-      if (o.capped) expect(e.shown, greaterThanOrEqualTo(p.questionCap));
-
-      // Rule 5: on one band and service, the only change left is to no
-      // cause. The buttons stop short of it only at the cap, and the cap
-      // ends the interview only if it could still have come.
-      if (oneBandAndService(left)) {
-        bool couldStill({required bool byButton}) => couldLeaveNone(
-          p,
-          ageBand,
-          sex,
-          e.answers,
-          e.unsure,
-          byButton: byButton,
-        );
-        if (o.capped) {
-          expect(
-            couldStill(byButton: false),
-            isTrue,
-            reason: 'capped with nothing left to change: $where',
-          );
-        } else {
-          expect(
-            couldStill(byButton: true),
-            isFalse,
-            reason: 'stopped short of none: $where',
-          );
-        }
-      }
     case AskQuestion():
       fail('an interview ended on a question: $where');
   }
@@ -537,6 +579,7 @@ void main() {
   for (final MapEntry(key: name, value: (content, id)) in tables.entries) {
     group(name, () {
       final p = content().presentation(id)!;
+      final notCovered = content().notCovered;
 
       test('every button-only interview ends, asks again after an uncertain '
           'answer, and gives the card the table calls for', () {
@@ -546,7 +589,7 @@ void main() {
             final endings = walk(engine, p, ageBand: ageBand, sex: sex);
             expect(endings, isNotEmpty);
             for (final e in endings) {
-              checkEnding(p, ageBand, sex, e);
+              checkEnding(p, notCovered, ageBand, sex, e);
             }
           }
         }
@@ -586,7 +629,7 @@ void main() {
                   where,
                 );
               } else {
-                checkEnding(p, ageBand, sex, (
+                checkEnding(p, notCovered, ageBand, sex, (
                   log: log,
                   answers: answers,
                   unsure: const {},
@@ -705,6 +748,28 @@ void main() {
               'one cause',
             _ => 'other',
           });
+          // Rule 7 at the cap: whether the not-covered card was weighed, and
+          // whether its band won.
+          if (e.step case EngineOutcome(capped: true, :final band)) {
+            final left = causesLeft(p, ageBand, sex, e.answers, e.unsure);
+            final causesBand = left
+                .map((d) => d.band)
+                .reduce((a, b) => a.moreUrgent(b));
+            if (!couldLeaveNone(
+              p,
+              ageBand,
+              sex,
+              e.answers,
+              e.unsure,
+              byButton: true,
+            )) {
+              kinds.add('capped, no way to no cause');
+            } else if (band != causesBand) {
+              kinds.add('capped on the not-covered band');
+            } else {
+              kinds.add('capped, not-covered band no more urgent');
+            }
+          }
         }
       }
     }
@@ -714,6 +779,9 @@ void main() {
         'not covered',
         'not covered past one band and service',
         'capped',
+        'capped, no way to no cause',
+        'capped on the not-covered band',
+        'capped, not-covered band no more urgent',
         'three causes',
         'one cause',
       ]),

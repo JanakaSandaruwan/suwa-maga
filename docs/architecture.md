@@ -182,7 +182,7 @@ Each call returns one step: the next question, the outcome, or the not-covered c
 4. **If evidence has ruled out every cause,** the interview ends on the not-covered card (C10). Its band, service and warning signs are content too.
 5. **Stop** when any of these holds:
    - no question is open (defined below). When every remaining cause has the same band and service, a question is open only if it could change that, by leading to the not-covered card; so the engine stops on a shared band and service as soon as no question's answer is needed to rule out every remaining cause.
-   - the question cap is reached (C11). The cap counts question screens shown, re-asks included. Answers Gemini fills for questions never shown don't count. The flow passes the count in, so the engine stays pure.
+   - the question cap is reached (C11). The cap counts question screens shown, re-asks included. Answers Gemini fills for questions never shown don't count. The flow passes the count in, so the engine stays pure. At the cap, whatever the bands, the engine also checks whether answers still possible could leave no cause: whether rows that agree (as defined below for a shared band) rule out every remaining cause. It is the same search, without asking that one question's answer be needed. If they could, step 7 weighs the not-covered card.
 6. **Otherwise ask an open question:**
    - if any open question could rule out a remaining must-not-miss cause, choose among those; otherwise among all open questions
    - pick the one whose worst answer leaves the fewest causes: for each answer, count the causes left once the rows that would then hold are applied, and take the highest count
@@ -192,6 +192,7 @@ Each call returns one step: the next question, the outcome, or the not-covered c
    - service and likely test come from the lead cause in that band: must-not-miss first, then most points, then file order (D4)
    - warning signs are those of every remaining cause, without repeats (D6)
    - the possible-causes ids, when two or more causes remain (D9)
+   - **at the cap, when answers still possible could leave no cause** (step 5), the not-covered card (C10) could still have followed, so the outcome weighs it (decided 5 Dec 2026, [#52](https://github.com/JanakaSandaruwan/suwa-maga/issues/52)). The band is the more urgent of the remaining causes' band and the not-covered card's band. If the not-covered band is more urgent, service and likely test come from the not-covered content; on a tie the lead cause keeps them. Warning signs are the remaining causes' and then the not-covered card's, without repeats (D6). There are no possible-causes ids (D9). The step is still an outcome marked capped, never the not-covered card, which would claim no cause fits. When answers still possible can't leave no cause, the cap ends on the causes alone, as above.
 
 **Open questions.** A question is open when it is neither answered nor unsure, its `ask_if` holds, and one of these is true:
 
@@ -203,7 +204,7 @@ Each call returns one step: the next question, the outcome, or the not-covered c
 - **One of its answers is needed to rule out all of them.** The answer is in a row that rules out a remaining cause, other rows rule out the rest, and without that answer a remaining cause would stay. So a question that only repeats what another question's row already does is not asked. The rows must agree: none contradicted by an answer held, needing an unsure question, or needing a question whose `ask_if` gate is answered otherwise or unsure (the buttons could never ask it); and no two giving one question different answers.
 - **Or one of its answers would satisfy the `ask_if` of a question whose answer is needed.** Like the open-question test above, this looks one gate deep ([#55](https://github.com/JanakaSandaruwan/suwa-maga/issues/55)).
 
-Example: only `viral` is left (`self_care` at the OPD), and the row `{long_fever: "yes"}` rules it out. A patient who types "fever for ten days" has `long_fever: yes` filled and gets the not-covered card, so by button the engine asks `long_fever` before it stops, and `yes` gives the same card. If instead `cause_a` and `cause_c` share a band and service and a question can rule out only `cause_a`, every answer still leaves `cause_c`: that question doesn't keep the interview going. The cap still bounds the interview: reached first, it ends on the shared band, marked capped.
+Example: only `viral` is left (`self_care` at the OPD), and the row `{long_fever: "yes"}` rules it out. A patient who types "fever for ten days" has `long_fever: yes` filled and gets the not-covered card, so by button the engine asks `long_fever` before it stops, and `yes` gives the same card. If instead `cause_a` and `cause_c` share a band and service and a question can rule out only `cause_a`, every answer still leaves `cause_c`: that question doesn't keep the interview going. The cap still bounds the interview. If it is reached before `long_fever` is asked, `long_fever: yes` could still have given the not-covered card, so the card, marked capped, takes the more urgent of `self_care` and the not-covered card's band, with both sets of warning signs (step 7).
 
 A question whose answers can only add points is never chosen. Its evidence counts when Gemini fills it from what the patient typed. A question that must always be asked is marked `ask_first`. Every question is asked at most once, apart from a re-ask of an uncertain answer. A question still uncertain after its re-ask is unsure and never asked again, so the interview always ends.
 
@@ -221,7 +222,7 @@ flowchart TD
   STOP -->|"yes"| CHECK["Check what we understood"]
   CHECK -->|"patient fixes an answer"| ANS
   CHECK -->|"confirmed, no cause left"| NC["Not-covered card (C10)"]
-  CHECK -->|"confirmed"| CARD["Card: most urgent remaining band,<br/>lead cause's service and test,<br/>warning signs of every remaining cause,<br/>possible causes if on and two or more remain"]
+  CHECK -->|"confirmed"| CARD["Card: most urgent remaining band,<br/>lead cause's service and test,<br/>warning signs of every remaining cause,<br/>possible causes if on and two or more remain.<br/>At the cap, if no cause could still be left,<br/>it weighs the not-covered card too"]
   ASK1 -.-> ANS
   PICK -.-> ANS
 ```
@@ -326,7 +327,7 @@ The outcome card can show which causes a doctor may check for. It presents them 
 - The disclaimer always shows with it. It is an app string, human-translated like every safety string (L5): "These are possibilities a doctor may check for. This is not a diagnosis. Only a doctor can tell what is causing this."
 - `show_possible_causes` in each presentation file switches it. It stays `false` until a clinician signs the line off against the 2024 guidelines, and the demo works either way.
 
-The engine picks which causes qualify (two or more remain, at most three, in that order). The card builder drops them unless the presentation's switch is on, and also keeps the line off an emergency-band card and to two or three distinct labels. The outcome screen checks the same limits again before it renders (two or three distinct labels, never on the not-covered or emergency-band card), as defence in depth, because a single name on screen would read as a diagnosis (D3). If a limit changes, change both, the card builder's and the screen's (`possibleCausesToShow` in `app/lib/features/outcome/possible_causes_line.dart`); each has its own tests.
+The engine picks which causes qualify (two or more remain, at most three, in that order), and names none when the cap weighs the not-covered card (step 7 of the engine). The card builder drops them unless the presentation's switch is on, and also keeps the line off an emergency-band card and to two or three distinct labels. The outcome screen checks the same limits again before it renders (two or three distinct labels, never on the not-covered or emergency-band card), as defence in depth, because a single name on screen would read as a diagnosis (D3). If a limit changes, change both, the card builder's and the screen's (`possibleCausesToShow` in `app/lib/features/outcome/possible_causes_line.dart`); each has its own tests.
 
 ## What the model sees
 

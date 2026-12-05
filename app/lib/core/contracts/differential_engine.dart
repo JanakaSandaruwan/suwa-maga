@@ -29,12 +29,30 @@ import 'common.dart';
 ///    Rows don't agree if they give one question two answers, or need an
 ///    unsure question or a question whose `ask_if` gate is answered
 ///    otherwise. With no such question, the engine stops on the shared band
-///    and service.
+///    and service. At the cap, whatever the bands, the engine checks whether
+///    answers still possible could leave no cause: whether rows that agree
+///    with one another and with the answers held rule out every remaining
+///    cause. If they could, rule 7 weighs the not-covered card.
 /// 6. Otherwise choose among the open questions that could rule out a
 ///    remaining must-not-miss cause if there are any, else among all open
 ///    questions; within that group take the one whose worst answer leaves the
 ///    fewest causes. Ties go to file order. A question that can only add
 ///    points is never chosen.
+/// 7. Build the [EngineOutcome] from the causes left. The band is the most
+///    urgent among them, never a less urgent one, which is also how the cap
+///    routes to the more cautious band (C11). Service and likely test come
+///    from the lead cause in that band: must-not-miss first, then most
+///    points, then file order (D4). Warning signs are every remaining
+///    cause's, without repeats (D6). Possible-cause ids, at most three, when
+///    two or more causes remain (D9). When the cap ended the interview and
+///    answers still possible could leave no cause (rule 5), the not-covered
+///    card could still have followed (C10), so the outcome weighs it: the
+///    band is the more urgent of the causes' band and the not-covered
+///    card's; if the not-covered band is more urgent, service and likely test
+///    come from the not-covered content; warning signs are the remaining
+///    causes' and then the not-covered card's, without repeats; and there
+///    are no possible-cause ids. It is still an [EngineOutcome], `capped`,
+///    never [NotCovered], which would claim no cause fits.
 ///
 /// Pure: the same [EngineInput] always gives the same [EngineStep] (T4). No
 /// clock, randomness or network.
@@ -82,10 +100,14 @@ final class AskQuestion extends EngineStep {
   final String questionId;
 }
 
-/// Stop asking. [band] is the most urgent band among the causes left.
-/// [service] and [likelyTest] come from the lead cause in that band:
-/// must-not-miss first, then most points, then file order. [warningSigns]
-/// are every remaining cause's, without repeats (D2, D4, D6).
+/// Stop asking, with what the card says (rule 7). [band] is the most urgent
+/// band among the causes left. [service] and [likelyTest] come from the lead
+/// cause in that band: must-not-miss first, then most points, then file
+/// order. [warningSigns] are every remaining cause's, without repeats (D2,
+/// D4, D6). When the cap ended the interview and answers still possible
+/// could leave no cause, the not-covered card is weighed as well: its band if
+/// more urgent, with its service and likely test; its warning signs added;
+/// and no possible causes.
 final class EngineOutcome extends EngineStep {
   const EngineOutcome({
     required this.band,
@@ -102,8 +124,9 @@ final class EngineOutcome extends EngineStep {
   final List<LocalizedText> warningSigns;
 
   /// At most three, and only when two or more causes remain (D9): must-not-miss
-  /// first, then points, then file order. The card builder shows them only if
-  /// the presentation sets `show_possible_causes`.
+  /// first, then points, then file order. None when the not-covered card is
+  /// weighed (rule 7). The card builder shows them only if the presentation
+  /// sets `show_possible_causes`.
   final List<String> possibleCauseIds;
 
   /// True when the question cap ended the interview (C11).

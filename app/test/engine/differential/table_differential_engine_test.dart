@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
+import 'package:suwa_maga/engine/card/content_card_builder.dart';
 import 'package:suwa_maga/engine/differential/table_differential_engine.dart';
 
 import '../../fakes/fakes.dart';
@@ -463,14 +464,24 @@ void main() {
         expect(answers, facts);
       });
 
-      test('the cap still ends it, capped, on the shared band (C11)', () {
+      test('the cap still ends it, capped, weighing the not-covered card '
+          'that long_fever could still give (C11, rule 7)', () {
         for (final shown in [4, 6]) {
           final o = outcomeOf(
-            step(fever, answers: {'bleeding': 'no'}, shown: shown),
+            step(
+              fever,
+              answers: {'bleeding': 'no'},
+              shown: shown,
+              notCoveredService: 'general',
+            ),
           );
           expect(o.capped, isTrue);
-          expect(o.band, care);
-          expect(o.service, 'opd');
+          // The not-covered card's band, see_doctor_soon, is more urgent
+          // than the shared self_care, so its service comes with it.
+          expect(o.band, soon);
+          expect(o.service, 'general');
+          expect(en(o.warningSigns), ['Sign viral', 'Not-covered sign']);
+          expect(o.possibleCauseIds, isEmpty);
         }
       });
 
@@ -1263,6 +1274,332 @@ void main() {
         final o = outcomeOf(step(p, answers: {'q_out': 'yes'}));
         expect(o.possibleCauseIds, isEmpty);
         expect(en(o.warningSigns), ['Sign m']);
+      });
+    });
+
+    group('at the cap, when answers still possible could leave no cause, '
+        'weighs the not-covered card (C10, C11, #52)', () {
+      // The issue's example (#39): only viral (self_care at the OPD) is
+      // left, and long_fever, which would rule it out, hasn't been asked.
+      final fever = table(
+        causes: [
+          cause('dengue', band: today, mustNotMiss: true, test: 'Blood count'),
+          cause('viral', band: care),
+        ],
+        questions: [question('bleeding'), question('long_fever')],
+        evidence: [
+          row({'bleeding': 'no'}, rulesOut: ['dengue']),
+          row({'long_fever': 'yes'}, rulesOut: ['viral']),
+        ],
+        cap: 1,
+      );
+      const onlyViral = {'bleeding': 'no'};
+
+      test('only viral left and long_fever not asked: the not-covered band, '
+          'service and test, and both sets of warning signs', () {
+        for (final notCoveredBand in [soon, today]) {
+          final s = step(
+            fever,
+            answers: onlyViral,
+            shown: 1,
+            notCoveredBand: notCoveredBand,
+            notCoveredService: 'general',
+          );
+          // Never NotCovered: a cause still fits.
+          expect(s, isA<EngineOutcome>());
+          final o = outcomeOf(s);
+          expect(o.capped, isTrue);
+          expect(o.band, notCoveredBand);
+          expect(o.service, 'general');
+          expect(o.likelyTest?.en, 'Not-covered test');
+          expect(en(o.warningSigns), ['Sign viral', 'Not-covered sign']);
+          expect(o.possibleCauseIds, isEmpty);
+        }
+      });
+
+      test('a not-covered band no more urgent: the lead cause keeps service '
+          'and test, and the warning signs still add up', () {
+        // Only dengue left, and bleeding could still rule it out: today beats
+        // the not-covered see_doctor_soon.
+        final o = outcomeOf(
+          step(
+            fever,
+            answers: {'long_fever': 'yes'},
+            shown: 1,
+            notCoveredService: 'general',
+          ),
+        );
+        expect(o.capped, isTrue);
+        expect(o.band, today);
+        expect(o.service, 'opd');
+        expect(o.likelyTest?.en, 'Blood count');
+        expect(en(o.warningSigns), ['Sign dengue', 'Not-covered sign']);
+
+        // A tie keeps the causes' band, so the lead cause's service and test.
+        final tie = outcomeOf(
+          step(
+            fever,
+            answers: onlyViral,
+            shown: 1,
+            notCoveredBand: care,
+            notCoveredService: 'general',
+          ),
+        );
+        expect(tie.band, care);
+        expect(tie.service, 'opd');
+        expect(tie.likelyTest, isNull);
+        expect(en(tie.warningSigns), ['Sign viral', 'Not-covered sign']);
+      });
+
+      test('causes on different bands too, and no possible causes even with '
+          'two left (D9)', () {
+        final p = table(
+          causes: [
+            cause('a', band: soon, service: 'clinic', test: 'Test a'),
+            cause('b', band: care, service: 'home'),
+          ],
+          questions: [question('q1'), question('q2')],
+          evidence: [
+            row({'q1': 'yes'}, rulesOut: ['a']),
+            row({'q2': 'yes'}, rulesOut: ['b']),
+          ],
+          cap: 2,
+        );
+        final o = outcomeOf(
+          step(p, shown: 2, notCoveredBand: today, notCoveredService: 'gen'),
+        );
+        expect(o.capped, isTrue);
+        expect(o.band, today);
+        expect(o.service, 'gen');
+        expect(o.likelyTest?.en, 'Not-covered test');
+        expect(en(o.warningSigns), ['Sign a', 'Sign b', 'Not-covered sign']);
+        expect(o.possibleCauseIds, isEmpty);
+
+        // The not-covered band less urgent: the causes' band and lead cause,
+        // the not-covered card's signs, and still no possible causes.
+        final less = outcomeOf(step(p, shown: 2, notCoveredBand: care));
+        expect(less.band, soon);
+        expect(less.service, 'clinic');
+        expect(less.likelyTest?.en, 'Test a');
+        expect(en(less.warningSigns), ['Sign a', 'Sign b', 'Not-covered sign']);
+        expect(less.possibleCauseIds, isEmpty);
+      });
+
+      test(
+        'a warning sign the not-covered card shares is listed once (D6)',
+        () {
+          final p = table(
+            causes: [
+              cause(
+                'viral',
+                band: care,
+                signs: ['Fever past 3 days', 'Shared'],
+              ),
+            ],
+            questions: [question('long_fever')],
+            evidence: [
+              row({'long_fever': 'yes'}, rulesOut: ['viral']),
+            ],
+            cap: 1,
+          );
+          final o = outcomeOf(
+            step(p, shown: 1, notCoveredSigns: ['Shared', 'Not-covered sign']),
+          );
+          expect(en(o.warningSigns), [
+            'Fever past 3 days',
+            'Shared',
+            'Not-covered sign',
+          ]);
+        },
+      );
+
+      test('follows a gate that is still open to a row that could rule out '
+          'the last cause', () {
+        final p = table(
+          causes: [cause('a', band: care)],
+          questions: [
+            question('q_gate'),
+            question('q_follow', askIf: {'q_gate': 'yes'}),
+          ],
+          evidence: [
+            row({'q_follow': 'yes'}, rulesOut: ['a']),
+          ],
+          cap: 1,
+        );
+        final o = outcomeOf(step(p, shown: 1));
+        expect(o.capped, isTrue);
+        expect(o.band, soon);
+        expect(en(o.warningSigns), ['Sign a', 'Not-covered sign']);
+      });
+
+      group('not when answers still possible can\'t leave no cause: the cap '
+          'ends as before', () {
+        // Each table is capped with a and b left, a's band the most urgent,
+        // and a not-covered band that would win if it were weighed.
+        final cases =
+            <String, (Presentation, Map<String, String>, Set<String>)>{
+              'rows that contradict one another': (
+                table(
+                  causes: [
+                    cause('a', band: soon),
+                    cause('b', band: care),
+                  ],
+                  questions: [question('q1')],
+                  evidence: [
+                    row({'q1': 'yes'}, rulesOut: ['a']),
+                    row({'q1': 'no'}, rulesOut: ['b']),
+                  ],
+                  cap: 1,
+                ),
+                const {},
+                const {},
+              ),
+              'a cause no row rules out': (
+                table(
+                  causes: [
+                    cause('a', band: soon),
+                    cause('b', band: care),
+                  ],
+                  questions: [question('q1')],
+                  evidence: [
+                    row({'q1': 'yes'}, rulesOut: ['a']),
+                  ],
+                  cap: 1,
+                ),
+                const {},
+                const {},
+              ),
+              'a row contradicted by an answer held': (
+                table(
+                  causes: [
+                    cause('a', band: soon),
+                    cause('b', band: care),
+                  ],
+                  questions: [question('q1'), question('q2'), question('q3')],
+                  evidence: [
+                    row({'q1': 'yes'}, rulesOut: ['a']),
+                    row({'q2': 'yes', 'q3': 'yes'}, rulesOut: ['b']),
+                  ],
+                  cap: 1,
+                ),
+                const {'q3': 'no'},
+                const {},
+              ),
+              'a row needing an unsure question': (
+                table(
+                  causes: [
+                    cause('a', band: soon),
+                    cause('b', band: care),
+                  ],
+                  questions: [question('q1'), question('q2')],
+                  evidence: [
+                    row({'q1': 'yes'}, rulesOut: ['a']),
+                    row({'q2': 'yes'}, rulesOut: ['b']),
+                  ],
+                  cap: 1,
+                ),
+                const {},
+                const {'q2'},
+              ),
+              'a row behind a gate answered otherwise': (
+                table(
+                  causes: [
+                    cause('a', band: soon),
+                    cause('b', band: care),
+                  ],
+                  questions: [
+                    question('q1'),
+                    question('q_gate'),
+                    question('q_follow', askIf: {'q_gate': 'yes'}),
+                  ],
+                  evidence: [
+                    row({'q1': 'yes'}, rulesOut: ['a']),
+                    row({'q_follow': 'yes'}, rulesOut: ['b']),
+                  ],
+                  cap: 1,
+                ),
+                const {'q_gate': 'no'},
+                const {},
+              ),
+            };
+
+        for (final MapEntry(key: name, value: (p, answers, unsure))
+            in cases.entries) {
+          test(name, () {
+            final o = outcomeOf(
+              step(
+                p,
+                answers: answers,
+                unsure: unsure,
+                shown: 1,
+                notCoveredBand: today,
+                notCoveredService: 'general',
+              ),
+            );
+            expect(o.capped, isTrue);
+            expect(o.band, soon);
+            expect(o.service, 'opd');
+            expect(en(o.warningSigns), ['Sign a', 'Sign b']);
+            expect(o.possibleCauseIds, ['a', 'b']);
+          });
+        }
+      });
+
+      test('a stop the cap did not cause never weighs it', () {
+        // long_fever answered no: nothing left could rule viral out.
+        final o = outcomeOf(
+          step(
+            fever,
+            answers: {...onlyViral, 'long_fever': 'no'},
+            shown: 2,
+            notCoveredBand: today,
+          ),
+        );
+        expect(o.capped, isFalse);
+        expect(o.band, care);
+        expect(en(o.warningSigns), ['Sign viral']);
+      });
+
+      test('the card builder shows it as a capped outcome card: the '
+          'not-covered service\'s facilities, no possible causes, not the '
+          'not-covered card', () {
+        final p = table(
+          id: fever.id,
+          causes: fever.differentials,
+          questions: fever.questions,
+          evidence: fever.evidence,
+          cap: fever.questionCap,
+          showPossibleCauses: true,
+        );
+        final content = bundle(
+          [p],
+          directory: [
+            facility('f_opd', ['opd']),
+            facility('f_general', ['general']),
+          ],
+          notCoveredService: 'general',
+        );
+        final o = outcomeOf(
+          TableDifferentialEngine(content).next(
+            EngineInput(
+              presentationId: p.id,
+              answers: onlyViral,
+              ageBand: AgeBand.age18To64,
+              sex: Sex.female,
+              questionsShown: 1,
+            ),
+          ),
+        );
+        final card = ContentCardBuilder(content)
+            .outcome(presentation: p, result: o, answers: onlyViral);
+        expect(card.band, soon);
+        expect(card.service, 'general');
+        expect([for (final f in card.facilities) f.id], ['f_general']);
+        expect(card.likelyTest?.en, 'Not-covered test');
+        expect(en(card.warningSigns), ['Sign viral', 'Not-covered sign']);
+        expect(card.possibleCauses, isEmpty);
+        expect(card.capped, isTrue);
+        expect(card.notCovered, isFalse);
       });
     });
   });
