@@ -17,12 +17,16 @@ void main() {
   var changedProblem = 0;
   var backs = 0;
 
+  /// Whether each context passed to onProfileClosed was still mounted.
+  final profileClosed = <bool>[];
+
   setUp(() {
     fixes.clear();
     notSure.clear();
     confirmed = 0;
     changedProblem = 0;
     backs = 0;
+    profileClosed.clear();
   });
 
   CheckModel model({
@@ -31,6 +35,7 @@ void main() {
     Set<String> asked = const {'q_screen_bleeding', 'q_days'},
     Set<String> unsure = const {},
     bool canChangeProblem = true,
+    bool canOpenProfile = true,
     bool back = false,
     void Function(BuildContext context)? onConfirm,
   }) => CheckModel(
@@ -44,6 +49,9 @@ void main() {
     onFix: (_, q, a) => fixes.add((q, a)),
     onFixNotSure: (_, q) => notSure.add(q),
     onChangeProblem: canChangeProblem ? (_) => changedProblem++ : null,
+    onProfileClosed: canOpenProfile
+        ? (context) => profileClosed.add(context.mounted)
+        : null,
     onBack: back ? (_) => backs++ : null,
   );
 
@@ -282,11 +290,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Profile stub'), findsOneWidget);
       expect(find.byType(CheckView), findsNothing);
+      expect(profileClosed, isEmpty, reason: 'not until it closes');
 
       GoRouter.of(tester.element(find.text('Profile stub'))).pop();
       await tester.pumpAndSettle();
 
       expect(find.byType(CheckView), findsOneWidget);
+      // The flow is told, with a context it can navigate with, so it can
+      // read the profile again.
+      expect(profileClosed, [true]);
       for (final text in ['3 days or more', 'Yes', 'Age 42, female']) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
@@ -297,6 +309,53 @@ void main() {
       expect(notSure, isEmpty);
       expect(confirmed, 0);
       expect(changedProblem, 0);
+    });
+
+    testWidgets('closes an answer open for changing first, changing '
+        'nothing', (tester) async {
+      await pumpAssessment(tester, CheckView(model: model()));
+      await tester.tap(find.text('How long'));
+      await tester.pumpAndSettle();
+      expect(find.text('How many days, sample?'), findsOneWidget);
+      expect(find.text('Yes, that is right'), findsNothing);
+
+      await tester.ensureVisible(find.text('Age 42, female'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Age 42, female'));
+      await tester.pumpAndSettle();
+      GoRouter.of(tester.element(find.text('Profile stub'))).pop();
+      await tester.pumpAndSettle();
+
+      expect(find.text('How many days, sample?'), findsNothing);
+      expect(find.byType(ChoiceButton), findsNothing);
+      expect(find.text('3 days or more'), findsOneWidget);
+      expect(find.text('Yes, that is right'), findsOneWidget);
+      expect(fixes, isEmpty);
+      expect(notSure, isEmpty);
+      expect(profileClosed, [true]);
+    });
+
+    testWidgets('is fixed when the flow would not read a changed profile', (
+      tester,
+    ) async {
+      await pumpAssessment(
+        tester,
+        CheckView(model: model(canOpenProfile: false)),
+      );
+      await tester.tap(find.text('No, I want to change something'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Age 42, female'), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.text('Age 42, female'),
+          matching: find.byType(InkWell),
+        ),
+        findsNothing,
+      );
+      await tester.tap(find.text('Age 42, female'));
+      await tester.pumpAndSettle();
+      expect(find.text('Profile stub'), findsNothing);
     });
 
     testWidgets('is not there, so opens nothing, without an age and sex', (

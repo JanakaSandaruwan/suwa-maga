@@ -93,13 +93,17 @@ class _CheckViewState extends State<CheckView> {
 
   /// The saved profile, over this screen (P3). Its Done pops back here with
   /// the interview as it was: the flow holds the interview, not the route.
-  /// The profile screen carries the 1990 button too (E1).
-  void _openProfile() {
+  /// Then the flow reads the profile again, in case the age or sex changed
+  /// ([CheckModel.onProfileClosed]). The profile screen carries the 1990
+  /// button too (E1).
+  Future<void> _openProfile() async {
     setState(() {
       _editing = null;
       _choosing = false;
     });
-    context.push(Routes.profile);
+    await context.push(Routes.profile);
+    if (!mounted) return;
+    widget.model.onProfileClosed?.call(context);
   }
 
   void _fix(CheckLine line, String answerId) {
@@ -137,6 +141,7 @@ class _CheckViewState extends State<CheckView> {
     final age = model.age;
     final sex = model.sex;
     final onChangeProblem = model.onChangeProblem;
+    final canOpenProfile = model.onProfileClosed != null;
     final open = _editing != null || _choosing;
 
     Widget lineFor(CheckLine line) => line.question.id == _editing
@@ -196,8 +201,8 @@ class _CheckViewState extends State<CheckView> {
                     _Line(
                       caption: l10n.check_from_profile,
                       value: l10n.check_profile_line(age, sex.json),
-                      highlight: _choosing,
-                      onTap: _openProfile,
+                      highlight: _choosing && canOpenProfile,
+                      onTap: canOpenProfile ? _openProfile : null,
                     ),
                 ]),
               ),
