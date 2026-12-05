@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
+import 'package:suwa_maga/engine/card/content_card_builder.dart';
 import 'package:yaml/yaml.dart';
 
 import 'banned_terms.dart';
@@ -133,11 +134,12 @@ void defineScenarioSuite({
       'scenarios in every script', (tester) async {
     final report = RoutingReport(
       routingThreshold,
+      emergencyService: ContentCardBuilder(content).emergencyService,
       redFlagRules: [for (final rule in content.redFlags.rules) rule.id],
     );
     for (final s in set.scenarios) {
       final run = await runner.run(tester, s);
-      report.add(s, run.band, firedRule: run.fired?.rule.id);
+      report.add(s, run.routing, firedRule: run.fired?.rule.id);
     }
     debugPrint('$name: ${report.summary}');
     expect(

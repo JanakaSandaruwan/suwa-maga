@@ -83,6 +83,34 @@ void main() {
     expect(idProblems(s, fixtureContent()), isEmpty);
   });
 
+  test('band emergency is the emergency card, with a rule or no red_flag, '
+      'and the outcome card in the emergency band with red_flag none', () {
+    /// (expects the emergency card, expects the emergency-band outcome card)
+    (bool, bool) read(String fields) {
+      final set = parseScenarioFile(
+        _one(_minimal.replaceFirst('band: self_care', fields)),
+        file: 'f.yaml',
+      );
+      expect(set.errors, isEmpty, reason: fields);
+      final s = set.scenarios.single;
+      return (s.expectsEmergencyCard, s.expectsEmergencyOutcome);
+    }
+
+    expect(read('band: emergency'), (true, false));
+    expect(read('band: emergency, red_flag: rf_x'), (true, false));
+    expect(read('band: emergency, red_flag: none'), (false, true));
+    expect(read('band: emergency, red_flag: none, service: etu'), (
+      false,
+      true,
+    ));
+    expect(read('band: emergency, red_flag: none, not_covered: true'), (
+      false,
+      true,
+    ));
+    expect(read('band: see_doctor_today'), (false, false));
+    expect(read('band: self_care, red_flag: none'), (false, false));
+  });
+
   test('a file with only an extraction list has no assessment scenarios '
       'and no errors', () {
     final set = parseScenarioFile(
@@ -184,20 +212,20 @@ void main() {
         ),
         'so "expect.band" must be emergency',
       ),
-      'emergency with no red flag': (
-        _one(
-          _minimal.replaceFirst(
-            'band: self_care',
-            'band: emergency, red_flag: none',
-          ),
-        ),
-        'cannot be none',
-      ),
-      'the not-covered card as emergency': (
+      'the not-covered card as the emergency card': (
         _one(
           _minimal.replaceFirst(
             'band: self_care',
             'band: emergency, not_covered: true',
+          ),
+        ),
+        'never the emergency card',
+      ),
+      'the not-covered card as the emergency card for a rule': (
+        _one(
+          _minimal.replaceFirst(
+            'band: self_care',
+            'band: emergency, red_flag: rf_x, not_covered: true',
           ),
         ),
         'never the emergency card',

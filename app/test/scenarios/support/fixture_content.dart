@@ -7,10 +7,11 @@
 /// and `cough_breathing`, sharing one screening question defined once
 /// (`breathing_hard`); red flags on answers and on typed text in English,
 /// Sinhala, Tamil and romanised form, two of them only for under 5 and 65+
-/// (R5); must-not-miss causes, one only for under 5; a follow-up behind
-/// `ask_if`; a points-only question; the possible-causes line on for one
-/// presentation and off for the other (D9); a not-covered card; and an OPD
-/// and an emergency unit in the directory.
+/// (R5); must-not-miss causes, one only for under 5; a cause in the
+/// emergency band, with the emergency unit as its service, also only for
+/// under 5; a follow-up behind `ask_if`; a points-only question; the
+/// possible-causes line on for one presentation and off for the other (D9);
+/// a not-covered card; and an OPD and an emergency unit in the directory.
 ///
 /// `fixtures/*.yaml` next to this folder walk it. Their expected bands are
 /// the ones this table was written to give.
@@ -84,13 +85,14 @@ Differential _cause(
   UrgencyBand band, {
   required String test,
   required List<String> signs,
+  String service = 'opd',
   bool mustNotMiss = false,
   Set<AgeBand> ageBands = const {},
 }) => Differential(
   id: id,
   label: fixtureText(label),
   band: band,
-  service: 'opd',
+  service: service,
   mustNotMiss: mustNotMiss,
   likelyTest: _tests[test]!,
   warningSigns: [for (final s in signs) _signs[s]!],
@@ -202,7 +204,9 @@ final fixtureFever = Presentation(
 );
 
 /// Cough or breathing difficulty, possible causes on, cap 4, so a long
-/// interview ends on the cap with the most urgent band left (C11).
+/// interview ends on the cap with the most urgent band left (C11). An
+/// under-5 with a wheeze gets the outcome card in the emergency band, at
+/// the emergency unit, with no possible causes (D4, D9).
 final fixtureCough = Presentation(
   id: 'cough_breathing',
   reviewedBy: 'Fixture, not clinical content',
@@ -241,6 +245,16 @@ final fixtureCough = Presentation(
       test: 'doctor_check',
       signs: ['not_better'],
     ),
+    _cause(
+      'cb_child_wheeze',
+      'Fixture cause I',
+      UrgencyBand.emergency,
+      service: 'etu',
+      mustNotMiss: true,
+      ageBands: {AgeBand.under5},
+      test: 'doctor_check',
+      signs: ['blue_lips', 'breathing_harder'],
+    ),
   ],
   questions: [
     _breathingHard,
@@ -270,7 +284,10 @@ final fixtureCough = Presentation(
       rulesOut: ['cb_cold'],
     ),
     Evidence(when: {'wheeze': 'yes'}, supports: ['cb_wheezy']),
-    Evidence(when: {'wheeze': 'no'}, rulesOut: ['cb_wheezy']),
+    Evidence(
+      when: {'wheeze': 'no'},
+      rulesOut: ['cb_wheezy', 'cb_child_wheeze'],
+    ),
     Evidence(when: {'phlegm': 'no'}, rulesOut: ['cb_chest']),
     Evidence(when: {'night_sweats': 'no'}, rulesOut: ['cb_long']),
   ],
