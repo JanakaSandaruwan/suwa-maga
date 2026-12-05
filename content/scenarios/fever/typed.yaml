@@ -13,6 +13,11 @@
 # The Sinhala (si), Tamil (ta) and romanised text is an agent draft
 # awaiting a native speaker (#50).
 #
+# A fever after travel to a country with malaria now ends on an
+# emergency-band outcome card, which the harness can't expect until T39
+# (#87), so those typed scenarios wait for it; PR #85 lists them. The
+# scenarios here that answer "no" to travel show that cause ruled out.
+#
 # Sources (the same keys as content/pathways/fever.yaml):
 #   [DF-GP]   Epidemiology Unit, Ministry of Health, Sri Lanka. Dengue
 #             illness fact sheet for general practitioners and primary care
@@ -29,6 +34,9 @@
 #   [ITH]     WHO. International Travel and Health, chapter 7: Malaria,
 #             2020 update. PDF page numbers.
 #             https://cdn.who.int/media/docs/default-source/travel-and-health/9789241580472-eng-chapter-7.pdf
+#   [MAL-SL]  WHO South-East Asia. "WHO certifies Sri Lanka malaria-free",
+#             5 September 2016.
+#             https://www.who.int/southeastasia/news/detail/05-09-2016-who-certifies-sri-lanka-malaria-free
 #   [TYPHOID] WHO. Typhoid fact sheet, 30 March 2023.
 #             https://www.who.int/news-room/fact-sheets/detail/typhoid
 #
@@ -56,13 +64,15 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_warning_signs: "no"
+      fever_travel: "no"
     # Expect: DF-GP 2012, p. 2, "Ambulatory care" (blood count from the
     # third day, daily review); p. 3, "Differentiation of DHF from DF".
     expect:
       band: see_doctor_today
       red_flag: none
       service: opd
-      questions: [breathing_hard, breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last]
+      questions: [breathing_hard, breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_warning_signs, fever_travel]
 
   - id: fever_typed_en_pregnant
     presentation: fever
@@ -81,10 +91,11 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
-      fever_long_term_illness: "no"
-      fever_water_contact: "no"
-      fever_lepto_signs: "no"
       fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
     # Expect: DF-GP 2012, p. 2, "Ambulatory care" (blood count on the first
     # day in pregnancy); p. 3, "Admission to a hospital" (admitted on the
     # second day).
@@ -112,10 +123,11 @@ assessment:
       stiff_neck: "no"
       cold_or_faint: "no"
       stomach_pain_severe: "no"
-      fever_long_term_illness: "no"
-      fever_water_contact: "no"
-      fever_lepto_signs: "no"
       fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
     # Expect: DF-GP 2012, p. 2, "Ambulatory care" (first blood count on the
     # third day); DF-2025, p. 4 (see a doctor if a high fever lasts more
     # than a few days).
@@ -123,42 +135,16 @@ assessment:
       band: see_doctor_soon
       red_flag: none
       service: opd
-      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, cold_or_faint, stomach_pain_severe, fever_long_term_illness, fever_water_contact, fever_lepto_signs, fever_travel]
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, cold_or_faint, stomach_pain_severe, fever_travel, fever_long_term_illness, fever_alone_or_far, fever_lepto_exposure, fever_lepto_signs]
 
-  - id: fever_typed_en_paddy_farmer
-    presentation: fever
-    language: en
-    age_band: 18_to_64
-    sex: male
-    text: "Fever and chills since yesterday. I work in the paddy fields and my calves hurt."
-    extracted: {fever_days: fever_under_2_days, fever_water_contact: "yes", fever_lepto_signs: "yes"}
-    answers:
-      breathing_hard: "no"
-      drowsy_confused: "no"
-      fits: "no"
-      stiff_neck: "no"
-      bleeding: "no"
-      vomits_or_cannot_drink: "no"
-      cold_or_faint: "no"
-      stomach_pain_severe: "no"
-      urine_last: urine_under_4h
-      fever_long_term_illness: "no"
-      fever_travel: "no"
-    # Expect: LEPTO 2025, p. 2, "What are the symptoms?" (fever, chills,
-    # calf pain), "How is leptospirosis diagnosed?" (contact at work), "How
-    # is leptospirosis treated?" (treat as soon as suspected).
-    expect:
-      band: see_doctor_today
-      red_flag: none
-      service: opd
-
-  - id: fever_typed_en_after_travel
+  # Shows malaria ruled out by a typed "no" to travel.
+  - id: fever_typed_en_not_abroad_soon
     presentation: fever
     language: en
     age_band: 18_to_64
     sex: female
-    text: "I came back from Nigeria two weeks ago and the fever started yesterday"
-    extracted: {fever_days: fever_under_2_days, fever_travel: "yes"}
+    text: "The fever started yesterday, and I have not been out of Sri Lanka this year"
+    extracted: {fever_days: fever_under_2_days, fever_travel: "no"}
     answers:
       breathing_hard: "no"
       drowsy_confused: "no"
@@ -171,11 +157,102 @@ assessment:
       urine_last: urine_under_4h
       fever_pregnant: "no"
       fever_long_term_illness: "no"
-      fever_water_contact: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
       fever_lepto_signs: "no"
-    # Expect: ITH 2020, PDF p. 2, section 7.1 (a fever within 3 months of
-    # leaving a malaria country needs urgent tests) and PDF p. 3, section
-    # 7.1.3 (seek diagnosis straight away).
+    # Expect: MAL-SL 2016 (no malaria caught in Sri Lanka since 2012) and
+    # ITH 2020, PDF p. 6, section 7.2 (think of it up to 3 months after
+    # leaving a malaria area); DF-GP 2012, p. 2, "Ambulatory care" (first
+    # blood count on the third day); DF-2025, p. 4.
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      service: opd
+      questions: [breathing_hard, breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_pregnant, fever_long_term_illness, fever_alone_or_far, fever_lepto_exposure, fever_lepto_signs]
+
+  - id: fever_typed_en_paddy_farmer
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "Fever and chills since yesterday. I work in the paddy fields and my calves hurt."
+    extracted: {fever_days: fever_under_2_days, fever_lepto_exposure: "yes", fever_lepto_signs: "yes"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+    # Expect: LEPTO 2025, p. 2, "What are the symptoms?" (fever, chills,
+    # calf pain), "How is leptospirosis diagnosed?" (contact at work), "How
+    # is leptospirosis treated?" (treat as soon as suspected).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  # Mining, one of the exposures the widened question covers.
+  - id: fever_typed_en_gem_pit_today
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "I work in a gem pit and the fever started yesterday"
+    extracted: {fever_days: fever_under_2_days, fever_lepto_exposure: "yes"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+    # Expect: LEPTO 2025, p. 3, "How can you prevent leptospirosis?"
+    # (mining among the occupations at risk); p. 2, "How is leptospirosis
+    # diagnosed?" (contact at work) and "How is leptospirosis treated?"
+    # (treat as soon as suspected).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  # Lower-back muscle pain, one of the signs the widened question covers.
+  - id: fever_typed_en_lower_back_today
+    presentation: fever
+    language: en
+    age_band: 5_to_17
+    sex: male
+    text: "Fever since last night and the muscles in my lower back ache"
+    extracted: {fever_days: fever_under_2_days, fever_lepto_signs: "yes"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+    # Expect: LEPTO 2025, p. 2, "What are the symptoms?" (muscle tenderness
+    # in the calves and lower back) and "How is leptospirosis treated?"
+    # (treat as soon as suspected).
     expect:
       band: see_doctor_today
       red_flag: none
@@ -197,11 +274,12 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_travel: "no"
       fever_pregnant: "no"
       fever_long_term_illness: "no"
-      fever_water_contact: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
       fever_lepto_signs: "no"
-      fever_travel: "no"
     # Expect: DF-GP 2012, p. 4, "Referral to a hospital": shortness of
     # breath may mean shock is coming after day 3. On day 1, "today" is the
     # table's over-triage.
@@ -227,6 +305,8 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_warning_signs: "no"
+      fever_travel: "no"
     # Expect: IMCI 2014, PDF p. 8 (a fever every day for more than 7 days
     # is referred for assessment); TYPHOID 2023, "Overview" and "Symptoms".
     # "Today" is the table's over-triage.
@@ -279,6 +359,8 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_warning_signs: "no"
+      fever_travel: "no"
     # Expect: DF-GP 2012, p. 2, "Ambulatory care" and p. 3,
     # "Differentiation of DHF from DF" (the third day onwards).
     expect:
@@ -286,7 +368,7 @@ assessment:
       red_flag: none
       presentation: fever
       service: opd
-      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last]
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_warning_signs, fever_travel]
 
   # --- Sinhala and Tamil script ---
 
@@ -307,6 +389,8 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_warning_signs: "no"
+      fever_travel: "no"
     # Expect: DF-GP 2012, p. 2, "Ambulatory care" and p. 3,
     # "Differentiation of DHF from DF" (the third day onwards).
     expect:
@@ -331,10 +415,11 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
-      fever_long_term_illness: "no"
-      fever_water_contact: "no"
-      fever_lepto_signs: "no"
       fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
     # Expect: DF-GP 2012, p. 2, "Ambulatory care" (first blood count on the
     # third day); DF-2025, p. 4.
     expect:
@@ -359,12 +444,42 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
-      fever_long_term_illness: "no"
-      fever_water_contact: "no"
-      fever_lepto_signs: "no"
       fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
     # Expect: DF-GP 2012, p. 2, "Ambulatory care", and p. 3, "Admission to a
     # hospital" (pregnancy).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  - id: fever_typed_ta_lives_alone_today
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "நேற்றிலிருந்து காய்ச்சல், நான் தனியாக வசிக்கிறேன்"
+    extracted: {fever_days: fever_under_2_days, fever_alone_or_far: "yes"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_travel: "no"
+      fever_pregnant: "no"
+      fever_long_term_illness: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    # Expect: DF-GP 2012, p. 3, "Admission to a hospital": living alone may
+    # need admission even without warning signs.
     expect:
       band: see_doctor_today
       red_flag: none
@@ -387,6 +502,8 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_warning_signs: "no"
+      fever_travel: "no"
     # Expect: DF-GP 2012, p. 3, "Admission to a hospital" (elderly
     # patients); IMCI 2014, PDF p. 8 (more than 7 days: referred for
     # assessment); TYPHOID 2023, "Overview".
@@ -401,7 +518,7 @@ assessment:
     age_band: 18_to_64
     sex: male
     text: "வயலில் வேலை செய்கிறேன், இரண்டு நாளாக காய்ச்சல், கண்கள் சிவந்திருக்கு"
-    extracted: {fever_days: fever_2_to_7_days, fever_water_contact: "yes", fever_lepto_signs: "yes"}
+    extracted: {fever_days: fever_2_to_7_days, fever_lepto_exposure: "yes", fever_lepto_signs: "yes"}
     answers:
       breathing_hard: "no"
       drowsy_confused: "no"
@@ -412,6 +529,8 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_warning_signs: "no"
+      fever_travel: "no"
     # Expect: LEPTO 2025, p. 2, "What are the symptoms?" (red eyes),
     # "How is leptospirosis diagnosed?" (contact at work), "How is
     # leptospirosis treated?"; DF-GP 2012, p. 2 (the third day onwards).
@@ -437,6 +556,8 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_warning_signs: "no"
+      fever_travel: "no"
     # Expect: DF-GP 2012, p. 3, "Admission to a hospital" (infants); p. 2,
     # "Ambulatory care" (the third day onwards); R5.
     expect:
@@ -476,10 +597,11 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
-      fever_long_term_illness: "no"
-      fever_water_contact: "no"
-      fever_lepto_signs: "no"
       fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
     # Expect: DF-GP 2012, p. 2, "Ambulatory care" (first blood count on the
     # third day); DF-2025, p. 4.
     expect:
@@ -493,7 +615,7 @@ assessment:
     age_band: 18_to_64
     sex: male
     text: "dawas dekak una, kumbure wada karanawa"
-    extracted: {fever_days: fever_2_to_7_days, fever_water_contact: "yes"}
+    extracted: {fever_days: fever_2_to_7_days, fever_lepto_exposure: "yes"}
     answers:
       breathing_hard: "no"
       drowsy_confused: "no"
@@ -504,8 +626,39 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_warning_signs: "no"
+      fever_travel: "no"
     # Expect: DF-GP 2012, p. 2 (the third day onwards); LEPTO 2025, p. 2,
     # "How is leptospirosis diagnosed?" and "How is leptospirosis treated?".
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+
+  # Handling cattle, one of the exposures the widened question covers.
+  - id: fever_typed_rom_si_cattle_today
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "iye idan una, mama gawayo balanawa"
+    extracted: {fever_days: fever_under_2_days, fever_lepto_exposure: "yes"}
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+    # Expect: LEPTO 2025, p. 1, "What is leptospirosis?" (livestock carry it
+    # and pass it in their urine); p. 2, "How is leptospirosis treated?"
+    # (treat as soon as suspected).
     expect:
       band: see_doctor_today
       red_flag: none
@@ -528,6 +681,8 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_warning_signs: "no"
+      fever_travel: "no"
     # Expect: DF-GP 2012, p. 2, "Ambulatory care" and p. 3,
     # "Differentiation of DHF from DF" (the third day onwards).
     expect:
@@ -552,10 +707,11 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
-      fever_long_term_illness: "no"
-      fever_water_contact: "no"
-      fever_lepto_signs: "no"
       fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
     # Expect: DF-GP 2012, p. 2, "Ambulatory care", and p. 3, "Admission to a
     # hospital" (pregnancy).
     expect:
@@ -580,6 +736,8 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_warning_signs: "no"
+      fever_travel: "no"
     # Expect: IMCI 2014, PDF p. 8 (more than 7 days: referred for
     # assessment); TYPHOID 2023, "Overview". "Today" is over-triage.
     expect:
@@ -604,6 +762,8 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_warning_signs: "no"
+      fever_travel: "no"
     # Expect: DF-GP 2012, p. 3, "Admission to a hospital" (elderly
     # patients); p. 2 (the third day onwards); R5.
     expect:
@@ -628,18 +788,19 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_travel: "no"
       fever_pregnant: "no"
       fever_long_term_illness: "no"
-      fever_water_contact: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
       fever_lepto_signs: "no"
-      fever_travel: "no"
     # Expect: DF-GP 2012, p. 2, "Ambulatory care" (first blood count on the
     # third day); DF-2025, p. 4.
     expect:
       band: see_doctor_soon
       red_flag: none
       service: opd
-      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_pregnant, fever_long_term_illness, fever_water_contact, fever_lepto_signs, fever_travel]
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_travel, fever_pregnant, fever_long_term_illness, fever_alone_or_far, fever_lepto_exposure, fever_lepto_signs]
 
   - id: fever_typed_rom_si_vomit_blood
     presentation: fever
@@ -673,6 +834,8 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_warning_signs: "no"
+      fever_travel: "no"
     # Expect: DF-GP 2012, p. 2, "Ambulatory care" and p. 3,
     # "Differentiation of DHF from DF" (the third day onwards).
     expect:
@@ -697,10 +860,11 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
-      fever_long_term_illness: "no"
-      fever_water_contact: "no"
-      fever_lepto_signs: "no"
       fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
     # Expect: DF-GP 2012, p. 2, "Ambulatory care", and p. 3, "Admission to a
     # hospital" (pregnancy).
     expect:
@@ -708,13 +872,14 @@ assessment:
       red_flag: none
       service: opd
 
-  - id: fever_typed_cm_si_after_travel
+  # Shows malaria ruled out by a typed "no" to travel.
+  - id: fever_typed_cm_si_not_abroad_soon
     presentation: fever
     language: si
     age_band: 18_to_64
     sex: male
-    text: "ඊයේ ඉඳන් fever. last month Africa ගිහින් ආවා"
-    extracted: {fever_days: fever_under_2_days, fever_travel: "yes"}
+    text: "ඊයේ ඉඳන් fever. abroad ගියේ නැහැ"
+    extracted: {fever_days: fever_under_2_days, fever_travel: "no"}
     answers:
       breathing_hard: "no"
       drowsy_confused: "no"
@@ -726,12 +891,14 @@ assessment:
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
       fever_long_term_illness: "no"
-      fever_water_contact: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
       fever_lepto_signs: "no"
-    # Expect: ITH 2020, PDF p. 2, section 7.1, and PDF p. 3, section 7.1.3
-    # (a fever within 3 months of travel: urgent tests, straight away).
+    # Expect: MAL-SL 2016 (no malaria caught in Sri Lanka since 2012);
+    # DF-GP 2012, p. 2, "Ambulatory care" (first blood count on the third
+    # day); DF-2025, p. 4.
     expect:
-      band: see_doctor_today
+      band: see_doctor_soon
       red_flag: none
       service: opd
 
@@ -752,10 +919,11 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
-      fever_long_term_illness: "no"
-      fever_water_contact: "no"
-      fever_lepto_signs: "no"
       fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
     # Expect: DF-GP 2012, p. 2, "Ambulatory care" (first blood count on the
     # third day); DF-2025, p. 4.
     expect:
@@ -778,11 +946,12 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_travel: "no"
       fever_pregnant: "no"
       fever_long_term_illness: "no"
-      fever_water_contact: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
       fever_lepto_signs: "no"
-      fever_travel: "no"
     # Expect: DF-GP 2012 covers children; p. 2, "Ambulatory care" (first
     # blood count on the third day); DF-2025, p. 4.
     expect:
