@@ -1,0 +1,44 @@
+# Sample content for the bundler's tests; not clinical content.
+# show_possible_causes is left out on purpose: it must come through as false.
+presentation: sample_cough
+reviewed_by: Sample reviewer (not clinical content)
+label: {en: Sample cough, si: "[si] Sample cough", ta: "[ta] Sample cough"}
+hint: {en: Sample cough hint, si: "[si] Sample cough hint", ta: "[ta] Sample cough hint"}
+question_cap: 3
+
+warning_signs:
+  - id: ws_cough
+    text: {en: Sample cough warning, si: "[si] Sample cough warning", ta: "[ta] Sample cough warning"}
+
+tests:
+  - id: t_cough
+    text: {en: Sample cough test, si: "[si] Sample cough test", ta: "[ta] Sample cough test"}
+
+differentials:
+  - id: cough_a
+    label: {en: Sample cough cause A, si: "[si] Sample cough cause A", ta: "[ta] Sample cough cause A"}
+    must_not_miss: true
+    band: see_doctor_today
+    service: opd
+    likely_test: t_cough
+    warning_signs: [ws_cough]
+    applies_to: {age_bands: [all], sex: [all]}
+  - id: cough_b
+    label: {en: Sample cough cause B, si: "[si] Sample cough cause B", ta: "[ta] Sample cough cause B"}
+    band: self_care
+    service: opd
+    likely_test: t_cough
+    warning_signs: [ws_cough]
+
+questions:
+  - id: q_cough_kind
+    text: {en: What kind of sample cough?, si: "[si] What kind of sample cough?", ta: "[ta] What kind of sample cough?"}
+    label: {en: Cough, si: "[si] Cough", ta: "[ta] Cough"}
+    answers: [wet, dry]
+  - id: q_screen_bleeding
+    ask_if: {q_cough_kind: wet}
+
+evidence:
+  - when: {q_cough_kind: dry}
+    supports: [cough_b]
+    rules_out: [cough_a]

@@ -1,0 +1,6 @@
+# Sample content for the bundler's tests; not clinical content.
+answers:
+  wet:
+    label: {en: With phlegm, si: "[si] With phlegm", ta: "[ta] With phlegm"}
+  dry:
+    label: {en: Dry, si: "[si] Dry", ta: "[ta] Dry"}

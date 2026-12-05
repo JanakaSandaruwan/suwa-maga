@@ -1,0 +1,12 @@
+# Sample model spec for the bundler's tests; not the real prompt.
+version: "sample-0"
+prompt: |
+  Sample prompt.
+response_schema:
+  type: object
+  properties:
+    answers:
+      type: object
+      properties: {}
+      additionalProperties: false
+  required: [answers]
