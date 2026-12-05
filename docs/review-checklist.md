@@ -4,7 +4,7 @@ What every PR review checks, by an agent or a person. Requirement ids refer to [
 
 ## 1. Patient safety
 
-- Red flags are checked on the raw answer before any model call, and again on the returned ids (E3). Any path that reaches the Gemini client first is a blocker.
+- Red flags are checked on typed text before any model call, and again on the returned ids (E3). A spoken answer is the one exception: the matcher runs on the transcript Gemini returns before any answer is used, and a failed or timed-out call falls back to tapping or typing. Any other path that reaches the Gemini client first is a blocker.
 - Red flags, tree branches and the urgency band are decided by plain Dart, never the model (R4, T3).
 - No model-written text reaches the screen; every patient-facing string comes from the content bundle or ARB files.
 - Returned ids are checked against the vocabulary; unknown ids are dropped (C5). Uncertain answers are asked again (C6); the question cap routes to the more cautious band (C11).

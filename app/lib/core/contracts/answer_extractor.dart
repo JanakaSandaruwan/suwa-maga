@@ -9,9 +9,17 @@ import 'common.dart';
 /// A typed answer reaches this only after `RedFlagMatcher.matchText` has
 /// passed it (E3). A spoken answer has no text to check first: the flow runs
 /// `matchText` on [ExtractionResult.transcript] before using any answer, then
-/// drops ids not in the bank and runs `matchAnswers` on the rest. Whether
-/// speech may reach the model before any red-flag check is a person's
-/// decision, open with L8.
+/// drops ids not in the bank and runs `matchAnswers` on the rest. Speech
+/// reaching the model first is the one agreed exception to checking before
+/// any model call (decided 5 Dec 2026, #30). The 1990 button never waits on
+/// this call.
+///
+/// [extract] completes with an error on any failure (network, App Check,
+/// quota, a response that breaks the schema), and on a spoken answer whose
+/// transcript is null or blank. It never reports a failure as an empty or
+/// [ExtractionResult.nothingMatched] result. The flow applies the timeout
+/// (T17 sets the value); on an error or timeout it asks the patient to tap or
+/// type instead and uses no answer from that call.
 abstract interface class AnswerExtractor {
   Future<ExtractionResult> extract(ExtractionRequest request);
 }
@@ -77,7 +85,9 @@ class ExtractionResult {
   final Set<String> uncertain;
   final bool nothingMatched;
 
-  /// What a spoken answer said, for the red-flag keyword check (R3). Used
-  /// only for matching, never shown. Null for a typed answer.
+  /// What a spoken answer said, verbatim in the language spoken, for the
+  /// red-flag keyword check (R3). Never null or blank for a spoken answer:
+  /// [AnswerExtractor.extract] fails instead. Null for a typed answer. Used
+  /// only for matching; never shown, logged or stored.
   final String? transcript;
 }

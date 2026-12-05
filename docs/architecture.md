@@ -207,11 +207,12 @@ Response, enforced by the schema:
 {
   "answers":   { "fever_days": "2_to_4_days", "headache": "yes", "vomiting": "yes" },
   "uncertain": ["<question id>"],
-  "nothing_matched": false
+  "nothing_matched": false,
+  "transcript": "<what a spoken answer said; spoken answers only>"
 }
 ```
 
-The request builder turns `answers` into the list of question id and answer pairs that the engine takes. If the current question comes back uncertain, the app asks it again rather than guessing (C6). An uncertain answer to any other question is left unanswered, and the engine asks it in turn if it still matters.
+The request builder turns `answers` into the list of question id and answer pairs that the engine takes. If the current question comes back uncertain, the app asks it again rather than guessing (C6). An uncertain answer to any other question is left unanswered, and the engine asks it in turn if it still matters. For a spoken answer the request builder marks `transcript` required in the schema. It is verbatim, in the language spoken, because the red-flag patterns match it (R3). It is used only for that check, never shown, never logged, and discarded with the clip.
 
 **Gemini while authoring, outside the app (proposed in [#25](https://github.com/JanakaSandaruwan/suwa-maga/issues/25)):** a script in `tools/` where Gemini on Vertex AI drafts a differential table from guideline text the clinician names. The draft is written with `reviewed_by: null`, so it cannot ship until the clinician has edited and signed it. It is the first step of T6, as a tool for the clinician rather than an app screen.
 
@@ -233,20 +234,27 @@ sequenceDiagram
   participant G as Gemini via Firebase AI Logic
 
   P->>App: Answer by tapping a choice, typing or speaking
-  App->>RF: Raw answer and age band
-  alt Red flag in the raw answer
-    RF-->>App: Stop
-    App-->>P: Emergency card and 1990, works offline
-  else Tapped a choice
+  alt Tapped a choice
     App->>RF: Tapped answer and age band
     App->>DE: Question id and answer value carried by the button
   else Typed or spoke
+    opt Typed
+      App->>RF: Typed text and age band, before any model call
+    end
     App->>G: Text or audio, language, age band, sex, current question, the bank's ids and values
-    G-->>App: JSON: answers by question id, uncertain ids
-    App->>App: Drop any pair not in the bank
-    App->>RF: Extracted answers and age band
-    App->>DE: Every extracted answer, possibly several
+    alt Call fails or times out, or a spoken answer comes back without a transcript
+      App-->>P: Ask the patient to tap a choice or type instead
+    else Answer returned
+      G-->>App: JSON: answers by question id, uncertain ids, transcript if spoken
+      opt Spoke
+        App->>RF: Transcript and age band, before any answer is used
+      end
+      App->>App: Drop any pair not in the bank
+      App->>RF: Extracted answers and age band
+      App->>DE: Every extracted answer, possibly several
+    end
   end
+  Note over App,RF: A red-flag hit at any check stops the interview: emergency card and 1990, works offline (R2)
   alt Current question uncertain
     DE-->>P: Ask again rather than guess (C6)
   else Causes still split and under the question cap
@@ -258,7 +266,9 @@ sequenceDiagram
   end
 ```
 
-Red flags are checked on every answer: on the raw text before any model call (E3), on the extracted answers, on a tapped answer, and on any answer fixed on the check screen. A hit ends the interview (R2). Answers Gemini fills for questions not yet asked are applied at once, so the engine skips those questions. The check screen plays every answer back before any outcome (C7). A fix there is a new answer: it goes through the red flags, then the engine runs again and asks any question that opens up. The cap routes to the more cautious band (C11).
+Red flags are checked on every answer: on typed text before any model call (E3), on a spoken answer's transcript as soon as Gemini returns it, on the extracted answers, on a tapped answer, and on any answer fixed on the check screen. A hit ends the interview (R2). Answers Gemini fills for questions not yet asked are applied at once, so the engine skips those questions. The check screen plays every answer back before any outcome (C7). A fix there is a new answer: it goes through the red flags, then the engine runs again and asks any question that opens up. The cap routes to the more cautious band (C11).
+
+**Speech and E3 (decided 5 Dec 2026).** Speech is the one input that reaches the model before a red-flag check: a clip has no text until Gemini returns a transcript, and on-device speech recognition is weak for Sinhala and Tamil. The 1990 button is on every screen (E1) and never waits on the call. The emergency card for a red flag spoken aloud does wait: it shows once the transcript comes back, and not at all if the call fails (see Privacy, residual risks). The Gemini client completes with an error on any failure, and on a spoken answer with no transcript, rather than returning an empty result; the flow applies the timeout (T17 sets it). On an error or timeout the question asks the patient to tap a choice or type instead, and no answer from that call is used.
 
 When Gemini reports `nothing_matched` on the first answer, or the symptoms fit neither presentation, the app shows the not-covered card. It says so plainly, then gives the warning signs and the OPD (C10, D1). Later in the interview, `nothing_matched` means the current question is asked again (C6), like an uncertain answer.
 
@@ -338,6 +348,7 @@ An assessment answered with buttons only never needs the model, so the main path
 - The profile and every session stay on the phone (P4, X3).
 - Firebase holds only the sign-in record: a phone number, or a Google account's email.
 - A voice clip could contain a spoken name. The question screen asks for symptoms only, and the app deletes the clip once Gemini has answered. This is a residual risk for the submission's responsible AI section.
+- A spoken red flag is caught a few seconds later than a typed one, once Gemini returns the transcript, and not at all if the call fails; the patient is then asked to tap or type. Even when the call succeeds, a red flag Gemini drops, paraphrases or translates in the transcript slips past `matchText`, more likely in Sinhala (L8). `matchAnswers` catches it only if it maps to a bank answer. The 1990 button is on screen throughout. This is the second residual risk for that section.
 - A unit test on the request builder proves no identifier reaches Gemini, plus one captured request for the video.
 
 ## Deployment
