@@ -468,13 +468,20 @@ void main() {
           'that long_fever could still give (C11, rule 7)', () {
         for (final shown in [4, 6]) {
           final o = outcomeOf(
-            step(fever, answers: {'bleeding': 'no'}, shown: shown),
+            step(
+              fever,
+              answers: {'bleeding': 'no'},
+              shown: shown,
+              notCoveredService: 'general',
+            ),
           );
           expect(o.capped, isTrue);
           // The not-covered card's band, see_doctor_soon, is more urgent
-          // than the shared self_care.
+          // than the shared self_care, so its service comes with it.
           expect(o.band, soon);
+          expect(o.service, 'general');
           expect(en(o.warningSigns), ['Sign viral', 'Not-covered sign']);
+          expect(o.possibleCauseIds, isEmpty);
         }
       });
 
