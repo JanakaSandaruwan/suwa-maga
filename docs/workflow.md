@@ -14,7 +14,7 @@ Agents run the whole loop through the skills in `.agents/skills/`. People make t
 | Review it | A different agent, ideally the other tool | `review-pr`, once per PR |
 | Merge it | Agent | `merge-pr`, only when the gate holds |
 | Run several at once | Agent | `orchestrate`: at most three coders |
-| Decide | Person | Open decisions (L8), PRs marked "Needs a person", declined findings, clinician sign-off |
+| Decide | Person | Open decisions (L8), PRs marked "Needs a person", declined findings; clinician sign-off is M2 (T7) |
 
 A person starts work in one of two ways: `/do-task` in their own Claude Code or Antigravity session for one task, or `/orchestrate` in one session to run several.
 
@@ -52,9 +52,9 @@ Task keys go in issue and PR titles. Owned paths never overlap between tasks tha
 | --- | --- | --- | --- | --- |
 | T03 | Firebase and platform setup: project, Blaze, budget alert, Auth providers, test numbers, `flutterfire configure`, App Check, key restrictions, Cloud Build trigger; mic permission text, Google sign-in URL schemes, `tel:` queries | A1, E1 | `app/android/`, `app/ios/`, `app/lib/firebase_options.dart`, `app/lib/app/bootstrap.dart` | T02 |
 | T04 | Content bundler and checks for differential tables: reviewed_by, three languages, every cause with band, service, test and warning signs, every id and answer value known, screening questions under the cap, banned terms | T1, T2, L1, D3, D4, D6, V1 | `tools/bundle/`, `content/banned-terms.yaml`, `cloudbuild.yaml` | T02 |
-| T05 | Red flags, shared screening questions, the not-covered card and shared vocabulary, with the clinician | R1, R3, R5, C10, D6, V1 | `content/redflags.yaml`, `content/not-covered.yaml`, `content/vocabulary/common.yaml`, `content/scenarios/redflags/` | T02 |
-| T06 | Pathway A content, fever: differential table, question bank and evidence, with the clinician; `show_possible_causes` stays false until sign-off | C9, D2, D4, D6, D9, T1, T2 | `content/pathways/fever.yaml`, `content/vocabulary/fever.yaml`, `content/scenarios/fever/` | T02 |
-| T07 | Pathway B content, cough or breathing difficulty: differential table, question bank and evidence, with the clinician; `show_possible_causes` stays false until sign-off | C9, D2, D4, D6, D9, T1, T2 | `content/pathways/cough_breathing.yaml`, `content/vocabulary/cough_breathing.yaml`, `content/scenarios/cough_breathing/` | T02 |
+| T05 | Red flags, shared screening questions, the not-covered card and shared vocabulary, drafted from cited sources | R1, R3, R5, C10, D6, V1 | `content/redflags.yaml`, `content/not-covered.yaml`, `content/vocabulary/common.yaml`, `content/scenarios/redflags/` | T02 |
+| T06 | Pathway A content, fever: differential table, question bank and evidence, drafted from cited sources; `show_possible_causes` stays false (no clinician sign-off in M1) | C9, D2, D4, D6, D9, T1, T2 | `content/pathways/fever.yaml`, `content/vocabulary/fever.yaml`, `content/scenarios/fever/` | T02 |
+| T07 | Pathway B content, cough or breathing difficulty: differential table, question bank and evidence, drafted from cited sources; `show_possible_causes` stays false (no clinician sign-off in M1) | C9, D2, D4, D6, D9, T1, T2 | `content/pathways/cough_breathing.yaml`, `content/vocabulary/cough_breathing.yaml`, `content/scenarios/cough_breathing/` | T02 |
 | T08 | Red-flag matcher | R1–R5, E3 | `app/lib/engine/redflags/`, `app/test/engine/redflags/` | T02 |
 | T09 | Differential engine and card builder: question choice, stop rules, outcome from the remaining causes, possible-causes ids | T3, T4, C6, C10, C11, D1–D7, D9 | `app/lib/engine/differential/`, `app/lib/engine/card/`, matching tests | T02 |
 | T10 | Gemini extraction: request builder, client, prompt and schema with one enum per question so one sentence can fill several answers, eval tool | C4, C5, C6, X1, X2, V3 | `app/lib/gemini/`, `app/test/gemini/`, `content/model/`, `tools/eval/` | T02 |
@@ -66,6 +66,8 @@ Task keys go in issue and PR titles. Owned paths never overlap between tasks tha
 | T16 | Tips and directory (Anuradhapura district), screens and content | H1–H4, F1–F4, Q3 | `app/lib/features/tips/`, `app/lib/features/directory/`, `content/tips/`, `content/directory/`, matching tests | T02 |
 | T26 | Engine stop rule: keep asking while an open question could still change the band or service, or rule out every cause ([#39](https://github.com/JanakaSandaruwan/suwa-maga/issues/39)); a `contract-change` | T3, C10, C11, D1 | `app/lib/core/contracts/differential_engine.dart`, `app/lib/engine/differential/`, `app/test/engine/differential/`, `docs/architecture.md` | T09, T25 |
 | T27 | A1/A2: record the sign-in decision, phone number or Google account with no email collected ([#51](https://github.com/JanakaSandaruwan/suwa-maga/issues/51)); a `contract-change` for one doc comment | A1, A2 | `docs/requirements-and-ux.md`, `AGENTS.md`, `docs/architecture.md`, `docs/review-checklist.md`, `docs/workflow.md`, `.agents/skills/do-task/SKILL.md`, `.agents/skills/orchestrate/SKILL.md`, `.agents/skills/plan-tasks/SKILL.md`, `app/lib/core/contracts/auth_service.dart` (doc comment only) | T26 |
+| T33 | Tips and directory content (Anuradhapura district), drafted from cited public sources; split from T16 ([#72](https://github.com/JanakaSandaruwan/suwa-maga/issues/72)) | H2–H4, F1–F4, L1, L5 | `content/tips/`, `content/directory/` | T16 |
+| T36 | Prototype: record that the clinical content is not clinically reviewed. `reviewed_by` in the prototype form, new T7 (M2) and D10 (M1) ([#76](https://github.com/JanakaSandaruwan/suwa-maga/issues/76)) | T2, T7, D9, D10, L5, V1 | `docs/requirements-and-ux.md`, `AGENTS.md`, `docs/architecture.md`, `docs/review-checklist.md`, `docs/workflow.md`, `tools/bundle/lib/bundle.dart` (the `reviewed_by` line of the library doc only) | T04, T27 |
 
 ### Wave 2: integration and acceptance
 
@@ -75,7 +77,7 @@ Task keys go in issue and PR titles. Owned paths never overlap between tasks tha
 | T18 | Scenario and acceptance tests: red flags 100%, routing ≥90%, same answers give the same questions and card, no must-not-miss cause dropped without rule-out evidence, possible-causes rules, no identifiers reach the model | Acceptance list | `app/test/scenarios/`, `app/integration_test/` | T17 |
 | T19 | Device pass: offline, real Android and iPhone, Sinhala and Tamil rendering; bugs filed as `proposed` | E2, Q3, L1 | none | T17 |
 | T20 | Translation review and grade-5 reading check | L6, H4 | none; fixes go in `proposed` issues | T13, T16 |
-| T21 | Submission: demo video, write-up, AI tool list from merged PR descriptions and `docs/ai-tools/`, repo made public | V4 | `docs/submission/` | T18, T19 |
+| T21 | Submission: demo video, write-up (saying plainly that the clinical content is an unreviewed prototype drafted from cited public sources, and that its si and ta text are agent drafts until a native speaker checks them, L5; T36), AI tool list from merged PR descriptions and `docs/ai-tools/`, repo made public | V4 | `docs/submission/` | T18, T19 |
 
 ## App layout
 

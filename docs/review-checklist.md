@@ -13,6 +13,8 @@ What every PR review checks, by an agent or a person. Requirement ids refer to [
 - The emergency card and 1990 button work offline and never wait on a model call (E1–E3).
 - Card text names no condition as a conclusion, and gives no medicine, dose, diet or fluid advice (D3).
 - Facility details come only from directory rows (D5); synthetic rows are labelled in the UI (F3).
+- Clinical content (`content/redflags.yaml`, `content/not-covered.yaml`, `content/pathways/`, `content/vocabulary/`, `content/scenarios/`, `content/tips/`) is an M1 prototype, not clinically reviewed. The list is the one in AGENTS.md (Writing content): a comment citing the source (document, year, section) sits beside each red-flag rule, each cause (its band, service, test and warning signs), each evidence row, the not-covered card and each scenario's `expect`, and each tip names its `source`. Compare each with what it cites. Anything on that list that is uncited, or goes beyond its source, is a blocker. A citation without document, year and section, or to a source the reviewer can't open, counts as uncited. Question text, answer labels, synonyms, match patterns and translations need no source. Each pathway, `redflags.yaml` and `not-covered.yaml` has `reviewed_by` reading `Not clinically reviewed: M1 prototype, drafted from <source>`, naming its sources (T2); no other file carries it. `show_possible_causes` stays false in every presentation (D9).
+- Every screen that gives health advice (the outcome card, the not-covered card, the tips screen) says, in three languages, that this is a prototype and a doctor has not checked the advice. Neither the emergency card nor an outcome card in the emergency band does (D10).
 
 ## 2. Privacy
 
@@ -29,6 +31,7 @@ What every PR review checks, by an agent or a person. Requirement ids refer to [
 ## 4. Language and accessibility
 
 - New strings exist in Sinhala, Tamil and English (L1), human-translated (L5). Layouts wrap for longer Sinhala and Tamil text.
+- In clinical content, si and ta may be agent drafts until a native speaker checks them (#50), marked as such at the top of the file; L5 stays open until then.
 - Tap targets at least 48dp (Q7); urgency shown by a word and a shape, not colour alone (Q8); one decision per screen.
 
 ## 5. Code
@@ -40,7 +43,6 @@ What every PR review checks, by an agent or a person. Requirement ids refer to [
 
 An agent review alone can't merge a PR that does any of these. It gets the `needs-human-review` label and waits for a person.
 
-- Changes clinical content: `content/redflags.yaml`, `content/pathways/`, `content/vocabulary/`, `content/scenarios/`. The clinician's name goes in `reviewed_by`.
 - Changes the Gemini prompt, response schema or request builder: `content/model/`, `app/lib/gemini/`.
 - Changes `app/lib/core/contracts/`, the router, or the router and shell tests in `app/test/app/` (`contract-change`), apart from the edit a placeholder-screen replacement forces there (docs/workflow.md, App layout).
 - Adds a dependency.
@@ -48,3 +50,5 @@ An agent review alone can't merge a PR that does any of these. It gets the `need
 - Changes the requirements, the architecture, or settles an open decision (L8).
 - Changes Firebase sign-in, App Check, billing, or anything holding a secret.
 - Does more than its task issue asks.
+
+Clinical content isn't on this list for M1 (decided 6 Dec 2026, #76): the one agent review checks it against its cited source (section 1). A clinician signs it off in M2 (T7).
