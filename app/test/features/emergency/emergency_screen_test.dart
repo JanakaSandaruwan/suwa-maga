@@ -7,6 +7,7 @@ import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/engine/card/content_card_builder.dart';
 import 'package:suwa_maga/features/assessment/home_screen.dart';
 import 'package:suwa_maga/features/emergency/call_1990_button.dart';
+import 'package:suwa_maga/features/emergency/card_parts.dart';
 import 'package:suwa_maga/features/emergency/emergency_screen.dart';
 
 import '../../fakes/fakes.dart';
@@ -71,11 +72,17 @@ void main() {
     // F3: only the synthetic row is labelled.
     expect(find.text(syntheticLabel), findsOneWidget);
     expect(find.text('While you wait'), findsOneWidget);
-    expect(find.text('Take your clinic book and NIC'), findsOneWidget);
-    expect(find.text('Ask someone to go with you'), findsOneWidget);
+    // D3, #45: the list is exactly these two. It gives no medicine advice:
+    // "Do not take any new medicine" was left out and its string removed.
+    expect(tester.widgetList<Bullet>(find.byType(Bullet)).map((b) => b.text), [
+      'Take your clinic book and NIC',
+      'Ask someone to go with you',
+    ]);
+    expect(
+      find.textContaining(RegExp('medicine', caseSensitive: false)),
+      findsNothing,
+    );
     expect(find.text('This screen works without internet'), findsOneWidget);
-    // D3: no medicine advice until a clinician writes it.
-    expect(find.text('Do not take any new medicine'), findsNothing);
     // D9: never on the emergency card.
     expect(find.text('See possible causes'), findsNothing);
   });

@@ -79,8 +79,8 @@ class EmergencyScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            // emergency_wait_no_new_medicine is left out: it is medicine
-            // advice (D3) until a clinician says otherwise.
+            // No medicine advice here (D3): "Do not take any new medicine"
+            // was left out and its string removed (#45).
             for (final item in [
               l10n.emergency_wait_bring_book,
               l10n.emergency_wait_company,

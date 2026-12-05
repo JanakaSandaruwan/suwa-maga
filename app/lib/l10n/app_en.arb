@@ -163,9 +163,7 @@
   "emergency_wait_bring_book": "Take your clinic book and NIC",
   "@emergency_wait_bring_book": {"description": "Emergency card: while you wait, item 1."},
   "emergency_wait_company": "Ask someone to go with you",
-  "@emergency_wait_company": {"description": "Emergency card: while you wait, item 3."},
-  "emergency_wait_no_new_medicine": "Do not take any new medicine",
-  "@emergency_wait_no_new_medicine": {"description": "Emergency card: while you wait, item 2."},
+  "@emergency_wait_company": {"description": "Emergency card: while you wait, item 2."},
   "emergency_while_you_wait": "While you wait",
   "@emergency_while_you_wait": {"description": "Emergency card: heading for the list of things to do."},
   "emergency_works_offline": "This screen works without internet",
@@ -204,8 +202,8 @@
   "@outcome_band_emergency_body": {"description": "Outcome card: line under the emergency band. Safety string: human translation only (L5)."},
   "outcome_band_emergency_title": "Go to the emergency unit now",
   "@outcome_band_emergency_title": {"description": "Outcome card: urgency line for the emergency band, shown with a warning triangle (D2, Q8). Safety string: human translation only (L5)."},
-  "outcome_band_self_care_body": "You do not need a doctor today. See one if it gets worse or does not get better.",
-  "@outcome_band_self_care_body": {"description": "Outcome card: line under the self-care band. Safety string: human translation only (L5)."},
+  "outcome_band_self_care_body": "You can watch this at home for now. See a doctor if it gets worse, does not get better, or you are worried.",
+  "@outcome_band_self_care_body": {"description": "Outcome card: line under the self-care band. Cautious, never absolute: it does not say a doctor is not needed (#44). Safety string: human translation only (L5)."},
   "outcome_band_self_care_title": "Watch it at home for now",
   "@outcome_band_self_care_title": {"description": "Outcome card: urgency line for the self-care band, shown with a house (D2, Q8). Safety string: human translation only (L5)."},
   "outcome_band_soon_body": "This is not urgent, but a doctor should check it in the next few days.",
@@ -248,6 +246,8 @@
   "@outcome_possible_causes_hide": {"description": "Possible-causes line: button that closes the line again."},
   "outcome_possible_causes_show": "See possible causes",
   "@outcome_possible_causes_show": {"description": "Possible-causes line: the tap that opens it (D9)."},
+  "outcome_prototype_notice": "This is a test version. A doctor has not checked this advice yet.",
+  "@outcome_prototype_notice": {"description": "Outcome and not-covered cards: the prototype notice, after the card's actions and beside the AI disclosure, never above the urgency line (D2, D10). Never on the emergency card or an emergency-band card. Plain words, grade 5. Safety string: human translation only (L5)."},
   "outcome_service_etu": "Emergency treatment unit (ETU)",
   "@outcome_service_etu": {"description": "Service type 'etu': where to go (D4)."},
   "outcome_service_opd": "Outpatient department (OPD)",
@@ -330,6 +330,8 @@
   "question_watch_for": "Tell us straight away if any of these started",
   "@question_watch_for": {"description": "Question screen: heading above the question's warning list."},
 
+  "tips_prototype_notice": "This is a test version. A doctor has not checked these tips yet.",
+  "@tips_prototype_notice": {"description": "Tips screen: the prototype notice at the foot of the screen (D10). Plain words, grade 5. Safety string: human translation only (L5)."},
   "tips_published": "Published {date}",
   "@tips_published": {
     "description": "Tips screen: the date the tip was published, shown on every tip (H2).",
@@ -340,7 +342,7 @@
     "description": "Tips screen: who published the tip, shown on every tip (H2). {source} is reviewed content, for example 'Health Promotion Bureau'.",
     "placeholders": {"source": {"type": "String"}}
   },
-  "tips_source_note": "Every tip here comes from Ministry of Health or Health Promotion Bureau material, with the date it was published. Nothing on this screen is written by AI.",
+  "tips_source_note": "Every tip here is based on Ministry of Health material, with the date it was published. The app never makes up a tip.",
   "@tips_source_note": {"description": "Tips screen: footer about sources (H2, H3)."},
   "tips_title": "Health tips",
   "@tips_title": {"description": "Tips screen: title (H1)."}
