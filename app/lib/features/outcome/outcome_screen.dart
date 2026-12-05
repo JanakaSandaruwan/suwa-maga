@@ -1,19 +1,200 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/placeholder_screen.dart';
 import '../../app/routes.dart';
+import '../../app/shell.dart';
+import '../../app/theme.dart';
+import '../../core/contracts/contracts.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../emergency/card_parts.dart';
+import 'doctor_summary_screen.dart';
+import 'possible_causes_line.dart';
+import 'urgency_banner.dart';
 
-/// Placeholder from T02. T15 owns this folder: replace this widget's body, and
-/// keep the class name and const constructor so the router needs no change.
+/// "What to do next": the outcome card, in the order a worried reader needs
+/// it (D2): how urgent, where to go, what to bring, the likely test, when to
+/// worry. Then the possible-causes line if the card carries one (D9), the
+/// summary for the doctor (D7) and the AI disclosure.
+///
+/// Every word is an app string or reviewed text from the card; facility
+/// details come from directory rows (D3, D5). Nothing here calls a model.
 class OutcomeScreen extends StatelessWidget {
-  const OutcomeScreen({super.key});
+  const OutcomeScreen({super.key, this.card});
+
+  /// The card to show. When null, the card the route was opened with (see
+  /// [open]).
+  final OutcomeCard? card;
+
+  /// Shows [card], from [CardBuilder.outcome] or [CardBuilder.notCovered].
+  static void open(BuildContext context, OutcomeCard card) =>
+      context.go(Routes.outcome, extra: card);
 
   @override
   Widget build(BuildContext context) {
-    return PlaceholderScreen(
-      title: 'What to do next',
-      task: 'T15',
-      links: const {'Directory': Routes.directory, 'Home': Routes.home},
+    final shown = card ?? routeExtra<OutcomeCard>(context);
+    return AppShell(body: shown == null ? const _NoCard() : _Card(shown));
+  }
+}
+
+class _Card extends StatelessWidget {
+  const _Card(this.card);
+
+  final OutcomeCard card;
+
+  /// The service's name, e.g. "Outpatient department (OPD)" (D4).
+  static String serviceLabel(AppLocalizations l10n, String service) =>
+      switch (service) {
+        'opd' => l10n.outcome_service_opd,
+        'etu' => l10n.outcome_service_etu,
+        _ => l10n.outcome_service_other,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final language = cardLanguage(context);
+    final text = Theme.of(context).textTheme;
+    final place = card.facilities.firstOrNull;
+    final likelyTest = card.likelyTest;
+    final causes = possibleCausesToShow(card);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          UrgencyBanner(card.band),
+          if (card.notCovered) ...[
+            const SizedBox(height: 12),
+            Text(l10n.outcome_not_covered, style: text.bodyLarge),
+          ],
+          const SizedBox(height: 14),
+          CardBox(
+            children: [
+              SectionLabel(l10n.outcome_where_to_go),
+              const SizedBox(height: 4),
+              Text(serviceLabel(l10n, card.service), style: text.bodyLarge),
+              if (place != null) ...[
+                const SizedBox(height: 8),
+                FacilityDetails(place),
+              ],
+              if (card.facilities.length > 1)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: () => context.push(Routes.directory),
+                    child: Text(l10n.outcome_other_places),
+                  ),
+                ),
+              if (place != null) ...[
+                const Divider(height: 24),
+                SectionLabel(l10n.outcome_bring),
+                const SizedBox(height: 4),
+                Text(place.bring.of(language), style: text.bodyLarge),
+              ],
+              if (likelyTest != null) ...[
+                const Divider(height: 24),
+                SectionLabel(l10n.outcome_likely_test),
+                const SizedBox(height: 4),
+                Text(
+                  likelyTest.of(language),
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 16),
+          _WarningSigns(card.warningSigns),
+          if (causes.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            PossibleCausesLine(causes: causes),
+          ],
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => DoctorSummaryScreen(summary: card.summary),
+              ),
+            ),
+            icon: const Icon(Icons.description_outlined),
+            label: Text(l10n.outcome_show_doctor),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            causes.isEmpty
+                ? l10n.outcome_ai_disclosure
+                : l10n.outcome_ai_disclosure_possible_causes,
+            style: text.bodySmall?.copyWith(color: AppColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Go to the emergency unit now if", with a warning triangle (D6, Q8).
+class _WarningSigns extends StatelessWidget {
+  const _WarningSigns(this.signs);
+
+  final List<LocalizedText> signs;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final language = cardLanguage(context);
+    final heading = Theme.of(context).textTheme.titleSmall
+        ?.copyWith(color: AppColors.emergencyDark, fontWeight: FontWeight.w700);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Icon(
+              Icons.warning_amber_rounded,
+              size: 20,
+              color: AppColors.emergencyDark,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(l10n.outcome_warning_signs, style: heading),
+              ),
+            ),
+          ],
+        ),
+        for (final sign in signs) Bullet(sign.of(language)),
+      ],
+    );
+  }
+}
+
+/// Opened without a card: say so and offer the way back (D1).
+class _NoCard extends StatelessWidget {
+  const _NoCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.outcome_no_card,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => context.go(Routes.home),
+            child: Text(l10n.outcome_start_again),
+          ),
+        ],
+      ),
     );
   }
 }
