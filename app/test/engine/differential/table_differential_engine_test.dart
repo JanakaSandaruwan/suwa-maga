@@ -1284,6 +1284,138 @@ void main() {
       expect(asked(step(p, answers: {'q_mnm': 'no'})), 'q_many');
     });
 
+    group('so does a gate on the way to one, at any depth (#70)', () {
+      // m, must-not-miss, goes only through q_mnm, behind [gates]. q_mild
+      // comes first in the file and its worst answer leaves fewer causes
+      // than a gate's, but it goes only towards milder causes.
+      Presentation behind(List<Question> gates, Map<String, String> askIf) =>
+          table(
+            causes: [
+              cause('m', band: today, mustNotMiss: true),
+              cause('a', band: care),
+              cause('b', band: care, service: 'home'),
+            ],
+            questions: [
+              question('q_mild'),
+              ...gates,
+              question('q_mnm', askIf: askIf),
+            ],
+            evidence: [
+              row({'q_mild': 'yes'}, rulesOut: ['a']),
+              row({'q_mild': 'no'}, rulesOut: ['b']),
+              row({'q_mnm': 'no'}, rulesOut: ['m']),
+            ],
+          );
+
+      test('one gate', () {
+        final p = behind([question('q_gate')], {'q_gate': 'yes'});
+        expect(asked(step(p)), 'q_gate');
+        expect(asked(step(p, answers: {'q_gate': 'yes'})), 'q_mnm');
+        expect(
+          asked(step(p, answers: {'q_gate': 'yes', 'q_mnm': 'no'})),
+          'q_mild',
+        );
+        // With the way closed, the gate leads nowhere.
+        expect(asked(step(p, answers: {'q_gate': 'no'})), 'q_mild');
+        expect(asked(step(p, unsure: {'q_gate'})), 'q_mild');
+      });
+
+      test('a chain two deep', () {
+        final p = behind(
+          [
+            question('q_top'),
+            question('q_mid', askIf: {'q_top': 'yes'}),
+          ],
+          {'q_mid': 'yes'},
+        );
+        expect(asked(step(p)), 'q_top');
+        expect(asked(step(p, answers: {'q_top': 'yes'})), 'q_mid');
+        expect(
+          asked(step(p, answers: {'q_top': 'yes', 'q_mid': 'yes'})),
+          'q_mnm',
+        );
+        expect(
+          asked(
+            step(p, answers: {'q_top': 'yes', 'q_mid': 'yes', 'q_mnm': 'no'}),
+          ),
+          'q_mild',
+        );
+        // A gate anywhere on the way answered otherwise closes it.
+        expect(asked(step(p, answers: {'q_top': 'no'})), 'q_mild');
+        expect(
+          asked(step(p, answers: {'q_top': 'yes', 'q_mid': 'no'})),
+          'q_mild',
+        );
+        // A gate already answered, here by extraction, isn't followed.
+        expect(asked(step(p, answers: {'q_mid': 'yes'})), 'q_mnm');
+      });
+
+      test('but not a gate towards milder causes only', () {
+        final p = table(
+          causes: [
+            cause('m', band: today, mustNotMiss: true),
+            cause('a', band: care),
+            cause('b', band: care, service: 'home'),
+          ],
+          questions: [
+            question('q_gate'),
+            question('q_mild', askIf: {'q_gate': 'yes'}),
+            question('q_mnm'),
+          ],
+          evidence: [
+            row({'q_mild': 'yes'}, rulesOut: ['a']),
+            row({'q_mild': 'no'}, rulesOut: ['b']),
+            row({'q_mnm': 'yes'}, rulesOut: ['m']),
+          ],
+        );
+        // Both leave three causes at worst, and q_gate is first in the file.
+        expect(asked(step(p)), 'q_mnm');
+      });
+
+      test('within the group, the worst answer and then file order still '
+          'decide', () {
+        Presentation p(List<Evidence> direct) => table(
+          causes: [
+            cause('m1', band: today, mustNotMiss: true),
+            cause('m2', band: soon, mustNotMiss: true),
+            cause('c', band: care),
+          ],
+          questions: [
+            question('q_gate'),
+            question('q_behind', askIf: {'q_gate': 'yes'}),
+            question('q_direct'),
+          ],
+          evidence: [
+            row({'q_behind': 'yes'}, rulesOut: ['m1']),
+            ...direct,
+          ],
+        );
+        // q_direct leaves two causes whatever the answer, the gate three.
+        expect(
+          asked(
+            step(
+              p([
+                row({'q_direct': 'yes'}, rulesOut: ['m1']),
+                row({'q_direct': 'no'}, rulesOut: ['m2']),
+              ]),
+            ),
+          ),
+          'q_direct',
+        );
+        // Both leave three at worst: the gate is first in the file.
+        expect(
+          asked(
+            step(
+              p([
+                row({'q_direct': 'yes'}, rulesOut: ['m1']),
+              ]),
+            ),
+          ),
+          'q_gate',
+        );
+      });
+    });
+
     test('takes the one whose worst answer leaves the fewest causes', () {
       final p = table(
         causes: [
