@@ -19,7 +19,8 @@
 #   Weekly Epidemiological Report Vol. 53 No. 13 (23-29 March 2026),
 #   Epidemiology Unit, Ministry of Health & Mass Media: "World TB Day 2026",
 #   part II, compiled by the National Programme for Tuberculosis Control and
-#   Chest Diseases. `published` is the first day of the issue's week.
+#   Chest Diseases. `published` is the issue's printed date, 23-29 March
+#   2026, which the report prints on every page.
 #   https://www.epid.gov.lk/storage/post/pdfs/en_6a151f4c02ac1_Vol_53_no_13-english.pdf
 
 topic: cough_breathing
