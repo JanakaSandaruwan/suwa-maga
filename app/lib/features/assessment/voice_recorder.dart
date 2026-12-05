@@ -62,6 +62,11 @@ class RecordMicrophone implements Microphone {
 /// deleted when the take is cancelled, when recording fails, and when the
 /// screen is disposed ([dispose] deletes it synchronously). No file outlives
 /// the screen (#15, docs/review-checklist.md section 2).
+///
+/// If the app is killed mid-recording (swiped away, or killed in the
+/// background during a 1990 call), none of that runs. So [deleteStale]
+/// clears what a killed app left behind: before every take, and when a
+/// screen that records is first built.
 class VoiceClipRecorder {
   /// [tempRoot] defaults to the system temporary folder (the app's cache
   /// folder on Android and iOS). The microphone is created on the first
@@ -71,6 +76,11 @@ class VoiceClipRecorder {
   /// The type [RecordMicrophone.config] writes.
   static const mimeType = 'audio/mp4';
   static const _fileName = 'answer.m4a';
+  static const _prefix = 'suwa_voice_';
+
+  /// Takes in progress in this process. A folder not listed here was left by
+  /// an earlier run of the app.
+  static final Set<String> _live = {};
 
   Microphone? _microphone;
   final Directory? _tempRoot;
@@ -81,6 +91,32 @@ class VoiceClipRecorder {
 
   Microphone get _mic => _microphone ??= RecordMicrophone();
 
+  Directory get _root => _tempRoot ?? Directory.systemTemp;
+
+  /// Deletes every take folder under the temporary folder that no recorder in
+  /// this process is using: what an app killed mid-recording left behind.
+  void deleteStale() {
+    final List<FileSystemEntity> entries;
+    try {
+      entries = _root.listSync();
+    } on FileSystemException {
+      return;
+    }
+    for (final entry in entries) {
+      final name = entry.path.split(Platform.pathSeparator).last;
+      if (entry is! Directory ||
+          !name.startsWith(_prefix) ||
+          _live.contains(entry.path)) {
+        continue;
+      }
+      try {
+        entry.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Gone already, or not ours to delete.
+      }
+    }
+  }
+
   /// Starts a take. Completes with false, and records nothing, when the
   /// patient has refused the microphone. Throws if recording can't start,
   /// leaving no file behind.
@@ -88,9 +124,9 @@ class VoiceClipRecorder {
     if (_disposed) throw StateError('VoiceClipRecorder is disposed');
     if (_take != null) throw StateError('Already recording');
     if (!await _mic.hasPermission() || _disposed) return false;
-    final take = _take = (_tempRoot ?? Directory.systemTemp).createTempSync(
-      'suwa_voice_',
-    );
+    deleteStale();
+    final take = _take = _root.createTempSync(_prefix);
+    _live.add(take.path);
     try {
       await _mic.start(_file(take).path);
     } catch (_) {
@@ -157,6 +193,7 @@ class VoiceClipRecorder {
 
   void _delete(Directory take) {
     if (identical(_take, take)) _take = null;
+    _live.remove(take.path);
     try {
       if (take.existsSync()) take.deleteSync(recursive: true);
     } on FileSystemException {

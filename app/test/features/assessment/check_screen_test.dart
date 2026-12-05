@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:suwa_maga/app/routes.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/assessment/assessment_layout.dart';
 import 'package:suwa_maga/features/assessment/assessment_models.dart';
@@ -13,12 +15,14 @@ void main() {
   final notSure = <String>[];
   var confirmed = 0;
   var changedProblem = 0;
+  var backs = 0;
 
   setUp(() {
     fixes.clear();
     notSure.clear();
     confirmed = 0;
     changedProblem = 0;
+    backs = 0;
   });
 
   CheckModel model({
@@ -27,6 +31,8 @@ void main() {
     Set<String> asked = const {'q_screen_bleeding', 'q_days'},
     Set<String> unsure = const {},
     bool canChangeProblem = true,
+    bool back = false,
+    void Function(BuildContext context)? onConfirm,
   }) => CheckModel(
     presentation: shown ?? presentation,
     answers: answers,
@@ -34,10 +40,11 @@ void main() {
     unsure: unsure,
     age: 42,
     sex: Sex.female,
-    onConfirm: () => confirmed++,
-    onFix: (q, a) => fixes.add((q, a)),
-    onFixNotSure: notSure.add,
-    onChangeProblem: canChangeProblem ? () => changedProblem++ : null,
+    onConfirm: onConfirm ?? (_) => confirmed++,
+    onFix: (_, q, a) => fixes.add((q, a)),
+    onFixNotSure: (_, q) => notSure.add(q),
+    onChangeProblem: canChangeProblem ? (_) => changedProblem++ : null,
+    onBack: back ? (_) => backs++ : null,
   );
 
   double top(WidgetTester tester, String text) =>
@@ -204,8 +211,8 @@ void main() {
         'I will not name an illness. I will tell you how soon to be seen and '
         'where to go.';
     const withCauses =
-        'I will not tell you what illness you have. I will tell you how soon '
-        'to be seen, where to go, and what a doctor may check for.';
+        'I cannot tell you what illness you have. I will tell you how soon to '
+        'be seen and where to go, and sometimes what a doctor may check for.';
     final withLine = Presentation(
       id: presentation.id,
       reviewedBy: presentation.reviewedBy,
@@ -231,6 +238,62 @@ void main() {
     );
     expect(find.text(withCauses), findsOneWidget);
     expect(find.text(noName), findsNothing);
+  });
+
+  testWidgets('the callbacks carry a context the flow can navigate with '
+      '(#18)', (tester) async {
+    await pumpAssessment(
+      tester,
+      CheckView(
+        model: model(onConfirm: (context) => context.push(Routes.tips)),
+      ),
+    );
+
+    await tester.tap(find.text('Yes, that is right'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tips stub'), findsOneWidget);
+  });
+
+  group('Back', () {
+    testWidgets('the Back button and the phone\'s back go to the flow', (
+      tester,
+    ) async {
+      await pumpAssessment(tester, CheckView(model: model(back: true)));
+
+      await tester.tap(find.text('Back'));
+      expect(backs, 1);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(backs, 2);
+      expect(find.byType(CheckView), findsOneWidget, reason: 'not popped');
+    });
+
+    testWidgets('closes an answer being changed before it leaves', (
+      tester,
+    ) async {
+      await pumpAssessment(tester, CheckView(model: model(back: true)));
+      await tester.tap(find.text('How long'));
+      await tester.pumpAndSettle();
+      expect(find.text('How many days, sample?'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('How many days, sample?'), findsNothing);
+      expect(backs, 0);
+      expect(fixes, isEmpty);
+
+      await tester.binding.handlePopRoute();
+      expect(backs, 1);
+    });
+
+    testWidgets('with no onBack there is no Back button', (tester) async {
+      await pumpAssessment(tester, CheckView(model: model()));
+
+      expect(find.byType(BackLink), findsNothing);
+    });
   });
 
   test('checkLines keeps the table order and splits asked from told', () {

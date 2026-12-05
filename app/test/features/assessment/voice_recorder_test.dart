@@ -134,6 +134,60 @@ void main() {
       // be built and disposed in a test or with no microphone at all.
       VoiceClipRecorder().dispose();
     });
+
+    group('takes a killed app left behind (#15)', () {
+      /// A take folder as a run of the app that was killed mid-recording
+      /// leaves it.
+      Directory stale() {
+        final take = Directory('${root.path}/suwa_voice_old')..createSync();
+        File('${take.path}/answer.m4a').writeAsBytesSync([1, 2]);
+        return take;
+      }
+
+      test('are deleted before a new take starts', () async {
+        final old = stale();
+        final other = Directory('${root.path}/not_a_take')..createSync();
+        final mic = FakeMicrophone();
+        final recorder = VoiceClipRecorder(microphone: mic, tempRoot: root);
+
+        await recorder.start();
+
+        expect(old.existsSync(), isFalse);
+        expect(other.existsSync(), isTrue, reason: 'not ours');
+        expect(File(mic.path!).existsSync(), isTrue, reason: 'the new take');
+        await recorder.cancel();
+      });
+
+      test('are deleted by deleteStale, without recording', () {
+        final old = stale();
+
+        VoiceClipRecorder(
+          microphone: FakeMicrophone(),
+          tempRoot: root,
+        ).deleteStale();
+
+        expect(old.existsSync(), isFalse);
+        expect(leftIn(root), isEmpty);
+      });
+
+      test('but a take in progress elsewhere in the app is kept', () async {
+        final first = FakeMicrophone(bytes: [5]);
+        final recorder = VoiceClipRecorder(microphone: first, tempRoot: root);
+        await recorder.start();
+
+        final second = VoiceClipRecorder(
+          microphone: FakeMicrophone(),
+          tempRoot: root,
+        );
+        second.deleteStale();
+        await second.start();
+
+        expect(File(first.path!).existsSync(), isTrue);
+        expect((await recorder.finish()).audio, [5]);
+        await second.cancel();
+        expect(leftIn(root), isEmpty);
+      });
+    });
   });
 
   group('VoiceController', () {

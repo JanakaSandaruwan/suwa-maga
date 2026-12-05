@@ -160,3 +160,48 @@ class ChoiceButton extends StatelessWidget {
     );
   }
 }
+
+/// Sends back, the app bar's arrow or the phone's back gesture, to [onBack]
+/// instead of the router. With [onBack] null, back is the router's.
+class BackHandler extends StatelessWidget {
+  const BackHandler({super.key, required this.onBack, required this.child});
+
+  final VoidCallback? onBack;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final onBack = this.onBack;
+    return PopScope<Object?>(
+      canPop: onBack == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) onBack?.call();
+      },
+      child: child,
+    );
+  }
+}
+
+/// True when the app bar shows no back arrow: the flow opened the screen with
+/// `go`, so there is no screen below it. The screen then shows [BackLink].
+bool needsBackLink(BuildContext context) =>
+    !(ModalRoute.of(context)?.impliesAppBarDismissal ?? false);
+
+/// The screen's own Back button, for when the app bar has none.
+class BackLink extends StatelessWidget {
+  const BackLink({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        onPressed: onPressed,
+        icon: const Icon(Icons.arrow_back),
+        label: Text(AppLocalizations.of(context).common_back),
+      ),
+    );
+  }
+}

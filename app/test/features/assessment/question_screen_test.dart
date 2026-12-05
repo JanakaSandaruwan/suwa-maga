@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:suwa_maga/app/routes.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/assessment/assessment_layout.dart';
 import 'package:suwa_maga/features/assessment/assessment_models.dart';
@@ -18,12 +21,14 @@ class _Calls {
   final typed = <String>[];
   final signs = <LocalizedText>[];
   final spoken = <SpokenAnswer>[];
+  var backs = 0;
 
   QuestionModel model(
     Question? question, {
     int number = 1,
     bool busy = false,
     bool voice = true,
+    bool back = false,
     AssessmentNotice? notice,
     void Function(SpokenAnswer)? onSpoken,
   }) => QuestionModel(
@@ -31,11 +36,12 @@ class _Calls {
     number: number,
     busy: busy,
     notice: notice,
-    onAnswer: (q, a) => answers.add((q, a)),
-    onNotSure: notSure.add,
-    onTyped: typed.add,
-    onWarningSign: signs.add,
-    onSpoken: voice ? (onSpoken ?? spoken.add) : null,
+    onAnswer: (_, q, a) => answers.add((q, a)),
+    onNotSure: (_, q) => notSure.add(q),
+    onTyped: (_, text) => typed.add(text),
+    onWarningSign: (_, sign) => signs.add(sign),
+    onSpoken: voice ? (_, clip) => (onSpoken ?? spoken.add)(clip) : null,
+    onBack: back ? (_) => backs++ : null,
   );
 }
 
@@ -220,10 +226,11 @@ void main() {
       WidgetTester tester,
       FakeMicrophone mic, {
       void Function(SpokenAnswer)? onSpoken,
+      bool back = false,
     }) => pumpAssessment(
       tester,
       QuestionView(
-        model: calls.model(days, onSpoken: onSpoken),
+        model: calls.model(days, onSpoken: onSpoken, back: back),
         recorder: VoiceClipRecorder(microphone: mic, tempRoot: root),
       ),
     );
@@ -335,6 +342,72 @@ void main() {
       expect(leftIn(root), isEmpty);
     });
 
+    testWidgets('a take a killed app left behind is deleted when the '
+        'screen is built', (tester) async {
+      final old = Directory('${root.path}/suwa_voice_old')..createSync();
+      File('${old.path}/answer.m4a').writeAsBytesSync([1, 2]);
+
+      await pumpWithMic(tester, FakeMicrophone());
+
+      expect(old.existsSync(), isFalse);
+      expect(leftIn(root), isEmpty);
+    });
+
+    testWidgets('another screen covering it mid-recording throws the take '
+        'away: nothing is sent, even after 30 seconds', (tester) async {
+      await pumpWithMic(tester, FakeMicrophone());
+      await startSpeaking(tester);
+
+      unawaited(
+        GoRouter.of(tester.element(find.byType(QuestionView)))
+            .push(Routes.tips),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tips stub'), findsOneWidget);
+      expect(leftIn(root), isEmpty);
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pumpAndSettle();
+      expect(calls.spoken, isEmpty);
+
+      GoRouter.of(tester.element(find.text('Tips stub'))).pop();
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Speak your answer'), findsOneWidget);
+    });
+
+    testWidgets('the app hidden mid-recording throws the take away; merely '
+        'inactive, as under the permission prompt, keeps it', (tester) async {
+      await pumpWithMic(tester, FakeMicrophone());
+      await startSpeaking(tester);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(leftIn(root), isNotEmpty, reason: 'inactive keeps the take');
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pump();
+      expect(leftIn(root), isEmpty);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pumpAndSettle();
+      expect(calls.spoken, isEmpty);
+      expect(find.byTooltip('Speak your answer'), findsOneWidget);
+    });
+
+    testWidgets('Back mid-recording throws the take away', (tester) async {
+      await pumpWithMic(tester, FakeMicrophone(), back: true);
+      await startSpeaking(tester);
+
+      await tester.tap(find.text('Back'));
+      await tester.pumpAndSettle();
+
+      expect(calls.backs, 1);
+      expect(leftIn(root), isEmpty);
+      expect(calls.spoken, isEmpty);
+    });
+
     testWidgets('a take ends by itself after 30 seconds', (tester) async {
       await pumpWithMic(tester, FakeMicrophone());
 
@@ -347,8 +420,57 @@ void main() {
     });
   });
 
+  group('Back', () {
+    testWidgets('the Back button and the phone\'s back go to the flow', (
+      tester,
+    ) async {
+      await pumpAssessment(
+        tester,
+        QuestionView(model: calls.model(days, back: true)),
+      );
+
+      expect(find.text('Back'), findsOneWidget);
+      await tester.tap(find.text('Back'));
+      expect(calls.backs, 1);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(calls.backs, 2);
+      expect(find.byType(QuestionView), findsOneWidget, reason: 'not popped');
+    });
+
+    testWidgets('with no onBack there is no Back button', (tester) async {
+      await pumpAssessment(tester, QuestionView(model: calls.model(days)));
+
+      expect(find.byType(BackLink), findsNothing);
+    });
+
+    testWidgets('over another screen, the app bar\'s back arrow goes to the '
+        'flow, with no second Back button', (tester) async {
+      await pumpAssessment(tester, const Text('Below'));
+      unawaited(
+        Navigator.of(tester.element(find.text('Below'))).push(
+          MaterialPageRoute<void>(
+            builder: (_) => QuestionView(model: calls.model(days, back: true)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BackLink), findsNothing);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      expect(calls.backs, 1);
+      expect(find.byType(QuestionView), findsOneWidget, reason: 'not popped');
+    });
+  });
+
   testWidgets('tap targets are at least 48dp (Q7)', (tester) async {
-    await pumpAssessment(tester, QuestionView(model: calls.model(days)));
+    await pumpAssessment(
+      tester,
+      QuestionView(model: calls.model(days, back: true)),
+    );
     expectTapTargets(tester);
 
     await tester.enterText(find.byType(TextField), 'text');

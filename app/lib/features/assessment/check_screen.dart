@@ -93,13 +93,26 @@ class _CheckViewState extends State<CheckView> {
   void _fix(CheckLine line, String answerId) {
     _closeEditor();
     if (line.answer?.id == answerId) return;
-    widget.model.onFix(line.question.id, answerId);
+    widget.model.onFix(context, line.question.id, answerId);
   }
 
   void _fixNotSure(CheckLine line) {
     _closeEditor();
     if (line.answer == null) return;
-    widget.model.onFixNotSure(line.question.id);
+    widget.model.onFixNotSure(context, line.question.id);
+  }
+
+  /// Back closes an open answer, or the "which line" prompt, before it
+  /// leaves the screen.
+  void _back() {
+    if (_editing != null || _choosing) {
+      setState(() {
+        _editing = null;
+        _choosing = false;
+      });
+      return;
+    }
+    widget.model.onBack?.call(context);
   }
 
   @override
@@ -111,6 +124,8 @@ class _CheckViewState extends State<CheckView> {
     final lines = checkLines(model);
     final age = model.age;
     final sex = model.sex;
+    final onChangeProblem = model.onChangeProblem;
+    final open = _editing != null || _choosing;
 
     Widget lineFor(CheckLine line) => line.question.id == _editing
         ? _Editor(
@@ -126,73 +141,80 @@ class _CheckViewState extends State<CheckView> {
             onTap: () => _edit(line.question.id),
           );
 
-    return AppShell(
-      body: AssessmentBody(
-        top: [
-          Text(
-            l10n.check_title,
-            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          Text(
-            l10n.check_subtitle,
-            style: text.bodyMedium?.copyWith(color: AppColors.muted),
-          ),
-          if (_choosing) NoticeBox(text: l10n.assessment_change_prompt),
-          Material(
-            color: AppColors.card,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-              side: const BorderSide(color: AppColors.border),
-              borderRadius: BorderRadius.circular(14),
+    return BackHandler(
+      onBack: model.onBack != null || open ? _back : null,
+      child: AppShell(
+        body: AssessmentBody(
+          top: [
+            if (model.onBack != null && needsBackLink(context))
+              BackLink(onPressed: _back),
+            Text(
+              l10n.check_title,
+              style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: _divided([
-                _Line(
-                  caption: l10n.check_main_problem,
-                  value: model.presentation.label.of(language),
-                  highlight: _choosing && model.onChangeProblem != null,
-                  onTap: model.onChangeProblem,
-                ),
-                ...lines.asked.map(lineFor),
-                if (lines.alsoToldUs.isNotEmpty) ...[
-                  _SectionLabel(l10n.check_also_told_us),
-                  ...lines.alsoToldUs.map(lineFor),
-                ],
-                if (age != null && sex != null)
-                  _Line(
-                    caption: l10n.check_from_profile,
-                    value: l10n.check_profile_line(age, sex.json),
-                  ),
-              ]),
+            Text(
+              l10n.check_subtitle,
+              style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
-          ),
-        ],
-        bottom: [
-          if (_editing == null) ...[
-            FilledButton(
-              onPressed: model.onConfirm,
-              child: Text(l10n.check_confirm),
-            ),
-            OutlinedButton(
-              onPressed: () => setState(() => _choosing = true),
-              style: OutlinedButton.styleFrom(
-                backgroundColor: AppColors.card,
-                foregroundColor: AppColors.ink,
+            if (_choosing) NoticeBox(text: l10n.assessment_change_prompt),
+            Material(
+              color: AppColors.card,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                side: const BorderSide(color: AppColors.border),
+                borderRadius: BorderRadius.circular(14),
               ),
-              child: Text(l10n.check_change),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: _divided([
+                  _Line(
+                    caption: l10n.check_main_problem,
+                    value: model.presentation.label.of(language),
+                    highlight: _choosing && onChangeProblem != null,
+                    onTap: onChangeProblem == null
+                        ? null
+                        : () => onChangeProblem(context),
+                  ),
+                  ...lines.asked.map(lineFor),
+                  if (lines.alsoToldUs.isNotEmpty) ...[
+                    _SectionLabel(l10n.check_also_told_us),
+                    ...lines.alsoToldUs.map(lineFor),
+                  ],
+                  if (age != null && sex != null)
+                    _Line(
+                      caption: l10n.check_from_profile,
+                      value: l10n.check_profile_line(age, sex.json),
+                    ),
+                ]),
+              ),
             ),
           ],
-          // With the possible-causes line on (D9), the card may list causes
-          // a doctor may check for, so "I will not name an illness" would be
-          // untrue; that presentation gets its own promise.
-          Text(
-            model.presentation.showPossibleCauses
-                ? l10n.assessment_no_diagnosis_possible_causes
-                : l10n.check_no_diagnosis,
-            style: text.bodySmall?.copyWith(color: AppColors.muted),
-          ),
-        ],
+          bottom: [
+            if (_editing == null) ...[
+              FilledButton(
+                onPressed: () => model.onConfirm(context),
+                child: Text(l10n.check_confirm),
+              ),
+              OutlinedButton(
+                onPressed: () => setState(() => _choosing = true),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: AppColors.card,
+                  foregroundColor: AppColors.ink,
+                ),
+                child: Text(l10n.check_change),
+              ),
+            ],
+            // With the possible-causes line on (D9), the card may list causes
+            // a doctor may check for, so "I will not name an illness" would be
+            // untrue; that presentation gets its own promise.
+            Text(
+              model.presentation.showPossibleCauses
+                  ? l10n.assessment_no_diagnosis_possible_causes
+                  : l10n.check_no_diagnosis,
+              style: text.bodySmall?.copyWith(color: AppColors.muted),
+            ),
+          ],
+        ),
       ),
     );
   }

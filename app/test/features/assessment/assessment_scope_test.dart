@@ -35,26 +35,26 @@ void main() {
   QuestionModel questionModel(String id, int number) => QuestionModel(
     question: presentation.question(id),
     number: number,
-    onAnswer: (_, _) {},
-    onNotSure: (_) {},
-    onTyped: typed.add,
-    onWarningSign: (_) {},
+    onAnswer: (_, _, _) {},
+    onNotSure: (_, _) {},
+    onTyped: (_, text) => typed.add(text),
+    onWarningSign: (_, _) {},
   );
 
   _Driver driver() => _Driver()
     ..home = HomeModel(
       presentations: [presentation],
-      onChoose: (_) {},
-      onSomethingElse: () {},
+      onChoose: (_, _) {},
+      onSomethingElse: (_) {},
     )
     ..question = questionModel('q_days', 1)
     ..check = CheckModel(
       presentation: presentation,
       answers: const {'q_days': 'under_3'},
       asked: const {'q_days'},
-      onConfirm: () {},
-      onFix: (_, _) {},
-      onFixNotSure: (_) {},
+      onConfirm: (_) {},
+      onFix: (_, _, _) {},
+      onFixNotSure: (_, _) {},
     );
 
   Future<void> pumpApp(
@@ -132,10 +132,10 @@ void main() {
         question: presentation.question('q_days'),
         number: 2,
         notice: AssessmentNotice.askAgain,
-        onAnswer: (_, _) {},
-        onNotSure: (_) {},
-        onTyped: typed.add,
-        onWarningSign: (_) {},
+        onAnswer: (_, _, _) {},
+        onNotSure: (_, _) {},
+        onTyped: (_, text) => typed.add(text),
+        onWarningSign: (_, _) {},
       ),
     );
     await tester.pumpAndSettle();
@@ -159,10 +159,10 @@ void main() {
         question: presentation.question('q_days'),
         number: 1,
         busy: true,
-        onAnswer: (_, _) {},
-        onNotSure: (_) {},
-        onTyped: typed.add,
-        onWarningSign: (_) {},
+        onAnswer: (_, _, _) {},
+        onNotSure: (_, _) {},
+        onTyped: (_, text) => typed.add(text),
+        onWarningSign: (_, _) {},
       ),
     );
     await tester.pump();
@@ -171,10 +171,10 @@ void main() {
         question: presentation.question('q_days'),
         number: 1,
         notice: AssessmentNotice.tapOrType,
-        onAnswer: (_, _) {},
-        onNotSure: (_) {},
-        onTyped: typed.add,
-        onWarningSign: (_) {},
+        onAnswer: (_, _, _) {},
+        onNotSure: (_, _) {},
+        onTyped: (_, text) => typed.add(text),
+        onWarningSign: (_, _) {},
       ),
     );
     await tester.pumpAndSettle();

@@ -51,12 +51,15 @@ class QuestionView extends StatefulWidget {
   State<QuestionView> createState() => _QuestionViewState();
 }
 
-class _QuestionViewState extends State<QuestionView> {
+class _QuestionViewState extends State<QuestionView> with VoiceScreen {
   final _text = TextEditingController();
   late final VoiceController _voice = VoiceController(
     recorder: widget.recorder ?? VoiceClipRecorder(),
     onClip: _sendClip,
   );
+
+  @override
+  VoiceController get voice => _voice;
 
   @override
   void dispose() {
@@ -71,28 +74,33 @@ class _QuestionViewState extends State<QuestionView> {
       clip.audio.fillRange(0, clip.audio.length, 0);
       return;
     }
-    onSpoken(clip);
+    onSpoken(context, clip);
   }
 
   void _sendText() {
     final text = _text.text.trim();
     if (text.isEmpty || widget.model.busy) return;
-    widget.model.onTyped(text);
+    widget.model.onTyped(context, text);
   }
 
   void _answer(String questionId, String answerId) {
     _voice.cancel();
-    widget.model.onAnswer(questionId, answerId);
+    widget.model.onAnswer(context, questionId, answerId);
   }
 
   void _notSure(String questionId) {
     _voice.cancel();
-    widget.model.onNotSure(questionId);
+    widget.model.onNotSure(context, questionId);
   }
 
   void _warningSign(LocalizedText sign) {
     _voice.cancel();
-    widget.model.onWarningSign(sign);
+    widget.model.onWarningSign(context, sign);
+  }
+
+  void _back() {
+    _voice.cancel();
+    widget.model.onBack?.call(context);
   }
 
   @override
@@ -100,61 +108,66 @@ class _QuestionViewState extends State<QuestionView> {
     final l10n = AppLocalizations.of(context);
     final language = languageOf(context);
     final text = Theme.of(context).textTheme;
-    return AppShell(
-      body: ListenableBuilder(
-        listenable: Listenable.merge([_voice, _text]),
-        builder: (context, _) {
-          final model = widget.model;
-          final question = model.question;
-          // Tapping an answer mid-recording throws the take away.
-          final enabled = !model.busy;
-          return AssessmentBody(
-            top: [
-              if (question != null) _Progress(number: model.number),
-              Text(
-                question?.text.of(language) ?? l10n.assessment_describe_title,
-                style: text.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (model.notice case final notice?)
-                NoticeBox(text: noticeText(l10n, notice)),
-              if (question != null) ...[
-                for (final answer in question.answers)
-                  ChoiceButton(
-                    label: answer.label.of(language),
-                    onPressed: enabled
-                        ? () => _answer(question.id, answer.id)
-                        : null,
+    final backLink = widget.model.onBack != null && needsBackLink(context);
+    return BackHandler(
+      onBack: widget.model.onBack == null ? null : _back,
+      child: AppShell(
+        body: ListenableBuilder(
+          listenable: Listenable.merge([_voice, _text]),
+          builder: (context, _) {
+            final model = widget.model;
+            final question = model.question;
+            // Tapping an answer mid-recording throws the take away.
+            final enabled = !model.busy;
+            return AssessmentBody(
+              top: [
+                if (backLink) BackLink(onPressed: _back),
+                if (question != null) _Progress(number: model.number),
+                Text(
+                  question?.text.of(language) ?? l10n.assessment_describe_title,
+                  style: text.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
-                ChoiceButton(
-                  label: l10n.question_not_sure,
-                  muted: true,
-                  onPressed: enabled ? () => _notSure(question.id) : null,
                 ),
-                if (question.watchFor.isNotEmpty)
-                  _WarningSigns(
-                    signs: question.watchFor,
-                    onPressed: _warningSign,
+                if (model.notice case final notice?)
+                  NoticeBox(text: noticeText(l10n, notice)),
+                if (question != null) ...[
+                  for (final answer in question.answers)
+                    ChoiceButton(
+                      label: answer.label.of(language),
+                      onPressed: enabled
+                          ? () => _answer(question.id, answer.id)
+                          : null,
+                    ),
+                  ChoiceButton(
+                    label: l10n.question_not_sure,
+                    muted: true,
+                    onPressed: enabled ? () => _notSure(question.id) : null,
+                  ),
+                  if (question.watchFor.isNotEmpty)
+                    _WarningSigns(
+                      signs: question.watchFor,
+                      onPressed: _warningSign,
+                    ),
+                ],
+              ],
+              bottom: [
+                if (_voice.problem case final problem?)
+                  VoiceProblemNotice(problem: problem),
+                if (model.busy) const BusyLine(),
+                if (_voice.active)
+                  VoicePanel(voice: _voice)
+                else
+                  _AnswerField(
+                    controller: _text,
+                    enabled: enabled,
+                    onSend: _sendText,
+                    onSpeak: model.onSpoken == null ? null : _voice.start,
                   ),
               ],
-            ],
-            bottom: [
-              if (_voice.problem case final problem?)
-                VoiceProblemNotice(problem: problem),
-              if (model.busy) const BusyLine(),
-              if (_voice.active)
-                VoicePanel(voice: _voice)
-              else
-                _AnswerField(
-                  controller: _text,
-                  enabled: enabled,
-                  onSend: _sendText,
-                  onSpeak: model.onSpoken == null ? null : _voice.start,
-                ),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

@@ -33,9 +33,9 @@ void main() {
     presentations: shown ?? presentations,
     busy: busy,
     notice: notice,
-    onChoose: chosen.add,
-    onSomethingElse: () => somethingElse++,
-    onSpoken: voice ? (onSpoken ?? spoken.add) : null,
+    onChoose: (_, id) => chosen.add(id),
+    onSomethingElse: (_) => somethingElse++,
+    onSpoken: voice ? (_, clip) => (onSpoken ?? spoken.add)(clip) : null,
   );
 
   testWidgets('asks how the patient feels, with a choice per presentation '
@@ -172,6 +172,80 @@ void main() {
 
       expect(spoken.single.audio, [3, 1]);
       expect(filesWhenSent.single, isEmpty);
+    });
+
+    testWidgets('opening health tips mid-recording throws the take away: '
+        'nothing is sent, even after 30 seconds', (tester) async {
+      await pumpAssessment(
+        tester,
+        HomeView(
+          model: model(),
+          recorder: VoiceClipRecorder(
+            microphone: FakeMicrophone(),
+            tempRoot: root,
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Tap to speak instead'));
+      await tester.pumpAndSettle();
+      expect(leftIn(root), isNotEmpty);
+      await tester.ensureVisible(find.text('Health tips'));
+      await tester.tap(find.text('Health tips'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tips stub'), findsOneWidget);
+      expect(leftIn(root), isEmpty);
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pumpAndSettle();
+      expect(spoken, isEmpty);
+    });
+
+    testWidgets('the app hidden mid-recording throws the take away', (
+      tester,
+    ) async {
+      await pumpAssessment(
+        tester,
+        HomeView(
+          model: model(),
+          recorder: VoiceClipRecorder(
+            microphone: FakeMicrophone(),
+            tempRoot: root,
+          ),
+        ),
+      );
+      await tester.tap(find.text('Tap to speak instead'));
+      await tester.pumpAndSettle();
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pump();
+
+      expect(leftIn(root), isEmpty);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pumpAndSettle();
+      expect(spoken, isEmpty);
+    });
+
+    testWidgets('a take a killed app left behind is deleted when the screen '
+        'is built', (tester) async {
+      final old = Directory('${root.path}/suwa_voice_old')..createSync();
+      File('${old.path}/answer.m4a').writeAsBytesSync([1, 2]);
+
+      await pumpAssessment(
+        tester,
+        HomeView(
+          model: model(),
+          recorder: VoiceClipRecorder(
+            microphone: FakeMicrophone(),
+            tempRoot: root,
+          ),
+        ),
+      );
+
+      expect(old.existsSync(), isFalse);
     });
 
     testWidgets('choosing a presentation mid-recording throws the take away', (

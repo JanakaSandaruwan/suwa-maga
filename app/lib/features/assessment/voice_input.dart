@@ -111,6 +111,9 @@ class VoiceController extends ChangeNotifier {
     }
   }
 
+  /// Deletes takes a killed app left behind ([VoiceClipRecorder.deleteStale]).
+  void clearStale() => _recorder.deleteStale();
+
   @override
   void dispose() {
     _disposed = true;
@@ -124,6 +127,42 @@ class VoiceController extends ChangeNotifier {
     _status = status;
     _problem = problem;
     notifyListeners();
+  }
+}
+
+/// For a screen that records. When it is first built it deletes takes a
+/// killed app left behind. A take in progress is thrown away, its file
+/// deleted, as soon as the screen stops being the one the patient sees:
+/// another screen or a dialog covers it (tips, the emergency card, the
+/// language screen), or the app is hidden (the 1990 button opening the
+/// dialler, the home button, the screen turned off). Nothing records behind
+/// the patient's back.
+///
+/// The app going merely inactive, as it does under the microphone permission
+/// dialog, keeps the take.
+mixin VoiceScreen<T extends StatefulWidget> on State<T> {
+  /// This screen's voice input. The state disposes it.
+  VoiceController get voice;
+
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    voice.clearStale();
+    _lifecycle = AppLifecycleListener(onHide: voice.cancel);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.isCurrentOf(context) == false) voice.cancel();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 }
 

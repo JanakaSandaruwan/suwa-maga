@@ -51,11 +51,14 @@ class HomeView extends StatefulWidget {
   State<HomeView> createState() => _HomeViewState();
 }
 
-class _HomeViewState extends State<HomeView> {
+class _HomeViewState extends State<HomeView> with VoiceScreen {
   late final VoiceController _voice = VoiceController(
     recorder: widget.recorder ?? VoiceClipRecorder(),
     onClip: _sendClip,
   );
+
+  @override
+  VoiceController get voice => _voice;
 
   /// Icons for the M1 presentations (C9); any other gets a general one.
   static const _icons = {
@@ -75,17 +78,17 @@ class _HomeViewState extends State<HomeView> {
       clip.audio.fillRange(0, clip.audio.length, 0);
       return;
     }
-    onSpoken(clip);
+    onSpoken(context, clip);
   }
 
   void _choose(String presentationId) {
     _voice.cancel();
-    widget.model.onChoose(presentationId);
+    widget.model.onChoose(context, presentationId);
   }
 
   void _somethingElse() {
     _voice.cancel();
-    widget.model.onSomethingElse();
+    widget.model.onSomethingElse(context);
   }
 
   @override
