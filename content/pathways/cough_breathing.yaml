@@ -1,0 +1,605 @@
+# Cough or breathing difficulty (C9): the differential table (T1, T3) for
+# a patient in Sri Lanka who taps "Cough or difficult breathing" (T07).
+#
+# NOT CLINICALLY REVIEWED. M1 is a prototype (decided 6 Dec 2026, #76): an
+# agent drafted this file from the public sources below, and no clinician
+# has signed it off. Where the sources leave room, it over-triages rather
+# than misses (the choices are listed at the end of this header).
+#
+# The Sinhala (si) and Tamil (ta) text is an agent draft awaiting a native
+# speaker (#50).
+#
+# Sources (paraphrased, never copied). Each cause, evidence row, warning
+# sign and test below names the source, year and section it comes from.
+#   [IMCI]   WHO, Integrated Management of Childhood Illness: chart booklet,
+#            March 2014. Page numbers are the booklet's own ("Page N of 76").
+#            https://www.who.int/publications/m/item/integrated-management-of-childhood-illness---chart-booklet-(march-2014)
+#            PDF: https://cdn.who.int/media/docs/default-source/mca-documents/9789241506823_chartbook_eng.pdf
+#   [IITT]   WHO, ICRC and MSF, Interagency Integrated Triage Tool (undated
+#            poster; released by WHO in 2020): page 1 "Age >= 12", page 2
+#            "Age < 12", page 3 "High-risk reference card".
+#            Publisher page, which lists the posters:
+#            https://www.who.int/tools/triage
+#            No stable WHO-hosted PDF of the poster was found. The text cited
+#            was read from a copy hosted by ZOL hospital, Belgium (not an
+#            official WHO host):
+#            https://www.zol.be/sites/default/files/deelsites/urgentiegeneeskunde/iitt_triage.pdf
+#   [FLU]    Epidemiology Unit, Ministry of Health and Mass Media, Sri Lanka,
+#            Seasonal influenza virus infection: fact sheet, last updated
+#            June 2025.
+#            https://www.epid.gov.lk/storage/post/pdfs/en_6887cd5b41225_Seasonal_Influenza%202025.pdf
+#   [WER-TB] Epidemiology Unit, Sri Lanka, Weekly Epidemiological Report
+#            Vol. 53 No. 13 (March 2026), lead article "World TB Day
+#            2026 - II", compiled by the National Programme for Tuberculosis
+#            Control and Chest Diseases (NPTCCD).
+#            https://www.epid.gov.lk/storage/post/pdfs/en_6a151f4c02ac1_Vol_53_no_13-english.pdf
+#   [WHO-PN] WHO, Pneumonia in children: fact sheet, 11 November 2022.
+#            https://www.who.int/news-room/fact-sheets/detail/pneumonia
+#   [WHO-TB] WHO, Tuberculosis: fact sheet, 12 November 2026.
+#            https://www.who.int/news-room/fact-sheets/detail/tuberculosis
+#   [WHO-AS] WHO, Asthma: fact sheet, 28 April 2026.
+#            https://www.who.int/news-room/fact-sheets/detail/asthma
+#
+# How the table works (app/lib/engine/differential/): every cause that
+# applies to the patient's age band and sex stays until an evidence row
+# that holds rules it out; the card takes the most urgent band left. "I am
+# not sure" gives no evidence, so the cause it would have ruled out stays.
+# The shared screening questions (redflags.yaml, T05) come first, by
+# button too; their red-flag rules send very hard breathing, chest pain in
+# adults, harder breathing in under-5s and over-65s, fits, drowsiness,
+# vomiting everything and fainting straight to the emergency card. The
+# questions here are asked only while an answer could still rule a cause
+# out; each is prefixed cough_.
+#
+# Over-triage choices (project choices, where a source allows less):
+#   - Stridor (a harsh noise breathing in at rest) is an emergency at every
+#     age (IITT red, both age groups), and "not sure" keeps it.
+#   - A baby under 2 months goes to the emergency unit: IITT makes only
+#     babies under 8 days red, but the app cannot tell 8 days from 8 weeks
+#     or take a temperature (T05's rf_young_baby does the same on text).
+#   - A baby 2 to 5 months old is seen today (IITT yellow: any infant 8 days
+#     to 6 months).
+#   - Coughing up any blood is seen today (IITT yellow: ongoing bleeding).
+#   - Wheeze is seen today at every age (IITT yellow), though IMCI 2014
+#     treats a child's wheeze without other signs at home.
+#   - Every child under 5 and every adult 65 or over with a cough is seen
+#     soon, even with no other sign: IMCI 2014 sends a cough or cold home,
+#     but [FLU] counts children under 2 and adults over 65 as high risk,
+#     and the app knows only the age band.
+#   - A child 5 to 17 with chest pain is seen today (the adult red flag
+#     does not cover children; [WHO-PN] says a chest infection makes
+#     breathing painful).
+#
+# T05's hand-off ("Signs the sources escalate that no rule here covers in
+# full", redflags.yaml header), as this table takes it:
+#   - Stridor, every age: asked by button here (cough_stridor), and an
+#     emergency (cough_noisy_breathing). Typed words for it already fire
+#     rf_breathing_very_hard.
+#   - Shortness of breath, 5 to 64: breathing a bit harder than usual keeps
+#     cough_chest_infection, seen today. Not an emergency here: the source
+#     T05 cites for it (DF-GP 2012) is about dengue, and IITT (2020) makes
+#     only respiratory distress red, which breathing_hard's "very hard"
+#     answer already escalates.
+#   - Coughing up blood: seen today (cough_coughing_blood), with heavier
+#     bleeding a warning sign that sends the patient to the emergency unit.
+#   - Wheeze: seen today (cough_wheeze).
+#   - Fever with headache (IITT "any two of"), 4 to 6 hours without urine
+#     at 5 to 64, and stomach pain that is not severe: not asked here. They
+#     belong to a fever or stomach complaint, which the fever pathway (T06)
+#     or the not-covered card handles; [FLU] (2025), p. 1, lists fever and
+#     headache as usual with a cough or cold.
+#
+# Card text (warning signs, tests) is scanned against banned-terms.yaml: no
+# condition named, no medicine, dose, diet or fluid advice. Cause labels
+# appear only on the possible-causes line, which stays off (D9).
+
+presentation: cough_breathing
+reviewed_by: "Not clinically reviewed: M1 prototype, drafted from WHO IMCI chart booklet (2014), WHO/ICRC/MSF Interagency Integrated Triage Tool, Sri Lanka Epidemiology Unit seasonal influenza fact sheet (2025), Sri Lanka Weekly Epidemiological Report Vol. 53 No. 13 (2026), WHO fact sheets on pneumonia in children (2022), tuberculosis (2026) and asthma (2026)"
+show_possible_causes: false
+
+label:
+  en: "Cough or difficult breathing"
+  si: "කැස්ස හෝ හුස්ම ගැනීමේ අපහසුව"
+  ta: "இருமல் அல்லது மூச்சு விடுவதில் சிரமம்"
+hint:
+  en: "A cough, a cold, a whistling chest, or finding it hard to breathe"
+  si: "කැස්ස, හෙම්බිරිස්සාව, පපුවෙන් විසිල් ශබ්දයක්, නැත්නම් හුස්ම ගන්න අමාරු වීම"
+  ta: "இருமல், சளி, நெஞ்சில் விசில் சத்தம், அல்லது மூச்சு விட சிரமம்"
+
+# Six screening questions (ask_first) and at most seven of this table's own
+# for any one patient: thirteen, plus room for one typed answer asked again.
+question_cap: 15
+
+# Written to follow the card's heading "Go to the emergency unit now if",
+# like the danger_ signs in redflags.yaml and not-covered.yaml, which the
+# causes below also use.
+warning_signs:
+  # IITT (2020), red, both age groups (pages 1 and 2): stridor. IMCI 2014,
+  # p. 2 "Does the child have cough or difficult breathing?": stridor in a
+  # calm child is severe, refer urgently.
+  - id: cough_sign_noisy_breath
+    text:
+      en: "You make a harsh noise each time you breathe in, even when calm"
+      si: "සන්සුන්ව ඉන්නකොටත් හුස්ම ගන්න හැම වතාවකම රළු ශබ්දයක් එනවා"
+      ta: "அமைதியாக இருக்கும்போதும் ஒவ்வொரு முறை மூச்சை உள்ளிழுக்கும்போதும் கரகரப்பான சத்தம் வருகிறது"
+
+  # IITT (2020), page 3 "Signs of respiratory distress", child: chest
+  # indrawing; respiratory distress is red (page 2). IMCI 2014, p. 41
+  # (sick young infant): severe chest indrawing, refer urgently.
+  - id: cough_sign_chest_pulls_in
+    text:
+      en: "The lower chest sinks in each time you breathe in"
+      si: "හුස්ම ගන්න හැම වතාවකම පපුවේ පහළ කොටස ඇතුළට ගිලෙනවා"
+      ta: "ஒவ்வொரு முறை மூச்சை உள்ளிழுக்கும்போதும் நெஞ்சின் கீழ்ப்பகுதி உள்ளே அமுங்குகிறது"
+
+  # IITT (2020), page 3 "Signs of respiratory distress": very fast
+  # breathing (adult and child); respiratory distress is red (pages 1 and
+  # 2). IMCI 2014, p. 39 "When to return immediately": a child with a cough
+  # or cold who breathes fast.
+  - id: cough_sign_breathing_fast
+    text:
+      en: "You breathe much faster than usual"
+      si: "සාමාන්‍යයට වඩා ගොඩක් ඉක්මනින් හුස්ම ගන්නවා"
+      ta: "வழக்கத்தை விட மிக வேகமாக மூச்சு விடுகிறீர்கள்"
+
+  # IITT (2020), page 3 "Signs of respiratory distress": unable to talk or
+  # walk unaided (adult); unable to talk, eat or breastfeed (child);
+  # respiratory distress is red (pages 1 and 2).
+  - id: cough_sign_cannot_talk
+    text:
+      en: "You are too out of breath to talk, eat or feed"
+      si: "හුස්ම මදි නිසා කතා කරන්න, කන්න හෝ කිරි උරන්න බැහැ"
+      ta: "மூச்சுத் திணறலால் பேசவோ, சாப்பிடவோ, பால் குடிக்கவோ முடியவில்லை"
+
+  # IITT (2020), red, both age groups (pages 1 and 2): heavy bleeding.
+  - id: cough_sign_more_blood
+    text:
+      en: "You cough up more than a few streaks of blood"
+      si: "කැස්සත් එක්ක ලේ ඉරි කිහිපයකට වඩා එනවා"
+      ta: "இருமும்போது சில கோடுகளுக்கு மேல் இரத்தம் வருகிறது"
+
+tests:
+  # IMCI 2014, p. 2 "Does the child have cough or difficult breathing?":
+  # count the breaths in one minute; footnote: check oxygen saturation with
+  # a pulse oximeter where there is one. IITT (2020), high-risk vital signs
+  # (pages 1 and 2): breathing rate and SpO2.
+  - id: cough_test_oxygen
+    text:
+      en: "Counting your breaths, and a clip on your finger that measures the oxygen in your blood"
+      si: "ඔබේ හුස්ම වාර ගණන් කිරීම, සහ ලේවල ඔක්සිජන් ප්‍රමාණය මනින්න ඇඟිල්ලට දාන ක්ලිප් එකක්"
+      ta: "உங்கள் மூச்சுகளை எண்ணுதல், மற்றும் இரத்தத்தில் உள்ள ஆக்சிஜனை அளக்க விரலில் மாட்டும் ஒரு கிளிப்"
+
+  # WER-TB (2026), p. 2, box "Implications for medical officers and public
+  # health staff": screen a person with these signs with a chest X-ray and
+  # a sputum test.
+  - id: cough_test_xray_sputum
+    text:
+      en: "A chest X-ray, and a test of the phlegm you cough up"
+      si: "පපුවේ X-ray එකක්, සහ කහින කොට එන සෙම පරීක්ෂා කිරීමක්"
+      ta: "நெஞ்சு எக்ஸ்ரே, மற்றும் இருமும்போது வரும் சளியின் பரிசோதனை"
+
+  # IMCI 2014, p. 2 "Does the child have cough or difficult breathing?":
+  # look and listen: count the breaths, look for chest indrawing, listen
+  # for stridor and wheeze.
+  - id: cough_test_listen
+    text:
+      en: "A nurse or doctor counts your breaths and listens to your breathing"
+      si: "හෙදියක් හෝ වෛද්‍යවරයෙක් ඔබේ හුස්ම වාර ගණන් කරලා, හුස්ම ගන්න හැටිට සවන් දෙනවා"
+      ta: "செவிலியர் அல்லது மருத்துவர் உங்கள் மூச்சுகளை எண்ணி, நீங்கள் மூச்சு விடுவதைக் கேட்டுப் பார்ப்பார்"
+
+# In file order: ties in the engine's ranking go to the cause listed first.
+differentials:
+  # Stridor, every age.
+  # Band and service: IITT (2020), red, both age groups (pages 1 and 2):
+  # stridor, move to the resuscitation area at once. IMCI 2014, p. 2: stridor
+  # in a calm child is "severe pneumonia or very severe disease", refer
+  # urgently to hospital.
+  # Test: IMCI 2014, p. 2 (count the breaths; footnote, pulse oximetry);
+  # IITT (2020), high-risk vital signs (SpO2).
+  # Warning signs: IITT (2020), red: central cyanosis (pages 1 and 2);
+  # unresponsive (pages 1 and 2); page 3, respiratory distress: unable to
+  # talk.
+  - id: cough_noisy_breathing
+    label:
+      en: "A narrowed windpipe or throat, such as croup"
+      si: "හුස්ම බටය හෝ උගුර පටු වීම, උදාහරණ ලෙස croup"
+      ta: "சுருங்கிய மூச்சுக்குழாய் அல்லது தொண்டை, உதாரணமாக croup"
+    must_not_miss: true
+    band: emergency
+    service: etu
+    likely_test: cough_test_oxygen
+    warning_signs: [danger_lips_blue, danger_drowsy_confused, cough_sign_cannot_talk]
+
+  # A baby under 2 months, under-5 only.
+  # Band and service: IITT (2020), page 2, red: any infant under 8 days
+  # old, or under 2 months with a temperature under 36 or over 39 degrees;
+  # yellow: any infant 8 days to 6 months old. IMCI 2014, p. 41 "Check for
+  # very severe disease" (sick young infant up to 2 months): fast breathing
+  # (60 or more), severe chest indrawing or fever, refer urgently. The app
+  # cannot tell the age in days or take a temperature, so this is an
+  # emergency (project choice, over-triage; T05's rf_young_baby does the
+  # same on text).
+  # Test: IMCI 2014, p. 41 (count the breaths, look for chest indrawing).
+  # Warning signs: IMCI 2014, p. 41: severe chest indrawing, not feeding
+  # well, convulsions, movement only when stimulated; IITT (2020), page 3,
+  # child respiratory distress.
+  - id: cough_young_baby
+    label:
+      en: "A serious infection in a baby under 2 months"
+      si: "මාස 2ට අඩු බිළිඳෙකුගේ බරපතළ ආසාදනයක්"
+      ta: "2 மாதத்துக்குக் குறைவான குழந்தைக்கு கடுமையான தொற்று"
+    must_not_miss: true
+    band: emergency
+    service: etu
+    likely_test: cough_test_oxygen
+    warning_signs: [danger_breathing_hard, cough_sign_chest_pulls_in, danger_vomits_everything, danger_fits, danger_drowsy_confused]
+    applies_to: {age_bands: [under_5]}
+
+  # A baby 2 to 5 months old, under-5 only.
+  # Band and service: IITT (2020), page 2, yellow: any infant 8 days to 6
+  # months old (move to the clinical treatment area: seen today, at an
+  # OPD).
+  # Test: IMCI 2014, p. 2 (look and listen: count the breaths, look for
+  # chest indrawing, listen for stridor and wheeze).
+  # Warning signs: IMCI 2014, p. 39 "When to return immediately": not able
+  # to drink or breastfeed, becomes sicker, fast or difficult breathing; p. 1
+  # general danger signs (convulsions, lethargic); IITT (2020), page 3,
+  # child respiratory distress (chest indrawing).
+  - id: cough_young_infant
+    label:
+      en: "A chest or throat infection in a baby under 6 months"
+      si: "මාස 6ට අඩු බිළිඳෙකුගේ පපුවේ හෝ උගුරේ ආසාදනයක්"
+      ta: "6 மாதத்துக்குக் குறைவான குழந்தைக்கு நெஞ்சு அல்லது தொண்டைத் தொற்று"
+    must_not_miss: true
+    band: see_doctor_today
+    service: opd
+    likely_test: cough_test_listen
+    warning_signs: [danger_breathing_hard, cough_sign_breathing_fast, cough_sign_chest_pulls_in, danger_vomits_everything, danger_fits, danger_drowsy_confused]
+    applies_to: {age_bands: [under_5]}
+
+  # Fast breathing in a child under 5.
+  # Band and service: IMCI 2014, p. 2 "Does the child have cough or
+  # difficult breathing?", yellow: chest indrawing or fast breathing (50 or
+  # more from 2 to 12 months, 40 or more from 12 months to 5 years) is
+  # pneumonia, treated by a health worker with follow-up in 3 days: seen
+  # today, at an OPD. [WHO-PN] (2022), "Presenting features": fast breathing
+  # or lower chest wall indrawing.
+  # Test: IMCI 2014, p. 2 (count the breaths; footnote, pulse oximetry).
+  # Warning signs: IMCI 2014, p. 1 general danger signs (not able to drink,
+  # vomits everything, convulsions, lethargic) and p. 2 pink row (a danger
+  # sign or stridor, refer urgently); IITT (2020), red: respiratory
+  # distress or central cyanosis; page 3, chest indrawing.
+  - id: cough_chest_infection_child
+    label:
+      en: "Chest infection in a young child (pneumonia)"
+      si: "කුඩා දරුවෙකුගේ පපුවේ ආසාදනය (නියුමෝනියාව)"
+      ta: "சிறு குழந்தையின் நெஞ்சுத் தொற்று (நிமோனியா)"
+    must_not_miss: true
+    band: see_doctor_today
+    service: opd
+    likely_test: cough_test_oxygen
+    warning_signs: [danger_breathing_hard, cough_sign_chest_pulls_in, danger_lips_blue, danger_vomits_everything, danger_drowsy_confused, danger_fits]
+    applies_to: {age_bands: [under_5]}
+
+  # Harder breathing or chest pain, 5 and over.
+  # Band and service: IITT (2020), red: respiratory distress (pages 1 and
+  # 2); breathing that is harder than usual but not yet very hard is less
+  # than that, and the adult chest-pain red flag (T05) does not cover
+  # children, so either is seen today, at an OPD (project choice:
+  # over-triage). [WHO-PN] (2022), "Overview": a chest infection makes
+  # breathing painful and limits oxygen.
+  # Test: IITT (2020), high-risk vital signs: breathing rate (RR over 30) and
+  # SpO2 under 92% (pages 1 and 2).
+  # Warning signs: IITT (2020), red: respiratory distress or central
+  # cyanosis; page 3, respiratory distress: unable to talk; confused or
+  # sleepy.
+  - id: cough_chest_infection
+    label:
+      en: "Chest infection (pneumonia)"
+      si: "පපුවේ ආසාදනය (නියුමෝනියාව)"
+      ta: "நெஞ்சுத் தொற்று (நிமோனியா)"
+    must_not_miss: true
+    band: see_doctor_today
+    service: opd
+    likely_test: cough_test_oxygen
+    warning_signs: [danger_breathing_hard, danger_lips_blue, cough_sign_cannot_talk, danger_drowsy_confused]
+    applies_to: {age_bands: [5_to_17, 18_to_64, 65_plus]}
+
+  # Coughing up blood, every age.
+  # Band and service: IITT (2020), page 1, yellow: ongoing bleeding with no
+  # red criteria (clinical treatment area: seen today, at an OPD); red:
+  # heavy bleeding. [WHO-TB] (2026), "Symptoms": coughing up blood can come
+  # with TB.
+  # Test: WER-TB (2026), p. 2 box: chest X-ray and sputum test for a person
+  # suspected of TB.
+  # Warning signs: IITT (2020), red: heavy bleeding, respiratory distress
+  # (pages 1 and 2); yellow: recent fainting (page 1).
+  - id: cough_coughing_blood
+    label:
+      en: "Bleeding in the airways or lungs"
+      si: "ශ්වසන මාර්ගයේ හෝ පෙනහළුවල ලේ ගැලීම"
+      ta: "சுவாசப் பாதை அல்லது நுரையீரலில் இரத்தக்கசிவு"
+    must_not_miss: true
+    band: see_doctor_today
+    service: opd
+    likely_test: cough_test_xray_sputum
+    warning_signs: [cough_sign_more_blood, danger_breathing_hard, danger_faint]
+
+  # A cough for more than 2 weeks, or weight loss, night sweats or a long
+  # fever, every age.
+  # Band and service: WER-TB (2026), p. 2 box: suspect TB with a cough for
+  # more than 2 weeks, unexplained weight loss, fever or night sweats, and
+  # refer promptly to the District Chest Clinic or a government hospital;
+  # p. 1: diagnosis and treatment are free there. IMCI 2014, p. 2: a child
+  # with a cough for more than 14 days is referred for assessment. Seen
+  # soon (in the next few days), at an OPD.
+  # Test: WER-TB (2026), p. 2 box: chest X-ray and sputum test.
+  # Warning signs: [WHO-TB] (2026), "Symptoms": coughing up blood; IITT
+  # (2020), red: heavy bleeding, respiratory distress.
+  - id: cough_long_lasting
+    label:
+      en: "Tuberculosis (TB) or another long-lasting chest illness"
+      si: "ක්ෂය රෝගය (TB) හෝ වෙනත් දිගුකාලීන පපුවේ රෝගයක්"
+      ta: "காசநோய் (TB) அல்லது வேறு நீண்டகால நெஞ்சு நோய்"
+    must_not_miss: true
+    band: see_doctor_soon
+    service: opd
+    likely_test: cough_test_xray_sputum
+    warning_signs: [cough_sign_more_blood, danger_breathing_hard]
+
+  # Wheeze, every age.
+  # Band and service: IITT (2020), yellow, both age groups (pages 1 and 2):
+  # wheezing with no red criteria (clinical treatment area: seen today, at
+  # an OPD). [WHO-AS] (2026), "Symptoms": wheeze, cough and shortness of
+  # breath; a severe attack may need emergency care. IMCI 2014, p. 2 treats
+  # a child's wheeze without other signs at home; this table does not
+  # (over-triage).
+  # Test: IITT (2020), high-risk vital signs: breathing rate and SpO2.
+  # Warning signs: IITT (2020), red: respiratory distress or central
+  # cyanosis; page 3, respiratory distress: unable to talk, eat or
+  # breastfeed.
+  - id: cough_wheeze
+    label:
+      en: "Narrowed airways in the chest, such as asthma"
+      si: "පපුවේ ශ්වසන මාර්ග පටු වීම, උදාහරණ ලෙස ඇදුම"
+      ta: "நெஞ்சில் சுருங்கிய சுவாசப் பாதைகள், உதாரணமாக ஆஸ்துமா"
+    band: see_doctor_today
+    service: opd
+    likely_test: cough_test_oxygen
+    warning_signs: [danger_breathing_hard, cough_sign_cannot_talk, danger_lips_blue]
+
+  # A cough or cold in a child under 5 or an adult 65 or over.
+  # Band and service: [FLU] (2025), p. 2 "Who is at risk?": children under
+  # 2 and adults over 65; p. 2 "Treatment": people at high risk should seek
+  # medical care. Seen soon, at an OPD. IMCI 2014, p. 2, green: a child's
+  # cough or cold is cared for at home, with follow-up in 5 days if not
+  # better; the app knows only the under-5 band, so it does not use that
+  # (over-triage).
+  # Test: IMCI 2014, p. 2 (look and listen).
+  # Warning signs: IMCI 2014, p. 39 "When to return immediately" (cough or
+  # cold): fast or difficult breathing, not able to drink, becomes sicker;
+  # IITT (2020), red: stridor; unresponsive.
+  - id: cough_young_old
+    label:
+      en: "A cold or flu in a young child or an older person"
+      si: "කුඩා දරුවෙකුට හෝ වයසක කෙනෙකුට සෙම්ප්‍රතිශ්‍යාව හෝ උණ (flu)"
+      ta: "சிறு குழந்தை அல்லது வயதானவருக்கு சளி அல்லது காய்ச்சல் (flu)"
+    band: see_doctor_soon
+    service: opd
+    likely_test: cough_test_listen
+    warning_signs: [danger_breathing_hard, cough_sign_breathing_fast, cough_sign_noisy_breath, danger_vomits_everything, danger_drowsy_confused]
+    applies_to: {age_bands: [under_5, 65_plus]}
+
+  # A cough or cold in someone 5 to 64 who is pregnant or has a long-term
+  # illness.
+  # Band and service: [FLU] (2025), p. 2 "Who is at risk?": pregnant women,
+  # people with long-term heart or lung illness, diabetes, kidney or liver
+  # illness, or a weak immune system; p. 2 "Treatment": people at high risk
+  # should seek medical care. Seen soon, at an OPD.
+  # Test: IMCI 2014, p. 2 (look and listen).
+  # Warning signs: [FLU] (2025), p. 2 "Treatment": seek care if symptoms
+  # get worse; IITT (2020), red: respiratory distress, stridor; page 3,
+  # very fast breathing; confused or sleepy.
+  - id: cough_risk_condition
+    label:
+      en: "A cold or flu with a higher risk of problems"
+      si: "සංකූලතා අවදානම වැඩි සෙම්ප්‍රතිශ්‍යාව හෝ උණ (flu)"
+      ta: "சிக்கல் அபாயம் அதிகமான சளி அல்லது காய்ச்சல் (flu)"
+    band: see_doctor_soon
+    service: opd
+    likely_test: cough_test_listen
+    warning_signs: [danger_breathing_hard, cough_sign_breathing_fast, cough_sign_noisy_breath, danger_drowsy_confused]
+    applies_to: {age_bands: [5_to_17, 18_to_64]}
+
+  # A cough or cold, 5 to 64, with nothing above.
+  # Band and service: [FLU] (2025), p. 1 "Symptoms": most people recover
+  # within a week without medical attention; a dry cough can last more than
+  # two weeks. IMCI 2014, p. 2, green: cough or cold, cared for at home.
+  # Watch at home; the service is where to go if it gets worse.
+  # Test: IMCI 2014, p. 2 (look and listen).
+  # Warning signs: [FLU] (2025), p. 2 "Treatment": seek care if symptoms
+  # get worse; IITT (2020), red: respiratory distress, stridor; page 3,
+  # very fast breathing; confused or sleepy.
+  - id: cough_cold_flu
+    label:
+      en: "A common cold or flu"
+      si: "සාමාන්‍ය සෙම්ප්‍රතිශ්‍යාව හෝ උණ (flu)"
+      ta: "சாதாரண சளி அல்லது காய்ச்சல் (flu)"
+    band: self_care
+    service: opd
+    likely_test: cough_test_listen
+    warning_signs: [danger_breathing_hard, cough_sign_breathing_fast, cough_sign_noisy_breath, danger_drowsy_confused]
+    applies_to: {age_bands: [5_to_17, 18_to_64]}
+
+# In file order: the engine breaks ties between questions by this order,
+# so it is the order they are asked in after the screening questions.
+questions:
+  # Shared screening questions (redflags.yaml, T05), asked first, in this
+  # order, as T05's hand-off list suggests for this presentation.
+  - id: breathing_hard
+    ask_first: true
+  - id: chest_pain
+    ask_first: true
+  - id: drowsy_confused
+    ask_first: true
+  - id: fits
+    ask_first: true
+  - id: vomits_or_cannot_drink
+    ask_first: true
+  - id: cold_or_faint
+    ask_first: true
+
+  - id: cough_stridor
+    text:
+      en: "When you are calm and resting, is there a harsh, rough noise each time you breathe in?"
+      si: "ඔබ සන්සුන්ව විවේකයෙන් ඉන්න වෙලාවෙත්, හුස්ම ඇතුළට ගන්න හැම වතාවකම රළු, කර්කශ ශබ්දයක් එනවද?"
+      ta: "நீங்கள் அமைதியாக ஓய்வில் இருக்கும்போதும், ஒவ்வொரு முறை மூச்சை உள்ளிழுக்கும்போதும் கரகரப்பான, கடுமையான சத்தம் வருகிறதா?"
+    label:
+      en: "Harsh noise breathing in"
+      si: "හුස්ම ගන්නකොට රළු ශබ්දය"
+      ta: "மூச்சு இழுக்கும்போது கரகரப்பு சத்தம்"
+    answers: ["yes", "no"]
+    watch_for: [danger_lips_blue]
+
+  - id: cough_child_age
+    text:
+      en: "How old is the child?"
+      si: "දරුවාගේ වයස කීයද?"
+      ta: "குழந்தையின் வயது என்ன?"
+    label:
+      en: "Child's age"
+      si: "දරුවාගේ වයස"
+      ta: "குழந்தையின் வயது"
+    answers: [cough_age_under_2_months, cough_age_2_to_5_months, cough_age_6_months_plus]
+
+  - id: cough_fast_breathing
+    text:
+      en: "Count the child's breaths for one whole minute while the child is calm. Is it 50 or more for a baby under 1 year, or 40 or more for a child aged 1 to 4?"
+      si: "දරුවා සන්සුන්ව ඉන්නකොට, විනාඩියක් පුරාම හුස්ම ගන්න වාර ගණන් කරන්න. අවුරුද්දට අඩු බබෙක් නම් 50ක් හෝ ඊට වැඩිද, අවුරුදු 1ත් 4ත් අතර දරුවෙක් නම් 40ක් හෝ ඊට වැඩිද?"
+      ta: "குழந்தை அமைதியாக இருக்கும்போது, ஒரு முழு நிமிடம் மூச்சுகளை எண்ணுங்கள். 1 வயதுக்குக் குறைவான குழந்தைக்கு 50 அல்லது அதற்கு மேல், அல்லது 1 முதல் 4 வயது குழந்தைக்கு 40 அல்லது அதற்கு மேல் இருக்கிறதா?"
+    label:
+      en: "Fast breathing"
+      si: "ඉක්මන් හුස්ම"
+      ta: "வேகமான மூச்சு"
+    answers: ["yes", "no"]
+    watch_for: [cough_sign_chest_pulls_in]
+
+  - id: cough_duration
+    text:
+      en: "How long have you had the cough?"
+      si: "ඔබට කැස්ස තියෙන්නේ කොච්චර කාලයක ඉඳන්ද?"
+      ta: "உங்களுக்கு எவ்வளவு காலமாக இருமல் இருக்கிறது?"
+    label:
+      en: "How long the cough"
+      si: "කැස්ස තිබෙන කාලය"
+      ta: "இருமல் இருக்கும் காலம்"
+    answers: [cough_none, cough_under_1_week, cough_1_to_2_weeks, cough_over_2_weeks]
+
+  - id: cough_blood
+    text:
+      en: "Have you coughed up any blood, even a small streak?"
+      si: "කහින කොට ඔබට ලේ ආවද, පොඩි ඉරක් වගේ වුණත්?"
+      ta: "இருமும்போது இரத்தம் வந்ததா, ஒரு சிறு கோடு அளவு என்றாலும்?"
+    label:
+      en: "Coughing blood"
+      si: "කැස්සේ ලේ"
+      ta: "இருமலில் இரத்தம்"
+    answers: ["yes", "no"]
+    watch_for: [cough_sign_more_blood]
+
+  - id: cough_tb_signs
+    text:
+      en: "In the last few weeks, have you lost weight without trying, sweated a lot at night, or had a fever on most days?"
+      si: "පහුගිය සති කිහිපයේදී, උත්සාහ නොකර ඔබේ බර අඩු වුණාද, රෑට ගොඩක් දාඩිය දැම්මද, නැත්නම් වැඩි දවස් ගණනක උණ තිබුණාද?"
+      ta: "கடந்த சில வாரங்களில், முயற்சி செய்யாமலேயே உங்கள் எடை குறைந்ததா, இரவில் அதிகமாக வியர்த்ததா, அல்லது பெரும்பாலான நாட்களில் காய்ச்சல் இருந்ததா?"
+    label:
+      en: "Weight loss, night sweats or fever"
+      si: "බර අඩු වීම, රෑ දාඩිය හෝ උණ"
+      ta: "எடை குறைவு, இரவு வியர்வை அல்லது காய்ச்சல்"
+    answers: ["yes", "no"]
+
+  - id: cough_wheeze
+    text:
+      en: "Do you hear a whistling sound from your chest when you breathe out?"
+      si: "හුස්ම පිට කරන කොට ඔබේ පපුවෙන් විසිල් ගහනවා වගේ ශබ්දයක් ඇහෙනවද?"
+      ta: "மூச்சை வெளியே விடும்போது உங்கள் நெஞ்சிலிருந்து விசில் போன்ற சத்தம் கேட்கிறதா?"
+    label:
+      en: "Whistling chest"
+      si: "පපුවේ විසිල් ශබ්දය"
+      ta: "நெஞ்சில் விசில் சத்தம்"
+    answers: ["yes", "no"]
+    watch_for: [cough_sign_cannot_talk]
+
+  - id: cough_risk_group
+    text:
+      en: "Are you pregnant, or do you have diabetes, a long-term heart, lung, kidney or liver illness, or an illness or treatment that weakens your body's defences?"
+      si: "ඔබ ගැබිනියක්ද, නැත්නම් ඔබට දියවැඩියාව, හෘදයේ, පෙනහළුවල, වකුගඩුවල හෝ අක්මාවේ දිගුකාලීන රෝගයක්, නැත්නම් ශරීරයේ ප්‍රතිශක්තිය අඩු කරන රෝගයක් හෝ ප්‍රතිකාරයක් තියෙනවද?"
+      ta: "நீங்கள் கர்ப்பமாக இருக்கிறீர்களா, அல்லது உங்களுக்கு நீரிழிவு, இதயம், நுரையீரல், சிறுநீரகம் அல்லது கல்லீரலில் நீண்டகால நோய், அல்லது உடலின் நோய் எதிர்ப்பு சக்தியைக் குறைக்கும் நோய் அல்லது சிகிச்சை இருக்கிறதா?"
+    label:
+      en: "Pregnancy or long-term illness"
+      si: "ගැබිනි බව හෝ දිගුකාලීන රෝග"
+      ta: "கர்ப்பம் அல்லது நீண்டகால நோய்"
+    answers: ["yes", "no"]
+
+evidence:
+  # No stridor. IITT (2020), red (pages 1 and 2) and IMCI 2014, p. 2 (pink
+  # row): stridor is the sign; without it this cause does not stand.
+  - when: {cough_stridor: "no"}
+    rules_out: [cough_noisy_breathing]
+
+  # IITT (2020), page 2: red under 8 days, yellow from 8 days to 6 months;
+  # IMCI 2014, p. 41: the sick young infant chart covers babies up to 2
+  # months.
+  - when: {cough_child_age: cough_age_2_to_5_months}
+    rules_out: [cough_young_baby]
+  - when: {cough_child_age: cough_age_6_months_plus}
+    rules_out: [cough_young_baby, cough_young_infant]
+
+  # IMCI 2014, p. 2: with no general danger sign, no stridor, no chest
+  # indrawing and no fast breathing, a child's cough is green (cough or
+  # cold). Not hard to breathe covers chest indrawing (IITT (2020), page 3:
+  # chest indrawing is a sign of respiratory distress), and no chest pain
+  # follows [WHO-PN] (2022), "Overview": a chest infection makes breathing
+  # painful.
+  - when: {breathing_hard: "no", chest_pain: "no", cough_fast_breathing: "no"}
+    rules_out: [cough_chest_infection_child]
+
+  # IITT (2020): with no respiratory distress (red) and no other red or
+  # yellow criteria, a cough is triaged green (low acuity, pages 1 and 2);
+  # [WHO-PN] (2022), "Overview": a chest infection makes breathing painful
+  # and limits oxygen. Neither harder breathing nor chest pain: this cause
+  # does not set the card.
+  - when: {breathing_hard: "no", chest_pain: "no"}
+    rules_out: [cough_chest_infection]
+
+  # No blood coughed up. IITT (2020), page 1, yellow: ongoing bleeding is
+  # the sign.
+  - when: {cough_blood: "no"}
+    rules_out: [cough_coughing_blood]
+
+  # WER-TB (2026), p. 2 box: suspect TB with a cough for more than 2 weeks,
+  # unexplained weight loss, fever or night sweats. Without any of them,
+  # this cause does not stand. IMCI 2014, p. 2: refer a child's cough of
+  # more than 14 days.
+  - when: {cough_duration: cough_none, cough_tb_signs: "no"}
+    rules_out: [cough_long_lasting]
+  - when: {cough_duration: cough_under_1_week, cough_tb_signs: "no"}
+    rules_out: [cough_long_lasting]
+  - when: {cough_duration: cough_1_to_2_weeks, cough_tb_signs: "no"}
+    rules_out: [cough_long_lasting]
+
+  # No wheeze. IITT (2020), yellow, both age groups: wheezing is the sign;
+  # [WHO-AS] (2026), "Symptoms": wheeze.
+  - when: {cough_wheeze: "no"}
+    rules_out: [cough_wheeze]
+
+  # Not in a high-risk group. [FLU] (2025), p. 2 "Who is at risk?".
+  - when: {cough_risk_group: "no"}
+    rules_out: [cough_risk_condition]
+
+  # Neither a cough nor harder breathing. These causes are a cough or cold:
+  # [FLU] (2025), p. 1 "Symptoms" (cough); IMCI 2014, p. 2 (a child with a
+  # cough or difficult breathing). With neither, they do not stand, and if
+  # nothing else does, the not-covered card follows (C10).
+  - when: {breathing_hard: "no", cough_duration: cough_none}
+    rules_out: [cough_young_old, cough_risk_condition, cough_cold_flu]
