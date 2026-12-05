@@ -30,6 +30,13 @@ void main() {
     }
   });
 
+  test('keys are in alphabetical order, so parallel edits merge cleanly', () {
+    for (final locale in ['en', 'si', 'ta']) {
+      final keys = _messageKeys(_arb(locale)).toList();
+      expect(keys, [...keys]..sort(), reason: 'app_$locale.arb');
+    }
+  });
+
   test('language names are written in their own script (L2)', () {
     for (final locale in ['en', 'si', 'ta']) {
       final arb = _arb(locale);

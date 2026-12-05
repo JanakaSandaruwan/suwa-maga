@@ -270,6 +270,7 @@
     }
   ],
   "not_covered": {
+    "reviewed_by": "Sample reviewer (not clinical content)",
     "band": "see_doctor_soon",
     "service": "opd",
     "warning_signs": [

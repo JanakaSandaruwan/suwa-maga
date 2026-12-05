@@ -40,16 +40,17 @@ void main() {
         warningSigns: [],
       ),
     ]);
-    EngineStep step(Map<String, String> answers) => engine.next(
+    EngineStep step(int shown, Map<String, String> answers) => engine.next(
       EngineInput(
         presentationId: 'sample_fever',
         answers: answers,
         ageBand: AgeBand.age18To64,
         sex: Sex.male,
+        questionsShown: shown,
       ),
     );
-    expect(step({}), isA<AskQuestion>());
-    expect(step({'q_days': 'under_3'}), isA<EngineOutcome>());
+    expect(step(0, {}), isA<AskQuestion>());
+    expect(step(1, {'q_days': 'under_3'}), isA<EngineOutcome>());
 
     final cards = FakeCardBuilder();
     expect(cards.emergency(rule).reason, rule.reason);

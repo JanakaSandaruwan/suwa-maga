@@ -92,6 +92,67 @@ void main() {
       expect(() => ContentBundle.fromJson(json), throwsFormatException);
     });
 
+    test('rejects blank text (L1)', () {
+      final json = sampleJson();
+      final hint = presentationJson(json)['hint'] as Map<String, Object?>;
+      hint['si'] = '  ';
+
+      expect(() => ContentBundle.fromJson(json), throwsFormatException);
+    });
+
+    test('rejects an evidence row with no condition', () {
+      for (final when in [null, <String, Object?>{}]) {
+        final json = sampleJson();
+        final row =
+            (presentationJson(json)['evidence'] as List).first
+                as Map<String, Object?>;
+        row['when'] = when;
+
+        expect(
+          () => ContentBundle.fromJson(json),
+          throwsFormatException,
+          reason: '$when',
+        );
+      }
+    });
+
+    test('rejects a red flag with neither answers nor patterns', () {
+      final json = sampleJson();
+      final rule =
+          ((json['redflags'] as Map)['rules'] as List).first
+              as Map<String, Object?>;
+      rule
+        ..remove('when')
+        ..['patterns'] = {'en': <String>[], 'si': <String>[]};
+
+      expect(() => ContentBundle.fromJson(json), throwsFormatException);
+    });
+
+    test('accepts a text-only red flag with an empty when', () {
+      final json = sampleJson();
+      final rule =
+          ((json['redflags'] as Map)['rules'] as List).first
+              as Map<String, Object?>;
+      rule.remove('when');
+
+      expect(ContentBundle.fromJson(json).redFlags.rules.first.when, isEmpty);
+    });
+
+    test('rejects a maps_url that is not a string', () {
+      final json = sampleJson();
+      final row = (json['directory'] as List).first as Map<String, Object?>;
+      row['maps_url'] = 42;
+
+      expect(() => ContentBundle.fromJson(json), throwsFormatException);
+    });
+
+    test('rejects a not-covered card with no reviewer (T2)', () {
+      final json = sampleJson();
+      (json['not_covered'] as Map<String, Object?>).remove('reviewed_by');
+
+      expect(() => ContentBundle.fromJson(json), throwsFormatException);
+    });
+
     test('rejects a bundle with no not-covered card (C10)', () {
       final json = sampleJson()..remove('not_covered');
 

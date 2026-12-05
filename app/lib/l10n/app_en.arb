@@ -1,6 +1,8 @@
 {
   "@@locale": "en",
 
+  "check_also_told_us": "Also told us",
+  "@check_also_told_us": {"description": "Check screen: label for the other answers the patient gave."},
   "check_change": "No, I want to change something",
   "@check_change": {"description": "Check screen: button to correct what was understood (C7)."},
   "check_confirm": "Yes, that is right",
@@ -115,8 +117,6 @@
   "question_watch_for": "Tell us straight away if any of these started",
   "@question_watch_for": {"description": "Question screen: heading above the question's warning list."},
 
-  "tips_report": "Report wrong information",
-  "@tips_report": {"description": "Tips screen: report a problem with a tip."},
   "tips_source_note": "Every tip here comes from Ministry of Health or Health Promotion Bureau material, with the date it was published. Nothing on this screen is written by AI.",
   "@tips_source_note": {"description": "Tips screen: footer about sources (H2, H3)."},
   "tips_title": "Health tips",

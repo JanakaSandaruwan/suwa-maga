@@ -6,9 +6,12 @@ import 'common.dart';
 /// presentation's bank (C4, C5). Gemini's one job; implemented only in
 /// `lib/gemini/`.
 ///
-/// Called only after `RedFlagMatcher.matchText` has passed the raw answer
-/// (E3). The flow drops any id not in the bank and re-checks red flags on
-/// the result.
+/// A typed answer reaches this only after `RedFlagMatcher.matchText` has
+/// passed it (E3). A spoken answer has no text to check first: the flow runs
+/// `matchText` on [ExtractionResult.transcript] before using any answer, then
+/// drops ids not in the bank and runs `matchAnswers` on the rest. Whether
+/// speech may reach the model before any red-flag check is a person's
+/// decision, open with L8.
 abstract interface class AnswerExtractor {
   Future<ExtractionResult> extract(ExtractionRequest request);
 }
@@ -64,6 +67,7 @@ class ExtractionResult {
     this.answers = const {},
     this.uncertain = const {},
     this.nothingMatched = false,
+    this.transcript,
   });
 
   /// Question id to answer id.
@@ -72,4 +76,8 @@ class ExtractionResult {
   /// Questions the model could not answer confidently; asked again (C6).
   final Set<String> uncertain;
   final bool nothingMatched;
+
+  /// What a spoken answer said, for the red-flag keyword check (R3). Used
+  /// only for matching, never shown. Null for a typed answer.
+  final String? transcript;
 }

@@ -12,8 +12,9 @@
 ///     "reviewed_by": "…",
 ///     "rules": [{
 ///       "id", "reason": text,
-///       "when": {question_id: answer},          // all must hold; optional
-///       "patterns": {"en"|"si"|"ta"|"romanised": [string]}, // raw-text match; optional
+///       "when": {question_id: answer},          // all must hold
+///       "patterns": {"en"|"si"|"ta"|"romanised": [string]}, // raw-text match
+///                                               // at least one of when and patterns
 ///       "age_bands": [age band]                 // absent or empty: every band (R5)
 ///     }]
 ///   },
@@ -33,9 +34,11 @@
 ///       "ask_first": false,                     // screening question, asked before the rest
 ///       "ask_if": {question_id: answer}?        // all must hold before it is asked
 ///     }],
-///     "evidence": [{"when": {question_id: answer}, "supports": [id], "rules_out": [id]}]
+///     "evidence": [{"when": {question_id: answer},     // required, never empty
+///                   "supports": [id], "rules_out": [id]}]
 ///   }],
-///   "not_covered": {"band", "service", "likely_test": text?, "warning_signs": [text]},
+///   "not_covered": {"reviewed_by": "…", "band", "service", "likely_test": text?,
+///                   "warning_signs": [text]},
 ///   "tip_topics": [{"id", "label": text}],
 ///   "tips": [{"id", "topic", "title": text, "summary": text, "body": text?,
 ///             "source": text, "published": "YYYY-MM-DD"}],
@@ -121,13 +124,19 @@ class RedFlagRule {
 
   factory RedFlagRule.fromJson(Object? json) {
     final j = _object(json);
-    return RedFlagRule(
+    final rule = RedFlagRule(
       id: _string(j, 'id'),
       reason: LocalizedText.fromJson(j['reason']),
       when: _answers(j['when']),
       patterns: _stringLists(j['patterns']),
       ageBands: _set(j['age_bands'], AgeBand.fromJson),
     );
+    if (rule.when.isEmpty && rule.patterns.values.every((p) => p.isEmpty)) {
+      throw FormatException(
+        'Red flag ${rule.id} has neither "when" nor "patterns"',
+      );
+    }
+    return rule;
   }
 
   final String id;
@@ -135,7 +144,8 @@ class RedFlagRule {
   /// What the patient told us, for the emergency card, e.g. "bleeding gums".
   final LocalizedText reason;
 
-  /// Answers that together trigger the rule: question id to answer id.
+  /// Answers that together trigger the rule: question id to answer id. An
+  /// empty map never matches answers: the rule is text-only.
   final Map<String, String> when;
 
   /// Raw-text patterns keyed by `en`, `si`, `ta` and `romanised`.
@@ -348,10 +358,15 @@ class Evidence {
     this.rulesOut = const [],
   });
 
+  /// A row with no `when` would apply to every patient, so it is an error.
   factory Evidence.fromJson(Object? json) {
     final j = _object(json);
+    final when = _answers(j['when']);
+    if (when.isEmpty) {
+      throw const FormatException('Evidence row needs a non-empty "when"');
+    }
     return Evidence(
-      when: _answers(j['when']),
+      when: when,
       supports: _list(j['supports'], _asString),
       rulesOut: _list(j['rules_out'], _asString),
     );
@@ -362,8 +377,10 @@ class Evidence {
   final List<String> rulesOut;
 }
 
+/// Reviewed clinical text like a presentation, so it needs a reviewer (T2).
 class NotCoveredContent {
   const NotCoveredContent({
+    required this.reviewedBy,
     required this.band,
     required this.service,
     required this.warningSigns,
@@ -372,6 +389,7 @@ class NotCoveredContent {
 
   factory NotCoveredContent.fromJson(Map<String, Object?> json) =>
       NotCoveredContent(
+        reviewedBy: _reviewedBy(json),
         band: UrgencyBand.fromJson(_string(json, 'band')),
         service: _string(json, 'service'),
         likelyTest: json['likely_test'] == null
@@ -380,6 +398,7 @@ class NotCoveredContent {
         warningSigns: _list(json['warning_signs'], LocalizedText.fromJson),
       );
 
+  final String reviewedBy;
   final UrgencyBand band;
   final String service;
   final LocalizedText? likelyTest;
@@ -466,7 +485,7 @@ class Facility {
       services: LocalizedText.fromJson(j['services']),
       bring: LocalizedText.fromJson(j['bring']),
       free: _bool(j, 'free'),
-      mapsUrl: j['maps_url'] as String?,
+      mapsUrl: _optionalString(j, 'maps_url'),
       lastUpdated: _date(j, 'last_updated'),
       synthetic: _bool(j, 'synthetic'),
     );
@@ -520,6 +539,13 @@ String _string(Map<String, Object?> json, String key) => switch (json[key]) {
   final String s => s,
   final v => throw FormatException('Expected "$key" to be a string', v),
 };
+
+String? _optionalString(Map<String, Object?> json, String key) =>
+    switch (json[key]) {
+      null => null,
+      final String s => s,
+      final v => throw FormatException('Expected "$key" to be a string', v),
+    };
 
 int _int(Map<String, Object?> json, String key) => switch (json[key]) {
   final int i => i,

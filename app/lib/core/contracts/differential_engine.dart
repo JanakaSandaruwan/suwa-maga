@@ -8,14 +8,23 @@ import 'common.dart';
 /// 1. Start from the causes whose `applies_to` matches the age band and sex.
 /// 2. Each evidence row whose `when` holds drops its `rules_out` causes and
 ///    gives its `supports` causes a point. Points never change a band.
-/// 3. If every cause is ruled out, return [NotCovered].
-/// 4. Ask unanswered `ask_first` questions first, in file order.
+/// 3. Ask unanswered `ask_first` questions whose `ask_if` holds first, in file
+///    order, even when every cause is already ruled out, so screening
+///    questions are never skipped. Questions in [EngineInput.unsure] are
+///    never asked again.
+/// 4. If every cause is ruled out, return [NotCovered] (C10).
 /// 5. Stop with an [EngineOutcome] when every remaining cause shares band and
-///    service, when no unanswered question whose `ask_if` holds could rule out
-///    a remaining cause, or at the question cap (`capped`, C11).
-/// 6. Otherwise ask a question that could rule out a remaining must-not-miss
-///    cause; failing that, the one whose worst answer leaves the fewest
-///    causes. Ties go to file order. Never a question whose `ask_if` fails.
+///    service, when no question is open, or when [EngineInput.questionsShown]
+///    reaches the question cap (`capped`, C11). A question is open when it is
+///    unanswered, not unsure, its `ask_if` holds, and either one of its
+///    answers could rule out a remaining cause through an evidence row not
+///    contradicted by the answers held, or one of its answers would open the
+///    `ask_if` of such a question.
+/// 6. Otherwise choose among the open questions that could rule out a
+///    remaining must-not-miss cause if there are any, else among all open
+///    questions; within that group take the one whose worst answer leaves the
+///    fewest causes. Ties go to file order. A question that can only add
+///    points is never chosen.
 ///
 /// Pure: the same [EngineInput] always gives the same [EngineStep] (T4). No
 /// clock, randomness or network.
@@ -29,15 +38,27 @@ class EngineInput {
     required this.answers,
     required this.ageBand,
     required this.sex,
+    required this.questionsShown,
+    this.unsure = const {},
   });
 
   final String presentationId;
 
-  /// Answers so far: question id to answer id. Uncertain answers are left out
-  /// rather than guessed (C6).
+  /// Answers so far, tapped or extracted: question id to answer id. Uncertain
+  /// extractions are left out rather than guessed (C6).
   final Map<String, String> answers;
   final AgeBand ageBand;
   final Sex sex;
+
+  /// Question screens shown so far, re-asks included; the cap counts these
+  /// (C11). Answers extracted for questions never shown don't count. The
+  /// flow keeps the count, so the engine stays pure.
+  final int questionsShown;
+
+  /// Questions the patient couldn't answer: "I am not sure", or still
+  /// uncertain after being asked again (C6). Never asked again, and they
+  /// give no evidence.
+  final Set<String> unsure;
 }
 
 sealed class EngineStep {

@@ -1,6 +1,7 @@
 {
   "@@locale": "ta",
   "@@x-status": "Untranslated: English copies until T13 adds human translations (L5). Keys must match app_en.arb (L1).",
+  "check_also_told_us": "Also told us",
   "check_change": "No, I want to change something",
   "check_confirm": "Yes, that is right",
   "check_from_profile": "From your profile",
@@ -50,7 +51,6 @@
   "question_progress": "Question {number} · how many more depends on your answers",
   "question_type_answer": "Type your answer",
   "question_watch_for": "Tell us straight away if any of these started",
-  "tips_report": "Report wrong information",
   "tips_source_note": "Every tip here comes from Ministry of Health or Health Promotion Bureau material, with the date it was published. Nothing on this screen is written by AI.",
   "tips_title": "Health tips"
 }

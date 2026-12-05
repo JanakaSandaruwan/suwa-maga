@@ -67,9 +67,11 @@ enum UrgencyBand {
 class LocalizedText {
   const LocalizedText({required this.en, required this.si, required this.ta});
 
-  /// Reads `{"en": …, "si": …, "ta": …}`; a missing language is an error (L1).
+  /// Reads `{"en": …, "si": …, "ta": …}`; a missing or blank language is an
+  /// error (L1).
   factory LocalizedText.fromJson(Object? json) {
-    if (json case {'en': String en, 'si': String si, 'ta': String ta}) {
+    if (json case {'en': String en, 'si': String si, 'ta': String ta}
+        when [en, si, ta].every((t) => t.trim().isNotEmpty)) {
       return LocalizedText(en: en, si: si, ta: ta);
     }
     throw FormatException('Expected text in en, si and ta', json);

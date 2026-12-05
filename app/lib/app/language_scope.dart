@@ -2,10 +2,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/contracts/contracts.dart';
 
-/// The app language for the whole widget tree. Setting [value] relocalises
-/// every screen (L3); persisting it through `LanguageStore` is T13's job.
+/// The app language for the whole widget tree (L3). [choose] relocalises
+/// every screen and saves the choice through the [LanguageStore].
 class AppLanguageController extends ValueNotifier<AppLanguage> {
-  AppLanguageController([super.value = AppLanguage.en]);
+  /// Callers pass the store as `store:` (a private named parameter).
+  AppLanguageController({AppLanguage initial = AppLanguage.en, this._store})
+    : super(initial);
+
+  final LanguageStore? _store;
+
+  Future<void> choose(AppLanguage language) async {
+    value = language;
+    await _store?.save(language);
+  }
 }
 
 class AppLanguageScope extends InheritedNotifier<AppLanguageController> {

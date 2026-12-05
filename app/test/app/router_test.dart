@@ -6,8 +6,12 @@ import 'package:suwa_maga/app/placeholder_screen.dart';
 import 'package:suwa_maga/app/routes.dart';
 import 'package:suwa_maga/app/theme.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
+import 'package:suwa_maga/features/assessment/home_screen.dart';
 import 'package:suwa_maga/features/emergency/call_1990_button.dart';
 import 'package:suwa_maga/features/language/language_button.dart';
+import 'package:suwa_maga/features/language/language_screen.dart';
+
+import '../fakes/fakes.dart';
 
 void main() {
   for (final route in Routes.all) {
@@ -59,24 +63,46 @@ void main() {
     expect(find.text('Placeholder · built in T16'), findsOneWidget);
   });
 
-  testWidgets('setting the language relocalises the app (L3)', (tester) async {
-    final language = AppLanguageController();
-    addTearDown(language.dispose);
-    await tester.pumpWidget(SuwaMagaApp(languageController: language));
+  testWidgets('choosing a language relocalises the app and saves it (L3)', (
+    tester,
+  ) async {
+    final store = InMemoryLanguageStore(AppLanguage.en);
+    await tester.pumpWidget(await SuwaMagaApp.load(languageStore: store));
     await tester.pumpAndSettle();
 
-    Locale locale() =>
-        Localizations.localeOf(tester.element(find.byType(PlaceholderScreen)));
-    expect(locale(), const Locale('en'));
+    Element screen() => tester.element(find.byType(PlaceholderScreen));
+    expect(Localizations.localeOf(screen()), const Locale('en'));
     expect(find.text('EN'), findsOneWidget);
 
     for (final lang in [AppLanguage.si, AppLanguage.ta]) {
-      language.value = lang;
+      await AppLanguageScope.of(screen()).choose(lang);
       await tester.pumpAndSettle();
 
-      expect(locale(), Locale(lang.code));
+      expect(Localizations.localeOf(screen()), Locale(lang.code));
       expect(find.text(lang.code.toUpperCase()), findsOneWidget);
+      expect(store.language, lang);
     }
+  });
+
+  testWidgets('first open goes to the language screen (L2)', (tester) async {
+    await tester.pumpWidget(
+      await SuwaMagaApp.load(languageStore: InMemoryLanguageStore()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LanguageScreen), findsOneWidget);
+  });
+
+  testWidgets('a saved language opens home in that language', (tester) async {
+    final store = InMemoryLanguageStore(AppLanguage.ta);
+    await tester.pumpWidget(await SuwaMagaApp.load(languageStore: store));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(
+      Localizations.localeOf(tester.element(find.byType(HomeScreen))),
+      const Locale('ta'),
+    );
   });
 
   testWidgets('the theme falls back to the bundled script fonts', (

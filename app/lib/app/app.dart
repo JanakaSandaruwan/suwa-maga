@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/contracts/contracts.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'language_scope.dart';
 import 'router.dart';
@@ -11,13 +12,28 @@ class SuwaMagaApp extends StatefulWidget {
   const SuwaMagaApp({
     super.key,
     this.initialLocation = Routes.home,
-    this.languageController,
+    this.initialLanguage = AppLanguage.en,
+    this.languageStore,
   });
 
-  final String initialLocation;
+  /// Reads the saved language before the first frame. Until one has been
+  /// chosen, the app opens on the language screen (L2).
+  static Future<SuwaMagaApp> load({
+    required LanguageStore languageStore,
+  }) async {
+    final saved = await languageStore.load();
+    return SuwaMagaApp(
+      languageStore: languageStore,
+      initialLanguage: saved ?? AppLanguage.en,
+      initialLocation: saved == null ? Routes.language : Routes.home,
+    );
+  }
 
-  /// Injected by tests; the app makes its own otherwise.
-  final AppLanguageController? languageController;
+  final String initialLocation;
+  final AppLanguage initialLanguage;
+
+  /// Where a language change is saved (L3); none in widget tests.
+  final LanguageStore? languageStore;
 
   @override
   State<SuwaMagaApp> createState() => _SuwaMagaAppState();
@@ -27,13 +43,15 @@ class _SuwaMagaAppState extends State<SuwaMagaApp> {
   late final GoRouter _router = createRouter(
     initialLocation: widget.initialLocation,
   );
-  late final AppLanguageController _language =
-      widget.languageController ?? AppLanguageController();
+  late final AppLanguageController _language = AppLanguageController(
+    initial: widget.initialLanguage,
+    store: widget.languageStore,
+  );
 
   @override
   void dispose() {
     _router.dispose();
-    if (widget.languageController == null) _language.dispose();
+    _language.dispose();
     super.dispose();
   }
 
