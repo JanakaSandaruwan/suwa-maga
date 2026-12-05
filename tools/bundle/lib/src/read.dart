@@ -135,12 +135,16 @@ Map<String, String>? readAnswers(Object? value, Loc at, Report report) {
   return ok ? answers : null;
 }
 
-/// `reviewed_by`: an unreviewed file is never served (T2).
+/// `reviewed_by`: required and never blank, so a file without one is never
+/// served (T2). In M1 it reads `Not clinically reviewed: M1 prototype,
+/// drafted from <source>`: no clinician has signed the content off, which
+/// T7 requires before any real patient use (M2).
 String? readReviewer(Object? value, Loc at, Report report) {
   if (value is String && !isBlank(value)) return value;
   report.error(
     at,
-    'not reviewed: reviewed_by must name the clinician who signed it off (T2)',
+    'not reviewed: reviewed_by is required; for M1 it reads '
+    '"Not clinically reviewed: M1 prototype, drafted from <source>" (T2)',
   );
   return null;
 }
