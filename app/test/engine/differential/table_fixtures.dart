@@ -90,22 +90,25 @@ ContentBundle bundle(
   List<Presentation> presentations, {
   List<Facility> directory = const [],
   List<String> notCoveredSigns = const ['Not-covered sign'],
+  UrgencyBand notCoveredBand = UrgencyBand.seeDoctorSoon,
+  String notCoveredService = 'opd',
+  String? notCoveredTest = 'Not-covered test',
 }) => ContentBundle(
   contentVersion: 'test',
   redFlags: const RedFlags(reviewedBy: 'Test reviewer', rules: []),
   presentations: presentations,
   notCovered: NotCoveredContent(
     reviewedBy: 'Test reviewer',
-    band: UrgencyBand.seeDoctorSoon,
-    service: 'opd',
-    likelyTest: text('Not-covered test'),
+    band: notCoveredBand,
+    service: notCoveredService,
+    likelyTest: notCoveredTest == null ? null : text(notCoveredTest),
     warningSigns: [for (final s in notCoveredSigns) text(s)],
   ),
   directory: directory,
 );
 
 /// Runs the engine on [presentation] for an adult woman unless told
-/// otherwise.
+/// otherwise, with [bundle]'s not-covered card unless told otherwise.
 EngineStep step(
   Presentation presentation, {
   Map<String, String> answers = const {},
@@ -113,16 +116,27 @@ EngineStep step(
   int shown = 0,
   AgeBand ageBand = AgeBand.age18To64,
   Sex sex = Sex.female,
-}) => TableDifferentialEngine(bundle([presentation])).next(
-  EngineInput(
-    presentationId: presentation.id,
-    answers: answers,
-    ageBand: ageBand,
-    sex: sex,
-    questionsShown: shown,
-    unsure: unsure,
-  ),
-);
+  UrgencyBand notCoveredBand = UrgencyBand.seeDoctorSoon,
+  String notCoveredService = 'opd',
+  List<String> notCoveredSigns = const ['Not-covered sign'],
+}) =>
+    TableDifferentialEngine(
+      bundle(
+        [presentation],
+        notCoveredBand: notCoveredBand,
+        notCoveredService: notCoveredService,
+        notCoveredSigns: notCoveredSigns,
+      ),
+    ).next(
+      EngineInput(
+        presentationId: presentation.id,
+        answers: answers,
+        ageBand: ageBand,
+        sex: sex,
+        questionsShown: shown,
+        unsure: unsure,
+      ),
+    );
 
 /// The question id asked, or fails.
 String asked(EngineStep s) => switch (s) {

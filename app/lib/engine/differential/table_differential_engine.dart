@@ -29,6 +29,12 @@ import '../../core/contracts/contracts.dart';
 ///   a question was still open, which with a shared band and service means
 ///   one whose answer could still be needed to rule out every remaining
 ///   cause.
+/// - At the cap, answers still possible could leave no cause when rows that
+///   agree, as defined for a shared band, rule out every remaining cause.
+///   It is the search rule 5 runs on a shared band, without asking that one
+///   question's answer be needed. Then the not-covered card is weighed (rule
+///   7). Its band wins only when strictly more urgent; on a tie the lead
+///   cause keeps service and test, which are more specific (D4).
 /// - An unknown presentation id gives [NotCovered], so the patient still gets
 ///   a card (D1).
 class TableDifferentialEngine implements DifferentialEngine {
@@ -40,13 +46,13 @@ class TableDifferentialEngine implements DifferentialEngine {
   EngineStep next(EngineInput input) {
     final presentation = content.presentation(input.presentationId);
     if (presentation == null) return const NotCovered();
-    return _Walk(presentation, input).next();
+    return _Walk(presentation, content.notCovered, input).next();
   }
 }
 
 /// One call's view of the table: the answers that count, and the causes left.
 class _Walk {
-  _Walk(this.table, EngineInput input)
+  _Walk(this.table, this.notCovered, EngineInput input)
     : unsure = input.unsure,
       questionsShown = input.questionsShown,
       held = _held(table, input),
@@ -59,6 +65,9 @@ class _Walk {
   }
 
   final Presentation table;
+
+  /// The not-covered card's content (C10), weighed at the cap (rule 7).
+  final NotCoveredContent notCovered;
   final Set<String> unsure;
   final int questionsShown;
 
@@ -107,7 +116,14 @@ class _Walk {
           q,
     ];
     if (open.isEmpty) return _outcome(capped: false);
-    if (questionsShown >= table.questionCap) return _outcome(capped: true);
+    if (questionsShown >= table.questionCap) {
+      // At the cap, the not-covered card could still have followed if rows
+      // that agree rule out every remaining cause; rule 7 weighs it then.
+      return _outcome(
+        capped: true,
+        weighNotCovered: _cover(remainingIds, held, (_) => true),
+      );
+    }
 
     // Rule 6: questions that could rule out a must-not-miss cause first; then
     // the fewest causes left after the worst answer; ties to file order.
@@ -343,23 +359,40 @@ class _Walk {
   /// Rule 7: the band is the most urgent left (points never change it); the
   /// lead cause in that band gives service and test (D4); every remaining
   /// cause gives its warning signs (D6); and the possible causes (D9).
-  EngineOutcome _outcome({required bool capped}) {
+  ///
+  /// [weighNotCovered] when the cap ended the interview and answers still
+  /// possible could leave no cause: the not-covered card could still have
+  /// followed (C10). Then the band is the more urgent of the two, and
+  /// service and test come from the not-covered content if its band is
+  /// strictly more urgent. Its warning signs follow the causes', without
+  /// repeats, and no possible causes are named. Still an outcome, never
+  /// [NotCovered], which would claim no cause fits.
+  EngineOutcome _outcome({required bool capped, bool weighNotCovered = false}) {
     final remaining = tally.remaining;
-    final band = remaining.map((d) => d.band).reduce((a, b) => a.moreUrgent(b));
+    final causesBand = remaining
+        .map((d) => d.band)
+        .reduce((a, b) => a.moreUrgent(b));
     final ranked = _ranked(remaining);
-    final lead = ranked.firstWhere((d) => d.band == band);
+    final lead = ranked.firstWhere((d) => d.band == causesBand);
     final warningSigns = <LocalizedText>[];
-    for (final d in remaining) {
-      for (final sign in d.warningSigns) {
-        if (!warningSigns.contains(sign)) warningSigns.add(sign);
-      }
+    for (final sign in [
+      for (final d in remaining) ...d.warningSigns,
+      if (weighNotCovered) ...notCovered.warningSigns,
+    ]) {
+      if (!warningSigns.contains(sign)) warningSigns.add(sign);
     }
+    // On a tie, moreUrgent keeps the causes' band, so the lead cause keeps
+    // service and test.
+    final band = weighNotCovered
+        ? causesBand.moreUrgent(notCovered.band)
+        : causesBand;
+    final fromNotCovered = band != causesBand;
     return EngineOutcome(
       band: band,
-      service: lead.service,
-      likelyTest: lead.likelyTest,
+      service: fromNotCovered ? notCovered.service : lead.service,
+      likelyTest: fromNotCovered ? notCovered.likelyTest : lead.likelyTest,
       warningSigns: List.unmodifiable(warningSigns),
-      possibleCauseIds: remaining.length < 2
+      possibleCauseIds: weighNotCovered || remaining.length < 2
           ? const []
           : List.unmodifiable(ranked.take(3).map((d) => d.id)),
       capped: capped,
