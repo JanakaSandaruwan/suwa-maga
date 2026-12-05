@@ -31,7 +31,6 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suwa_maga/app/app.dart';
-import 'package:suwa_maga/auth/auth.dart';
 import 'package:suwa_maga/core/content/content_loader.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/engine/card/content_card_builder.dart';
@@ -160,6 +159,15 @@ void acceptanceTests({
       expect(app.languages.language, chosen);
 
       if (app.onboarding.requireSignIn) {
+        // Only the host harness sets a surface; there the gate must be off,
+        // so this test runs rather than skips.
+        if (surface != null) {
+          fail(
+            'Firebase has started on the host, so the sign-in gate is on and '
+            'first open would skip. Host runs must drive first open through '
+            'the profile: start Firebase only in a test file of its own.',
+          );
+        }
         markTestSkipped(
           'Firebase has started (T03), so first open goes on to a real '
           'sign-in: sign-in is checked on a phone in T19.',
@@ -439,13 +447,16 @@ class _App {
       profiles: profiles,
       year: () => _year,
     );
-    // As Onboarding.onPhone: the app's own sign-in, asked for only once
-    // Firebase has started (T03); the profile from the same store as the
-    // assessment.
+    // The app's own onboarding (main.dart gets Onboarding.onPhone), so a
+    // change there reaches these tests: its sign-in, its Google switch, and
+    // its gate, on only once Firebase has started (T03). Only the profile
+    // store is swapped, for the one the assessment reads.
+    final phone = Onboarding.onPhone();
     onboarding = Onboarding(
-      auth: createAuthService(),
+      auth: phone.auth,
       profiles: profiles,
-      requireSignIn: firebaseStarted(),
+      google: phone.google,
+      requireSignIn: phone.requireSignIn,
     );
     final app = await SuwaMagaApp.load(
       languageStore: languages,
