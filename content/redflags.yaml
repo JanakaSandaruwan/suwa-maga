@@ -1,0 +1,1926 @@
+# Red flags (R1-R5) and the shared screening questions, for fever and for
+# cough or breathing difficulty in Sri Lanka (T05).
+#
+# NOT CLINICALLY REVIEWED. M1 is a prototype (decided 6 Dec 2026, #76): an
+# agent drafted this file from the public sources below, and no clinician
+# has signed it off. It is written to catch emergencies and to over-triage
+# rather than miss one.
+#
+# The Sinhala (si) and Tamil (ta) text and patterns are agent drafts
+# awaiting a native speaker (#50). So are the romanised patterns.
+#
+# Sources (paraphrased, never copied). Each rule and question below names
+# the source, year and section it comes from.
+#   [IMCI]    WHO, Integrated Management of Childhood Illness: chart booklet,
+#             March 2014.
+#             https://www.who.int/publications/m/item/integrated-management-of-childhood-illness---chart-booklet-(march-2014)
+#             PDF: https://cdn.who.int/media/docs/default-source/mca-documents/9789241506823_chartbook_eng.pdf
+#             ISBN 978 92 4 150682 3. Every IMCI section cited here was
+#             checked against this 2014 PDF, with its page: general danger
+#             signs p.1, cough or difficult breathing p.2, fever p.4, when to
+#             return immediately p.39, sick young infant p.41.
+#             A first draft read them from a WHO AFRO copy of a different
+#             booklet, "IMCI for High HIV Settings" (2008, ISBN 978 92 4
+#             159437 0), which uses the pre-2014 pneumonia classification.
+#             Nothing here rests on that copy now:
+#             https://www.afro.who.int/sites/default/files/2017-06/cah%20Chart%20booklet.pdf
+#   [DF-GP]   Epidemiology Unit, Ministry of Health, Sri Lanka, Dengue
+#             illness fact sheet: first contact management of dengue illness
+#             in adults and children for general practitioners and primary
+#             care doctors, September 2012 (based on the national guidelines
+#             on management of DF and DHF).
+#             https://www.epid.gov.lk/storage/post/pdfs/fact_sheet_on_dengue_for_primary_care_doctors.pdf
+#   [DF-HOME] Epidemiology Unit and National Dengue Control Unit, Ministry of
+#             Health, Sri Lanka, Advice for dengue patients who are on home
+#             based care temporarily (leaflet, undated).
+#             https://www.epid.gov.lk/storage/post/pdfs/en_640392739b0b8_dengue_leaflet_english.pdf
+#             (the file name carries an upload id, so it may move)
+#   [IITT]    WHO, ICRC and MSF, Interagency Integrated Triage Tool (undated
+#             poster; released by WHO in 2020).
+#             Publisher page, which lists the posters:
+#             https://www.who.int/tools/triage
+#             No stable WHO-hosted PDF of the poster was found. The poster
+#             text cited was read from a copy hosted by ZOL hospital,
+#             Belgium (not an official WHO host):
+#             https://www.zol.be/sites/default/files/deelsites/urgentiegeneeskunde/iitt_triage.pdf
+#
+# How this file is used
+#
+# - Every rule sends the patient to the emergency card: "Go to hospital
+#   now", the 1990 button and the nearest emergency unit (R2). A rule has
+#   no band or service of its own.
+# - Rules are tried in file order and the first hit wins, so the order only
+#   decides which reason the card shows. The most urgent come first.
+# - `when` fires on answers to the shared questions below. `patterns` fire
+#   on typed text before any model call (E3), and on a spoken answer's
+#   transcript, in every language whatever the app language (R3). How a
+#   pattern matches is documented in
+#   app/lib/engine/redflags/content_red_flag_matcher.dart: a Latin pattern
+#   must start a word and may end inside one; a Sinhala or Tamil pattern
+#   matches anywhere, spaces ignored. So patterns here are phrases, never a
+#   short word that sits inside other words (no bare "le" or "ලේ"), and a
+#   Sinhala or Tamil "can't" is spelt out in full, since a stem such as
+#   "බොන්න බ" would also match "බොන්න බලන්න" ("try to drink").
+# - The matcher does not understand "no": "no chest pain" matches "chest
+#   pain". Patterns are the words a patient uses for the sign itself;
+#   phrases that are often typed in the negative ("no urine burning") are
+#   left out.
+# - `age_bands` (R5): a rule with none applies to everyone. Under-5s and
+#   people 65 and over escalate earlier: harder breathing that is not yet
+#   severe, 4 to 6 hours without urine, and (under-5 only) a baby under 2
+#   months. Chest pain and stomach pain escalate for adults only: IITT
+#   (2020) puts acute chest or abdominal pain at red over age 50, and the
+#   app knows only the band, so both rules cover all of 18_to_64 and
+#   over-triage ages 18 to 49 on purpose (project choice).
+# - A night's sleep: asked in the morning, "when did you last pass urine?"
+#   can put a well person past 6 hours, and rf_no_urine then over-triages.
+#   No source cited here leaves sleep out of the count, so it is left as it
+#   is (PR #84 review, nit 15).
+# - Not here: pregnancy. IITT (2020) has red criteria for pregnant women;
+#   they wait for R6, which is M2.
+# - `reason` completes the card's sentence "You told us about {reason}.",
+#   so it is a lower-case phrase. Reasons and warning signs are card text,
+#   scanned against banned-terms.yaml.
+#
+# For the pathways (T06 fever, T07 cough or breathing)
+#
+# A shared question is asked only where a pathway lists it, and it should
+# be listed with `ask_first: true` so it is asked before anything else, by
+# button too. Each pathway picks the ones that fit it; the rules fire on
+# whichever are answered. Suggested:
+#   fever:            breathing_hard, drowsy_confused, fits, stiff_neck,
+#                     bleeding, vomits_or_cannot_drink, cold_or_faint,
+#                     stomach_pain_severe, urine_last
+#   cough_breathing:  breathing_hard, chest_pain, drowsy_confused, fits,
+#                     vomits_or_cannot_drink, cold_or_faint
+# Keep question_cap above the number of ask_first questions (C11).
+#
+# Signs the sources escalate that no rule here covers in full, so only a
+# pathway can catch them. T06 and T07 each decide whether to ask:
+#   - Fever with headache, 12 and over. IITT (2020), red (12 and over):
+#     any two of altered mental status, hypothermia or fever, stiff neck,
+#     headache. Here a stiff neck or altered mental status fires alone,
+#     but fever with headache does not: both are too common to send every
+#     such patient to the emergency unit without a pathway's questions.
+#   - Shortness of breath, 5 to 64. DF-GP 2012, "Referral to a hospital":
+#     shortness of breath. Here only very hard breathing escalates at those
+#     ages; breathing a bit harder than usual escalates only under 5 and 65
+#     and over (rf_breathing_hard_young_old).
+#   - No urine for 4 to 6 hours, 5 to 64. DF-GP 2012, "Referral to a
+#     hospital": no urine for 4 to 6 hours, at any age. Here those ages
+#     escalate at more than 6 hours (rf_no_urine), under 5 and 65 and over
+#     at 4 hours (rf_little_urine_young_old).
+#   - Stridor, every age. IITT (2020), red (both age groups): stridor.
+#     IMCI 2014, p.2, cough or difficult breathing: stridor in a calm
+#     child. Typed words for it fire rf_breathing_very_hard, but no shared
+#     question asks about it, so a button-only interview misses it.
+#   - Stomach pain that is not severe, adults. IITT (2020), red (12 and
+#     over), "Other": acute abdominal pain over age 50. Typed words fire
+#     rf_abdominal_pain_adult, but the shared question asks only about
+#     severe pain (stomach_pain_severe).
+#   - Coughing up blood (bleeding below means gums, nose, vomit, stools,
+#     urine or periods). DF-GP 2012, "Ambulatory care": any bleeding.
+#   - Wheeze. IITT (2020), yellow (12 and over): wheezing.
+#   - How many days of fever, and severe headache. DF-HOME lists severe
+#     headache, but it is too common with any fever to send everyone to the
+#     emergency unit.
+
+reviewed_by: "Not clinically reviewed: M1 prototype, drafted from WHO IMCI chart booklet (2014), Sri Lanka Epidemiology Unit dengue fact sheet (2012) and home-care leaflet, WHO/ICRC/MSF Interagency Integrated Triage Tool"
+
+# Signs used only in a question's watch_for ("Tell us straight away if any
+# of these started"; a tap opens the emergency card). More signs, also
+# usable here, are defined in not-covered.yaml. Ids are global, and a
+# pathway may use these too.
+warning_signs:
+  # IITT (2020), red (both age groups): central cyanosis.
+  - id: danger_lips_blue
+    text:
+      en: "Your lips or tongue turn blue"
+      si: "තොල් හෝ දිව නිල් පාට වෙනවා"
+      ta: "உதடு அல்லது நாக்கு நீலமாகிறது"
+
+  # IMCI 2014, p.1, "Check for general danger signs": vomits everything,
+  # not able to drink or breastfeed. DF-GP 2012, "Ambulatory care": cannot
+  # keep oral fluids down.
+  - id: danger_vomits_everything
+    text:
+      en: "You vomit everything, or cannot drink"
+      si: "හැම දෙයක්ම වමනය වෙනවා, නැත්නම් බොන්න බැහැ"
+      ta: "எல்லாவற்றையும் வாந்தி எடுக்கிறீர்கள், அல்லது குடிக்க முடியவில்லை"
+
+  # DF-GP 2012, "Ambulatory care": severe abdominal pain. DF-HOME: severe
+  # abdominal pain.
+  - id: danger_stomach_pain
+    text:
+      en: "You get severe stomach pain"
+      si: "දැඩි බඩේ කැක්කුමක් එනවා"
+      ta: "கடுமையான வயிற்று வலி வருகிறது"
+
+  # DF-GP 2012, "Ambulatory care": no urine for more than 6 hours;
+  # "Referral to a hospital": no urine for 4 to 6 hours.
+  - id: danger_no_urine
+    text:
+      en: "You pass very little urine, or none"
+      si: "චූ යන්නේ ගොඩක් අඩුවෙන්, නැත්නම් කොහෙත්ම නැහැ"
+      ta: "சிறுநீர் மிகக் குறைவாக வருகிறது, அல்லது வரவே இல்லை"
+
+# The shared screening questions. Ids are global: a pathway lists one by id
+# (with its own ask_first and ask_if) and must not redefine it. Answer
+# labels are in vocabulary/common.yaml.
+questions:
+  # IITT (2020), red: respiratory distress, and its reference card on the
+  # signs of it in adults and children. IMCI 2014, p.2, "Does the child
+  # have cough or difficult breathing?" and p.39, "When to return
+  # immediately" (fast or difficult breathing). DF-GP 2012, "Referral to a
+  # hospital": shortness of breath.
+  - id: breathing_hard
+    text:
+      en: "Is it hard for you to breathe?"
+      si: "ඔබට හුස්ම ගන්න අමාරුද?"
+      ta: "உங்களுக்கு மூச்சு விட சிரமமாக இருக்கிறதா?"
+    label:
+      en: "Breathing"
+      si: "හුස්ම ගැනීම"
+      ta: "மூச்சு விடுதல்"
+    answers: [breathing_very_hard, breathing_bit_hard, "no"]
+    watch_for: [danger_lips_blue]
+
+  # IITT (2020), red (age 12 and over), "Other": acute chest pain, over 50
+  # years. Any chest pain counts, with a cough or without, so a tap on
+  # "Yes" and typed words fire rf_chest_pain_adult alike. Like the rule,
+  # this over-triages (project choice).
+  - id: chest_pain
+    text:
+      en: "Do you have pain or a tight feeling in your chest?"
+      si: "ඔබේ පපුවේ වේදනාවක් හෝ තද ගතියක් තියෙනවද?"
+      ta: "உங்கள் நெஞ்சில் வலி அல்லது இறுக்கம் இருக்கிறதா?"
+    label:
+      en: "Chest pain"
+      si: "පපුවේ වේදනාව"
+      ta: "நெஞ்சு வலி"
+    answers: ["yes", "no"]
+    watch_for: [danger_faint]
+
+  # IMCI 2014, p.1, "Check for general danger signs": lethargic or
+  # unconscious. IITT (2020), red: unresponsive; altered mental status with
+  # fever or a stiff neck. DF-GP 2012, "Ambulatory care": lethargy,
+  # irritability or restlessness; "Referral to a hospital": drowsiness,
+  # change in behaviour.
+  - id: drowsy_confused
+    text:
+      en: "Are you very sleepy, hard to wake, confused or very restless?"
+      si: "ඔබට ගොඩක් නිදිමතද, ඇහැරවන්න අමාරුද, නැත්නම් ඔබ ව්‍යාකූලද හෝ ගොඩක් නොසන්සුන්ද?"
+      ta: "உங்களுக்கு அதிக தூக்கமாக, எழுப்ப கடினமாக, குழப்பமாக அல்லது மிகவும் அமைதியின்றி இருக்கிறதா?"
+    label:
+      en: "Sleepy or confused"
+      si: "නිදිමත හෝ ව්‍යාකූල බව"
+      ta: "தூக்கம் அல்லது குழப்பம்"
+    answers: ["yes", "no"]
+    watch_for: [danger_fits]
+
+  # IMCI 2014, p.1, "Check for general danger signs": convulsions in this
+  # illness, or convulsing now. IITT (2020), red: convulsions.
+  - id: fits
+    text:
+      en: "Have you had a fit? That is when the body shakes or goes stiff and you cannot stop it."
+      si: "ඔබට වලිප්පුවක් ආවද? ඒ කියන්නේ නවත්වන්න බැරි විදියට ඇඟ ගැස්සෙන එක හෝ තද වෙන එක."
+      ta: "உங்களுக்கு வலிப்பு வந்ததா? அதாவது நிறுத்த முடியாமல் உடல் நடுங்குவது அல்லது விறைப்பது."
+    label:
+      en: "Fits"
+      si: "වලිප්පුව"
+      ta: "வலிப்பு"
+    answers: ["yes", "no"]
+    watch_for: [danger_drowsy_confused]
+
+  # IMCI 2014, p.4, "Does the child have fever?": stiff neck, a sign of
+  # very severe febrile disease. IITT (2020), red: altered mental status
+  # with a stiff neck (under 12); any two of altered mental status, fever,
+  # stiff neck and headache (12 and over).
+  - id: stiff_neck
+    text:
+      en: "Is your neck stiff, so you cannot bend your chin down to your chest?"
+      si: "ඔබේ බෙල්ල තද වෙලා, නිකට පපුවට නවන්න බැරිද?"
+      ta: "உங்கள் கழுத்து விறைப்பாக இருந்து, தாடையை நெஞ்சு வரை குனிய முடியவில்லையா?"
+    label:
+      en: "Stiff neck"
+      si: "බෙල්ල තද වීම"
+      ta: "கழுத்து விறைப்பு"
+    answers: ["yes", "no"]
+    watch_for: [danger_drowsy_confused]
+
+  # DF-GP 2012, "Ambulatory care": any bleeding, including bleeding between
+  # periods or heavy periods; "Admission to a hospital": mucosal bleeding.
+  # DF-HOME: bleeding from any site. IITT (2020), red: heavy bleeding.
+  - id: bleeding
+    text:
+      en: "Are you bleeding from anywhere? For example from the gums or nose, blood in vomit or urine, black or bloody stools, or a period much heavier than usual."
+      si: "ඔබට කොහෙන් හරි ලේ යනවද? උදාහරණයක් ලෙස විදුරුමස් හෝ නාසයෙන් ලේ යාම, වමනයේ හෝ චූ වල ලේ, කළු හෝ ලේ සහිත මළපහ, නැත්නම් සාමාන්‍යයට වඩා ගොඩක් වැඩියෙන් මාසික ලේ යාම."
+      ta: "உங்களுக்கு எங்காவது இரத்தம் வருகிறதா? உதாரணமாக ஈறு அல்லது மூக்கில் இரத்தம், வாந்தி அல்லது சிறுநீரில் இரத்தம், கருப்பு அல்லது இரத்தம் கலந்த மலம், அல்லது வழக்கத்தை விட மிக அதிகமான மாதவிடாய்."
+    label:
+      en: "Bleeding"
+      si: "ලේ යාම"
+      ta: "இரத்தப்போக்கு"
+    answers: ["yes", "no"]
+    watch_for: [danger_faint]
+
+  # IMCI 2014, p.1, "Check for general danger signs": not able to drink or
+  # breastfeed; vomits everything. IITT (2020), yellow: vomits everything,
+  # unable to feed or drink. DF-GP 2012, "Ambulatory care": cannot keep oral
+  # fluids down; "Admission" and "Referral to a hospital": persistent
+  # vomiting. DF-HOME: continued vomiting.
+  - id: vomits_or_cannot_drink
+    text:
+      en: "Do you vomit everything you eat or drink, or are you not able to drink or breastfeed at all?"
+      si: "ඔබ කන බොන හැම දෙයක්ම වමනය කරනවද, නැත්නම් කිසිම දෙයක් බොන්න හෝ කිරි උරන්න බැරිද?"
+      ta: "நீங்கள் சாப்பிடுவது, குடிப்பது எல்லாவற்றையும் வாந்தி எடுக்கிறீர்களா, அல்லது எதையும் குடிக்கவோ பால் குடிக்கவோ முடியவில்லையா?"
+    label:
+      en: "Vomiting or not drinking"
+      si: "වමනය හෝ බොන්න බැරි වීම"
+      ta: "வாந்தி அல்லது குடிக்க முடியாமை"
+    answers: ["yes", "no"]
+    watch_for: [danger_stomach_pain]
+
+  # DF-GP 2012, "Ambulatory care": cold, clammy hands and feet; "Referral to
+  # a hospital": sweating, cold clammy skin (signs of impending shock).
+  # IITT (2020), red (under 12): cold hands and feet; yellow (12 and over):
+  # recent fainting. Fainting is treated as an emergency here, as a sign of
+  # shock with a fever (project choice).
+  - id: cold_or_faint
+    text:
+      en: "Have you fainted, or are your hands and feet cold and damp?"
+      si: "ඔබ ක්ලාන්ත වුණාද, නැත්නම් ඔබේ අත් පා සීතල වෙලා තෙත් වෙලාද?"
+      ta: "நீங்கள் மயங்கி விழுந்தீர்களா, அல்லது உங்கள் கை கால்கள் குளிர்ந்து ஈரமாக இருக்கிறதா?"
+    label:
+      en: "Fainting or cold hands and feet"
+      si: "ක්ලාන්තය හෝ සීතල අත් පා"
+      ta: "மயக்கம் அல்லது குளிர்ந்த கை கால்"
+    answers: ["yes", "no"]
+    watch_for: [danger_no_urine]
+
+  # DF-GP 2012, "Ambulatory care": severe abdominal pain; "Admission to a
+  # hospital": abdominal pain or tenderness. DF-HOME: severe abdominal pain.
+  - id: stomach_pain_severe
+    text:
+      en: "Do you have severe stomach pain that does not go away?"
+      si: "ඔබට නොනවතින දැඩි බඩේ කැක්කුමක් තියෙනවද?"
+      ta: "உங்களுக்கு நிற்காத கடுமையான வயிற்று வலி இருக்கிறதா?"
+    label:
+      en: "Severe stomach pain"
+      si: "දැඩි බඩේ කැක්කුම"
+      ta: "கடுமையான வயிற்று வலி"
+    answers: ["yes", "no"]
+    watch_for: [danger_vomits_everything]
+
+  # DF-GP 2012, "Ambulatory care": no urine for more than 6 hours;
+  # "Referral to a hospital": no urine for 4 to 6 hours. IITT (2020),
+  # yellow (12 and over): unable to pass urine. Asked in the morning, a
+  # night's sleep can put a well person past 6 hours; no source cited here
+  # leaves sleep out, so that over-triage is accepted (see the header).
+  - id: urine_last
+    text:
+      en: "When did you last pass urine? For a baby, when was the nappy last wet?"
+      si: "ඔබ අන්තිමට චූ කළේ කොච්චර වෙලාවකට කලින්ද? බබෙක් නම්, නැපිය අන්තිමට තෙත් වුණේ කවදාද?"
+      ta: "நீங்கள் கடைசியாக எப்போது சிறுநீர் கழித்தீர்கள்? குழந்தை என்றால், டயப்பர் கடைசியாக எப்போது நனைந்தது?"
+    label:
+      en: "Last urine"
+      si: "අන්තිමට චූ කළේ"
+      ta: "கடைசியாக சிறுநீர் கழித்தது"
+    answers: [urine_under_4h, urine_4_to_6h, urine_over_6h]
+    watch_for: [danger_vomits_everything]
+
+rules:
+  # Severe or noisy breathing difficulty, every age.
+  # IITT (2020), red (both age groups): respiratory distress, central
+  # cyanosis, stridor; reference card: very fast breathing, cannot talk,
+  # chest indrawing, grunting. IMCI 2014, p.2, "Does the child have cough or
+  # difficult breathing?": a danger sign, or stridor in a calm child, needs
+  # urgent referral; p.41, young infant: severe chest indrawing. "Noisy
+  # breathing" is matched as stridor, so it also catches some wheeze and
+  # over-triages it (project choice). Stridor is text only: no shared
+  # question asks about it (see "For the pathways").
+  - id: rf_breathing_very_hard
+    reason:
+      en: "breathing that is very hard or noisy"
+      si: "හුස්ම ගන්න ගොඩක් අමාරු වීම, හෝ හුස්ම ගන්නකොට සද්දයක් ඒම"
+      ta: "மிகவும் சிரமமான அல்லது சத்தமான மூச்சு"
+    when: {breathing_hard: breathing_very_hard}
+    patterns:
+      en:
+        - cannot breath
+        - cant breath
+        - can not breath
+        - unable to breath
+        - cant catch my breath
+        - cannot catch my breath
+        - can not catch my breath
+        - unable to catch my breath
+        - cant catch his breath
+        - cant catch her breath
+        - too short of breath
+        - breathless to talk
+        - breathless to speak
+        - cant speak in full sentences
+        - cannot finish a sentence
+        - cant finish a sentence
+        - breathing is very difficult
+        - breathing very difficult
+        - breathing is really difficult
+        - breathing is really hard
+        - breathing is extremely
+        - severe difficulty breathing
+        - severe difficulty in breathing
+        - great difficulty breathing
+        - stridor
+        - noisy breathing
+        - breathing is noisy
+        - breathing noisily
+        - harsh sound when breathing
+        - harsh noise when breathing
+        - lips going blue
+        - lips are going blue
+        - lips are turning blue
+        - lips turn blue
+        - lips went blue
+        - lips have gone blue
+        - not able to breath
+        - could not breath
+        - couldnt breath
+        - struggling to breath
+        - struggling for breath
+        - fighting for breath
+        - gasping
+        - very hard to breath
+        - very difficult to breath
+        - very short of breath
+        - very breathless
+        - too breathless
+        - severe shortness of breath
+        - severe breathing
+        - breathing very hard
+        - breathing very fast
+        - breathing is very hard
+        - breathing is very fast
+        - blue lips
+        - lips are blue
+        - lips blue
+        - lips look blue
+        - lips turning blue
+        - lips turned blue
+        - lips have turned blue
+        - bluish lips
+        - tongue is blue
+        - blue tongue
+        - chest sucking in
+        - chest is sucking in
+        - chest sinks in
+        - chest sinking in
+        - chest pulls in
+        - chest pulling in
+        - chest is pulling in
+        - chest drawing in
+        - chest indrawing
+        - grunting
+      si:
+        - හුස්ම ගන්න බැහැ
+        - හුස්ම ගන්න බෑ
+        - හුස්ම ගන්න බැරි
+        - හුස්ම ගන්න නොහැකි
+        - හුස්ම ගන්න ගොඩක් අමාරු
+        - හුස්ම ගන්න ගොඩාක් අමාරු
+        - හුස්ම ගන්න හරිම අමාරු
+        - හුස්ම ගන්න බොහොම අමාරු
+        - හුස්ම ගන්න හුඟක් අමාරු
+        - තොල් නිල්
+        - දිව නිල්
+        - හුස්ම ගන්නකොට සද්ද
+        - හුස්ම ගන්නකොට ශබ්ද
+        - හුස්ම ගන්න හැම පාරම සද්ද
+      ta:
+        - மூச்சு விட முடியவில்லை
+        - மூச்சு விட முடியல
+        - மூச்சு விட முடியாது
+        - மூச்சு விட முடியாமல்
+        - மூச்சு எடுக்க முடியவில்லை
+        - மூச்சு எடுக்க முடியல
+        - மூச்சு விட மிகவும் சிரமம்
+        - மூச்சு விட மிகவும் சிரமமா
+        - மூச்சு விட ரொம்ப கஷ்டம்
+        - மூச்சு விட ரொம்ப கஷ்டமா
+        - மூச்சுக்கு போராடு
+        - உதடு நீல
+        - உதடுகள் நீல
+        - நாக்கு நீல
+        - மூச்சு விடும்போது சத்தம்
+        - மூச்சு விடும் போது சத்தம்
+        - மூச்சில் சத்தம்
+        - மூச்சு சத்தம்
+        - மூச்சுச் சத்தம்
+      romanised:
+        - husma ganna baha
+        - husma ganna bae
+        - husma ganna bari
+        - hoosma ganna baha
+        - hoosma ganna bae
+        - hoosma ganna bari
+        - husma ganna godak amaru
+        - hoosma ganna godak amaru
+        - husma ganna harima amaru
+        - breathing godak amaru
+        - breath ganna baha
+        - breath ganna bae
+        - breath ganna bari
+        - thol nil
+        - moochu vida mudiyala
+        - moochu vida mudiyavillai
+        - moochu vida mudiyathu
+        - moochu vida mudiyaama
+        - mochu vida mudiyala
+        - muchu vida mudiyala
+        - moochu vida romba kashtam
+        - breathing romba kashtam
+        - uthadu neela
+        - husma ganna kota sadda
+        - hoosma ganna kota sadda
+        - breathing eke sadda
+        - moochu sath
+        - mochu sath
+        - moochu vidumbothu sath
+        - moochu vidumpothu sath
+        - breathing la sath
+
+  # Fits, every age.
+  # IMCI 2014, p.1, "Check for general danger signs": convulsions, or
+  # convulsing now. IITT (2020), red: convulsions.
+  # "Fits" and "fitting" are phrases, never bare words: "coughing fits" and
+  # "shoes not fitting" must not fire. "Had fits of coughing" still does
+  # (accepted over-triage).
+  - id: rf_fits
+    reason:
+      en: "a fit"
+      si: "වලිප්පුවක්"
+      ta: "வலிப்பு"
+    when: {fits: "yes"}
+    patterns:
+      en:
+        - had fits
+        - has fits
+        - having fits
+        - gets fits
+        - got fits
+        - had a fit
+        - has a fit
+        - having a fit
+        - got a fit
+        - is fitting
+        - was fitting
+        - started fitting
+        - convuls
+        - seizure
+        - seizing
+        - eyes rolled
+        - eyes rolling
+        - jerking
+      si:
+        - වලිප්පු
+      ta:
+        - வலிப்பு
+        - ஜன்னி
+      romanised:
+        - walippu
+        - valippu
+        - walipu
+        - valipu
+        - janni
+        - fit eka
+        - fit awa
+        - fit wuna
+        - fit vandhu
+        - fit vanthu
+
+  # Very sleepy, hard to wake or confused, every age.
+  # IMCI 2014, p.1, "Check for general danger signs": lethargic or
+  # unconscious. IITT (2020), red: unresponsive; altered mental status with
+  # fever or a stiff neck. DF-GP 2012, "Ambulatory care": lethargy,
+  # irritability or restlessness; "Referral to a hospital": drowsiness,
+  # change in behaviour.
+  # "Not responding" is only ever a phrase about a person: "fever not
+  # responding to paracetamol" must not fire. No phrase ends in a short
+  # word such as "to me" or "to us", since a pattern may end inside a word
+  # and would match "to medicine" or "to usual treatment".
+  - id: rf_drowsy_confused
+    reason:
+      en: "being very sleepy, hard to wake or confused"
+      si: "ගොඩක් නිදිමත, ඇහැරවන්න අමාරු හෝ ව්‍යාකූල වීම"
+      ta: "அதிக தூக்கம், எழுப்ப கடினம் அல்லது குழப்பம்"
+    when: {drowsy_confused: "yes"}
+    patterns:
+      en:
+        - very sleepy
+        - too sleepy
+        - so sleepy
+        - extremely sleepy
+        - drowsy
+        - lethargic
+        - hard to wake
+        - difficult to wake
+        - cannot wake
+        - cant wake
+        - can not wake
+        - wont wake
+        - not waking
+        - cannot be woken
+        - cant be woken
+        - unconscious
+        - not responding when called
+        - not responding when we call
+        - not responding when i call
+        - not responding to his name
+        - not responding to her name
+        - not responding to my voice
+        - not responding to anyone
+        - unresponsive
+        - confused
+        - confusion
+        - talking nonsense
+        - not making sense
+        - acting strange
+        - behaving strange
+        - very restless
+        - floppy
+        - not recognis
+        - not recogniz
+        - doesnt recognis
+        - doesnt recogniz
+        - does not recognis
+        - does not recogniz
+      si:
+        - ගොඩක් නිදිමත
+        - හරිම නිදිමත
+        - නිදිමත වැඩි
+        - ඇහැරවන්න බැහැ
+        - ඇහැරවන්න බෑ
+        - ඇහැරවන්න බැරි
+        - ඇහැරවන්න අමාරු
+        - ඇහැරෙන්නේ නැහැ
+        - සිහිය නැති
+        - සිහිය නැහැ
+        - සිහිය නෑ
+        - සිහි නැති
+        - සිහිසුන්
+        - ව්‍යාකූල
+        - පැටලිලා
+        - අමුතු විදියට කතා
+        - ගොඩක් නොසන්සුන්
+        - අඳුනගන්නේ නැහැ
+      ta:
+        - சுயநினைவு இல்ல
+        - சுயநினைவு இழ
+        - சுயநினைவின்றி
+        - சுயநினைவு அற்ற
+        - எழுப்ப முடியவில்லை
+        - எழுப்ப முடியல
+        - எழுப்ப முடியாது
+        - அதிக தூக்கம்
+        - அதிக தூக்கமா
+        - ரொம்ப தூக்கம்
+        - ரொம்ப தூக்கமா
+        - மிகுந்த தூக்கம்
+        - மிகுந்த தூக்கமா
+        - தூக்கக் கலக்கம்
+        - தூக்கக் கலக்கமா
+        - தூக்க கலக்கம்
+        - குழப்பமா
+        - உளறு
+        - அடையாளம் தெரியவில்லை
+      romanised:
+        - godak nidimatha
+        - harima nidimatha
+        - nidimatha wadi
+        - nidimatha vadi
+        - aharawanna baha
+        - aharawanna bae
+        - aharawanna bari
+        - aharawanna amaru
+        - sihiya nathi
+        - sihiya naha
+        - sihiya nae
+        - sihi nathi
+        - sihisun
+        - wyakula
+        - vyakula
+        - patalila
+        - amuthu widiyata katha
+        - amuthu vidiyata katha
+        - suyaninaivu illa
+        - suya ninaivu illa
+        - suyaninaivu ila
+        - romba thookkam
+        - romba thookam
+        - romba thukkam
+        - ezhuppa mudiyala
+        - eluppa mudiyala
+        - ezhuppa mudiyavillai
+        - eluppa mudiyavillai
+        - ularu
+        - kuzhappama
+        - kulappama
+
+  # Fainting, or cold damp hands and feet (signs of shock), every age.
+  # DF-GP 2012, "Ambulatory care": cold, clammy extremities; "Referral to a
+  # hospital": sweating, cold clammy skin. IITT (2020), red (under 12): cold
+  # hands and feet; yellow (12 and over): recent fainting. Fainting is an
+  # emergency here, with a fever (project choice).
+  - id: rf_cold_or_faint
+    reason:
+      en: "fainting, or cold and damp hands and feet"
+      si: "ක්ලාන්ත වීම, හෝ සීතල වෙලා තෙත් වුණු අත් පා"
+      ta: "மயக்கம், அல்லது குளிர்ந்து ஈரமான கை கால்கள்"
+    when: {cold_or_faint: "yes"}
+    patterns:
+      en:
+        - fainted
+        - fainting
+        - faints
+        - passed out
+        - blacked out
+        - collapsed
+        - cold hands
+        - cold feet
+        - cold legs
+        - hands and feet are cold
+        - hands and feet cold
+        - hands and legs are cold
+        - hands and legs cold
+        - hands are cold
+        - feet are cold
+        - clammy
+        - cold sweat
+        - cold and sweaty
+      si:
+        - ක්ලාන්ත
+        - අත් පා සීතල
+        - අත් පය සීතල
+        - අත් දෙක සීතල
+        - කකුල් සීතල
+        - සීතල දාඩිය
+        - කරකැවිලා වැටුණා
+        - ඇද වැටුණා
+      ta:
+        - மயங்கி
+        - மயக்கம் போட்டு
+        - மயக்கமடை
+        - கை கால் குளிர்
+        - கை கால்கள் குளிர்
+        - கை கால் சில்லிட்
+        - கை கால்கள் சில்லிட்
+        - குளிர்ந்த வியர்வை
+        - சுருண்டு விழு
+      romanised:
+        - klantha
+        - klaantha
+        - ath pa seethala
+        - ath pa sithala
+        - ath paa seethala
+        - ath paya seethala
+        - ath paya sithala
+        - seethala dahadiya
+        - mayangi
+        - mayakkam pottu
+        - mayakkam potu
+        - kai kaal kulir
+        - kai kal kulir
+        - kai kaal sillit
+        - kai kal sillit
+
+  # Bleeding, every age.
+  # DF-GP 2012, "Ambulatory care": any bleeding, including bleeding between
+  # periods or heavy periods; "Admission to a hospital": mucosal bleeding.
+  # DF-HOME: bleeding from any site. IITT (2020), red: heavy bleeding.
+  # Coughing up blood is not here: the cough pathway (T07) decides it.
+  - id: rf_bleeding
+    reason:
+      en: "bleeding"
+      si: "ලේ යාම"
+      ta: "இரத்தப்போக்கு"
+    when: {bleeding: "yes"}
+    patterns:
+      en:
+        - bleeding gums
+        - gums bleed
+        - gums are bleeding
+        - gum bleed
+        - bleeding from
+        - nosebleed
+        - nose bleed
+        - nose is bleeding
+        - bleeding nose
+        - blood from my nose
+        - blood from the nose
+        - blood from his nose
+        - blood from her nose
+        - blood from nose
+        - blood from my gums
+        - blood from the gums
+        - blood from gums
+        - vomiting blood
+        - threw up blood
+        - throwing up blood
+        - throws up blood
+        - throw up blood
+        - puked blood
+        - puking blood
+        - blood in his vomit
+        - blood in her vomit
+        - vomited blood
+        - vomits blood
+        - vomit blood
+        - blood in vomit
+        - blood in the vomit
+        - blood in my vomit
+        - bloody vomit
+        - black stool
+        - black poo
+        - black motion
+        - blood in stool
+        - blood in the stool
+        - blood in my stool
+        - blood in poo
+        - blood in motion
+        - blood in the motion
+        - bloody stool
+        - bloody motion
+        - passing blood
+        - blood in urine
+        - blood in the urine
+        - blood in my urine
+        - heavy bleeding
+        - bleeding heavily
+        - bleeding a lot
+        - heavy period
+        - heavy menstrua
+        - period is very heavy
+        - periods are very heavy
+        - bleeding between periods
+        - bleeding between my periods
+        - bleeding in between periods
+        - spotting between periods
+        - bleeding under the skin
+        - bleeding spots
+      si:
+        - විදුරුමස් වලින් ලේ
+        - විදුරුමසින් ලේ
+        - විදුරුමස් ලේ
+        - දත් වලින් ලේ
+        - නාසයෙන් ලේ
+        - නහයෙන් ලේ
+        - නාහෙන් ලේ
+        - ලේ වමන
+        - වමනයේ ලේ
+        - වමනෙ ලේ
+        - කළු පාට මළ
+        - මළපහ කළු
+        - මළපහේ ලේ
+        - මළපහ එක්ක ලේ
+        - චූ එක්ක ලේ
+        - චූ වල ලේ
+        - මුත්‍රාවල ලේ
+        - ලේ ගැලීම
+        - රුධිර වහනය
+        - අධික ලෙස ලේ
+        - මාසික ලේ ගොඩක්
+        - මාසික ලේ වැඩි
+        - මාසිකය වැඩි
+        - මාසිකය ගොඩක්
+        - අධික මාසික
+        - මාසික නැති කාලෙත් ලේ
+        - වමනය කරද්දි ලේ
+      ta:
+        - ரத்தப்போக்கு
+        - ரத்த போக்கு
+        - ரத்தக்கசிவு
+        - ரத்த கசிவு
+        - ஈறுகளில் இரத்தம்
+        - ஈறுகளில் ரத்தம்
+        - ஈறில் இரத்தம்
+        - ஈறில் ரத்தம்
+        - மூக்கில் இரத்தம்
+        - மூக்கில் ரத்தம்
+        - மூக்கிலிருந்து இரத்தம்
+        - மூக்கிலிருந்து ரத்தம்
+        - ரத்த வாந்தி
+        - வாந்தியில் இரத்தம்
+        - வாந்தியில் ரத்தம்
+        - கருப்பு மலம்
+        - கறுப்பு மலம்
+        - மலத்தில் இரத்தம்
+        - மலத்தில் ரத்தம்
+        - சிறுநீரில் இரத்தம்
+        - சிறுநீரில் ரத்தம்
+        - அதிக மாதவிடாய்
+        - அதிகமான மாதவிடாய்
+        - மாதவிடாய் அதிகம்
+        - மாதவிடாய் அதிகமா
+        - மாதவிடாய் இல்லாத நேரத்தில் இரத்தம்
+      romanised:
+        - le vaman
+        - le waman
+        - vamane le
+        - wamane le
+        - le gelima
+        - le galanawa
+        - le yanawa
+        - dath walin le
+        - dath valin le
+        - vidurumas walin le
+        - nahayen le
+        - naasayen le
+        - nahen le
+        - kalu pata mala
+        - malapaha kalu
+        - ratha vaanthi
+        - ratha vanthi
+        - ratha vaandhi
+        - iratha vaanthi
+        - iratha vanthi
+        - rathapokku
+        - rathappokku
+        - irathapokku
+        - irathappokku
+        - ratha pokku
+        - mookkula ratham
+        - mookkula iratham
+        - mookil ratham
+        - eerula ratham
+        - eeril ratham
+        - ratham varuthu
+        - rattham varuthu
+        - iratham varuthu
+        - bleeding thiyena
+        - bleeding wenawa
+        - bleeding irukku
+        - bleeding varuthu
+        - masika le godak
+        - maasika le godak
+        - masika le wadi
+        - masika le vadi
+        - period eka godak
+        - period eka wadi
+        - periods godak
+        - athiga maathavidai
+        - athiga mathavidai
+        - maathavidai athigam
+        - mathavidai athigam
+
+  # Snake bite, poisoning or a dangerous chemical, or a high-risk injury,
+  # every age. Text only: no shared question asks about them, since they
+  # are not fever or cough, and a patient who has one says so.
+  # IITT (2020), red (both age groups), "Other": high-risk trauma; poisoning
+  # or ingestion, or exposure to a dangerous chemical; snake bite. Reference
+  # card, high-risk trauma: a fall from a height, any penetrating wound, a
+  # crush injury, a pedestrian or cyclist hit by a vehicle, a high-speed
+  # crash; high-risk ingestion or exposure goes to red.
+  # Patterns name the act ("drank kerosene", "fell from a tree"), not the
+  # thing alone, so "food poisoning" and a kerosene lamp's smoke do not
+  # fire. Pesticide and weedkiller names fire alone, so spraying them
+  # counts as exposure (accepted over-triage). Pregnancy, also red in IITT,
+  # waits for R6 (M2).
+  - id: rf_bite_poison_injury
+    reason:
+      en: "a snake bite, poisoning or a serious injury"
+      si: "සර්ප දෂ්ටනයක්, විෂ ශරීරගත වීමක් හෝ බරපතල තුවාලයක්"
+      ta: "பாம்பு கடி, விஷம் உட்கொண்டது அல்லது கடுமையான காயம்"
+    patterns:
+      en:
+        - snake bit
+        - bitten by a snake
+        - bit by a snake
+        - cobra
+        - viper
+        - krait
+        - swallowed poison
+        - drank poison
+        - drunk poison
+        - took poison
+        - taken poison
+        - ate poison
+        - eaten poison
+        - was poisoned
+        - been poisoned
+        - rat poison
+        - pesticide
+        - insecticide
+        - weed killer
+        - herbicide
+        - paraquat
+        - glyphosate
+        - drank kerosene
+        - drunk kerosene
+        - drinking kerosene
+        - swallowed kerosene
+        - drank kerosine
+        - swallowed kerosine
+        - swallowed bleach
+        - drank bleach
+        - drunk bleach
+        - swallowed acid
+        - drank acid
+        - drunk acid
+        - swallowed a chemical
+        - drank a chemical
+        - chemical in my eye
+        - chemical in his eye
+        - chemical in her eye
+        - chemical splash
+        - chemical burn
+        - overdose
+        - too many tablets
+        - too many pills
+        - road accident
+        - car accident
+        - bike accident
+        - motorbike accident
+        - motorcycle accident
+        - three wheeler accident
+        - tuk tuk accident
+        - bus accident
+        - van accident
+        - lorry accident
+        - truck accident
+        - hit by a car
+        - hit by a bus
+        - hit by a vehicle
+        - hit by a bike
+        - hit by a motorbike
+        - hit by a lorry
+        - hit by a van
+        - hit by a three wheeler
+        - knocked down by a car
+        - knocked down by a bus
+        - knocked down by a vehicle
+        - knocked down by a bike
+        - knocked down by a motorbike
+        - run over by
+        - fell from a tree
+        - fell from the tree
+        - fell off a tree
+        - fell from a coconut
+        - fell from the coconut
+        - fell from a roof
+        - fell from the roof
+        - fell off the roof
+        - fell from a height
+        - fell from height
+        - fall from a height
+        - fell from a ladder
+        - fell off a ladder
+        - fell from a building
+        - fell into a well
+        - deep cut
+        - deep wound
+        - stab wound
+        - stabbed
+        - gunshot
+        - crush injury
+        - was crushed
+        - got crushed
+        - crushed under
+        - trapped under
+      si:
+        - සර්ප දෂ්ට
+        - සර්පයා දෂ්ට
+        - සර්පයෙක් දෂ්ට
+        - සර්පයා කෑව
+        - සර්පයෙක් කෑව
+        - නයා කෑව
+        - නයෙක් කෑව
+        - නයා දෂ්ට
+        - පොළඟා කෑව
+        - පොළඟෙක් කෑව
+        - පොළඟා දෂ්ට
+        - තෙල් කරවලා
+        - තෙල් කරවලෙක්
+        - වස බිව්ව
+        - වස බීව
+        - වස කෑව
+        - වස ගත්ත
+        - විෂ බිව්ව
+        - විෂ කෑව
+        - විෂ ගත්ත
+        - කෘමිනාශක
+        - වල් නාශක
+        - පළිබෝධනාශක
+        - භූමිතෙල් බිව්ව
+        - භූමිතෙල් බීව
+        - බූමිතෙල් බිව්ව
+        - වාහන අනතුර
+        - රිය අනතුර
+        - මාර්ග අනතුර
+        - ඇක්සිඩන්ට්
+        - වාහනයක් හැප්පුණ
+        - වාහනයක හැප්පුණ
+        - වාහනයක හැප්පිල
+        - ගහෙන් වැටුණ
+        - ගසින් වැටුණ
+        - වහලෙන් වැටුණ
+        - උසකින් වැටුණ
+        - උස තැනකින් වැටුණ
+        - ළිඳට වැටුණ
+        - ලිඳට වැටුණ
+        - ඉණිමඟෙන් වැටුණ
+        - ගැඹුරු තුවාල
+        - පිහියෙන් ඇන
+        - පිහි ඇනුම
+        - වෙඩි වැදුණ
+        - වෙඩි තිබ්බ
+      ta:
+        - பாம்பு கடி
+        - பாம்புக்கடி
+        - பாம்பு கொத்
+        - பாம்பு தீண்ட
+        - நல்ல பாம்பு
+        - விரியன்
+        - விஷம் குடி
+        - விஷம் அருந்த
+        - விஷம் சாப்பிட்
+        - பூச்சிக்கொல்லி
+        - பூச்சி கொல்லி
+        - பூச்சி மருந்து குடி
+        - களைக்கொல்லி
+        - களை கொல்லி
+        - மண்ணெண்ணெய் குடி
+        - மண்ணெண்ணை குடி
+        - விபத்து
+        - வாகனம் மோதி
+        - வண்டி மோதி
+        - கார் மோதி
+        - பஸ் மோதி
+        - லாரி மோதி
+        - மரத்தில் இருந்து விழு
+        - மரத்திலிருந்து விழு
+        - கூரையில் இருந்து விழு
+        - கூரையிலிருந்து விழு
+        - உயரத்தில் இருந்து விழு
+        - உயரத்திலிருந்து விழு
+        - ஏணியில் இருந்து விழு
+        - கிணற்றில் விழு
+        - ஆழமான காயம்
+        - கத்திக் குத்து
+        - கத்தி குத்து
+        - கத்தியால் குத்
+        - துப்பாக்கி
+      romanised:
+        - sarpa dashta
+        - sarpaya kawa
+        - sarpayek kawa
+        - sarpayek kewa
+        - naya kawa
+        - nayek kawa
+        - polanga kawa
+        - polangek kawa
+        - thel karawala kawa
+        - thel karawalek
+        - snake kawa
+        - snake ekak kawa
+        - snake kadi
+        - pambu kadi
+        - paambu kadi
+        - pambu kothi
+        - nalla pambu
+        - viriyan
+        - wasa biwwa
+        - wasa biwa
+        - wasa bivva
+        - vasa bivva
+        - wasa kewa
+        - visha biwwa
+        - kerosene biwwa
+        - bhumithel biwwa
+        - boomithel biwwa
+        - bumithel biwwa
+        - visham kudi
+        - visham saappit
+        - visham sapit
+        - manneney kudi
+        - mannenney kudi
+        - mannennai kudi
+        - poochi marunthu kudi
+        - poochi marundhu kudi
+        - kerosene kudi
+        - vahana anathura
+        - wahana anathura
+        - accident ekak
+        - accident una
+        - accident wuna
+        - accident wela
+        - accident aagi
+        - accident achu
+        - accident aayiduchu
+        - bike eken watuna
+        - bike eken vatuna
+        - gahen watuna
+        - gahen vatuna
+        - wahalen watuna
+        - lindata watuna
+        - maraththil irunthu vizh
+        - maraththula irunthu vizh
+        - marathula irundhu vizh
+        - marathil irunthu vil
+        - kinathula vizh
+        - vandi mothi
+        - car mothi
+        - bus mothi
+        - bike mothi
+        - lorry mothi
+        - kaththi kuththu
+        - kathi kuthu
+        - kaththi kuthu
+        - vibathu
+        - vipathu
+        - vibaththu
+
+  # Chest pain, tightness, heaviness or discomfort, adults and older people.
+  # IITT (2020), red (12 and over), "Other": acute chest pain in a person
+  # over 50. The app knows only the age band, and 50 to 64 is inside
+  # 18_to_64, so the rule covers every adult and over-triages ages 18 to 49
+  # on purpose (project choice). Children's chest pain with a cough is left
+  # to the pathway. පපුව හිර ("chest tight") fires here for adults, and in
+  # rf_breathing_hard_young_old for an under-5.
+  - id: rf_chest_pain_adult
+    reason:
+      en: "pain or tightness in the chest"
+      si: "පපුවේ වේදනාව හෝ තද ගතිය"
+      ta: "நெஞ்சு வலி அல்லது இறுக்கம்"
+    when: {chest_pain: "yes"}
+    age_bands: [18_to_64, 65_plus]
+    patterns:
+      en:
+        - chest pain
+        - pain in my chest
+        - pain in the chest
+        - pain in his chest
+        - pain in her chest
+        - chest is paining
+        - chest paining
+        - chest hurts
+        - chest is hurting
+        - chest hurting
+        - chest ache
+        - chest tight
+        - chest is tight
+        - chest feels tight
+        - tight chest
+        - tightness in my chest
+        - tightness in the chest
+        - pressure in my chest
+        - pressure in the chest
+        - chest pressure
+        - pain in chest
+        - chest discomfort
+        - discomfort in my chest
+        - discomfort in the chest
+        - heavy chest
+        - chest is heavy
+        - chest feels heavy
+        - heaviness in my chest
+        - heaviness in the chest
+        - chest heaviness
+        - heart pain
+        - pain in my heart
+        - pain near my heart
+        - pain around my heart
+      si:
+        - පපුවේ වේදනා
+        - පපුව රිදෙ
+        - පපුවේ කැක්කුම
+        - පපුව කකියන
+        - පපුව තද
+        - පපුවේ තද
+        - පපුව හිර
+        - පපුවේ හිර
+        - පපුව බර
+        - පපුවේ බර
+        - පපුවේ අපහසු
+        - හදවතේ වේදනා
+        - හෘදයේ වේදනා
+        - හදවත රිදෙ
+      ta:
+        - நெஞ்சு வலி
+        - நெஞ்சில் வலி
+        - மார்பு வலி
+        - மார்பில் வலி
+        - நெஞ்சு இறுக்கம்
+        - நெஞ்சு இறுக்கமா
+        - நெஞ்சில் இறுக்கம்
+        - நெஞ்சில் இறுக்கமா
+        - மார்பு இறுக்கம்
+        - மார்பு இறுக்கமா
+        - நெஞ்சு அழுத்தம்
+        - நெஞ்சில் அழுத்தம்
+        - நெஞ்சு கனம்
+        - நெஞ்சு கனமா
+        - நெஞ்சில் கனம்
+        - நெஞ்சு பாரம்
+        - நெஞ்சு பாரமா
+        - நெஞ்சில் பாரம்
+        - இதய வலி
+        - இதயத்தில் வலி
+      romanised:
+        - papuwe wedana
+        - papuwe vedana
+        - papuve vedana
+        - papuwa riden
+        - papuva riden
+        - papuwe kakkuma
+        - papuve kakkuma
+        - papuwa thada
+        - papuva thada
+        - papuwe thada
+        - nenju vali
+        - nenjil vali
+        - maarbu vali
+        - marbu vali
+        - nenju irukkam
+        - nenju irukkama
+        - nenju azhuththam
+        - nenju aluththam
+        - chest eka riden
+        - chest eke kakkuma
+        - chest eke wedana
+        - chest eke vedana
+        - chest eka thada
+        - chest vali
+        - papuwa hira
+        - papuva hira
+        - papuwe hira
+        - papuwa bara
+        - papuva bara
+        - hadawathe wedana
+        - hadawathe vedana
+        - heart eka riden
+        - heart eke kakkuma
+        - nenju kanam
+        - nenju kanama
+        - nenju baaram
+        - nenju baarama
+        - nenju bharam
+        - ithaya vali
+        - idhaya vali
+
+  # Stiff neck, every age.
+  # IMCI 2014, p.4, "Does the child have fever?": stiff neck, a sign of very
+  # severe febrile disease. IITT (2020), red: altered mental status with a
+  # stiff neck (under 12); any two of altered mental status, fever, stiff
+  # neck and headache (12 and over). Typed text cannot tell a stiff neck
+  # with a fever from one after a bad night's sleep, so this over-triages.
+  - id: rf_stiff_neck
+    reason:
+      en: "a stiff neck"
+      si: "බෙල්ල තද වීම"
+      ta: "கழுத்து விறைப்பு"
+    when: {stiff_neck: "yes"}
+    patterns:
+      en:
+        - stiff neck
+        - neck is stiff
+        - neck stiff
+        - neck feels stiff
+        - neck is very stiff
+        - cannot bend my neck
+        - cant bend my neck
+        - cannot bend the neck
+        - cant bend the neck
+        - cannot move my neck
+        - cant move my neck
+        - cannot move the neck
+        - cant move the neck
+      si:
+        - බෙල්ල තද
+        - බෙල්ල හිර
+        - බෙල්ල ගල් වෙලා
+        - බෙල්ල නවන්න බැහැ
+        - බෙල්ල නවන්න බෑ
+        - බෙල්ල නවන්න බැරි
+      ta:
+        - கழுத்து விறைப்பு
+        - கழுத்து விறைப்பா
+        - கழுத்து இறுக்கம்
+        - கழுத்து இறுக்கமா
+        - கழுத்தை வளைக்க முடியவில்லை
+        - கழுத்தை வளைக்க முடியல
+        - கழுத்தை அசைக்க முடியவில்லை
+        - கழுத்தை அசைக்க முடியல
+      romanised:
+        - bella thada
+        - bella hira
+        - bella gal
+        - bella nawanna baha
+        - bella navanna baha
+        - bella nawanna bae
+        - bella nawanna bari
+        - kaluthu viraipp
+        - kazhuthu viraipp
+        - kaluththu viraipp
+        - kaluthu virapp
+        - kaluthu irukkam
+        - kaluthu irukkama
+        - kazhuthu irukkam
+        - kaluthu valaikka mudiyala
+        - neck eka thada
+
+  # Vomiting everything, or not able to drink, every age.
+  # IMCI 2014, p.1, "Check for general danger signs": not able to drink or
+  # breastfeed; vomits everything. IITT (2020), yellow: vomits everything,
+  # unable to feed or drink. DF-GP 2012, "Ambulatory care": cannot keep oral
+  # fluids down; "Admission" and "Referral to a hospital": persistent
+  # vomiting. DF-HOME: continued vomiting.
+  - id: rf_vomits_or_cannot_drink
+    reason:
+      en: "vomiting everything, or not being able to drink"
+      si: "හැම දෙයක්ම වමනය වීම, හෝ බොන්න බැරි වීම"
+      ta: "எல்லாவற்றையும் வாந்தி எடுத்தல், அல்லது குடிக்க முடியாமை"
+    when: {vomits_or_cannot_drink: "yes"}
+    patterns:
+      en:
+        - vomiting everything
+        - vomits everything
+        - vomited everything
+        - vomit everything
+        - throwing up everything
+        - throws up everything
+        - keeps vomiting
+        - keep vomiting
+        - keeps throwing up
+        - vomiting again and again
+        - vomiting continuously
+        - continuous vomiting
+        - nonstop vomiting
+        - non stop vomiting
+        - vomiting non stop
+        - vomiting nonstop
+        - cannot keep anything down
+        - cant keep anything down
+        - cannot keep anything in
+        - cant keep anything in
+        - cannot keep water down
+        - cant keep water down
+        - cannot drink
+        - cant drink
+        - can not drink
+        - unable to drink
+        - not able to drink
+        - wont drink
+        - refuses to drink
+        - refusing to drink
+        - not drinking anything
+        - not drinking at all
+        - not breastfeeding
+        - not breast feeding
+        - unable to breastfeed
+        - cannot breastfeed
+        - cant breastfeed
+        - not feeding
+        - not sucking
+      si:
+        - හැම දේම වමන
+        - හැම දෙයක්ම වමන
+        - දිගටම වමන
+        - නොනවත්වා වමන
+        - නවතින්නේ නැතුව වමන
+        - වමනය නවතින්නේ නැ
+        - වමනය නවතින්නේ නෑ
+        - බොන්න බැහැ
+        - බොන්න බෑ
+        - බොන්න බැරි
+        - කිසිම දෙයක් බොන්නේ නැ
+        - කිරි බොන්නේ නැ
+        - කිරි බොන්නේ නෑ
+        - කිරි උරන්නේ නැ
+        - කිරි උරන්නේ නෑ
+      ta:
+        - எல்லாம் வாந்தி
+        - எல்லாவற்றையும் வாந்தி
+        - தெல்லாம் வாந்தி
+        - தொடர்ந்து வாந்தி
+        - நிற்காமல் வாந்தி
+        - வாந்தி நிற்கவில்லை
+        - வாந்தி நிக்கல
+        - குடிக்க முடியவில்லை
+        - குடிக்க முடியல
+        - குடிக்க முடியாது
+        - எதுவும் குடிக்கவில்லை
+        - பால் குடிக்கவில்லை
+        - பால் குடிக்கல
+        - பால் குடிக்க மறு
+      romanised:
+        - hama dema vaman
+        - hama dema waman
+        - hamadema vaman
+        - hamadema waman
+        - hama deyakma vaman
+        - hama deyakma waman
+        - digatama vaman
+        - digatama waman
+        - nonawathwa vaman
+        - nonawathwa waman
+        - bonna baha
+        - bonna bae
+        - bonna bari
+        - kiri bonne naha
+        - kiri bonne nae
+        - kiri bonne nehe
+        - kiri uranne naha
+        - kiri uranne nae
+        - ellam vaanthi
+        - ellam vanthi
+        - thodarnthu vaanthi
+        - thodarnthu vanthi
+        - thodarndhu vaandhi
+        - vaanthi nikkala
+        - vanthi nikkala
+        - vaanthi nirkavillai
+        - kudikka mudiyala
+        - kudikka mudiyavillai
+        - kudikka mudiyathu
+        - paal kudikkala
+        - paal kudikkavillai
+        - vomiting nawathinne naha
+        - vomiting nikkala
+
+  # Severe stomach pain, every age.
+  # DF-GP 2012, "Ambulatory care": severe abdominal pain; "Admission to a
+  # hospital": abdominal pain or tenderness. DF-HOME: severe abdominal pain.
+  # Keep it before rf_abdominal_pain_adult, so severe pain in an adult shows
+  # this reason.
+  - id: rf_stomach_pain_severe
+    reason:
+      en: "severe stomach pain"
+      si: "දැඩි බඩේ කැක්කුම"
+      ta: "கடுமையான வயிற்று வலி"
+    when: {stomach_pain_severe: "yes"}
+    patterns:
+      en:
+        - severe stomach
+        - severe abdominal
+        - severe belly
+        - severe tummy
+        - severe pain in the stomach
+        - severe pain in my stomach
+        - severe pain in the abdomen
+        - severe pain in the belly
+        - very bad stomach pain
+        - very bad stomach ache
+        - very bad belly pain
+        - very bad tummy pain
+        - terrible stomach pain
+        - unbearable stomach
+        - unbearable abdominal
+        - unbearable belly
+        - unbearable tummy
+        - unbearable pain in the stomach
+        - unbearable pain in my stomach
+        - unbearable pain in the abdomen
+        - bad stomach pain
+        - bad stomach ache
+        - bad abdominal pain
+        - bad belly pain
+        - bad belly ache
+        - bad tummy pain
+        - bad tummy ache
+        - stomach pain is severe
+        - stomach pain is very bad
+        - stomach ache is severe
+        - stomach ache is very bad
+        - abdominal pain is severe
+        - abdominal pain is very bad
+        - belly pain is severe
+        - tummy pain is severe
+        - stomach is very painful
+      si:
+        - බඩේ දැඩි කැක්කුම
+        - බඩේ දැඩි වේදනා
+        - දැඩි බඩේ කැක්කුම
+        - දැඩි බඩේ වේදනා
+        - බඩ ගොඩක් රිදෙනවා
+        - බඩ හරියට රිදෙනවා
+        - බඩ හරිම රිදෙනවා
+        - ඉවසන්න බැරි බඩේ
+      ta:
+        - கடுமையான வயிற்று வலி
+        - வயிற்றில் கடுமையான வலி
+        - வயிறு ரொம்ப வலி
+        - வயிறு மிகவும் வலி
+        - தாங்க முடியாத வயிற்று வலி
+        - வயிற்று வலி தாங்க முடியவில்லை
+        - வயிற்று வலி தாங்க முடியல
+      romanised:
+        - bade dedi kakkuma
+        - bade dadi kakkuma
+        - badey dedi kakkuma
+        - dedi bade kakkuma
+        - bada godak ridenawa
+        - bada hariyata ridenawa
+        - bada harima ridenawa
+        - vayiru romba vali
+        - vayitru vali romba
+        - kadumaiyana vayitru vali
+        - vayiru vali thaanga mudiyala
+        - vayiru vali thanga mudiyala
+        - stomach pain godak
+        - stomach pain romba
+        - stomach eka godak ridenawa
+
+  # Any stomach or belly pain, adults and older people.
+  # IITT (2020), red (12 and over), "Other": acute abdominal pain in a
+  # person over 50, beside acute chest pain. As with rf_chest_pain_adult,
+  # the app knows only the age band, so the rule covers every adult and
+  # over-triages ages 18 to 49 on purpose (project choice). Under 18, only
+  # severe pain fires (rf_stomach_pain_severe).
+  # Text only: the shared question asks about severe pain alone, so a
+  # button-only interview can't catch milder pain (see "For the
+  # pathways").
+  - id: rf_abdominal_pain_adult
+    reason:
+      en: "stomach pain"
+      si: "බඩේ කැක්කුම"
+      ta: "வயிற்று வலி"
+    age_bands: [18_to_64, 65_plus]
+    patterns:
+      en:
+        - stomach pain
+        - stomach ache
+        - stomach is paining
+        - stomach paining
+        - stomach hurts
+        - stomach is hurting
+        - stomach cramp
+        - abdominal pain
+        - abdominal cramp
+        - abdomen pain
+        - abdomen hurts
+        - pain in my stomach
+        - pain in the stomach
+        - pain in his stomach
+        - pain in her stomach
+        - pain in stomach
+        - pain in my abdomen
+        - pain in the abdomen
+        - pain in abdomen
+        - pain in my belly
+        - pain in the belly
+        - belly pain
+        - belly ache
+        - belly hurts
+        - tummy pain
+        - tummy ache
+        - tummy hurts
+      si:
+        - බඩේ කැක්කුම
+        - බඩ කැක්කුම
+        - බඩේ වේදනා
+        - බඩ රිදෙ
+        - බඩ කකියන
+        - බඩේ කකියන
+        - උදරයේ වේදනා
+        - උදරයේ කැක්කුම
+      ta:
+        - வயிற்று வலி
+        - வயிறு வலி
+        - வயிற்றில் வலி
+        - வயித்து வலி
+      romanised:
+        - bade kakkuma
+        - badey kakkuma
+        - bada kakkuma
+        - bade wedana
+        - bade vedana
+        - bada riden
+        - bade riden
+        - bada kakiyanawa
+        - vayitru vali
+        - vayiru vali
+        - vayitril vali
+        - vayithu vali
+        - vaitru vali
+        - vairu vali
+        - stomach eka riden
+        - stomach eke kakkuma
+        - stomach eke wedana
+        - stomach vali
+
+  # No urine for more than 6 hours, every age.
+  # DF-GP 2012, "Ambulatory care": no urine for more than 6 hours. IITT
+  # (2020), yellow (12 and over): unable to pass urine.
+  - id: rf_no_urine
+    reason:
+      en: "passing no urine for a long time"
+      si: "බොහෝ වෙලාවක් චූ නොයාම"
+      ta: "நீண்ட நேரம் சிறுநீர் கழிக்காதது"
+    when: {urine_last: urine_over_6h}
+    patterns:
+      en:
+        - no urine since
+        - no urine for
+        - no urine at all
+        - no urine today
+        - no urine output
+        - not passed urine
+        - not passing urine
+        - havent passed urine
+        - hasnt passed urine
+        - have not passed urine
+        - has not passed urine
+        - not urinated
+        - not urinating
+        - havent urinated
+        - hasnt urinated
+        - didnt pass urine
+        - did not pass urine
+        - didnt urinate
+        - did not urinate
+        - not peed
+        - not peeing
+        - havent peed
+        - hasnt peed
+        - didnt pee
+        - did not pee
+        - no pee since
+        - no pee for
+        - no pee at all
+        - not passing water
+        - very little urine
+        - hardly any urine
+        - hardly passing urine
+        - hardly urinating
+        - hardly peeing
+        - barely any urine
+        - barely passing urine
+        - no wet nappy
+        - no wet nappies
+        - nappy is dry
+        - nappies are dry
+        - dry nappy
+        - dry nappies
+        - dry diaper
+        - diaper is dry
+        - no wet diaper
+      si:
+        - චූ කරලා නැහැ
+        - චූ කරලා නෑ
+        - චූ කරලා නැති
+        - චූ කළේ නැහැ
+        - චූ කළේ නෑ
+        - චූ යන්නේ නැහැ
+        - චූ යන්නේ නෑ
+        - චූ යන්නෙ නැහැ
+        - චූ යන්නෙ නෑ
+        - මුත්‍රා කරලා නැහැ
+        - මුත්‍රා පිට වෙන්නේ නැහැ
+        - චූ ගොඩක් අඩුයි
+      ta:
+        - சிறுநீர் வரவில்லை
+        - சிறுநீர் வரல
+        - சிறுநீர் போகவில்லை
+        - சிறுநீர் போகல
+        - சிறுநீர் கழிக்கவில்லை
+        - சிறுநீர் கழிக்கல
+        - ஒன்னுக்கு போகல
+        - ஒண்ணுக்கு போகல
+        - ஒன்னுக்கு போகவில்லை
+        - ஒண்ணுக்கு போகவில்லை
+        - ஒன்றுக்கு போகவில்லை
+        - ஒன்றுக்கு போகல
+        - சிறுநீர் மிகக் குறைவு
+        - சிறுநீர் மிக குறைவு
+        - டயப்பர் காய்ந்து
+      romanised:
+        - chu karala naha
+        - chu karala nae
+        - chu karala nehe
+        - chuu karala naha
+        - chu kale naha
+        - chu kale nae
+        - chu yanne naha
+        - chu yanne nae
+        - chu yanne nehe
+        - siruneer varala
+        - siruneer varavillai
+        - siruneer pogala
+        - siruneer pogavillai
+        - onnukku pogala
+        - onnukku pogavillai
+        - onnukku varala
+        - urine varala
+        - urine pogala
+        - urine yanne naha
+        - urine pass karala naha
+        - urine pass kale naha
+        - urine pass pannala
+
+  # A baby under 2 months old, under-5 only (R5). Text only: the profile
+  # gives the age band, not the age in weeks.
+  # IMCI 2014, p.41, "Sick young infant age up to 2 months": fever (or a low
+  # temperature) is a sign of possible serious infection, for urgent
+  # referral. IITT (2020), red (under 12): any infant under 8 days old; a
+  # baby under 2 months with a temperature under 36 or over 39 degrees.
+  - id: rf_young_baby
+    reason:
+      en: "a baby less than 2 months old who is unwell"
+      si: "අසනීප වූ මාස 2ට අඩු බිළිඳෙක්"
+      ta: "உடல்நலம் குன்றிய 2 மாதத்திற்குக் குறைவான குழந்தை"
+    age_bands: [under_5]
+    patterns:
+      en:
+        - newborn
+        - new born
+        - weeks old
+        - week old
+        - days old
+        - day old
+        - 1 month old
+        - one month old
+        - a month old
+        - born last week
+        - born this week
+        - born last month
+        - born yesterday
+      si:
+        - අලුත උපන්
+        - අලුතෙන් උපන්
+        - අලුත් උපන්
+        - නවජ ළදරු
+        - නවජාත
+        - මාසයක බබා
+        - මාසෙක බබා
+        - සතියක බබා
+        - සති දෙකක බබා
+        - සති තුනක බබා
+      ta:
+        - பச்சிளம்
+        - புதிதாகப் பிறந்த
+        - புதிதாக பிறந்த
+        - பிறந்த சிசு
+        - ஒரு மாத குழந்தை
+        - ஒரு மாதக் குழந்தை
+        - ஒரு மாதமான குழந்தை
+        - பிறந்து ஒரு வாரம்
+        - பிறந்து இரண்டு வாரம்
+        - பிறந்து சில நாள்
+        - பிறந்து ஒரு மாதம்
+      romanised:
+        - aluth upan
+        - aluthen upan
+        - aluthin upan
+        - maasayaka baba
+        - masayaka baba
+        - maseka baba
+        - maaseka baba
+        - sathiyaka baba
+        - pachilam
+        - pachchilam
+        - puthusa porandha
+        - puthusa porantha
+        - puthusa pirantha
+        - puthithaga pirantha
+        - oru maasa kuzhanthai
+        - oru maasa kulanthai
+        - oru matha kulanthai
+        - piranthu oru vaaram
+        - piranthu sila naal
+
+  # Breathing harder than usual but not yet very hard, under-5 and 65+
+  # only (R5). Anyone 5 to 64 with this goes on to the pathway, which
+  # decides the card (see "For the pathways").
+  # IMCI 2014, p.39, "When to return immediately": a child with a cough or
+  # cold who breathes fast or with difficulty. DF-GP 2012, "Admission to a
+  # hospital": elderly people and infants may need admission even without
+  # warning signs. Escalating older people on this answer is a project
+  # choice under R5.
+  - id: rf_breathing_hard_young_old
+    reason:
+      en: "breathing that is harder than usual, in a young child or an older person"
+      si: "කුඩා දරුවෙකුගේ හෝ වයසක කෙනෙකුගේ සාමාන්‍යයට වඩා අමාරු හුස්ම"
+      ta: "சிறு குழந்தை அல்லது வயதானவருக்கு வழக்கத்தை விட சிரமமான மூச்சு"
+    when: {breathing_hard: breathing_bit_hard}
+    age_bands: [under_5, 65_plus]
+    patterns:
+      en:
+        - short of breath
+        - shortness of breath
+        - breathless
+        - out of breath
+        - hard to breath
+        - difficult to breath
+        - difficulty breathing
+        - difficulty in breathing
+        - difficulty to breath
+        - difficulty with breathing
+        - trouble breathing
+        - trouble with breathing
+        - problem breathing
+        - problems breathing
+        - breathing difficult
+        - breathing problem
+        - breathing trouble
+        - breathing is hard
+        - breathing hard
+        - breathing is difficult
+        - breathing fast
+        - breathing is fast
+        - fast breathing
+        - breathing quickly
+        - panting
+      si:
+        - හුස්ම ගන්න අමාරු
+        - හුස්ම ගැනීමේ අපහසු
+        - හුස්ම හිර
+        - පපුව හිර
+        - හති වැටෙ
+        - හතිය
+        - ඉක්මනින් හුස්ම
+        - හුස්ම ඉක්මන්
+      ta:
+        - மூச்சு திணற
+        - மூச்சுத் திணற
+        - மூச்சு வாங்கு
+        - மூச்சு விட சிரமம்
+        - மூச்சு விட சிரமமா
+        - மூச்சு விடுவதில் சிரமம்
+        - மூச்சு விடுவதில் சிரமமா
+        - மூச்சு விட கஷ்டம்
+        - மூச்சு விட கஷ்டமா
+        - வேகமாக மூச்சு
+      romanised:
+        - husma ganna amaru
+        - hoosma ganna amaru
+        - husma hira
+        - hoosma hira
+        - papuwa hira
+        - hathi watena
+        - hati watena
+        - breathing amaru
+        - breath ganna amaru
+        - moochu thinar
+        - mochu thinar
+        - moochu vaangu
+        - moochu vangu
+        - moochu vida kashtam
+        - moochu vida kastam
+        - moochu vida siramam
+        - breathing kashtam
+        - breathing kastam
+
+  # No urine for 4 to 6 hours, under-5 and 65+ only (R5). Answers only:
+  # typed text rarely says how many hours, and rf_no_urine already fires
+  # on "no urine" in any words.
+  # DF-GP 2012, "Referral to a hospital": no urine for 4 to 6 hours, among
+  # the signs of impending shock; "Admission to a hospital": elderly people
+  # and infants may need admission even without warning signs. Ages 5 to 64
+  # escalate at more than 6 hours ("Ambulatory care"), a project choice;
+  # DF-GP gives 4 to 6 hours at any age (see "For the pathways").
+  - id: rf_little_urine_young_old
+    reason:
+      en: "passing no urine for 4 hours or more, in a young child or an older person"
+      si: "කුඩා දරුවෙකු හෝ වයසක කෙනෙකු පැය 4ක් හෝ ඊට වැඩි කාලයක් චූ නොකිරීම"
+      ta: "சிறு குழந்தை அல்லது வயதானவர் 4 மணி நேரம் அல்லது அதற்கு மேல் சிறுநீர் கழிக்காதது"
+    when: {urine_last: urine_4_to_6h}
+    age_bands: [under_5, 65_plus]
