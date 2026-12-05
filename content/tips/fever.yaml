@@ -1,0 +1,91 @@
+# Health tips on fever (C9, H1-H4).
+#
+# Sinhala (si) and Tamil (ta): agent drafts, waiting for a native speaker
+# to check them (#50). L5 stays open until then.
+#
+# Not clinically reviewed: M1 prototype, drafted from the cited Ministry of
+# Health sources below (T36, #76). Every tip paraphrases its source; nothing
+# is copied, and nothing goes beyond what the source says. No medicine,
+# dose, diet or fluid advice (D3; tools/bundle scans for it).
+#
+# Sources. `published` is the date each was put on epid.gov.lk: the fact
+# sheets themselves say only a month ("Last update June 2025", "Last update
+# May 2025"); the day comes from the PDF's creation date, which matches the
+# upload id in its file name.
+#
+#   Dengue Fever Fact Sheet, Epidemiology Unit, Ministry of Health & Mass
+#   Media. Last update June 2025; published 2025-07-29.
+#   https://www.epid.gov.lk/storage/post/pdfs/en_6887cbc5daa14_Dengue_UPDATED.pdf
+#
+#   Leptospirosis Fact Sheet, Epidemiology Unit, Ministry of Health & Mass
+#   Media. Last update May 2025; published 2025-05-14.
+#   https://www.epid.gov.lk/storage/post/pdfs/en_6824d58d6dd63_Leptospirosis_Fact_Sheet_TD.pdf
+
+topic: fever
+label: {en: "Fever", si: "උණ", ta: "காய்ச்சல்"}
+tips:
+  - id: fever_see_doctor
+    title:
+      en: "See a doctor if a high fever goes on"
+      si: "අධික උණ දිගටම පවතී නම් වෛද්‍යවරයෙකු හමුවන්න"
+      ta: "அதிக காய்ச்சல் தொடர்ந்தால் வைத்தியரைச் சந்தியுங்கள்"
+    summary:
+      en: "If you or your child has a high fever for more than a few days and you do not know why, see a doctor."
+      si: "ඔබට හෝ ඔබේ දරුවාට හේතුව නොදන්නා අධික උණක් දින කිහිපයකට වඩා පවතී නම්, වෛද්‍යවරයෙකු හමුවන්න."
+      ta: "உங்களுக்கோ உங்கள் பிள்ளைக்கோ காரணம் தெரியாத அதிக காய்ச்சல் சில நாட்களுக்கு மேல் இருந்தால், வைத்தியரைச் சந்தியுங்கள்."
+    source: &dengue_fact_sheet
+      en: "Epidemiology Unit, Ministry of Health: Dengue Fever Fact Sheet"
+      si: "වසංගත රෝග විද්‍යා අංශය, සෞඛ්‍ය අමාත්‍යාංශය: ඩෙංගු උණ පිළිබඳ තොරතුරු පත්‍රිකාව"
+      ta: "தொற்றுநோயியல் பிரிவு, சுகாதார அமைச்சு: டெங்கு காய்ச்சல் தகவல் தாள்"
+    published: 2025-07-29
+
+  - id: fever_warning_signs
+    title:
+      en: "Signs that need a hospital at once"
+      si: "වහාම රෝහලට යා යුතු ලකුණු"
+      ta: "உடனே வைத்தியசாலைக்குச் செல்ல வேண்டிய அறிகுறிகள்"
+    summary:
+      en: "Go to a hospital straight away if a person with fever bleeds from the nose or gums, gets bruises under the skin, or has very bad stomach pain."
+      si: "උණ ඇති කෙනෙකුට නාසයෙන් හෝ විදුරුමස්වලින් ලේ ගලයි නම්, සම යට තැලුම් වැනි ලප ඇති වේ නම්, හෝ දැඩි බඩේ කැක්කුමක් ඇත්නම්, වහාම රෝහලට යන්න."
+      ta: "காய்ச்சல் உள்ள ஒருவருக்கு மூக்கு அல்லது பல் ஈறுகளில் இரத்தம் வந்தால், தோலின் கீழ் கன்றல்கள் தோன்றினால், அல்லது கடுமையான வயிற்று வலி இருந்தால், உடனே வைத்தியசாலைக்குச் செல்லுங்கள்."
+    body:
+      en: "These can be signs of a serious form of dengue. Early care in hospital saves lives."
+      si: "මේවා ඩෙංගු රෝගයේ බරපතළ තත්ත්වයක ලකුණු විය හැක. කලින්ම රෝහලේ ප්‍රතිකාර ලැබීමෙන් ජීවිත බේරේ."
+      ta: "இவை டெங்குவின் கடுமையான நிலையின் அறிகுறிகளாக இருக்கலாம். விரைவில் வைத்தியசாலையில் சிகிச்சை பெறுவது உயிர்களைக் காப்பாற்றும்."
+    source: *dengue_fact_sheet
+    published: 2025-07-29
+
+  - id: fever_rest_under_net
+    title:
+      en: "Rest under a mosquito net"
+      si: "මදුරු දැලක් යට විවේක ගන්න"
+      ta: "நுளம்பு வலைக்குள் ஓய்வெடுங்கள்"
+    summary:
+      en: "If a fever may be dengue, rest and sleep under a mosquito net in the first week, even in the daytime. This stops mosquitoes from carrying it to your family."
+      si: "උණ ඩෙංගු විය හැකි නම්, පළමු සතිය තුළ දවල් කාලයේදී පවා මදුරු දැලක් යට විවේක ගෙන නිදාගන්න. එවිට මදුරුවන් එය ඔබේ පවුලේ අයට ගෙන යන්නේ නැත."
+      ta: "காய்ச்சல் டெங்குவாக இருக்கலாம் என்றால், முதல் வாரத்தில் பகலிலும் நுளம்பு வலைக்குள் ஓய்வெடுத்து உறங்குங்கள். இதனால் நுளம்புகள் அதை உங்கள் குடும்பத்தினருக்குப் பரப்புவது தடுக்கப்படும்."
+    body:
+      en: "Children with fever should stay at home and rest under a net."
+      si: "උණ ඇති දරුවන් නිවසේ සිට දැලක් යට විවේක ගත යුතුය."
+      ta: "காய்ச்சல் உள்ள பிள்ளைகள் வீட்டிலேயே இருந்து வலைக்குள் ஓய்வெடுக்க வேண்டும்."
+    source: *dengue_fact_sheet
+    published: 2025-07-29
+
+  - id: fever_farm_work
+    title:
+      en: "Farmers: protect yourself from rat fever"
+      si: "ගොවීන්: මී උණෙන් ආරක්ෂා වන්න"
+      ta: "விவசாயிகளே: எலிக்காய்ச்சலிலிருந்து உங்களைப் பாதுகாத்துக் கொள்ளுங்கள்"
+    summary:
+      en: "When you work in paddy fields or muddy water, wear long boots and gloves. Cover any cuts with a waterproof dressing. Do not walk in flood water."
+      si: "කුඹුරේ හෝ මඩ වතුරේ වැඩ කරන විට දිගු බූට් සපත්තු සහ අත්වැසුම් පළඳින්න. තුවාල ඇත්නම් වතුර නොවදින වෙළුමකින් වසන්න. ගංවතුරේ ඇවිදින්න එපා."
+      ta: "வயலில் அல்லது சேற்று நீரில் வேலை செய்யும்போது நீண்ட பூட்ஸ், கையுறைகள் அணியுங்கள். காயங்களை நீர் புகாத கட்டினால் மூடுங்கள். வெள்ள நீரில் நடக்க வேண்டாம்."
+    body:
+      en: "Germs from the urine of rats and other animals live in mud and water. They can enter the body through cuts in the skin. Keep the area around your home clean so rats stay away. If you farm or clean drains, ask your area MOH office or PHI how to stay safe."
+      si: "මීයන්ගේ සහ වෙනත් සතුන්ගේ මුත්‍රාවල ඇති විෂබීජ මඩේ සහ වතුරේ ජීවත් වෙයි. ඒවා සමේ තුවාල හරහා ශරීරයට ඇතුළු විය හැක. මීයන් නොඑන ලෙස නිවස අවට පිරිසිදුව තබා ගන්න. ඔබ ගොවිතැන් කරන්නේ නම් හෝ කාණු පිරිසිදු කරන්නේ නම්, ආරක්ෂිතව සිටින ආකාරය ඔබේ ප්‍රදේශයේ සෞඛ්‍ය වෛද්‍ය නිලධාරී (MOH) කාර්යාලයෙන් හෝ මහජන සෞඛ්‍ය පරීක්ෂකගෙන් (PHI) අසන්න."
+      ta: "எலிகள் மற்றும் பிற விலங்குகளின் சிறுநீரில் உள்ள கிருமிகள் சேற்றிலும் நீரிலும் வாழ்கின்றன. அவை தோலில் உள்ள காயங்கள் வழியாக உடலுக்குள் நுழையலாம். எலிகள் வராதபடி வீட்டைச் சுற்றியுள்ள இடத்தைச் சுத்தமாக வைத்திருங்கள். நீங்கள் விவசாயம் செய்தால் அல்லது வடிகால்களைச் சுத்தம் செய்தால், பாதுகாப்பாக இருப்பது எப்படி என்று உங்கள் பிரதேச சுகாதார வைத்திய அதிகாரி (MOH) அலுவலகத்திடம் அல்லது பொதுச் சுகாதாரப் பரிசோதகரிடம் (PHI) கேளுங்கள்."
+    source:
+      en: "Epidemiology Unit, Ministry of Health: Leptospirosis Fact Sheet"
+      si: "වසංගත රෝග විද්‍යා අංශය, සෞඛ්‍ය අමාත්‍යාංශය: මී උණ (ලෙප්ටොස්පයිරෝසිස්) පිළිබඳ තොරතුරු පත්‍රිකාව"
+      ta: "தொற்றுநோயியல் பிரிவு, சுகாதார அமைச்சு: எலிக்காய்ச்சல் (லெப்டோஸ்பைரோசிஸ்) தகவல் தாள்"
+    published: 2025-05-14

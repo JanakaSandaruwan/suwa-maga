@@ -1,0 +1,55 @@
+# Health tips on mosquitoes and dengue prevention (H1-H4).
+#
+# Sinhala (si) and Tamil (ta): agent drafts, waiting for a native speaker
+# to check them (#50). L5 stays open until then.
+#
+# Not clinically reviewed: M1 prototype, drafted from the cited Ministry of
+# Health source below (T36, #76). Every tip paraphrases its source; nothing
+# is copied, and nothing goes beyond what the source says. No medicine,
+# dose, diet or fluid advice (D3; tools/bundle scans for it).
+#
+# Source:
+#
+#   Dengue Fever Fact Sheet, Epidemiology Unit, Ministry of Health & Mass
+#   Media. Last update June 2025; published 2025-07-29 (the PDF's creation
+#   date, which matches the upload id in its file name; the sheet itself
+#   gives only the month).
+#   https://www.epid.gov.lk/storage/post/pdfs/en_6887cbc5daa14_Dengue_UPDATED.pdf
+
+topic: mosquitoes
+label: {en: "Mosquitoes and dengue", si: "මදුරුවන් සහ ඩෙංගු", ta: "நுளம்புகளும் டெங்குவும்"}
+tips:
+  - id: mosquito_breeding_places
+    title:
+      en: "Remove places where mosquitoes breed"
+      si: "මදුරුවන් බෝ වන තැන් ඉවත් කරන්න"
+      ta: "நுளம்புகள் பெருகும் இடங்களை அகற்றுங்கள்"
+    summary:
+      en: "Dengue mosquitoes lay their eggs in clean water that stands still. Empty or throw away anything that holds water, such as old tyres, plastic containers and coconut shells. Clear blocked gutters."
+      si: "ඩෙංගු මදුරුවන් බිත්තර දමන්නේ එක තැන රැඳී ඇති පිරිසිදු වතුරේය. පරණ ටයර්, ප්ලාස්ටික් භාජන සහ පොල් කටු වැනි වතුර රැඳෙන ඕනෑම දෙයක් හිස් කරන්න හෝ ඉවත් කරන්න. හිරවී ඇති පීලි පිරිසිදු කරන්න."
+      ta: "டெங்கு நுளம்புகள் தேங்கி நிற்கும் சுத்தமான நீரில் முட்டையிடுகின்றன. பழைய டயர்கள், பிளாஸ்டிக் பாத்திரங்கள், தேங்காய்ச் சிரட்டைகள் போன்ற நீர் தேங்கும் எதையும் வெறுமையாக்குங்கள் அல்லது அகற்றுங்கள். அடைபட்ட பீலிகளைச் சுத்தம் செய்யுங்கள்."
+    body:
+      en: "Dengue spreads more in the rainy season. Take extra care at schools, building sites and public places."
+      si: "වැසි කාලයේදී ඩෙංගු වැඩිපුර පැතිරෙයි. පාසල්, ඉදිකිරීම් බිම් සහ පොදු ස්ථානවල විශේෂ සැලකිල්ලක් දක්වන්න."
+      ta: "மழைக்காலத்தில் டெங்கு அதிகம் பரவுகிறது. பாடசாலைகள், கட்டுமானத் தளங்கள், பொது இடங்களில் கூடுதல் கவனம் செலுத்துங்கள்."
+    source: &dengue_fact_sheet
+      en: "Epidemiology Unit, Ministry of Health: Dengue Fever Fact Sheet"
+      si: "වසංගත රෝග විද්‍යා අංශය, සෞඛ්‍ය අමාත්‍යාංශය: ඩෙංගු උණ පිළිබඳ තොරතුරු පත්‍රිකාව"
+      ta: "தொற்றுநோயியல் பிரிவு, சுகாதார அமைச்சு: டெங்கு காய்ச்சல் தகவல் தாள்"
+    published: 2025-07-29
+
+  - id: mosquito_bites_daytime
+    title:
+      en: "Stop mosquito bites in the daytime"
+      si: "දවල් කාලයේ මදුරු දෂ්ට කිරීම් වළක්වන්න"
+      ta: "பகலில் நுளம்புக் கடியைத் தடுங்கள்"
+    summary:
+      en: "These mosquitoes bite in the day, most of all in the early morning and late afternoon. Wear long sleeves and long trousers, and sleep under a mosquito net, even in the day."
+      si: "මෙම මදුරුවන් දෂ්ට කරන්නේ දවල් කාලයේදීය, විශේෂයෙන් උදෑසන සහ සවස් වරුවේ. දිගු අත් ඇති කමිස සහ දිගු කලිසම් අඳින්න. දවල් කාලයේදී පවා මදුරු දැලක් යට නිදාගන්න."
+      ta: "இந்த நுளம்புகள் பகலில், குறிப்பாக அதிகாலையிலும் மாலை நேரத்திலும் கடிக்கின்றன. நீண்ட கை சட்டையும் நீண்ட காற்சட்டையும் அணியுங்கள். பகலிலும் நுளம்பு வலைக்குள் உறங்குங்கள்."
+    body:
+      en: "Mosquito repellent helps. Do not use chemical repellents on babies or on children under two years old."
+      si: "මදුරු විකර්ෂක උපකාරී වේ. ළදරුවන්ට සහ වයස අවුරුදු දෙකට අඩු දරුවන්ට රසායනික මදුරු විකර්ෂක භාවිත කරන්න එපා."
+      ta: "நுளம்பு விரட்டிகள் உதவும். கைக்குழந்தைகளுக்கும் இரண்டு வயதுக்குட்பட்ட பிள்ளைகளுக்கும் இரசாயன நுளம்பு விரட்டிகளைப் பயன்படுத்த வேண்டாம்."
+    source: *dengue_fact_sheet
+    published: 2025-07-29
