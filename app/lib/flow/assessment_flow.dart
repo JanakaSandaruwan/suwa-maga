@@ -56,9 +56,11 @@ import 'patient.dart';
 /// against every presentation's questions. `nothing_matched` there, the first
 /// answer, gives the not-covered card (C10). Otherwise the presentation is
 /// the one whose own questions (not the shared screening ones) the answer
-/// filled most, ties to bundle order; if it fills none, the prompt is asked
-/// once more and then the not-covered card shows. Later in the interview,
-/// `nothing_matched` just means the question is unclear.
+/// filled most, ties to bundle order. The prompt gets two tries in all: a
+/// reading that fills none of those questions, or that fails or times out
+/// (the prompt has nothing to tap), uses one, and after both the
+/// not-covered card shows (D1). Later in the interview, `nothing_matched`
+/// just means the question is unclear.
 ///
 /// **Back** goes to the screen before, as it was, undoing the answer given
 /// since: question to question, check to the last question, the first
@@ -75,6 +77,10 @@ import 'patient.dart';
 /// to it once the call completes, fails or times out, and zero-fills its
 /// bytes then. A clip that arrives when no answer can be taken is zero-filled
 /// at once.
+///
+/// **The profile** gives the age band and sex (P2, X2). With no profile
+/// saved, an assessment starts on the profile screen instead (A3). Only while
+/// no store is wired, until T12 (#13), is everyone [Patient.fallback].
 class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// Callers name the private parameters without the underscore:
   /// `content:`, `redFlags:`, `engine:`, `cards:`, `extractor:`, `profiles:`.
@@ -101,7 +107,9 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   final CardBuilder _cards;
   final AnswerExtractor _extractor;
 
-  /// The profile (P2). Null until T12 builds the store: [Patient.fallback].
+  /// The profile (P2). With a store but no saved profile, an assessment
+  /// starts on the profile screen (A3). Null only until T12 (#13) is wired
+  /// into `main.dart`; meanwhile every patient is [Patient.fallback].
   final ProfileStore? _profiles;
 
   /// Whether the home and question screens offer the speak button.
@@ -163,14 +171,24 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   }
 
   /// Starts a new interview for the profile's patient. Null when a later
-  /// start overtook this one.
+  /// start overtook this one, or when there is no profile yet: the patient
+  /// then goes to the profile screen first (A3), so nobody is assessed with
+  /// a guessed age band or sex.
   Future<_Interview?> _begin(BuildContext context) async {
     final start = ++_starts;
-    final profile = await _profiles?.load();
-    if (start != _starts) return null;
-    final patient = profile == null
-        ? Patient.fallback
-        : Patient.fromProfile(profile, year: _year());
+    final store = _profiles;
+    final profile = await store?.load();
+    if (start != _starts || !context.mounted) return null;
+    final Patient patient;
+    if (profile != null) {
+      patient = Patient.fromProfile(profile, year: _year());
+    } else if (store == null) {
+      // Only until T12 (#13) is wired into main.dart; see Patient.fallback.
+      patient = Patient.fallback;
+    } else {
+      context.go(Routes.profile);
+      return null;
+    }
     _homeNotice = null;
     return _interview = _Interview(patient);
   }
@@ -384,21 +402,30 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     if (rule != null) return _emergency(context, _cards.emergency(rule));
 
     final presentation = _presentationFor(answers);
-    if (result.nothingMatched || (presentation == null && step?.number == 2)) {
+    if (result.nothingMatched ||
+        (presentation == null && (step?.lastTry ?? false))) {
       // C10: the first answer fits no presentation.
-      _finish();
-      OutcomeScreen.open(context, _cards.notCovered());
-      return;
+      return _notCovered(context);
     }
     if (presentation == null) {
       // C6: something was said, but nothing that tells us the problem.
       _push(
         context,
         interview,
-        _Ask(const _State(), number: 2, notice: AssessmentNotice.askAgain),
+        _Ask(
+          const _State(),
+          number: 2,
+          notice: AssessmentNotice.askAgain,
+          lastTry: true,
+        ),
       );
       return;
     }
+    // Only the chosen presentation's answers carry over: the shared
+    // screening questions are in every bank, so their answers stay. Answers
+    // to another presentation's own questions are set aside, because its
+    // table isn't the one walked: neither the engine nor the card could use
+    // them, and the check screen plays back only what is used (C7).
     _advance(
       context,
       interview,
@@ -407,6 +434,13 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
         answers: _inBank(answers, _bank([presentation])),
       ),
     );
+  }
+
+  /// The not-covered card, for an opening that names no problem we cover
+  /// (C10, D1). Offline content: the OPD and the warning signs.
+  void _notCovered(BuildContext context) {
+    _finish();
+    OutcomeScreen.open(context, _cards.notCovered());
   }
 
   /// The presentation whose own questions [answers] fill most, ties to
@@ -430,7 +464,10 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// Sends [answer] to the model for [step] (home when null), with the
   /// screen busy meanwhile. Null when the patient has moved on, or when the
   /// call failed, timed out, or a spoken answer came back without a
-  /// transcript; then the screen asks them to tap or type (E3).
+  /// transcript; then the screen asks them to tap or type (E3). The open
+  /// prompt has nothing to tap, so there a failure uses up one of its two
+  /// tries, and after both the not-covered card shows (D1): offline, and
+  /// until Firebase is started (T03), every call fails.
   Future<ExtractionResult?> _read(
     BuildContext context,
     _Interview interview,
@@ -469,11 +506,19 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     if (!identical(_interview, interview) || !identical(interview.top, step)) {
       return null;
     }
-    final notice = result == null || !context.mounted
-        ? AssessmentNotice.tapOrType
-        : null;
-    _setBusy(interview, step, busy: false, notice: notice);
-    return notice == null ? result : null;
+    if (result != null && context.mounted) {
+      _setBusy(interview, step, busy: false);
+      return result;
+    }
+    if (step != null && step.question == null && context.mounted) {
+      if (step.lastTry) {
+        _notCovered(context);
+        return null;
+      }
+      step.lastTry = true;
+    }
+    _setBusy(interview, step, busy: false, notice: AssessmentNotice.tapOrType);
+    return null;
   }
 
   /// R2: a red flag in typed text or a transcript ends the interview.
@@ -700,12 +745,23 @@ sealed class _Step {
 
 /// A question screen; the open prompt when [question] is null.
 final class _Ask extends _Step {
-  _Ask(super.state, {this.question, required this.number, this.notice});
+  _Ask(
+    super.state, {
+    this.question,
+    required this.number,
+    this.notice,
+    this.lastTry = false,
+  });
 
   final Question? question;
   final int number;
   AssessmentNotice? notice;
   bool busy = false;
+
+  /// The open prompt gets two tries in all, whether a reading named no
+  /// problem or failed. On its last try, the next such reading gives the
+  /// not-covered card.
+  bool lastTry;
 }
 
 final class _Check extends _Step {

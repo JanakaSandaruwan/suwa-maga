@@ -24,11 +24,11 @@ Future<void> main() async {
 /// button-only path works offline (Q3). Null when there is no bundle, before
 /// `tools/bundle` has run: the assessment screens then stay on their
 /// placeholders, and the 1990 button and the emergency card still work
-/// (E1, E2).
-Future<AssessmentFlow?> loadAssessmentFlow() async {
+/// (E1, E2). [assets] defaults to the app's own; tests pass their own.
+Future<AssessmentFlow?> loadAssessmentFlow({AssetBundle? assets}) async {
   final ContentBundle content;
   try {
-    content = await ContentLoader().load();
+    content = await ContentLoader(assets: assets).load();
   } catch (error, stack) {
     FlutterError.reportError(
       FlutterErrorDetails(
@@ -48,7 +48,10 @@ Future<AssessmentFlow?> loadAssessmentFlow() async {
     // Until Firebase is started (T03), every call fails and the screen asks
     // the patient to tap or type instead.
     extractor: firebaseAnswerExtractor(content),
-    // No profile store until T12: the flow uses Patient.fallback.
+    // No profile store until T12 (#13) is wired: then add
+    // `profiles: createProfileStore(),` from storage/stores.dart. Until
+    // then everyone is Patient.fallback, an adult woman, so no build is
+    // demoed before that line lands.
     // Voice stays off until T03 (#4) declares the microphone permission:
     // iOS ends an app that asks for it without NSMicrophoneUsageDescription.
   );

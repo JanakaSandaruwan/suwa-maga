@@ -13,9 +13,14 @@ class Patient {
     return Patient(ageBand: ageBandFor(age), sex: profile.sex, age: age);
   }
 
-  /// Until a profile exists (T12 builds the profile store), an adult woman.
-  /// Female rather than male, so causes the clinician limits to women stay
-  /// in the differential. No profile line is shown for it.
+  /// Used only while no profile store is wired, until T12 (#13) adds
+  /// `createProfileStore()` in `app/lib/storage/stores.dart` and `main.dart`
+  /// passes it to the flow (a one-line follow-up). No build is demoed before
+  /// then: this assesses everyone as an adult woman, so the under-5 and 65+
+  /// red-flag rules (R5) and age-limited causes don't apply. Female rather
+  /// than male, so causes the clinician limits to women stay in the
+  /// differential. No profile line is shown for it. With a store, a missing
+  /// profile sends the patient to the profile screen instead (A3).
   static const fallback = Patient(ageBand: AgeBand.age18To64, sex: Sex.female);
 
   final AgeBand ageBand;

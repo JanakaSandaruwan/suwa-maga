@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/assessment/assessment_models.dart';
 import 'package:suwa_maga/features/emergency/call_1990_button.dart';
+import 'package:suwa_maga/features/onboarding/profile_screen.dart';
 
 import '../fakes/fakes.dart';
 import 'flow_support.dart';
@@ -577,6 +578,136 @@ void main() {
       expect(shownCard(tester).notCovered, isTrue);
     });
 
+    testWidgets('a red-flag answer to a shared screening question is caught '
+        'there too', (tester) async {
+      final rig = FlowRig();
+      await rig.pump(tester);
+      await tapText(tester, 'Something else');
+      rig.model.reply(const ExtractionResult(answers: {'q_bleeding': 'yes'}));
+
+      await typeAnswer(tester, 'my gums keep bleeding');
+      await tester.pumpAndSettle();
+
+      expect(showing(tester), Showing.emergency);
+      expect(shownEmergency(tester).reason, bleedingRule.reason);
+    });
+
+    testWidgets('shared screening answers carry over; another presentation\'s '
+        'own answers are set aside', (tester) async {
+      final rig = FlowRig();
+      await rig.pump(tester);
+      await tapText(tester, 'Something else');
+      rig.model.reply(
+        const ExtractionResult(
+          answers: {
+            'q_bleeding': 'no',
+            'q_wheeze': 'yes',
+            'q_phlegm': 'yes',
+            'q_days': 'under_3',
+          },
+        ),
+      );
+
+      await typeAnswer(tester, 'wheezy, phlegm, a day of fever, no bleeding');
+      await tester.pumpAndSettle();
+
+      expect(rig.engine.inputs.last.presentationId, 'cough');
+      expect((rig.questionId, rig.number), ('q_night', 1));
+      await tapText(tester, 'Yes');
+      expect(rig.flow.check!.answers, {
+        'q_bleeding': 'no',
+        'q_wheeze': 'yes',
+        'q_phlegm': 'yes',
+        'q_night': 'yes',
+      });
+    });
+
+    testWidgets('a failed reading uses one of its two tries, keeping the '
+        'text; a second failure gives the not-covered card (D1)', (
+      tester,
+    ) async {
+      final rig = FlowRig();
+      await rig.pump(tester);
+      await tapText(tester, 'Something else');
+      rig.model
+        ..fail()
+        ..fail();
+
+      await typeAnswer(tester, 'my knee hurts');
+      await tester.pumpAndSettle();
+      expect(showing(tester), Showing.question);
+      expect(rig.flow.question!.notice, AssessmentNotice.tapOrType);
+      expect(find.text('my knee hurts'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pumpAndSettle();
+      expect(showing(tester), Showing.outcome);
+      expect(shownCard(tester).notCovered, isTrue);
+      expect(rig.model.requests, hasLength(2));
+    });
+
+    testWidgets('a reading that times out does the same', (tester) async {
+      final rig = FlowRig();
+      await rig.pump(tester);
+      await tapText(tester, 'Something else');
+      rig.model
+        ..hold()
+        ..hold();
+
+      await typeAnswer(tester, 'my knee hurts');
+      await tester.pump(rig.flow.timeout);
+      await tester.pumpAndSettle();
+      expect(rig.flow.question!.notice, AssessmentNotice.tapOrType);
+
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pump();
+      await tester.pump(rig.flow.timeout);
+      await tester.pumpAndSettle();
+      expect(showing(tester), Showing.outcome);
+      expect(shownCard(tester).notCovered, isTrue);
+    });
+
+    testWidgets('after a failure, a reading that names the problem carries '
+        'on', (tester) async {
+      final rig = FlowRig();
+      await rig.pump(tester);
+      await tapText(tester, 'Something else');
+      rig.model
+        ..fail()
+        ..reply(const ExtractionResult(answers: {'q_days': '3_plus'}));
+
+      await typeAnswer(tester, 'fever for days');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pumpAndSettle();
+
+      expect(rig.engine.inputs.last.presentationId, 'fever');
+      expect((rig.questionId, rig.number), ('q_bleeding', 1));
+    });
+
+    testWidgets('a spoken answer on home: its transcript is matched before '
+        'any answer from it is used', (tester) async {
+      final rig = FlowRig(voice: true);
+      await rig.pump(tester);
+      rig.model.reply(
+        const ExtractionResult(
+          answers: {'q_days': '3_plus'},
+          transcript: 'fever and vomiting blood',
+        ),
+      );
+      rig.log.clear();
+
+      rig.flow.home.onSpoken!(
+        tester.element(find.text('Something else')),
+        clip(),
+      );
+      await tester.pumpAndSettle();
+
+      expect(showing(tester), Showing.emergency);
+      expect(shownEmergency(tester).reason, bleedingRule.reason);
+      expect(rig.log, ['extract', 'matchText:fever and vomiting blood']);
+    });
+
     testWidgets('typed text there is checked before the model too', (
       tester,
     ) async {
@@ -675,6 +806,34 @@ void main() {
         again.summary.map((l) => (l.question, l.answer)),
         card.summary.map((l) => (l.question, l.answer)),
       );
+    });
+  });
+
+  group('the profile (A3)', () {
+    testWidgets('with a store but no profile, an assessment starts on the '
+        'profile screen, not with a guessed age and sex', (tester) async {
+      for (final start in ['Fever', 'Something else']) {
+        final rig = FlowRig(profiles: InMemoryProfileStore());
+        await rig.pump(tester);
+
+        await tapText(tester, start);
+
+        expect(find.byType(ProfileScreen), findsOneWidget, reason: start);
+        expect(rig.engine.inputs, isEmpty);
+        expect(rig.flow.question, isNull);
+      }
+    });
+
+    testWidgets('with no store wired (until T12), every patient is the '
+        'fallback, and no profile line shows', (tester) async {
+      final rig = await onDays(tester);
+      await tapText(tester, 'Under 3 days');
+
+      final input = rig.engine.inputs.last;
+      expect((input.ageBand, input.sex), (AgeBand.age18To64, Sex.female));
+      expect(rig.flow.check!.age, isNull);
+      expect(rig.flow.check!.sex, isNull);
+      expect(find.textContaining('Age '), findsNothing);
     });
   });
 
