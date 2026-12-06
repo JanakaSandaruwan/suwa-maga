@@ -54,6 +54,7 @@ Scenario _scenario({
   Map<String, String>? extracted,
   UrgencyBand band = UrgencyBand.seeDoctorToday,
   String? redFlag,
+  bool? capped,
   List<String>? questions,
   Set<String> tags = const {},
 }) => Scenario(
@@ -68,7 +69,12 @@ Scenario _scenario({
   answers: answers,
   notSure: notSure,
   tags: tags,
-  expect: ScenarioExpect(band: band, redFlag: redFlag, questions: questions),
+  expect: ScenarioExpect(
+    band: band,
+    redFlag: redFlag,
+    capped: capped,
+    questions: questions,
+  ),
 );
 
 /// The cough interview that ends on the cap with three causes standing.
@@ -84,11 +90,13 @@ final _coughCapped = _scenario(
 );
 
 /// An under-5 with a cough and a wheeze, expecting the outcome card in the
-/// emergency band: the cough table's emergency-band cause still stands.
-/// [answers] replace some of the answers.
+/// emergency band: the cough table's emergency-band cause still stands, and
+/// once the wheeze is in nothing can rule it out, so the card is settled
+/// before the cap (T41). [answers] replace some of the answers.
 Scenario _coughEmergencyBand({
   Map<String, String> answers = const {},
   String? redFlag = noRedFlag,
+  bool? capped,
 }) => _scenario(
   presentation: 'cough_breathing',
   ageBand: AgeBand.under5,
@@ -102,6 +110,7 @@ Scenario _coughEmergencyBand({
   },
   band: UrgencyBand.emergency,
   redFlag: redFlag,
+  capped: capped,
 );
 
 Future<List<String>> _problems(
@@ -519,6 +528,24 @@ void main() {
           'wheeze was asked as question 5, past the cap of 4, and is not a '
           'screening question (C11)',
         ),
+      );
+    });
+
+    testWidgets('expecting the cap when the emergency-band card settles '
+        'first, or no cap when the cap ends it, fails (C11)', (tester) async {
+      expect(await _problems(tester, _coughEmergencyBand(capped: true)), [
+        'expected the cap to end it',
+      ]);
+      expect(
+        await _problems(
+          tester,
+          _scenario(
+            presentation: 'cough_breathing',
+            answers: _coughCapped.answers,
+            capped: false,
+          ),
+        ),
+        ['the cap ended it'],
       );
     });
 
