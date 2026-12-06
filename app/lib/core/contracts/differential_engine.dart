@@ -51,16 +51,17 @@ import 'common.dart';
 ///    Then no answer could change the card's band, service or test: the
 ///    emergency band is the most urgent, and whichever of those causes leads
 ///    gives the same service and test. Later answers could only narrow the
-///    warning signs (D6), of which stopping leaves a superset, and lengthen
-///    the doctor summary (D7). So the engine stops, even with questions
-///    still open. This is checked before the cap, so the outcome is not
-///    `capped`, even at or past the cap: the cap didn't end the interview.
-///    Screening questions (rule 3) still come first. Only the emergency
-///    band: on lower bands the questions still narrow the warning signs
-///    (D6) and the possible causes (D9). While rows that agree could still
-///    rule out every remaining emergency-band cause, or those causes differ
-///    in service or likely test, nothing changes: every open question stays
-///    open and rule 6 orders them.
+///    warning signs (D6), of which stopping leaves a superset, lengthen the
+///    doctor summary (D7), and change the possible-cause ids, which an
+///    emergency-band card never shows (D9). So the engine stops, even with
+///    questions still open. This is checked before the cap, so the outcome
+///    is not `capped`, even at or past the cap: the cap didn't end the
+///    interview. Screening questions (rule 3) still come first. Only the
+///    emergency band: on lower bands the questions still narrow the warning
+///    signs (D6) and the possible causes (D9). While rows that agree could
+///    still rule out every remaining emergency-band cause, or those causes
+///    differ in service or likely test, nothing changes: every open question
+///    stays open and rule 6 orders them.
 /// 6. Otherwise choose among the open questions towards a remaining
 ///    must-not-miss cause if there are any, else among all open questions;
 ///    within that group take the one whose worst answer leaves the fewest
