@@ -42,9 +42,12 @@ steps:
           flutter test
         )
 
-# The app's tests run every scenario in content/scenarios/ through the app over the
-# bundle: about ten minutes on a laptop, in one test file, so on one core. The timeout
-# leaves room for that on a slower build machine, after the Flutter clone.
+# app/test/scenarios/content_scenarios_test.dart makes this build long: it runs every
+# scenario in content/scenarios/ through the app, in one file and so on one core. That
+# is about ten minutes on a laptop, and more as scenarios are added. The time on Cloud
+# Build is an estimate nobody has measured: about 30 to 40 minutes for the whole build.
+# If a build times out, that file needs splitting or speeding up, not a higher ceiling:
+# https://github.com/JanakaSandaruwan/suwa-maga/issues/101
 timeout: 3600s
 options:
   logging: CLOUD_LOGGING_ONLY
