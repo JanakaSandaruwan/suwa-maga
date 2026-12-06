@@ -66,10 +66,16 @@
 #   today" (R5): the dengue cause for them, which no answer rules out,
 #   decides it. After screening they are asked the days of fever, then the
 #   questions that could rule out an emergency cause: warning signs (from
-#   the third day) and travel.
-# - While an emergency cause is still open, the engine goes on to ask every
-#   question that could rule out another cause, even one whose answer can
-#   no longer change the band (T41, #89).
+#   the third day) and travel. Then the card follows, unless warning signs
+#   and travel are both "yes" (next point).
+# - The emergency causes are all at the emergency unit, each with its
+#   likely test: a blood count for the two dengue ones, a parasite test for
+#   malaria. Once every emergency cause left has the same test, and no
+#   answers still possible could rule them all out, the card is settled:
+#   the engine stops, even with questions still open (T41, #89). While
+#   dengue with warning signs, or with signs that shock may be coming,
+#   still stands beside malaria, their tests differ, so the engine asks on:
+#   every question that could still rule out a cause, milder ones included.
 # - The question cap (C11) is above the nine screening questions plus the
 #   longest button path (eight: a woman aged 5 to 64 who is not sure how
 #   many days), with one re-ask to spare.
