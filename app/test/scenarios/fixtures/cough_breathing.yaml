@@ -52,8 +52,9 @@ assessment:
       band: self_care
       questions: [breathing_hard, cough_weeks, phlegm, wheeze]
 
-  # D4 and D9: a wheeze keeps the under-5 cause in the emergency band, so
-  # when the cap ends it the card is the outcome card in that band, at the
+  # D4 and D9: a wheeze keeps the under-5 cause in the emergency band. Once
+  # no answer left could rule it out, the card is settled and the questions
+  # stop there, before the cap (T41): the outcome card in that band, at the
   # emergency unit, with no possible causes though the line is on. No rule
   # fires.
   - id: cough_under_5_wheeze_emergency_band
@@ -71,8 +72,8 @@ assessment:
       band: emergency
       red_flag: none
       service: etu
-      capped: true
-      questions: [breathing_hard, cough_weeks, wheeze, phlegm]
+      capped: false
+      questions: [breathing_hard, cough_weeks, wheeze]
 
   # C6 and C11: "not sure" leaves the must-not-miss cause standing, and the
   # cap ends it on that cause's band.
