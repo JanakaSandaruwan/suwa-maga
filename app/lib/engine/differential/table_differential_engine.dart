@@ -37,8 +37,7 @@ import '../../core/contracts/contracts.dart';
 ///   emergency-band cause left has one service and one likely test, and no
 ///   answers still possible rule them all out, so nothing asked could change
 ///   the card's band, service or test. Only the emergency band;
-///   `_Walk._emergencySettled` says why. The contract's rule 5 text and
-///   docs/architecture.md don't say this yet: #92 tracks that.
+///   `_Walk._emergencySettled` says why.
 /// - [EngineOutcome.capped] is true only when the cap ended the interview:
 ///   a question was still open, which with a shared band and service means
 ///   one whose answer could still be needed to rule out every remaining

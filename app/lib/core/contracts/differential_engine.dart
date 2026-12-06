@@ -13,7 +13,8 @@ import 'common.dart';
 ///    questions are never skipped. Questions in [EngineInput.unsure] are
 ///    never asked again.
 /// 4. If every cause is ruled out, return [NotCovered] (C10).
-/// 5. Stop with an [EngineOutcome] when no question is open, or when
+/// 5. Stop with an [EngineOutcome] when no question is open, when the
+///    emergency card is settled (below), or when
 ///    [EngineInput.questionsShown] reaches the question cap (`capped`, C11).
 ///    A question is open when it is unanswered, not unsure, its `ask_if`
 ///    holds, and either one of its answers could rule out a remaining cause
@@ -43,6 +44,24 @@ import 'common.dart';
 ///    possible could leave no cause: whether rows that agree with one another
 ///    and with the answers held rule out every remaining cause. If they
 ///    could, rule 7 weighs the not-covered card.
+///    The emergency card is settled when some remaining cause is in the
+///    emergency band, every remaining emergency-band cause has the same
+///    service and the same likely test, and no rows that agree with one
+///    another and with the answers held (as defined above) rule them all out.
+///    Then no answer could change the card's band, service or test: the
+///    emergency band is the most urgent, and whichever of those causes leads
+///    gives the same service and test. Later answers could only narrow the
+///    warning signs (D6), of which stopping leaves a superset, lengthen the
+///    doctor summary (D7), and change the possible-cause ids, which an
+///    emergency-band card never shows (D9). So the engine stops, even with
+///    questions still open. This is checked before the cap, so the outcome
+///    is not `capped`, even at or past the cap: the cap didn't end the
+///    interview. Screening questions (rule 3) still come first. Only the
+///    emergency band: on lower bands the questions still narrow the warning
+///    signs (D6) and the possible causes (D9). While rows that agree could
+///    still rule out every remaining emergency-band cause, or those causes
+///    differ in service or likely test, nothing changes: every open question
+///    stays open and rule 6 orders them.
 /// 6. Otherwise choose among the open questions towards a remaining
 ///    must-not-miss cause if there are any, else among all open questions;
 ///    within that group take the one whose worst answer leaves the fewest
