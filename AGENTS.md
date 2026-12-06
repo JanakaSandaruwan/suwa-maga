@@ -45,12 +45,12 @@ Question choices are rendered from the question's declared answer values in the 
 
 ## Commands
 
-- **Content bundle**, before every app build: `cd tools/bundle && flutter pub get && dart run bin/bundle.dart`. It checks `content/` and writes `app/assets/content.json` (never committed); it exits 1 on any error. `--allow-incomplete` makes content that isn't there yet a notice and writes nothing, while every file that is there is still checked in full. CI uses it while content lands, never an app build, and [#46](https://github.com/JanakaSandaruwan/suwa-maga/issues/46) tracks dropping it. `--help` lists the other options.
+- **Content bundle**, before every app build: `cd tools/bundle && flutter pub get && dart run bin/bundle.dart`. It checks `content/` and writes `app/assets/content.json` (never committed); it exits 1 on any error. `--allow-incomplete` makes content that isn't there yet a notice and writes nothing, while every file that is there is still checked in full. It is a local option for working on partial content; CI and app builds run the full bundle, so a missing file fails them. `--help` lists the other options.
 - **App checks:** `flutter analyze` and `flutter test`, from `app/`. The tools have their own: the same two commands from `tools/bundle/` and `tools/eval/`.
 - **Extraction eval:** `cd tools/eval && flutter pub get && dart run bin/eval.dart --project=<Google Cloud project id>`, after the bundle is written. It sends each extraction scenario in `content/scenarios/` to Gemini on Vertex AI with the app's request builder, prompt and schema, and reports question and answer agreement. Every scenario is one paid Gemini call; the access token comes from `VERTEX_ACCESS_TOKEN` or `gcloud auth print-access-token`.
 - **Builds:** `flutter build apk` for Android; iPhone builds go through Xcode on a Mac.
 - **Firebase:** `flutterfire configure` registers the Android and iOS apps and writes the Firebase config files (T03).
-- **CI:** `cloudbuild.yaml` runs on every push: the bundler's analyze, tests and `bundle.dart --allow-incomplete`, then the app's `flutter analyze` and `flutter test`. T03 sets up the Cloud Build trigger.
+- **CI:** `cloudbuild.yaml` runs on every push: the bundler's analyze, tests and `bundle.dart`, then the app's `flutter analyze` and `flutter test`. T03 sets up the Cloud Build trigger.
 
 ## Working in parallel
 
