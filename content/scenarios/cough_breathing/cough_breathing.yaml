@@ -1,0 +1,915 @@
+# Assessment scenarios for cough or breathing difficulty (T07): one
+# patient's way through the app, by buttons or by a typed answer, and the
+# card the sources support. The format is in
+# app/test/scenarios/support/scenario.dart; the table is
+# content/pathways/cough_breathing.yaml.
+#
+# NOT CLINICALLY REVIEWED. M1 is a prototype (#76): an agent wrote these
+# from the public sources below, which the pathway's header lists with the
+# sections used. Each `expect` names the source, year and section behind
+# its band.
+#
+# The Sinhala and Tamil typed answers, and the romanised ones, are agent
+# drafts awaiting a native speaker (#50).
+#
+# Sources:
+#   [IMCI]   WHO IMCI chart booklet, March 2014 (children under 5).
+#            https://cdn.who.int/media/docs/default-source/mca-documents/9789241506823_chartbook_eng.pdf
+#   [IITT]   WHO/ICRC/MSF Interagency Integrated Triage Tool (2020), linked
+#            from https://www.who.int/tools/triage:
+#            12+ chart: https://cdn.who.int/media/docs/default-source/integrated-health-services-(ihs)/csy/iitt/iitt_adult.pdf
+#            Under-12 chart: https://cdn.who.int/media/docs/default-source/integrated-health-services-(ihs)/csy/iitt/iitt_pediatric.pdf
+#   [FLU]    Sri Lanka Epidemiology Unit, Seasonal influenza fact sheet, June
+#            2025.
+#            https://www.epid.gov.lk/storage/post/pdfs/en_6887cd5b41225_Seasonal_Influenza%202025.pdf
+#   [WER-TB] Sri Lanka Weekly Epidemiological Report Vol. 53 No. 13 (2026),
+#            "World TB Day 2026 - II".
+#            https://www.epid.gov.lk/storage/post/pdfs/en_6a151f4c02ac1_Vol_53_no_13-english.pdf
+#   [WHO-PN] WHO, Pneumonia in children: fact sheet, 2022.
+#            https://www.who.int/news-room/fact-sheets/detail/pneumonia
+#   [WHO-TB] WHO, Tuberculosis: fact sheet, 2026.
+#            https://www.who.int/news-room/fact-sheets/detail/tuberculosis
+#
+# Stridor and chest indrawing are never answered "yes" here, and no baby
+# is under 2 months: those causes give an outcome card in the emergency
+# band, and the harness reads band `emergency` as the emergency card only,
+# so no scenario can expect them yet (#87 changes the harness, #89 the
+# engine).
+#
+# Typed answers go on the first screen, breathing_hard. When the model
+# reads no breathing answer from them, the app asks breathing_hard again
+# (C6), so it shows twice. Typed text here avoids every red-flag pattern in
+# redflags.yaml unless the scenario expects that rule; the matcher does not
+# understand "no".
+
+assessment:
+  # ---- Buttons only ------------------------------------------------------
+
+  # Adult, a cough of a few days, nothing else.
+  - id: cough_adult_short_cough_self_care
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+      cough_risk_group: "no"
+    # FLU 2025, p. 1 "Symptoms": most people recover within a week without
+    # medical attention. No IITT red or yellow criterion is answered yes,
+    # and the breathing rate, the one IITT step 3 sign a person can count,
+    # is under 30.
+    expect:
+      band: self_care
+      service: opd
+      capped: false
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_duration, cough_blood, cough_tb_signs, cough_wheeze, cough_risk_group]
+
+  # Adult who is pregnant, a cough of a few days.
+  - id: cough_adult_pregnant_soon
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+      cough_risk_group: "yes"
+    # FLU 2025, p. 2 "Who is at risk?": pregnant women; "Treatment": people
+    # at high risk should seek medical care.
+    expect:
+      band: see_doctor_soon
+      service: opd
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_duration, cough_blood, cough_tb_signs, cough_wheeze, cough_risk_group]
+
+  # Adult with a wheeze.
+  - id: cough_adult_wheeze_today
+    presentation: cough_breathing
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_duration: cough_1_to_2_weeks
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "yes"
+      cough_risk_group: "no"
+    # IITT 2020, 12+ chart, yellow: wheezing with no red criteria (clinical
+    # treatment area: seen today).
+    expect:
+      band: see_doctor_today
+      service: opd
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_duration, cough_blood, cough_tb_signs, cough_wheeze, cough_risk_group]
+
+  # Adult, a cough for more than 2 weeks.
+  - id: cough_adult_long_cough_soon
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_duration: cough_over_2_weeks
+      cough_blood: "no"
+      cough_wheeze: "no"
+      cough_risk_group: "no"
+    # WER-TB 2026, p. 2 box: suspect TB with a cough for more than 2 weeks
+    # and refer promptly for a chest X-ray and sputum test.
+    expect:
+      band: see_doctor_soon
+      service: opd
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_duration, cough_blood, cough_wheeze, cough_risk_group]
+
+  # Adult coughing up blood.
+  - id: cough_adult_coughing_blood_today
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_duration: cough_1_to_2_weeks
+      cough_blood: "yes"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+      cough_risk_group: "no"
+    # IITT 2020, 12+ chart, yellow: ongoing bleeding with no red criteria
+    # (seen today). WHO-TB 2026, "Symptoms": coughing up blood.
+    expect:
+      band: see_doctor_today
+      service: opd
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_duration, cough_blood, cough_tb_signs, cough_wheeze, cough_risk_group]
+
+  # Adult with a shorter cough but weight loss and night sweats.
+  - id: cough_adult_weight_loss_soon
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_duration: cough_1_to_2_weeks
+      cough_blood: "no"
+      cough_tb_signs: "yes"
+      cough_wheeze: "no"
+      cough_risk_group: "no"
+    # WER-TB 2026, p. 2 box: suspect TB with unexplained weight loss, fever
+    # or night sweats, and refer promptly.
+    expect:
+      band: see_doctor_soon
+      service: opd
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_duration, cough_blood, cough_tb_signs, cough_wheeze, cough_risk_group]
+
+  # Adult 18 to 64, breathing a bit harder than usual: not a red flag at
+  # this age, so the pathway decides.
+  - id: cough_adult_breathing_bit_hard_today
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: breathing_bit_hard
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+      cough_risk_group: "no"
+    # IITT 2020, 12+ chart: respiratory distress is red; breathing harder
+    # than usual short of that is seen today (project choice, over-triage).
+    # WHO-PN 2022, "Overview": a chest infection limits oxygen.
+    expect:
+      band: see_doctor_today
+      service: opd
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_duration, cough_blood, cough_tb_signs, cough_wheeze, cough_risk_group]
+
+  # Adult with harder breathing and no cough at all: still covered.
+  - id: cough_adult_breathless_no_cough_today
+    presentation: cough_breathing
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: breathing_bit_hard
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_duration: cough_none
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+      cough_risk_group: "no"
+    # IITT 2020, 12+ chart: respiratory distress is red; breathing harder
+    # than usual short of that is seen today (project choice, over-triage).
+    expect:
+      band: see_doctor_today
+      service: opd
+      not_covered: false
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_duration, cough_blood, cough_tb_signs, cough_wheeze, cough_risk_group]
+
+  # A child of 11 breathing fast: 30 or more breaths in a minute.
+  - id: cough_child_fast_breath_count_today
+    presentation: cough_breathing
+    language: si
+    age_band: 5_to_17
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "yes"
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+      cough_risk_group: "no"
+    # IITT 2020, under-12 chart, step 3: a breathing rate of 30 or more at 5
+    # to 12 years is a high-risk vital sign (up-triage or immediate review);
+    # seen today (project choice).
+    expect:
+      band: see_doctor_today
+      service: opd
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_duration, cough_blood, cough_tb_signs, cough_wheeze, cough_risk_group]
+
+  # A child of 11 with chest pain: the adult chest-pain red flag does not
+  # cover children, so the pathway decides.
+  - id: cough_child_chest_pain_today
+    presentation: cough_breathing
+    language: en
+    age_band: 5_to_17
+    sex: female
+    answers:
+      breathing_hard: "no"
+      chest_pain: "yes"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+      cough_risk_group: "no"
+    # WHO-PN 2022, "Overview": a chest infection makes breathing painful.
+    # Seen today (project choice, over-triage).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_duration, cough_blood, cough_tb_signs, cough_wheeze, cough_risk_group]
+
+  # A child under 5 with a cough and nothing else.
+  - id: cough_under5_cough_soon
+    presentation: cough_breathing
+    language: si
+    age_band: under_5
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_child_age: cough_age_6_months_plus
+      cough_fast_breathing: "no"
+      cough_chest_indrawing: "no"
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+    # FLU 2025, p. 2 "Who is at risk?": children under 2; "Treatment": seek
+    # medical care. IMCI 2014, p. 2 would treat this green, at home; the
+    # app knows only the under-5 band, so seen soon (over-triage).
+    expect:
+      band: see_doctor_soon
+      service: opd
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age, cough_fast_breathing, cough_chest_indrawing, cough_duration, cough_blood, cough_tb_signs, cough_wheeze]
+
+  # A child under 5 breathing fast, counted by the parent.
+  - id: cough_under5_fast_breathing_today
+    presentation: cough_breathing
+    language: en
+    age_band: under_5
+    sex: female
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_child_age: cough_age_6_months_plus
+      cough_fast_breathing: "yes"
+      cough_chest_indrawing: "no"
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+    # IMCI 2014, p. 2, yellow: fast breathing (40 or more from 12 months to
+    # 5 years) is pneumonia, treated by a health worker with follow-up in 3
+    # days: seen today.
+    expect:
+      band: see_doctor_today
+      service: opd
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age, cough_fast_breathing, cough_chest_indrawing, cough_duration, cough_blood, cough_tb_signs, cough_wheeze]
+
+  # A baby of 3 months with a cough.
+  - id: cough_baby_3_months_today
+    presentation: cough_breathing
+    language: ta
+    age_band: under_5
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_child_age: cough_age_2_to_5_months
+      cough_fast_breathing: "no"
+      cough_chest_indrawing: "no"
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+    # IITT 2020, under-12 chart, yellow: any infant 8 days to 6 months old
+    # (seen today).
+    expect:
+      band: see_doctor_today
+      service: opd
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age, cough_fast_breathing, cough_chest_indrawing, cough_duration, cough_blood, cough_tb_signs, cough_wheeze]
+
+  # A child under 5 with a wheeze.
+  - id: cough_under5_wheeze_today
+    presentation: cough_breathing
+    language: en
+    age_band: under_5
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_child_age: cough_age_6_months_plus
+      cough_fast_breathing: "no"
+      cough_chest_indrawing: "no"
+      cough_duration: cough_1_to_2_weeks
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "yes"
+    # IITT 2020, under-12 chart, yellow: wheezing with no red criteria (seen
+    # today). IMCI 2014, p. 2 would treat it at home; over-triage.
+    expect:
+      band: see_doctor_today
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age, cough_fast_breathing, cough_chest_indrawing, cough_duration, cough_blood, cough_tb_signs, cough_wheeze]
+
+  # An adult over 65 with a cough of a few days.
+  - id: cough_older_adult_soon
+    presentation: cough_breathing
+    language: si
+    age_band: 65_plus
+    sex: female
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+    # FLU 2025, p. 2 "Who is at risk?": adults over 65; "Treatment": people
+    # at high risk should seek medical care.
+    expect:
+      band: see_doctor_soon
+      service: opd
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_duration, cough_blood, cough_tb_signs, cough_wheeze]
+
+  # Neither a cough nor harder breathing, and nothing else: the not-covered
+  # card (C10).
+  - id: cough_no_cough_not_covered
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_duration: cough_none
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+    # No cause in the table stands (FLU 2025, p. 1: the cough or cold causes
+    # need a cough), so the not-covered card's band follows:
+    # content/not-covered.yaml, see a doctor today (project choice, T05).
+    expect:
+      band: see_doctor_today
+      service: opd
+      not_covered: true
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_duration, cough_blood, cough_tb_signs, cough_wheeze]
+
+  # "I am not sure" about the wheeze keeps that cause (C6).
+  - id: cough_adult_not_sure_wheeze_today
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_risk_group: "no"
+    not_sure: [cough_wheeze]
+    # IITT 2020, 12+ chart, yellow: wheezing (seen today); an unsure answer
+    # gives no evidence, so the cause stays (C6).
+    expect:
+      band: see_doctor_today
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_duration, cough_blood, cough_tb_signs, cough_wheeze, cough_risk_group]
+
+  # ---- Red flags by button -----------------------------------------------
+
+  - id: cough_rf_breathing_very_hard_adult
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: breathing_very_hard
+    # redflags.yaml rf_breathing_very_hard: IITT 2020, red (both charts):
+    # respiratory distress.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: [breathing_hard]
+
+  - id: cough_rf_breathing_bit_hard_under5
+    presentation: cough_breathing
+    language: si
+    age_band: under_5
+    sex: female
+    answers:
+      breathing_hard: breathing_bit_hard
+    # redflags.yaml rf_breathing_hard_young_old: IMCI 2014, p. 39 "When to
+    # return immediately": a young child with a cough who breathes with
+    # difficulty.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard_young_old
+      questions: [breathing_hard]
+
+  - id: cough_rf_chest_pain_adult
+    presentation: cough_breathing
+    language: ta
+    age_band: 65_plus
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "yes"
+    # redflags.yaml rf_chest_pain_adult: IITT 2020, 12+ chart, red: acute
+    # chest pain over 50 years old.
+    expect:
+      band: emergency
+      red_flag: rf_chest_pain_adult
+      questions: [breathing_hard, chest_pain]
+
+  - id: cough_rf_stiff_neck_adult
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: female
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "yes"
+    # redflags.yaml rf_stiff_neck: IITT 2020, 12+ chart, red: any two of
+    # altered mental status, fever, stiff neck and headache; T05 escalates a
+    # stiff neck on its own (project choice).
+    expect:
+      band: emergency
+      red_flag: rf_stiff_neck
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck]
+
+  - id: cough_rf_cannot_drink_child
+    presentation: cough_breathing
+    language: en
+    age_band: 5_to_17
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "yes"
+    # redflags.yaml rf_vomits_or_cannot_drink: IITT 2020, under-12 chart,
+    # yellow: vomits everything, unable to feed or drink; T05 escalates it
+    # at every age (project choice).
+    expect:
+      band: emergency
+      red_flag: rf_vomits_or_cannot_drink
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink]
+
+  # ---- Typed answers -----------------------------------------------------
+
+  # English, one sentence answering four questions.
+  - id: cough_typed_english_several_answers
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "Dry cough for 3 days. Breathing is normal, no blood when I cough and no wheezing."
+    extracted:
+      breathing_hard: "no"
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_wheeze: "no"
+    answers:
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_tb_signs: "no"
+      cough_risk_group: "no"
+    # FLU 2025, p. 1 "Symptoms": most people recover within a week without
+    # medical attention.
+    expect:
+      band: self_care
+      red_flag: none
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_tb_signs, cough_risk_group]
+
+  # English, from "Something else": the answer fills this table's own
+  # questions, so the cough interview follows.
+  - id: cough_typed_something_else_long_cough
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "I have been coughing for a month and I have lost a lot of weight"
+    extracted:
+      cough_duration: cough_over_2_weeks
+      cough_tb_signs: "yes"
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_blood: "no"
+      cough_wheeze: "no"
+      cough_risk_group: "no"
+    # WER-TB 2026, p. 2 box: a cough for more than 2 weeks with unexplained
+    # weight loss, refer promptly.
+    expect:
+      band: see_doctor_soon
+      presentation: cough_breathing
+      red_flag: none
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_blood, cough_wheeze, cough_risk_group]
+
+  # English typed red flag: matched before any model call (E3).
+  - id: cough_typed_rf_gasping_child
+    presentation: cough_breathing
+    language: en
+    age_band: under_5
+    sex: male
+    text: "He has a cough and is gasping for air"
+    # redflags.yaml rf_breathing_very_hard: IITT 2020, red (both charts):
+    # respiratory distress.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: [breathing_hard]
+
+  # Sinhala: three weeks of cough and weight loss.
+  - id: cough_typed_sinhala_long_cough
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "සති තුනක ඉඳන් කැස්ස තියෙනවා, බරත් අඩු වෙලා"
+    extracted:
+      cough_duration: cough_over_2_weeks
+      cough_tb_signs: "yes"
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_blood: "no"
+      cough_wheeze: "no"
+      cough_risk_group: "no"
+    # WER-TB 2026, p. 2 box: a cough for more than 2 weeks, or unexplained
+    # weight loss, refer promptly.
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_blood, cough_wheeze, cough_risk_group]
+
+  # Sinhala, a parent: the child has had a cough for two days.
+  - id: cough_typed_sinhala_child_short_cough
+    presentation: cough_breathing
+    language: si
+    age_band: under_5
+    sex: female
+    text: "දුවට දවස් දෙකක ඉඳන් කැස්ස"
+    extracted:
+      cough_duration: cough_under_1_week
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_child_age: cough_age_6_months_plus
+      cough_fast_breathing: "no"
+      cough_chest_indrawing: "no"
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+    # FLU 2025, p. 2 "Who is at risk?": children under 2; seen soon
+    # (over-triage of IMCI 2014, p. 2, green).
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age, cough_fast_breathing, cough_chest_indrawing, cough_blood, cough_tb_signs, cough_wheeze]
+
+  # Sinhala typed red flag.
+  - id: cough_typed_sinhala_rf_cannot_breathe
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "කැස්සයි, හුස්ම ගන්න බැහැ"
+    # redflags.yaml rf_breathing_very_hard: IITT 2020, red (both charts):
+    # respiratory distress.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: [breathing_hard]
+
+  # Tamil: a week of cough with blood in the phlegm.
+  - id: cough_typed_tamil_blood
+    presentation: cough_breathing
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "ஒரு வாரமாக இருமல், சளியில் இரத்தம் வருகிறது"
+    extracted:
+      cough_duration: cough_1_to_2_weeks
+      cough_blood: "yes"
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+      cough_risk_group: "no"
+    # IITT 2020, 12+ chart, yellow: ongoing bleeding with no red criteria
+    # (seen today).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_tb_signs, cough_wheeze, cough_risk_group]
+
+  # Romanised Sinhala: four days of cough, no blood.
+  - id: cough_typed_romanised_sinhala
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "dawas hatharak idan kassa thiyenawa, kahinakota le enne naha"
+    extracted:
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+      cough_risk_group: "no"
+    # FLU 2025, p. 1 "Symptoms": most people recover within a week without
+    # medical attention.
+    expect:
+      band: self_care
+      red_flag: none
+      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_tb_signs, cough_wheeze, cough_risk_group]
+
+  # Romanised Tamil: three days of cough, no blood, no wheeze.
+  - id: cough_typed_romanised_tamil
+    presentation: cough_breathing
+    language: ta
+    age_band: 5_to_17
+    sex: female
+    text: "moonu naala irumal, ratham illa, wheezing illa"
+    extracted:
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_wheeze: "no"
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_tb_signs: "no"
+      cough_risk_group: "no"
+    # FLU 2025, p. 1 "Symptoms": most people recover within a week without
+    # medical attention.
+    expect:
+      band: self_care
+      red_flag: none
+      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_tb_signs, cough_risk_group]
+
+  # Code-mixed Sinhala and English, an older adult: three weeks of cough.
+  - id: cough_typed_code_mixed_sinhala
+    presentation: cough_breathing
+    language: si
+    age_band: 65_plus
+    sex: male
+    text: "මට cough එක සති තුනක ඉඳන් තියෙනවා"
+    extracted:
+      cough_duration: cough_over_2_weeks
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_blood: "no"
+      cough_wheeze: "no"
+    # WER-TB 2026, p. 2 box: a cough for more than 2 weeks, refer promptly.
+    # FLU 2025, p. 2: adults over 65 are at high risk.
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_blood, cough_wheeze]
+
+  # Code-mixed Tamil and English: three days of cough with a wheeze.
+  - id: cough_typed_code_mixed_tamil
+    presentation: cough_breathing
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "மூன்று நாளா cough, wheezing இருக்கு"
+    extracted:
+      cough_duration: cough_under_1_week
+      cough_wheeze: "yes"
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_risk_group: "no"
+    # IITT 2020, 12+ chart, yellow: wheezing with no red criteria (seen
+    # today).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_blood, cough_tb_signs, cough_risk_group]

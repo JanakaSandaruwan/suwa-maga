@@ -1,0 +1,69 @@
+# Answer values of the cough or breathing difficulty pathway
+# (pathways/cough_breathing.yaml, T07): the labels the app shows on the
+# answer buttons, and synonyms the model is given as hints when it maps a
+# typed or spoken answer onto a value (C4, C5). "yes" and "no" are in
+# common.yaml.
+#
+# NOT CLINICALLY REVIEWED: an M1 prototype (#76).
+#
+# The Sinhala (si) and Tamil (ta) labels and synonyms are agent drafts
+# awaiting a native speaker (#50). Romanised synonyms are Sinhala and Tamil
+# written in English letters, the way people type them, including mixed
+# with English.
+#
+# There is no "not sure" value: the app has its own "I am not sure" button
+# on every question (C6).
+
+answers:
+  # cough_child_age
+  cough_age_under_2_months:
+    label: {en: "Under 2 months", si: "මාස 2ට අඩුයි", ta: "2 மாதத்துக்குக் குறைவு"}
+    synonyms:
+      en: [newborn, a few weeks old, one month old, six weeks old]
+      si: [අලුත උපන්, සති කිහිපයක බබා, මාසයක බබා]
+      ta: [பிறந்த குழந்தை, சில வாரக் குழந்தை, ஒரு மாதக் குழந்தை]
+      romanised: [aluth upan, sathi kipayaka baba, masayaka baba, oru maasa kulanthai, pirantha kulanthai]
+  cough_age_2_to_5_months:
+    label: {en: "2 to 5 months", si: "මාස 2ත් 5ත් අතර", ta: "2 முதல் 5 மாதங்கள்"}
+    synonyms:
+      en: [three months old, four months old, five months old]
+      si: [මාස තුනක, මාස හතරක, මාස පහක]
+      ta: [மூன்று மாதம், நான்கு மாதம், ஐந்து மாதம்]
+      romanised: [masa thunaka, masa hatharaka, masa pahaka, moonu maasam, naalu maasam, anju maasam]
+  cough_age_6_months_plus:
+    label: {en: "6 months or older", si: "මාස 6ක් හෝ ඊට වැඩියි", ta: "6 மாதம் அல்லது அதற்கு மேல்"}
+    synonyms:
+      en: [one year old, two years old, three years old, a toddler]
+      si: [අවුරුද්දක, අවුරුදු දෙකක, අවුරුදු තුනක]
+      ta: [ஒரு வயது, இரண்டு வயது, மூன்று வயது]
+      romanised: [awuruddaka, avurudu dekaka, awurudu thunaka, oru vayasu, rendu vayasu, moonu vayasu]
+
+  # cough_duration
+  cough_none:
+    label: {en: "I do not have a cough", si: "මට කැස්සක් නැහැ", ta: "எனக்கு இருமல் இல்லை"}
+    synonyms:
+      en: [no cough, not coughing, no cough at all, only the breathing]
+      si: [කැස්සක් නෑ, කහින්නේ නෑ]
+      ta: [இருமல் இல்லை, இருமல் கிடையாது]
+      romanised: [kassak naha, kassak na, kahinne naha, irumal illa, irumal illai, irumal kidaiyathu]
+  cough_under_1_week:
+    label: {en: "Less than 1 week", si: "සතියකට අඩුයි", ta: "ஒரு வாரத்துக்கும் குறைவு"}
+    synonyms:
+      en: [a few days, two days, three days, four days, five days, since the weekend]
+      si: [දවස් කිහිපයක, දවස් දෙකක, දවස් තුනක, දවස් හතරක]
+      ta: [சில நாட்களாக, இரண்டு நாளாக, மூன்று நாளாக, நான்கு நாளாக]
+      romanised: [dawas kipayak, dawas dekak, dawas thunak, dawas hatharak, sila naala, rendu naala, moonu naala, naalu naala]
+  cough_1_to_2_weeks:
+    label: {en: "1 to 2 weeks", si: "සති 1ත් 2ත් අතර", ta: "1 முதல் 2 வாரங்கள்"}
+    synonyms:
+      en: [a week, about ten days, two weeks, since last week]
+      si: [සතියක ඉඳන්, දවස් දහයක, සති දෙකක]
+      ta: [ஒரு வாரமாக, பத்து நாளாக, இரண்டு வாரமாக]
+      romanised: [sathiyak idan, dawas dahayak, sathi dekak, oru vaarama, pathu naala, rendu vaarama]
+  cough_over_2_weeks:
+    label: {en: "More than 2 weeks", si: "සති 2කට වැඩියි", ta: "2 வாரங்களுக்கு மேல்"}
+    synonyms:
+      en: [three weeks, a month, for months, for weeks, a long time]
+      si: [සති තුනක ඉඳන්, මාසයක ඉඳන්, මාස ගාණක ඉඳන්, ගොඩ කාලයක ඉඳන්]
+      ta: [மூன்று வாரமாக, ஒரு மாதமாக, பல மாதங்களாக, ரொம்ப நாளாக]
+      romanised: [sathi thunak idan, masayak idan, masa ganak idan, oru maasama, pala maasama, romba naala]
