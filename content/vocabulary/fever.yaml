@@ -1,0 +1,49 @@
+# Answer values for the fever pathway (content/pathways/fever.yaml, T06):
+# the labels the app shows on the answer buttons, and synonyms the model is
+# given as hints when it maps a typed or spoken answer onto a value (C4,
+# C5). "yes" and "no", and the values of the shared screening questions,
+# are in vocabulary/common.yaml.
+#
+# NOT CLINICALLY REVIEWED: an M1 prototype (#76).
+#
+# The Sinhala (si) and Tamil (ta) labels and synonyms are agent drafts
+# awaiting a native speaker (#50). Romanised synonyms are Sinhala and Tamil
+# written in English letters, the way people type them, including mixed
+# with English.
+#
+# There is no "not sure" value: the app has its own "I am not sure" button
+# on every question (C6).
+
+answers:
+  # fever_days. A patient who says "2 days" may already be on day 3, so 2
+  # days is in the middle value (see the evidence rows in the pathway).
+  fever_under_2_days:
+    label:
+      en: "Less than 2 days (since today or yesterday)"
+      si: "දින 2කට අඩුයි (අද හෝ ඊයේ ඉඳන්)"
+      ta: "2 நாட்களுக்குள் (இன்று அல்லது நேற்று முதல்)"
+    synonyms:
+      en: [since today, since this morning, since last night, since yesterday, one day, 1 day, a day, started today]
+      si: [අද ඉඳන්, අද උදේ ඉඳන්, ඊයේ රෑ ඉඳන්, ඊයේ ඉඳන්, දවසක්, එක දවසයි]
+      ta: [இன்றிலிருந்து, இன்று காலையிலிருந்து, நேற்று இரவு முதல், நேற்றிலிருந்து, ஒரு நாள், நேற்று முதல்]
+      romanised: [ada idan, ada ude idan, iye re idan, iye idan, eeye idan, dawasak, ek dawasai, indru mudhal, inniku mudhal, netru mudhal, nethu irundhu, oru naal]
+  fever_2_to_7_days:
+    label:
+      en: "2 to 7 days"
+      si: "දින 2 සිට 7 දක්වා"
+      ta: "2 முதல் 7 நாட்கள்"
+    synonyms:
+      en: [two days, 2 days, three days, 3 days, four days, five days, six days, a few days, a week]
+      si: [දවස් දෙකක්, දවස් තුනක්, දවස් හතරක්, දවස් පහක්, දවස් හයක්, දවස් කීපයක්, සතියක්]
+      ta: [இரண்டு நாள், மூன்று நாள், நான்கு நாள், ஐந்து நாள், ஆறு நாள், சில நாட்கள், ஒரு வாரம்]
+      romanised: [dawas dekak, dawas dekai, dawas thunak, dawas hatharak, dawas pahak, dawas hayak, dawas kipayak, sathiyak, rendu naal, rendu naala, moonu naal, naalu naal, anju naal, aaru naal, konja naal, oru vaaram]
+  fever_over_7_days:
+    label:
+      en: "More than 7 days"
+      si: "දින 7කට වඩා"
+      ta: "7 நாட்களுக்கு மேல்"
+    synonyms:
+      en: [more than a week, over a week, eight days, ten days, two weeks]
+      si: [සතියකට වඩා, දවස් අටක්, දවස් දහයක්, සති දෙකක්]
+      ta: [ஒரு வாரத்துக்கு மேல், எட்டு நாள், பத்து நாள், இரண்டு வாரம்]
+      romanised: [sathiyakata wada, sathiyakata wediya, dawas atak, dawas dahayak, sathi dekak, oru vaarathukku mela, ettu naal, pathu naal, rendu vaaram]

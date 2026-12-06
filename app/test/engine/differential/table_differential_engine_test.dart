@@ -6,6 +6,7 @@ import 'package:suwa_maga/engine/differential/table_differential_engine.dart';
 import '../../fakes/fakes.dart';
 import 'table_fixtures.dart';
 
+const emergency = UrgencyBand.emergency;
 const today = UrgencyBand.seeDoctorToday;
 const soon = UrgencyBand.seeDoctorSoon;
 const care = UrgencyBand.selfCare;
@@ -959,6 +960,475 @@ void main() {
         final o = outcomeOf(step(p, unsure: {'q1'}, shown: 2));
         expect(o.capped, isTrue);
         expect(o.band, today);
+      });
+    });
+
+    group('once the emergency card is settled (#89)', () {
+      // e, in the emergency band, beside milder causes that each have a
+      // question of their own: t, must-not-miss, s, c, and child for
+      // under-5s. File order puts the milder questions first.
+      Presentation beside(
+        List<Evidence> emergencyRows, {
+        Set<AgeBand> emergencyAges = const {},
+        int cap = 8,
+        bool showPossibleCauses = false,
+      }) => table(
+        causes: [
+          cause(
+            'e',
+            band: emergency,
+            service: 'etu',
+            mustNotMiss: true,
+            test: 'Test e',
+            ageBands: emergencyAges,
+          ),
+          cause('t', band: today, mustNotMiss: true),
+          cause('s', band: soon),
+          cause('c', band: care, service: 'home'),
+          cause('child', band: today, ageBands: {AgeBand.under5}),
+        ],
+        questions: [
+          question('q_s'),
+          question('q_c'),
+          question('q_t'),
+          question('q_child'),
+          question('q_e'),
+        ],
+        evidence: [
+          row({'q_s': 'no'}, rulesOut: ['s']),
+          row({'q_c': 'no'}, rulesOut: ['c']),
+          row({'q_t': 'no'}, rulesOut: ['t']),
+          row({'q_child': 'no'}, rulesOut: ['child']),
+          ...emergencyRows,
+        ],
+        cap: cap,
+        showPossibleCauses: showPossibleCauses,
+      );
+      final ruledOutByQE = [
+        row({'q_e': 'no'}, rulesOut: ['e']),
+      ];
+
+      void expectSettled(EngineStep s, String reason) {
+        final o = outcomeOf(s);
+        expect(o.band, emergency, reason: reason);
+        expect(o.service, 'etu', reason: reason);
+        expect(o.likelyTest?.en, 'Test e', reason: reason);
+        expect(o.capped, isFalse, reason: reason);
+      }
+
+      test('no open question can rule it out: the outcome at once, at every '
+          'age band, with milder causes beside it or none', () {
+        for (final ageBand in AgeBand.values) {
+          for (final sex in Sex.values) {
+            final reason = '${ageBand.json} ${sex.json}';
+            // No row rules e out at all.
+            final s = step(beside(const []), ageBand: ageBand, sex: sex);
+            expectSettled(s, reason);
+            // Every milder cause still stands, warning signs and all (D6).
+            expect(en(outcomeOf(s).warningSigns), [
+              'Sign e',
+              'Sign t',
+              'Sign s',
+              'Sign c',
+              if (ageBand == AgeBand.under5) 'Sign child',
+            ], reason: reason);
+            // The one row that could has been answered otherwise.
+            expectSettled(
+              step(
+                beside(ruledOutByQE),
+                answers: {'q_e': 'yes'},
+                ageBand: ageBand,
+                sex: sex,
+              ),
+              reason,
+            );
+            // Or the patient wasn't sure (C6).
+            expectSettled(
+              step(
+                beside(ruledOutByQE),
+                unsure: {'q_e'},
+                ageBand: ageBand,
+                sex: sex,
+              ),
+              reason,
+            );
+            // With no milder cause left, as before.
+            final none = outcomeOf(
+              step(
+                beside(ruledOutByQE),
+                answers: {
+                  'q_s': 'no',
+                  'q_c': 'no',
+                  'q_t': 'no',
+                  'q_child': 'no',
+                  'q_e': 'yes',
+                },
+                ageBand: ageBand,
+                sex: sex,
+              ),
+            );
+            expect(none.band, emergency, reason: reason);
+            expect(en(none.warningSigns), ['Sign e'], reason: reason);
+          }
+        }
+      });
+
+      test('an emergency cause for one age band settles only that band', () {
+        // e applies only to under-5s, like a baby under 2 months.
+        final p = beside(const [], emergencyAges: {AgeBand.under5});
+        for (final ageBand in AgeBand.values) {
+          final s = step(p, ageBand: ageBand);
+          if (ageBand == AgeBand.under5) {
+            expectSettled(s, ageBand.json);
+          } else {
+            // The milder causes decide the card, and the engine asks as
+            // before: t is must-not-miss (rule 6).
+            expect(asked(s), 'q_t', reason: ageBand.json);
+          }
+        }
+      });
+
+      test('an open question can still rule it out: it is asked, '
+          'must-not-miss first, and the answer that keeps it ends there', () {
+        final p = beside(ruledOutByQE);
+        // Rule 6 as before: questions towards must-not-miss causes first, t
+        // and e both, ties to file order; never q_s or q_c ahead of them.
+        expect(asked(step(p)), 'q_t');
+        expect(asked(step(p, answers: {'q_t': 'yes'})), 'q_e');
+        expect(asked(step(p, answers: {'q_t': 'no'})), 'q_e');
+        // e can't go now: the card is settled though q_s and q_c are open.
+        for (final t in ['yes', 'no']) {
+          expectSettled(step(p, answers: {'q_t': t, 'q_e': 'yes'}), t);
+        }
+        // e gone: a lower band asks as before, even questions that can't
+        // change its band and service, since they still change the warning
+        // signs (D6) and possible causes (D9).
+        expect(asked(step(p, answers: {'q_t': 'yes', 'q_e': 'no'})), 'q_s');
+        expect(
+          asked(step(p, answers: {'q_t': 'yes', 'q_e': 'no', 'q_s': 'no'})),
+          'q_c',
+        );
+      });
+
+      test('one emergency cause that can\'t go settles the card, though a '
+          'question could still rule out another', () {
+        final p = table(
+          causes: [
+            cause('e1', band: emergency, service: 'etu', mustNotMiss: true),
+            cause('e2', band: emergency, service: 'etu', mustNotMiss: true),
+            cause('s', band: soon),
+          ],
+          questions: [question('q_s'), question('q1'), question('q2')],
+          evidence: [
+            row({'q_s': 'no'}, rulesOut: ['s']),
+            row({'q1': 'no'}, rulesOut: ['e1']),
+            row({'q2': 'no'}, rulesOut: ['e2']),
+          ],
+        );
+        expect(asked(step(p)), 'q1');
+        expect(outcomeOf(step(p, answers: {'q1': 'yes'})).band, emergency);
+        expect(asked(step(p, answers: {'q1': 'no'})), 'q2');
+        expect(
+          outcomeOf(step(p, answers: {'q1': 'no', 'q2': 'yes'})).capped,
+          isFalse,
+        );
+        expect(asked(step(p, answers: {'q1': 'no', 'q2': 'no'})), 'q_s');
+      });
+
+      test('emergency causes on more than one service: asks as before', () {
+        // e_other, must-not-miss, leads; ruled out, e_etu leads and the
+        // service changes. Which questions could change the lead isn't
+        // worked out: every open question stays open.
+        final p = table(
+          causes: [
+            cause('e_etu', band: emergency, service: 'etu'),
+            cause(
+              'e_other',
+              band: emergency,
+              service: 'other',
+              mustNotMiss: true,
+            ),
+            cause('s', band: soon),
+          ],
+          questions: [question('q_s'), question('q_other')],
+          evidence: [
+            row({'q_s': 'no'}, rulesOut: ['s']),
+            row({'q_other': 'no'}, rulesOut: ['e_other']),
+          ],
+        );
+        expect(asked(step(p)), 'q_other');
+        expect(asked(step(p, answers: {'q_other': 'yes'})), 'q_s');
+        expect(
+          outcomeOf(step(p, answers: {'q_other': 'yes', 'q_s': 'yes'})).service,
+          'other',
+        );
+        // e_other gone, the one emergency cause left is on one service and
+        // nothing rules it out: settled, though q_s is still open.
+        final o = outcomeOf(step(p, answers: {'q_other': 'no'}));
+        expect(o.band, emergency);
+        expect(o.service, 'etu');
+        expect(o.capped, isFalse);
+      });
+
+      group('emergency causes on one service with different likely tests: '
+          'asks as before until one test is left (D4)', () {
+        // Like dengue with warning signs and malaria after travel on the
+        // fever pathway: both at the emergency unit, each with its own test.
+        // Each yes gives its cause a point, and the lead gives the test.
+        Presentation twoTests({String malariaTest = 'Parasites'}) => table(
+          causes: [
+            cause(
+              'dengue',
+              band: emergency,
+              service: 'etu',
+              mustNotMiss: true,
+              test: 'FBC',
+            ),
+            cause(
+              'malaria',
+              band: emergency,
+              service: 'etu',
+              mustNotMiss: true,
+              test: malariaTest,
+            ),
+            cause('t', band: today, mustNotMiss: true),
+            cause('s', band: soon),
+          ],
+          questions: [
+            question('q_signs'),
+            question('q_travel'),
+            question('q_t'),
+            question('q_s'),
+          ],
+          evidence: [
+            row({'q_signs': 'no'}, rulesOut: ['dengue']),
+            row({'q_signs': 'yes'}, supports: ['dengue']),
+            row({'q_travel': 'no'}, rulesOut: ['malaria']),
+            row({'q_travel': 'yes'}, supports: ['malaria']),
+            row({'q_t': 'no'}, rulesOut: ['t']),
+            row({'q_s': 'no'}, rulesOut: ['s']),
+          ],
+        );
+        final p = twoTests();
+
+        test('the review of #91: travel typed first, malaria can\'t go but '
+            'dengue can, so its question is asked and can change the '
+            'test', () {
+          const travel = {'q_travel': 'yes'};
+          expect(asked(step(p, answers: travel)), 'q_signs');
+          // Yes: both stay, tied on points, and dengue leads by file order.
+          final yes = outcomeOf(
+            step(
+              p,
+              answers: {
+                ...travel,
+                'q_signs': 'yes',
+                'q_t': 'yes',
+                'q_s': 'yes',
+              },
+            ),
+          );
+          expect(yes.band, emergency);
+          expect(yes.likelyTest?.en, 'FBC');
+          // With one test for both, the same answer settles it at once.
+          final same = outcomeOf(
+            step(twoTests(malariaTest: 'FBC'), answers: travel),
+          );
+          expect(same.band, emergency);
+          expect(same.likelyTest?.en, 'FBC');
+          expect(same.capped, isFalse);
+        });
+
+        test('settled once one is ruled out and the other can\'t go', () {
+          for (final (answers, likelyTest) in [
+            ({'q_travel': 'yes', 'q_signs': 'no'}, 'Parasites'),
+            ({'q_signs': 'yes', 'q_travel': 'no'}, 'FBC'),
+          ]) {
+            final o = outcomeOf(step(p, answers: answers));
+            expect(o.band, emergency, reason: '$answers');
+            expect(o.service, 'etu', reason: '$answers');
+            expect(o.likelyTest?.en, likelyTest, reason: '$answers');
+            expect(o.capped, isFalse, reason: '$answers');
+          }
+        });
+
+        test('both still standing on different tests: asks as before, on '
+            'the button path too', () {
+          expect(asked(step(p)), 'q_signs');
+          expect(asked(step(p, answers: {'q_signs': 'yes'})), 'q_travel');
+          expect(
+            asked(step(p, answers: {'q_signs': 'yes', 'q_travel': 'yes'})),
+            'q_t',
+          );
+        });
+      });
+
+      group('through ask_if gates', () {
+        // e goes only through f, behind g2, behind g1 (#55).
+        final chain = beside([
+          row({'f': 'no'}, rulesOut: ['e']),
+        ]);
+        final p = table(
+          causes: chain.differentials,
+          questions: [
+            ...chain.questions,
+            question('g1'),
+            question('g2', askIf: {'g1': 'yes'}),
+            question('f', askIf: {'g2': 'yes'}),
+          ],
+          evidence: chain.evidence,
+        );
+
+        test('a gate on the way, at any depth, keeps it going: towards a '
+            'must-not-miss cause, so ahead of the milder questions', () {
+          const t = {'q_t': 'yes'};
+          expect(asked(step(p, answers: t)), 'g1');
+          expect(asked(step(p, answers: {...t, 'g1': 'yes'})), 'g2');
+          expect(
+            asked(step(p, answers: {...t, 'g1': 'yes', 'g2': 'yes'})),
+            'f',
+          );
+          expect(
+            asked(
+              step(p, answers: {...t, 'g1': 'yes', 'g2': 'yes', 'f': 'no'}),
+            ),
+            'q_s',
+          );
+        });
+
+        test('settled once a gate anywhere on the way is answered otherwise '
+            'or unsure, or f keeps e', () {
+          for (final (answers, unsure) in [
+            ({'g1': 'no'}, <String>{}),
+            ({'g1': 'yes', 'g2': 'no'}, <String>{}),
+            (<String, String>{}, {'g1'}),
+            ({'g1': 'yes'}, {'g2'}),
+            ({'g1': 'yes', 'g2': 'yes'}, {'f'}),
+            ({'g1': 'yes', 'g2': 'yes', 'f': 'yes'}, <String>{}),
+          ]) {
+            expectSettled(
+              step(p, answers: answers, unsure: unsure),
+              '$answers $unsure',
+            );
+          }
+        });
+
+        test('settled at once when the rows that would rule out two '
+            'emergency causes need one gate answered two ways', () {
+          Presentation clash({required String q2Gate}) => table(
+            causes: [
+              cause('e1', band: emergency, service: 'etu', mustNotMiss: true),
+              cause('e2', band: emergency, service: 'etu', mustNotMiss: true),
+              cause('s', band: soon),
+            ],
+            questions: [
+              question('q_s'),
+              question('h'),
+              question('q1', askIf: {'h': 'yes'}),
+              question('q2', askIf: {'h': q2Gate}),
+            ],
+            evidence: [
+              row({'q_s': 'no'}, rulesOut: ['s']),
+              row({'q1': 'no'}, rulesOut: ['e1']),
+              row({'q2': 'no'}, rulesOut: ['e2']),
+            ],
+          );
+          // h: yes reaches q1, h: no q2: no answers rule out both.
+          expect(outcomeOf(step(clash(q2Gate: 'no'))).band, emergency);
+          // Without the clash, h opens the way to both.
+          final open = clash(q2Gate: 'yes');
+          expect(asked(step(open)), 'h');
+          expect(asked(step(open, answers: {'h': 'yes'})), 'q1');
+          expect(outcomeOf(step(open, answers: {'h': 'no'})).band, emergency);
+        });
+      });
+
+      test('screening questions still come first (rule 3)', () {
+        final p = table(
+          causes: beside(const []).differentials,
+          questions: [question('s1', askFirst: true), question('q_s')],
+          evidence: [
+            row({'q_s': 'no'}, rulesOut: ['s']),
+          ],
+        );
+        expect(asked(step(p)), 's1');
+        expect(asked(step(p, shown: 20)), 's1');
+        expectSettled(step(p, answers: {'s1': 'no'}), 'screened');
+      });
+
+      group('the cap (C11, rule 7)', () {
+        final p = beside(ruledOutByQE, cap: 2);
+
+        test('settled at or past the cap: the cap didn\'t end it', () {
+          for (final shown in [2, 5]) {
+            expectSettled(
+              step(p, answers: {'q_e': 'yes'}, shown: shown),
+              '$shown',
+            );
+          }
+        });
+
+        test('not settled at the cap: capped as before, weighing the '
+            'not-covered card, whose band can\'t beat emergency', () {
+          // Nothing answered yet: q_e could still rule e out, and rows
+          // that agree could rule out every cause.
+          for (final shown in [2, 5]) {
+            for (final notCoveredBand in [soon, emergency]) {
+              final reason = '$shown ${notCoveredBand.json}';
+              final o = outcomeOf(
+                step(
+                  p,
+                  shown: shown,
+                  notCoveredBand: notCoveredBand,
+                  notCoveredService: 'general',
+                ),
+              );
+              expect(o.capped, isTrue, reason: reason);
+              expect(o.band, emergency, reason: reason);
+              // On a tie the lead cause keeps service and test.
+              expect(o.service, 'etu', reason: reason);
+              expect(o.likelyTest?.en, 'Test e', reason: reason);
+              expect(en(o.warningSigns), [
+                'Sign e',
+                'Sign t',
+                'Sign s',
+                'Sign c',
+                'Not-covered sign',
+              ], reason: reason);
+              expect(o.possibleCauseIds, isEmpty, reason: reason);
+            }
+          }
+        });
+      });
+
+      test('the card builder shows the settled outcome as an emergency-band '
+          'card with no possible causes, even with the line on (D9)', () {
+        final p = beside(const [], showPossibleCauses: true);
+        final content = bundle(
+          [p],
+          directory: [
+            facility('f_opd', ['opd']),
+            facility('f_etu', ['etu']),
+          ],
+        );
+        final o = outcomeOf(
+          TableDifferentialEngine(content).next(
+            EngineInput(
+              presentationId: p.id,
+              answers: const {},
+              ageBand: AgeBand.age18To64,
+              sex: Sex.female,
+              questionsShown: 0,
+            ),
+          ),
+        );
+        expect(o.possibleCauseIds, ['e', 't', 's']);
+        final card = ContentCardBuilder(content)
+            .outcome(presentation: p, result: o, answers: const {});
+        expect(card.band, emergency);
+        expect([for (final f in card.facilities) f.id], ['f_etu']);
+        expect(card.possibleCauses, isEmpty);
+        expect(card.capped, isFalse);
       });
     });
   });

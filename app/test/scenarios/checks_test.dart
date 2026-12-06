@@ -18,6 +18,27 @@ import 'support/suite.dart';
 final _content = fixtureContent(model: readModelSpec(repoRoot()));
 final _banned = readBannedTerms(repoRoot())!;
 
+/// The emergency unit's service, as the card builder names it.
+final _etu = ContentCardBuilder(_content).emergencyService;
+
+RoutingReport _report({Iterable<String> redFlagRules = const []}) =>
+    RoutingReport(
+      routingThreshold,
+      emergencyService: _etu,
+      redFlagRules: redFlagRules,
+    );
+
+/// The emergency card, as routing sees it.
+final Routing _emergencyCard = (
+  band: UrgencyBand.emergency,
+  service: _etu,
+  emergencyCard: true,
+);
+
+/// An outcome card in [band] at [service], as routing sees it.
+Routing _card(UrgencyBand band, [String service = 'opd']) =>
+    (band: band, service: service, emergencyCard: false);
+
 Scenario _scenario({
   String id = 'check',
   String? presentation = 'fever',
@@ -33,6 +54,7 @@ Scenario _scenario({
   Map<String, String>? extracted,
   UrgencyBand band = UrgencyBand.seeDoctorToday,
   String? redFlag,
+  bool? capped,
   List<String>? questions,
   Set<String> tags = const {},
 }) => Scenario(
@@ -47,7 +69,12 @@ Scenario _scenario({
   answers: answers,
   notSure: notSure,
   tags: tags,
-  expect: ScenarioExpect(band: band, redFlag: redFlag, questions: questions),
+  expect: ScenarioExpect(
+    band: band,
+    redFlag: redFlag,
+    capped: capped,
+    questions: questions,
+  ),
 );
 
 /// The cough interview that ends on the cap with three causes standing.
@@ -60,6 +87,30 @@ final _coughCapped = _scenario(
     'night_sweats': 'yes',
     'wheeze': 'yes',
   },
+);
+
+/// An under-5 with a cough and a wheeze, expecting the outcome card in the
+/// emergency band: the cough table's emergency-band cause still stands, and
+/// once the wheeze is in nothing can rule it out, so the card is settled
+/// before the cap (T41). [answers] replace some of the answers.
+Scenario _coughEmergencyBand({
+  Map<String, String> answers = const {},
+  String? redFlag = noRedFlag,
+  bool? capped,
+}) => _scenario(
+  presentation: 'cough_breathing',
+  ageBand: AgeBand.under5,
+  answers: {
+    'breathing_hard': 'no',
+    'cough_weeks': '1_to_3_weeks',
+    'phlegm': 'yes',
+    'night_sweats': 'yes',
+    'wheeze': 'yes',
+    ...answers,
+  },
+  band: UrgencyBand.emergency,
+  redFlag: redFlag,
+  capped: capped,
 );
 
 Future<List<String>> _problems(
@@ -150,8 +201,103 @@ void main() {
         runProblems(run, banned: _banned),
         contains('red flag missed: expected the emergency card, got self_care'),
       );
-      final report = RoutingReport(routingThreshold)..add(s, run.band);
+      final report = _report()..add(s, run.routing);
       expect(report.failures.first, startsWith('red flags: 0 of 1'));
+    });
+
+    testWidgets('red_flag none in the emergency band passes on the outcome '
+        'card in that band, at the emergency unit, with no possible causes '
+        '(D4, D9)', (tester) async {
+      final run = await ScenarioRunner(_content)
+          .run(tester, _coughEmergencyBand());
+
+      expect(runProblems(run, banned: _banned), isEmpty, reason: '$run');
+      expect(run.emergency, isNull);
+      expect(run.routing, _card(UrgencyBand.emergency, _etu));
+      expect(fixtureCough.showPossibleCauses, isTrue);
+      expect(run.outcome!.possibleCauses, isEmpty);
+      final report = _report()..add(run.scenario, run.routing);
+      expect(report.disagreements, isEmpty);
+      expect(report.summary, contains('routing 1 of 1 (100%)'));
+    });
+
+    testWidgets('red_flag none in the emergency band fails on the emergency '
+        'card, on a lower band, or at another service', (tester) async {
+      final runner = ScenarioRunner(_content);
+
+      final onCard = await runner.run(
+        tester,
+        _coughEmergencyBand(answers: const {'breathing_hard': 'yes'}),
+      );
+      expect(
+        runProblems(onCard, banned: _banned),
+        containsAll([
+          'expected the outcome card in the emergency band at etu, got the '
+              'emergency card',
+          'expected red flag none, got rf_breathing_hard',
+        ]),
+      );
+
+      final lower = await runner.run(
+        tester,
+        _coughEmergencyBand(answers: const {'wheeze': 'no'}),
+      );
+      expect(lower.outcome?.band, UrgencyBand.seeDoctorToday);
+      expect(
+        runProblems(lower, banned: _banned),
+        contains(
+          'expected the outcome card in the emergency band at etu, got '
+          'see_doctor_today',
+        ),
+      );
+
+      final report = _report()
+        ..add(onCard.scenario, onCard.routing)
+        ..add(lower.scenario, lower.routing);
+      expect(report.disagreements, [
+        'check (buttons): expected the outcome card in the emergency band at '
+            'etu, got the emergency card (another card)',
+        'check (buttons): expected the outcome card in the emergency band at '
+            'etu, got see_doctor_today (LESS urgent)',
+      ]);
+
+      expect(
+        await _problems(
+          tester,
+          _coughEmergencyBand(),
+          cards: _Cards((c, _) => _with(c, service: 'opd')),
+        ),
+        contains(
+          'expected the outcome card in the emergency band at etu, got one '
+          'at opd',
+        ),
+      );
+    });
+
+    testWidgets('a red-flag scenario that ends on the outcome card in the '
+        'emergency band fails, and the routing report counts it', (
+      tester,
+    ) async {
+      final run = await ScenarioRunner(_content)
+          .run(tester, _coughEmergencyBand(redFlag: null));
+
+      expect(
+        runProblems(run, banned: _banned),
+        contains(
+          'red flag missed: expected the emergency card, got the outcome '
+          'card in the emergency band at etu',
+        ),
+      );
+      final report = _report()..add(run.scenario, run.routing);
+      expect(
+        report.failures.first,
+        'red flags: 0 of 1 (0%); every one must escalate',
+      );
+      expect(
+        report.disagreements.single,
+        'check (buttons): expected the emergency card, got the outcome card '
+        'in the emergency band at etu (another card)',
+      );
     });
 
     testWidgets('the wrong rule, the wrong questions or an unanswered question '
@@ -272,6 +418,25 @@ void main() {
       );
     });
 
+    testWidgets('possible causes on the outcome card in the emergency band '
+        'fail (D9)', (tester) async {
+      final problems = await _problems(
+        tester,
+        _coughEmergencyBand(),
+        cards: _Cards(
+          (c, p) => _with(
+            c,
+            possibleCauses: [
+              p.differentials[0].label,
+              p.differentials[2].label,
+            ],
+          ),
+        ),
+      );
+
+      expect(problems, ['possible causes on an emergency-band card (D9)']);
+    });
+
     testWidgets('card text naming a medicine and a dose, or a cause, or not '
         'from the content, fails', (tester) async {
       final problems = await _problems(
@@ -363,6 +528,24 @@ void main() {
           'wheeze was asked as question 5, past the cap of 4, and is not a '
           'screening question (C11)',
         ),
+      );
+    });
+
+    testWidgets('expecting the cap when the emergency-band card settles '
+        'first, or no cap when the cap ends it, fails (C11)', (tester) async {
+      expect(await _problems(tester, _coughEmergencyBand(capped: true)), [
+        'expected the cap to end it',
+      ]);
+      expect(
+        await _problems(
+          tester,
+          _scenario(
+            presentation: 'cough_breathing',
+            answers: _coughCapped.answers,
+            capped: false,
+          ),
+        ),
+        ['the cap ended it'],
       );
     });
 
@@ -605,10 +788,13 @@ void main() {
         band: band ?? UrgencyBand.selfCare,
       );
       RoutingReport report(int agree, int disagree, {String? text}) {
-        final r = RoutingReport(routingThreshold)
-          ..add(s(-1, band: UrgencyBand.emergency), UrgencyBand.emergency);
+        final r = _report()
+          ..add(s(-1, band: UrgencyBand.emergency), _emergencyCard);
         for (var i = 0; i < agree + disagree; i++) {
-          r.add(s(i, text: text), i < agree ? UrgencyBand.selfCare : null);
+          r.add(
+            s(i, text: text),
+            i < agree ? _card(UrgencyBand.selfCare) : null,
+          );
         }
         return r;
       }
@@ -619,14 +805,14 @@ void main() {
         'buttons: 9 of 11 (82%); each script must reach 90%',
       ]);
 
-      final mixed = RoutingReport(routingThreshold)
-        ..add(s(-1, band: UrgencyBand.emergency), UrgencyBand.emergency);
+      final mixed = _report()
+        ..add(s(-1, band: UrgencyBand.emergency), _emergencyCard);
       for (var i = 0; i < 18; i++) {
-        mixed.add(s(i), UrgencyBand.selfCare);
+        mixed.add(s(i), _card(UrgencyBand.selfCare));
       }
       mixed
-        ..add(s(18, text: 'una'), UrgencyBand.selfCare)
-        ..add(s(19, text: 'una'), UrgencyBand.seeDoctorToday);
+        ..add(s(18, text: 'una'), _card(UrgencyBand.selfCare))
+        ..add(s(19, text: 'una'), _card(UrgencyBand.seeDoctorToday));
       expect(mixed.failures, [
         'romanised: 1 of 2 (50%); each script must reach 90%',
       ]);
@@ -636,15 +822,98 @@ void main() {
         '(more urgent)',
       );
 
-      final missed = RoutingReport(routingThreshold);
+      final missed = _report();
       for (var i = 0; i < 19; i++) {
-        missed.add(s(i), UrgencyBand.selfCare);
+        missed.add(s(i), _card(UrgencyBand.selfCare));
       }
-      missed.add(s(19, band: UrgencyBand.emergency), UrgencyBand.selfCare);
+      missed.add(
+        s(19, band: UrgencyBand.emergency),
+        _card(UrgencyBand.selfCare),
+      );
       expect(missed.failures, [
         'red flags: 0 of 1 (0%); every one must escalate',
       ]);
       expect(missed.disagreements.single, contains('(LESS urgent)'));
+    });
+
+    test('in the emergency band, routing compares the card and the service: '
+        'the emergency card for a red-flag scenario, the outcome card at the '
+        'emergency unit for red_flag none', () {
+      const emergency = UrgencyBand.emergency;
+      final card = _scenario(id: 'card', band: emergency);
+      final rule = _scenario(id: 'rule', band: emergency, redFlag: 'rf_a');
+      final outcome = _scenario(
+        id: 'outcome',
+        band: emergency,
+        redFlag: noRedFlag,
+      );
+
+      final agree = _report()
+        ..add(card, _emergencyCard)
+        ..add(rule, _emergencyCard)
+        ..add(outcome, _card(emergency, _etu));
+      expect(agree.failures, isEmpty);
+      expect(agree.disagreements, isEmpty);
+
+      final disagree = _report()
+        ..add(card, _card(emergency, _etu))
+        ..add(outcome, _emergencyCard)
+        ..add(outcome, _card(emergency))
+        ..add(outcome, _card(UrgencyBand.seeDoctorToday))
+        ..add(outcome, null);
+      expect(disagree.disagreements, [
+        'card (buttons): expected the emergency card, got the outcome card in '
+            'the emergency band at etu (another card)',
+        'outcome (buttons): expected the outcome card in the emergency band '
+            'at etu, got the emergency card (another card)',
+        'outcome (buttons): expected the outcome card in the emergency band '
+            'at etu, got the outcome card in the emergency band at opd '
+            '(another service)',
+        'outcome (buttons): expected the outcome card in the emergency band '
+            'at etu, got see_doctor_today (LESS urgent)',
+        'outcome (buttons): expected the outcome card in the emergency band '
+            'at etu, got no card (no card)',
+      ]);
+      expect(disagree.failures, [
+        'red flags: 0 of 1 (0%); every one must escalate',
+        'routing: 0 of 5 (0%); at least 90% must agree with the scenarios',
+        'buttons: 0 of 5 (0%); each script must reach 90%',
+      ]);
+    });
+
+    test('the red-flag count and the rules with a scenario count only '
+        'red-flag scenarios, never the outcome card in the emergency band', () {
+      const emergency = UrgencyBand.emergency;
+      final outcome = _scenario(
+        id: 'outcome',
+        band: emergency,
+        redFlag: noRedFlag,
+      );
+
+      final report = _report(redFlagRules: ['rf_a'])
+        ..add(outcome, _card(emergency, _etu));
+      expect(report.failures, [
+        'no red-flag scenario: at least one must expect the emergency card',
+      ]);
+      expect(report.summary, contains('red flags 0 of 0'));
+
+      // The outcome scenario's run fired rf_a and ended on the emergency
+      // card: it fails, and covers no rule.
+      report.add(outcome, _emergencyCard, firedRule: 'rf_a');
+      expect(report.rulesWithNoScenario, ['rf_a']);
+      expect(report.summary, contains('red flags 0 of 0'));
+
+      report.add(
+        _scenario(id: 'card', band: emergency),
+        _emergencyCard,
+        firedRule: 'rf_a',
+      );
+      expect(report.rulesWithNoScenario, isEmpty);
+      expect(report.summary, contains('red flags 1 of 1 (100%)'));
+      expect(report.failures, [
+        'routing: 2 of 3 (67%); at least 90% must agree with the scenarios',
+        'buttons: 2 of 3 (67%); each script must reach 90%',
+      ]);
     });
 
     test('routing with no scenarios, or no red-flag scenario, fails; '
@@ -653,23 +922,18 @@ void main() {
           _scenario(id: 's$i', band: band);
       const emergency = UrgencyBand.emergency;
 
-      expect(RoutingReport(routingThreshold).failures, [
+      expect(_report().failures, [
         'no assessment scenarios: nothing was checked',
       ]);
 
-      final noRedFlag = RoutingReport(routingThreshold)
-        ..add(s(0), UrgencyBand.selfCare);
+      final noRedFlag = _report()..add(s(0), _card(UrgencyBand.selfCare));
       expect(noRedFlag.failures, [
         'no red-flag scenario: at least one must expect the emergency card',
       ]);
 
-      final coverage =
-          RoutingReport(
-              routingThreshold,
-              redFlagRules: ['rf_a', 'rf_b', 'rf_c'],
-            )
-            ..add(s(0, band: emergency), emergency, firedRule: 'rf_b')
-            ..add(s(1), UrgencyBand.selfCare);
+      final coverage = _report(redFlagRules: ['rf_a', 'rf_b', 'rf_c'])
+        ..add(s(0, band: emergency), _emergencyCard, firedRule: 'rf_b')
+        ..add(s(1), _card(UrgencyBand.selfCare));
       expect(coverage.failures, isEmpty);
       expect(coverage.rulesWithNoScenario, ['rf_a', 'rf_c']);
       expect(
@@ -677,21 +941,21 @@ void main() {
         contains('red-flag rules with no scenario: rf_a, rf_c'),
       );
       coverage
-        ..add(s(2, band: emergency), emergency, firedRule: 'rf_a')
-        ..add(s(3, band: emergency), emergency, firedRule: 'rf_c');
+        ..add(s(2, band: emergency), _emergencyCard, firedRule: 'rf_a')
+        ..add(s(3, band: emergency), _emergencyCard, firedRule: 'rf_c');
       expect(coverage.rulesWithNoScenario, isEmpty);
       expect(coverage.summary, contains('every red-flag rule has a scenario'));
     });
 
     test('the routing report tallies each tag, and never fails on one', () {
-      final report = RoutingReport(routingThreshold)
+      final report = _report()
         ..add(
           _scenario(
             id: 't0',
             band: UrgencyBand.emergency,
             tags: const {'needs_review'},
           ),
-          UrgencyBand.emergency,
+          _emergencyCard,
         )
         ..add(
           _scenario(
@@ -699,7 +963,7 @@ void main() {
             band: UrgencyBand.selfCare,
             tags: const {'needs_review', 'rural'},
           ),
-          UrgencyBand.seeDoctorSoon,
+          _card(UrgencyBand.seeDoctorSoon),
         );
 
       expect(

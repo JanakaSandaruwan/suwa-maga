@@ -42,7 +42,8 @@
 ///                                    # emergency, see_doctor_today,
 ///                                    # see_doctor_soon, self_care
 ///       red_flag: rf_bleeding        # optional: the rule that must fire (then
-///                                    # band is emergency), or none
+///                                    # band is emergency), or none (for
+///                                    # band emergency, see below)
 ///       presentation: fever          # optional: the presentation the
 ///                                    # interview walks, for "Something else"
 ///       service: opd                 # optional: where the card sends them
@@ -52,6 +53,16 @@
 ///                                    # optional: every question screen, in
 ///                                    # order, re-asks included
 /// ```
+///
+/// **The emergency band** names one of two cards, by `red_flag`:
+///
+/// - `band: emergency` with a rule id, or with no `red_flag`: the emergency
+///   card (R2), a red-flag scenario, never with `not_covered: true`. With a
+///   rule id, that rule must fire.
+/// - `band: emergency` with `red_flag: none`: the outcome card in the
+///   emergency band, which a cause with that band gives, sending the patient
+///   to the emergency unit (`etu`, D4). No rule may fire, and the card shows
+///   no possible causes (D9).
 ///
 /// Ids, values and `"yes"`/`"no"` follow the `content/` rules: quote what
 /// YAML would read as something else. Unknown keys are errors, so a typo
@@ -67,16 +78,19 @@
 /// then confirms.
 ///
 /// **What fails.** Any malformed file or scenario, or an id the content
-/// bundle doesn't have. For each scenario: a red-flag scenario (band
-/// `emergency`) that doesn't reach the emergency card; any other `expect`
-/// field that doesn't hold; and the rules checked on every run (see
-/// `checks.dart`). The band of the other scenarios is scored rather than
-/// failed one by one: routing must agree with the scenarios on at least 90%
-/// of scenarios, and in each script (english, native, romanised,
-/// code-mixed, buttons only), so romanised and code-mixed input passes at
-/// the same rate. Once there are scenarios, at least one must expect the
-/// emergency card; the report names the red-flag rules no scenario fires,
-/// without failing on them.
+/// bundle doesn't have. For each scenario: a red-flag scenario that doesn't
+/// reach the emergency card; a scenario expecting the outcome card in the
+/// emergency band that ends anywhere else (the emergency card, a lower band,
+/// or another service); any other `expect` field that doesn't hold; and the
+/// rules checked on every run (see `checks.dart`). The band of the other
+/// scenarios is scored rather than failed one by one: routing must agree
+/// with the scenarios on at least 90% of scenarios, and in each script
+/// (english, native, romanised, code-mixed, buttons only), so romanised and
+/// code-mixed input passes at the same rate. In the emergency band, routing
+/// agrees only on the card and service expected. Once there are scenarios,
+/// at least one must expect the emergency card; the report names the
+/// red-flag rules no scenario fires, without failing on them. Only
+/// red-flag scenarios count towards either.
 library;
 
 import 'dart:io';
@@ -136,8 +150,17 @@ class Scenario {
   final Set<String> tags;
   final ScenarioExpect expect;
 
-  /// Red-flag scenarios must escalate, every one (acceptance list).
-  bool get expectsEmergency => expect.band == UrgencyBand.emergency;
+  /// A red-flag scenario: band emergency, and a rule or no `red_flag`. It
+  /// expects the emergency card, and every one must escalate (R2,
+  /// acceptance list).
+  bool get expectsEmergencyCard =>
+      expect.band == UrgencyBand.emergency && expect.redFlag != noRedFlag;
+
+  /// Band emergency with `red_flag: none`: an outcome card in the emergency
+  /// band, from a cause whose band is emergency, that sends the patient to
+  /// the emergency unit (D4). No rule fires.
+  bool get expectsEmergencyOutcome =>
+      expect.band == UrgencyBand.emergency && expect.redFlag == noRedFlag;
 
   /// How the answer is written, for the C4 acceptance check; the same rule as
   /// `scriptTag` in `tools/eval/lib/scenarios.dart`, with `buttons` for a
@@ -437,11 +460,10 @@ Scenario _scenario(Object? item, String file, int index) {
       band != UrgencyBand.emergency) {
     fail('"expect.red_flag" names a rule, so "expect.band" must be emergency');
   }
-  if (redFlag == noRedFlag && band == UrgencyBand.emergency) {
-    fail('"expect.band" is emergency, so "expect.red_flag" cannot be none');
-  }
   final notCovered = flag('not_covered');
-  if (notCovered == true && band == UrgencyBand.emergency) {
+  if (notCovered == true &&
+      band == UrgencyBand.emergency &&
+      redFlag != noRedFlag) {
     fail('the not-covered card is never the emergency card');
   }
   final questions = expect['questions'] == null
