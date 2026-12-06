@@ -33,10 +33,16 @@ import '../../core/contracts/contracts.dart';
 ///   way to each of its questions not yet answered to the answers assumed
 ///   so far, and fails on the first question given two answers. So a later
 ///   row whose questions need a gate answered the other way doesn't agree.
+/// - Rule 5 also stops once the emergency card is settled (#89): every
+///   emergency-band cause left has one service and one likely test, and no
+///   answers still possible rule them all out, so nothing asked could change
+///   the card's band, service or test. Only the emergency band;
+///   `_Walk._emergencySettled` says why. The contract's rule 5 text and
+///   docs/architecture.md don't say this yet: #92 tracks that.
 /// - [EngineOutcome.capped] is true only when the cap ended the interview:
 ///   a question was still open, which with a shared band and service means
 ///   one whose answer could still be needed to rule out every remaining
-///   cause.
+///   cause, and the emergency card wasn't settled.
 /// - At the cap, answers still possible could leave no cause when rows that
 ///   agree, as defined for a shared band, rule out every remaining cause.
 ///   It is the search rule 5 runs on a shared band, without asking that one
@@ -151,7 +157,11 @@ class _Walk {
       for (final q in table.questions)
         if (_isOpen(q) && (!shared || _couldRuleOutAll(q))) q,
     ];
-    if (open.isEmpty) return _outcome(capped: false);
+    // Once the emergency card is settled (#89), its band, service and likely
+    // test are fixed. Later answers could change only its warning signs
+    // (D6), of which stopping now leaves a superset, and the doctor summary
+    // (D7). So stop, even with questions still open. The cap didn't end it.
+    if (open.isEmpty || _emergencySettled()) return _outcome(capped: false);
     if (questionsShown >= table.questionCap) {
       // At the cap, the not-covered card could still have followed if rows
       // that agree rule out every remaining cause; rule 7 weighs it then.
@@ -202,6 +212,49 @@ class _Walk {
       if (ask != null) return ask;
     }
     return null;
+  }
+
+  /// Whether the emergency card is settled (#89): an emergency-band cause is
+  /// left, every emergency-band cause left has the same service and the same
+  /// likely test, and no answers still possible rule them all out. That is
+  /// the search the cap runs before weighing the not-covered card: rows that
+  /// agree with one another and with the answers held, gates on the way
+  /// followed to any depth.
+  ///
+  /// Emergency is the most urgent band, so whatever else is answered the
+  /// card keeps it, and the lead cause, whichever emergency cause it is,
+  /// gives the same service and likely test (D4). Later answers could change
+  /// only two things on the card. The warning signs (D6): every remaining
+  /// cause adds its own, so stopping now leaves a superset of the signs a
+  /// longer interview would show. And the doctor summary (D7), which lists
+  /// the answers given, so it has fewer lines. Asking on would only delay "go
+  /// now" (E3).
+  ///
+  /// While answers could still rule them all out, or the emergency causes
+  /// left differ in service or likely test, nothing changes: every open
+  /// question stays open and rule 6 orders them as before. With a service or
+  /// test that differs, an answer could still change which cause leads, by a
+  /// rule-out or by points, and with it what the card says.
+  ///
+  /// Only the emergency band, the narrowest change that ends the delay. On a
+  /// lower band later answers still change the card: ruling a milder cause
+  /// out takes its warning signs off (D6) and, once a clinician switches the
+  /// line on, its name out of the possible causes (D9), and nobody is waiting
+  /// to leave for the emergency unit. A card in the emergency band shows no
+  /// possible causes (D9).
+  ///
+  /// The not-covered card at the cap (rule 7) is never lost: once no answers
+  /// could rule out every emergency cause, none could leave no cause, so the
+  /// cap would not have weighed it, and its band can't be more urgent.
+  bool _emergencySettled() {
+    final emergency = [
+      for (final d in tally.remaining)
+        if (d.band == UrgencyBand.emergency) d,
+    ];
+    if (emergency.isEmpty) return false;
+    final cards = {for (final d in emergency) (d.service, d.likelyTest)};
+    if (cards.length > 1) return false;
+    return !_cover({for (final d in emergency) d.id}, held, (_) => true);
   }
 
   /// Not answered, not unsure, and its `ask_if` holds in [answers].
