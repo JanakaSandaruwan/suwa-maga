@@ -1,0 +1,4 @@
+/* What iOS shows when the app first asks for the microphone, for a spoken
+   answer (C3). Tamil for the sentence in en.lproj/InfoPlist.strings.
+   Agent draft awaiting a native speaker (#50). */
+"NSMicrophoneUsageDescription" = "நீங்கள் சொல்லும் பதிலைப் புரிந்துகொள்ள Suwa Maga அதை ஒலிப்பதிவு செய்கிறது. அந்த ஒலிப்பதிவை அது வைத்திருப்பதில்லை.";

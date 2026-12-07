@@ -1,0 +1,5 @@
+/* What iOS shows when the app first asks for the microphone, for a spoken
+   answer (C3). The same sentence is the fallback in Info.plist; a test in
+   app/test/platform/ keeps the two equal. It has to stay true: the clip is
+   deleted as soon as it has been read (voice_recorder.dart). */
+"NSMicrophoneUsageDescription" = "Suwa Maga records your spoken answer so it can understand it. It does not keep the recording.";

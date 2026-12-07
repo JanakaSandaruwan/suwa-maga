@@ -1,8 +1,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Spoken answers (C3): the record plugin asks the patient for the
+         microphone the first time they tap the speak button. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- Backup is off, so the profile and sessions in shared_prefs stay on the
+         phone (P4, X3). allowBackup stops Auto Backup to Google Drive.
+         fullBackupContent covers Android 11 and lower. dataExtractionRules
+         covers Android 12 and later, where some phones still copy an app's
+         data to a new phone when allowBackup is false. -->
     <application
         android:label="Suwa Maga"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -40,6 +51,14 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- The 1990 button (E1) hands tel:1990 to the phone app through
+             url_launcher, which sends it as a VIEW intent. From Android 11 an
+             app sees which apps take an intent only if it lists the intent
+             here. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="tel"/>
         </intent>
     </queries>
 </manifest>
