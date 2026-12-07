@@ -9,12 +9,40 @@
 # The Sinhala (si) and Tamil (ta) labels and synonyms are agent drafts
 # awaiting a native speaker (#50). Romanised synonyms are Sinhala and Tamil
 # written in English letters, the way people type them, including mixed
-# with English.
+# with English. That includes the two values of fever_child_age, which T54
+# (#114) added.
 #
 # There is no "not sure" value: the app has its own "I am not sure" button
 # on every question (C6).
 
 answers:
+  # fever_child_age (T54, #114), asked of under-5s only. A baby of exactly
+  # 2 months is in the older value: IMCI 2014 has the sick young infant
+  # charts "up to 2 months" (PDF p. 44) and the sick child charts from "2
+  # months" (PDF p. 5), and IITT (2020), under-12 chart, says "under 2
+  # months". The labels and synonyms follow the cough pathway's
+  # cough_child_age values (vocabulary/cough_breathing.yaml).
+  fever_age_under_2_months:
+    label:
+      en: "Under 2 months"
+      si: "මාස 2ට අඩුයි"
+      ta: "2 மாதத்துக்குக் குறைவு"
+    synonyms:
+      en: [newborn, a few weeks old, one month old, six weeks old]
+      si: [අලුත උපන්, සති කිහිපයක බබා, මාසයක බබා]
+      ta: [பிறந்த குழந்தை, சில வாரக் குழந்தை, ஒரு மாதக் குழந்தை]
+      romanised: [aluth upan, sathi kipayaka baba, masayaka baba, oru maasa kulanthai, pirantha kulanthai]
+  fever_age_2_months_plus:
+    label:
+      en: "2 months or older"
+      si: "මාස 2ක් හෝ ඊට වැඩියි"
+      ta: "2 மாதம் அல்லது அதற்கு மேல்"
+    synonyms:
+      en: [two months old, three months old, six months old, one year old, two years old, a toddler]
+      si: [මාස දෙකක, මාස තුනක, මාස හයක, අවුරුද්දක, අවුරුදු දෙකක]
+      ta: [இரண்டு மாதம், மூன்று மாதம், ஆறு மாதம், ஒரு வயது, இரண்டு வயது]
+      romanised: [masa dekaka, masa thunaka, masa hayaka, awuruddaka, avurudu dekaka, rendu maasam, moonu maasam, aaru maasam, oru vayasu, rendu vayasu]
+
   # fever_days. A patient who says "2 days" may already be on day 3, so 2
   # days is in the middle value (see the evidence rows in the pathway).
   fever_under_2_days:

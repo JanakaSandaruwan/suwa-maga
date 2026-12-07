@@ -6,7 +6,9 @@
 # urgent band (over-triage rather than miss); each such choice says so.
 #
 # The Sinhala (si) and Tamil (ta) text is an agent draft awaiting a native
-# speaker (#50). L5 stays open until then.
+# speaker (#50). L5 stays open until then. That includes what T54 (#114)
+# added: the question fever_child_age and the label of the cause
+# fever_young_baby.
 #
 # Sources (paraphrased, never copied). Each cause, evidence row and choice
 # below names the source, year and section or page it comes from.
@@ -25,9 +27,21 @@
 #             pages).
 #             https://www.epid.gov.lk/storage/post/pdfs/en_6824d58d6dd63_Leptospirosis_Fact_Sheet_TD.pdf
 #   [IMCI]    WHO. Integrated Management of Childhood Illness: chart
-#             booklet, March 2014. For children 2 months up to 5 years.
-#             Pages are the PDF's page numbers.
+#             booklet, March 2014. Two sets of charts: the sick child of 2
+#             months up to 5 years (from PDF p. 5), which this table
+#             follows for under-5s, and the sick young infant up to 2
+#             months (from PDF p. 44), cited for fever_young_baby.
+#             Pages are the PDF's page numbers; the booklet's own ("Page N
+#             of 76"), which content/redflags.yaml uses, are 4 less.
 #             https://cdn.who.int/media/docs/default-source/mca-documents/9789241506823_chartbook_eng.pdf
+#   [IITT]    WHO, ICRC and MSF. Interagency Integrated Triage Tool
+#             (undated posters; released by WHO in 2020). Cited for
+#             fever_young_baby, from the chart for children under 12:
+#             red criteria, then yellow, then (step 3) high-risk vital
+#             signs. Publisher page, which links the chart:
+#             https://www.who.int/tools/triage
+#             Under-12 chart:
+#             https://cdn.who.int/media/docs/default-source/integrated-health-services-(ihs)/csy/iitt/iitt_pediatric.pdf
 #   [ITH]     WHO. International Travel and Health, chapter 7: Malaria
 #             (2020 update). Pages are the PDF's page numbers.
 #             https://cdn.who.int/media/docs/default-source/travel-and-health/9789241580472-eng-chapter-7.pdf
@@ -47,11 +61,13 @@
 #
 # - The emergency card comes two ways. A red flag ends the interview at
 #   once: the nine shared screening questions from content/redflags.yaml
-#   (T05) are asked first, by button too, and every rule fires on them. And
-#   a cause here can have the emergency band, with the emergency unit
-#   (etu) as its service, where its source says to go to hospital at once.
-#   That outcome card shows the emergency band with the full 1990 bar
-#   (D10). Three causes do: dengue with signs that shock may be coming and
+#   (T05) are asked first, by button too, and every rule with a `when`
+#   fires on them. (rf_young_baby has none: it reads typed text only, which
+#   is why this table asks the child's age, below.) And a cause here can
+#   have the emergency band, with the emergency unit (etu) as its service,
+#   where its source says to go to hospital at once. That outcome card
+#   shows the emergency band with the full 1990 bar (D10). Four causes do:
+#   a baby under 2 months, dengue with signs that shock may be coming and
 #   dengue with warning signs, both from the third day of fever, and
 #   malaria after travel.
 # - Dengue is split by what changes the band in DF-GP: the day of the
@@ -64,22 +80,84 @@
 #   urgent card is "see a doctor soon".
 # - Under-5s and people 65 and over always get at least "see a doctor
 #   today" (R5): the dengue cause for them, which no answer rules out,
-#   decides it. After screening they are asked the days of fever, then the
-#   questions that could rule out an emergency cause: warning signs (unless
-#   the fever is under 2 days old) and travel. Then the card follows,
-#   unless warning signs and travel each get "yes" or "I am not sure", which
-#   leaves both emergency causes standing (next point).
+#   decides it. After screening, an under-5 is asked the child's age (next
+#   point). Then both are asked the days of fever, then the questions that
+#   could rule out an emergency cause: warning signs (unless the fever is
+#   under 2 days old) and travel. Then the card follows, unless malaria and
+#   an emergency cause with another test are both left standing (the
+#   point after next).
+# - A baby under 2 months (T54, #114). For under-5s the table follows
+#   IMCI's charts for a child of 2 months up to 5 years. IMCI 2014 assesses
+#   a younger baby on other charts (PDF p. 44, "Sick young infant age up to
+#   2 months"), where a fever is on its own a sign of very severe disease,
+#   to be referred urgently to hospital (PDF p. 45). So an under-5 is asked
+#   the child's age (fever_child_age), the first of the table's own
+#   questions. "Under 2 months" keeps the cause fever_young_baby, in the
+#   emergency band at the emergency unit. "2 months or older" rules it out,
+#   and the interview goes on as it did before T54. No other age band is
+#   asked: the cause applies to under-5s only, so for an older patient no
+#   answer to the question could rule out a cause, and the question is
+#   never open (docs/architecture.md, "Open questions"). Typed words for
+#   such a baby still fire rf_young_baby (T05) on the first screen, which
+#   gives the emergency card before any question. That rule has no `when`,
+#   so before T54 a carer who only tapped buttons got "see a doctor today".
 # - The emergency causes are all at the emergency unit, each with its
-#   likely test: a blood count for the two dengue ones, a parasite test for
-#   malaria. Once every emergency cause left has the same test, and no
-#   answers still possible could rule them all out, the card is settled:
-#   the engine stops, even with questions still open (T41, #89). While
-#   dengue with warning signs, or with signs that shock may be coming,
+#   likely test: a blood count for the two dengue ones and for the baby
+#   under 2 months, a parasite test for malaria. Once every emergency cause
+#   left has the same test, and no answers still possible could rule them
+#   all out, the card is settled: the engine stops, even with questions
+#   still open (T41, #89). While a cause whose test is the blood count
 #   still stands beside malaria, their tests differ, so the engine asks on:
 #   every question that could still rule out a cause, milder ones included.
+# - So "under 2 months" does not end the interview on its own screen, as
+#   the same answer does in the cough pathway, where every emergency cause
+#   has one test. Malaria still stands, so the carer is asked the days of
+#   fever, about warning signs (unless the fever is under 2 days old) and
+#   about travel. "No" to travel rules malaria out and the card follows at
+#   once, whatever the answer about warning signs: that cause shares the
+#   blood count. "Yes" or "I am not sure" to travel keeps malaria, and the
+#   leptospirosis questions come before the card: the exposures, then,
+#   only after "no" to those, the signs ("no" to both is what rules that
+#   cause out).
+# - None of these answers can change the card's band, service or warning
+#   signs. The baby is sent to the emergency unit either way, and the card
+#   lists the same ten signs: this cause's five and the seven of the
+#   dengue cause for under-5s, which no answer rules out, already hold
+#   every sign of every other cause an under-5 can have. Only the likely
+#   test can change, on travel: "yes" gives malaria a point and the card
+#   its parasite test, unless warning signs got "yes" too. Then dengue with
+#   warning signs has a point as well and is listed before malaria, so the
+#   blood count stays. The leptospirosis answers change nothing on this
+#   card, only the doctor summary (D7).
 # - The question cap (C11) is above the nine screening questions plus the
 #   longest button path (eight: a woman aged 5 to 64 who is not sure how
-#   many days), with one re-ask to spare.
+#   many days), with one re-ask to spare. An under-5's longest is six: the
+#   child's age, the days, warning signs, travel and the two leptospirosis
+#   questions.
+#
+# Over-triage for a baby under 2 months (project choices; the M2 clinician
+# may want to look at each):
+#   - Every baby under 2 months in this pathway is sent to the emergency
+#     unit. IITT (2020), under-12 chart, red: any infant under 8 days old,
+#     or under 2 months with a temperature under 36 or over 39 degrees;
+#     yellow (seen today): any infant 8 days to 6 months old. IMCI 2014,
+#     PDF p. 45: a young infant with a temperature of 37.5 degrees or more
+#     is referred urgently to hospital. The app cannot tell 8 days from 8
+#     weeks or take a temperature: it has the carer's word that the baby
+#     has a fever. So a baby of 8 days to 2 months whose temperature is
+#     between 36 and 39 degrees goes to the emergency unit where IITT would
+#     have it seen today. T05's rf_young_baby does the same on typed text,
+#     and the cough pathway by button.
+#   - "I am not sure" to fever_child_age gives no evidence (C6), so the
+#     cause stays: on that answer any child under 5 gets the emergency
+#     band. No source asks for that. It follows from "not sure" never
+#     ruling a cause out, as in the cough pathway. A typed or spoken answer
+#     to the question that is still unclear after the app asks again
+#     counts as "I am not sure" too.
+#   - The likely test, a blood count, is from the dengue fact sheet, not
+#     from the sources for the band. The card names it on days 1 and 2
+#     too, where the fact sheet has the first count on the third day (see
+#     the cause).
 #
 # The signs content/redflags.yaml leaves to the pathways (its header, "For
 # the pathways"), and what this table does with each:
@@ -109,7 +187,7 @@
 # appear only in the possible-causes line, which stays off (D9).
 
 presentation: fever
-reviewed_by: "Not clinically reviewed: M1 prototype, drafted from Sri Lanka Epidemiology Unit dengue fact sheets (2012, 2025) and leptospirosis fact sheet (2025), WHO IMCI chart booklet (2014), WHO International Travel and Health malaria chapter (2020), WHO malaria (2025) and typhoid (2023) fact sheets"
+reviewed_by: "Not clinically reviewed: M1 prototype, drafted from Sri Lanka Epidemiology Unit dengue fact sheets (2012, 2025) and leptospirosis fact sheet (2025), WHO IMCI chart booklet (2014), WHO/ICRC/MSF Interagency Integrated Triage Tool, WHO International Travel and Health malaria chapter (2020), WHO malaria (2025) and typhoid (2023) fact sheets"
 show_possible_causes: false
 label:
   en: "Fever"
@@ -123,8 +201,9 @@ question_cap: 18
 
 # Defined here and used by the causes and watch_for below. The danger_*
 # signs the causes also list are defined in redflags.yaml and
-# not-covered.yaml (T05). Every sign follows the card's heading "Go to the
-# emergency unit now if".
+# not-covered.yaml (T05), and cough_sign_chest_pulls_in, which
+# fever_young_baby lists, in pathways/cough_breathing.yaml (T07). Every
+# sign follows the card's heading "Go to the emergency unit now if".
 warning_signs:
   # DF-GP 2012, p. 2, "Ambulatory care": come back at once for clinical
   # deterioration as the fever settles; p. 4, "Referral to a hospital":
@@ -173,6 +252,63 @@ tests:
       ta: "காய்ச்சலுக்கான காரணத்தைக் கண்டறியும் இரத்தப் பரிசோதனைகள்"
 
 differentials:
+  # A baby under 2 months with a fever, under-5 only (T54, #114). It stays
+  # until fever_child_age is answered "2 months or older".
+  # Listed first: the card lists warning signs in the order of the causes
+  # here, so this baby's come first. And a tie in the engine's ranking
+  # goes to the cause listed first, so this one leads the card unless an
+  # answer supports another emergency cause. "Yes" to warning signs gives
+  # dengue with warning signs a point: it has the same blood count. "Yes"
+  # to travel gives malaria a point, and the card its parasite test, unless
+  # dengue with warning signs has a point too: it is listed before malaria.
+  # Band emergency, service etu: IMCI 2014, PDF p. 44: a baby up to 2
+  # months is assessed on the sick young infant charts; PDF p. 45, "Check
+  # for very severe disease and local bacterial infection": a fever (37.5
+  # degrees or above) is on its own a sign of very severe disease, and the
+  # young infant is referred urgently to hospital. IITT (2020), under-12
+  # chart, red (move to the resuscitation area at once): any infant under
+  # 8 days old, or under 2 months with a temperature under 36 or over 39
+  # degrees; yellow: any infant 8 days to 6 months old. The app cannot tell
+  # the age in days or take a temperature, so every baby under 2 months is
+  # an emergency here (project choice, over-triage: see the header; T05's
+  # rf_young_baby does the same on text, and cough_young_baby by button).
+  # Test: DF-GP 2012, p. 2, "Ambulatory care": review daily with a full
+  # blood count, the first on the third day of fever, or on the first day
+  # for a pregnant patient or one with a long-term illness; p. 3,
+  # "Admission to a hospital": infants may need admission even without
+  # warning signs. The same pages as for fever_dengue_young_old.
+  # IMCI and IITT name no blood test for this baby: IMCI 2014, PDF p. 45,
+  # has the health worker measure the temperature and count the breaths,
+  # then refer. So the test is a project choice, in two ways. DF-GP is
+  # about dengue, not about a fever in a baby under 2 months. And DF-GP
+  # has the first count on the third day, while this cause names it on
+  # any day of the fever: on days 1 and 2 as well. It is the test every
+  # dengue cause here has, the one in the emergency band for this age
+  # included, so once malaria is ruled out the engine can stop (T41).
+  # Warning signs: IMCI 2014, PDF p. 45, the other signs of very severe
+  # disease in a young infant: not feeding well, convulsions, fast
+  # breathing, severe chest indrawing, movement only when stimulated or
+  # none at all; PDF p. 55, "When to return immediately" (young infant):
+  # breastfeeding poorly, reduced activity, fast or difficult breathing.
+  # cough_sign_chest_pulls_in is defined in pathways/cough_breathing.yaml.
+  - id: fever_young_baby
+    label:
+      en: "A serious infection in a baby under 2 months"
+      si: "මාස 2ට අඩු බිළිඳෙකුගේ බරපතළ ආසාදනයක්"
+      ta: "2 மாதத்துக்குக் குறைவான குழந்தைக்கு கடுமையான தொற்று"
+    must_not_miss: true
+    band: emergency
+    service: etu
+    likely_test: fever_test_fbc
+    warning_signs:
+      - danger_breathing_hard
+      - cough_sign_chest_pulls_in
+      - danger_vomits_everything
+      - danger_fits
+      - danger_drowsy_confused
+    applies_to:
+      age_bands: [under_5]
+
   # Dengue from the third day of fever.
   # Band see_doctor_today, service opd, test FBC: DF-GP 2012, p. 2,
   # "Ambulatory care": the first blood count is on the third day of fever,
@@ -566,8 +702,28 @@ questions:
     ask_first: true
 
   # This pathway's own questions. The engine picks among them (rule 6);
-  # ties go to this order, so the two that can rule out an emergency cause
-  # come straight after the days.
+  # ties go to this order, so an under-5 is asked the child's age first,
+  # and the two others that can rule out an emergency cause come straight
+  # after the days.
+
+  # Asked of under-5s only (T54, #114): its answers bear on one cause,
+  # fever_young_baby, which applies to no other age band, so for an older
+  # patient the engine never opens it.
+  # IMCI 2014, PDF p. 44 ("Sick young infant age up to 2 months") and PDF
+  # p. 5 ("Sick child age 2 months up to 5 years"): the charts change at 2
+  # months. IITT (2020), under-12 chart, red: an age under 2 months, with
+  # a temperature under 36 or over 39 degrees.
+  - id: fever_child_age
+    text:
+      en: "How old is the child?"
+      si: "දරුවාගේ වයස කීයද?"
+      ta: "குழந்தையின் வயது என்ன?"
+    label:
+      en: "Child's age"
+      si: "දරුවාගේ වයස"
+      ta: "குழந்தையின் வயது"
+    answers: [fever_age_under_2_months, fever_age_2_months_plus]
+
   - id: fever_days
     text:
       en: "How long have you had the fever?"
@@ -680,6 +836,24 @@ questions:
     answers: ["yes", "no"]
 
 evidence:
+  # A child of 2 months or more (T54, #114).
+  # Rules out fever_young_baby: IMCI 2014, PDF p. 44: the sick young infant
+  # charts are for a baby up to 2 months; PDF p. 5: from 2 months the sick
+  # child charts apply, and there a fever with no general danger sign and
+  # no stiff neck is not referred urgently (PDF p. 8, "Does the child have
+  # fever?").
+  # IITT (2020), under-12 chart, red: an age under 2 months, with a
+  # temperature under 36 or over 39 degrees. From 2 months the under-5
+  # causes below give at least "today", which covers IITT's yellow for an
+  # infant of up to 6 months.
+  # "Under 2 months" has no row, as in the cough pathway: it rules nothing
+  # out, so the cause stays, and so does every other cause. A baby under 2
+  # months can still have been to a country with malaria (ITH 2020, PDF p.
+  # 15, section 7.4.3: in infants, think of malaria even without a fever).
+  # "I am not sure" keeps the cause too (C6; over-triage, see the header).
+  - when: {fever_child_age: fever_age_2_months_plus}
+    rules_out: [fever_young_baby]
+
   # Fever for less than 2 days: day 1 or 2.
   # Rules out fever_dengue_critical, fever_dengue_warning_signs and
   # fever_dengue_impending_shock: DF-GP 2012, p. 2, "Ambulatory care": the
