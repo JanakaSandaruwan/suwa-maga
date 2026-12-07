@@ -6,6 +6,7 @@ import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/directory/directory_screen.dart';
 import 'package:suwa_maga/features/emergency/call_1990_button.dart';
 import 'package:suwa_maga/features/tips/tips_screen.dart';
+import 'package:suwa_maga/l10n/gen/app_localizations.dart';
 
 import '../../fakes/fakes.dart';
 import 'harness.dart';
@@ -315,17 +316,24 @@ void main() {
           );
           expect(tester.takeException(), isNull);
 
+          // The app's own strings, in the language under test.
+          final strings = lookupAppLocalizations(Locale(language.code));
           final prefix = '[${language.code}]';
           expect(find.textContaining('$prefix Name first'), findsOneWidget);
-          expect(find.text(syntheticLabel), findsOneWidget);
+          expect(find.text(strings.directory_synthetic), findsOneWidget);
 
           await scrollToEnd(tester);
           expect(tester.takeException(), isNull);
           expect(find.textContaining('$prefix Bring last'), findsOneWidget);
-          expect(find.text('You may have to pay'), findsOneWidget);
-          // The date is written the local way, so only the label is fixed.
-          expect(find.textContaining('Last updated '), findsNWidgets(2));
-          expect(find.text('Call 1990 now'), findsOneWidget);
+          expect(find.text(strings.directory_not_free), findsOneWidget);
+          // The date is written the local way, as the lookup writes it.
+          expect(
+            find.textContaining(
+              strings.directory_last_updated(DateTime(2026, 11, 20)),
+            ),
+            findsNWidgets(2),
+          );
+          expect(find.text(strings.common_call_1990_now), findsOneWidget);
           expectTapTargets(tester);
         });
       }

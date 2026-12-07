@@ -1,7 +1,10 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/outcome/outcome_screen.dart';
 import 'package:suwa_maga/features/outcome/possible_causes_line.dart';
+import 'package:suwa_maga/l10n/gen/app_localizations.dart';
 
 import '../emergency/harness.dart';
 import 'cards.dart';
@@ -164,7 +167,12 @@ void main() {
       OutcomeScreen(card: outcomeCard(possibleCauses: [causeA, causeB])),
       language: AppLanguage.si,
     );
-    await tester.tap(find.text(show));
+    await tester.tap(
+      find.text(
+        lookupAppLocalizations(Locale(AppLanguage.si.code))
+            .outcome_possible_causes_show,
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('[si] Cause A'), findsOneWidget);
