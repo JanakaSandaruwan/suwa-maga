@@ -23,13 +23,25 @@
 # answer still possible could rule them all out. Malaria's test (a parasite
 # test) differs from dengue's (a full blood count), so while both stand
 # the engine goes on: on the third day fever_warning_signs comes before
-# fever_travel, and the card follows the travel answer.
+# fever_travel, and the card follows the travel answer. If malaria and a
+# dengue cause in the emergency band both stay after it, the engine asks
+# every question that could still rule out a cause, milder ones included,
+# before the card: the one path where it does not stop early, which one
+# scenario pins.
+#
+# "I am not sure" gives no evidence, so the cause a "no" would have ruled
+# out stays (C6), and the card with it: pinned for fever_travel and
+# fever_warning_signs.
 #
 # Screening answers here fire no rule: "no", and urine in the last 4 hours,
-# except where a scenario says otherwise. Typed text avoids every pattern
-# in content/redflags.yaml (the matcher does not understand "no").
+# except where a scenario says otherwise. No typed sentence fires a rule at
+# its scenario's age band (the matcher does not understand "no"). Two hold
+# a pattern of a rule that applies to other age bands: "his stomach hurts"
+# (rf_abdominal_pain_adult, 18 and over), typed for a child of 5 to 17, and
+# "a bit short of breath" (rf_breathing_hard_young_old, under 5 and 65 and
+# over), typed by an adult of 18 to 64.
 #
-# The romanised and code-mixed text is an agent draft awaiting a native
+# The code-mixed Sinhala sentence is an agent draft awaiting a native
 # speaker (#50).
 #
 # Sources (the same keys as content/pathways/fever.yaml):
@@ -50,6 +62,10 @@
 #   [MAL-SL]  WHO South-East Asia. "WHO certifies Sri Lanka malaria-free",
 #             5 September 2016.
 #             https://www.who.int/southeastasia/news/detail/05-09-2016-who-certifies-sri-lanka-malaria-free
+#             WHO Sri Lanka. "Sri Lanka's success in eliminating malaria
+#             but need for vigilance against re-introduction", 24 April
+#             2022.
+#             https://www.who.int/srilanka/news/detail/24-04-2022-sri-lanka-s-success-in-eliminating-malaria-but-need-for-vigilance-against-re-introduction
 
 assessment:
   # ---- Malaria after travel (fever_malaria) -------------------------------
@@ -174,6 +190,36 @@ assessment:
       capped: false
       questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_warning_signs, fever_travel]
 
+  # Day 1, a child of 5 to 17, "I am not sure" about travel: it gives no
+  # evidence, so malaria stays (C6), and no answer left could rule it out.
+  - id: fever_buttons_malaria_travel_not_sure_child_day1_emergency
+    presentation: fever
+    language: si
+    age_band: 5_to_17
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_under_2_days
+    not_sure: [fever_travel]
+    # Expect: ITH 2020, PDF p. 2, section 7.1: a fever within 3 months of
+    # leaving a country with malaria is a potential medical emergency; PDF
+    # p. 3, section 7.1.3: seek diagnosis and treatment at once. An unsure
+    # answer keeps the cause (over-triage: only "no" rules it out).
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_travel]
+
   # Typed, English: one sentence fills fever_days and fever_travel (C5).
   # Malaria is settled once the screening questions are answered, so no
   # question of the table's own is asked. breathing_hard, the screen it
@@ -226,8 +272,8 @@ assessment:
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
     # Expect: ITH 2020, PDF p. 2, section 7.1, and PDF p. 6, section 7.2;
-    # MAL-SL 2016 (the cases Sri Lanka still sees come from travel, mostly
-    # to Africa and India).
+    # MAL-SL, WHO Sri Lanka 2022 (the cases Sri Lanka still sees come from
+    # travel, mostly to Africa and India).
     expect:
       band: emergency
       red_flag: none
@@ -327,6 +373,77 @@ assessment:
     # persistent crying in infants may mean shock is coming, and the child
     # is referred at once. Over-triage: DF-GP names infants, and the
     # question asks about any baby.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_warning_signs, fever_travel]
+
+  # Day 3, an adult with a warning sign who has also travelled: both
+  # emergency causes stay, and their likely tests differ, so the card is
+  # not settled (T41). The engine asks every question that could still rule
+  # out a cause, four more, and then gives the card.
+  - id: fever_buttons_both_emergency_causes_adult_day3_emergency
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_2_to_7_days
+      fever_warning_signs: "yes"
+      fever_travel: "yes"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    # Expect: DF-GP 2012, p. 4, "Referral to a hospital": after day 3,
+    # abdominal pain or persistent vomiting may mean shock is coming, refer
+    # to hospital at once. ITH 2020, PDF p. 2, section 7.1: a fever within
+    # 3 months of leaving a country with malaria is a potential medical
+    # emergency. Either source alone gives the band.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_warning_signs, fever_travel, fever_long_term_illness, fever_alone_or_far, fever_lepto_exposure, fever_lepto_signs]
+
+  # Day 3, 65 and over, "I am not sure" about the warning signs: the cause
+  # stays (C6). Travel is still asked, since malaria needs another test;
+  # "no" settles the card.
+  - id: fever_buttons_warning_signs_not_sure_65_plus_day3_emergency
+    presentation: fever
+    language: ta
+    age_band: 65_plus
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_2_to_7_days
+      fever_travel: "no"
+    not_sure: [fever_warning_signs]
+    # Expect: DF-GP 2012, p. 4, "Referral to a hospital": after day 3,
+    # abdominal pain, persistent vomiting, or getting worse or no better
+    # once the fever is low, may mean shock is coming, refer at once; p. 3,
+    # "Admission to a hospital". An unsure answer keeps the cause
+    # (over-triage: only "no" rules it out).
     expect:
       band: emergency
       red_flag: none
