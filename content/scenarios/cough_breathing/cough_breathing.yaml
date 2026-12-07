@@ -32,9 +32,8 @@
 #
 # Stridor and chest indrawing are never answered "yes" here, and no baby
 # is under 2 months: those causes give an outcome card in the emergency
-# band, and the harness reads band `emergency` as the emergency card only,
-# so no scenario can expect them yet (#87 changes the harness, #89 the
-# engine).
+# band, and the scenarios that reach it are in emergency_band.yaml (T42,
+# #94).
 #
 # Typed answers go on the first screen, breathing_hard. When the model
 # reads no breathing answer from them, the app asks breathing_hard again

@@ -13,10 +13,10 @@
 # The Sinhala (si), Tamil (ta) and romanised text is an agent draft
 # awaiting a native speaker (#50).
 #
-# A fever after travel to a country with malaria now ends on an
-# emergency-band outcome card, which the harness can't expect until T39
-# (#87), so those typed scenarios wait for it; PR #85 lists them. The
-# scenarios here that answer "no" to travel show that cause ruled out.
+# A fever after travel to a country with malaria ends on an outcome card
+# in the emergency band; the typed scenarios that reach it are in
+# emergency_band.yaml (T42, #94). The scenarios here that answer "no" to
+# travel show that cause ruled out.
 #
 # Sources (the same keys as content/pathways/fever.yaml):
 #   [DF-GP]   Epidemiology Unit, Ministry of Health, Sri Lanka. Dengue

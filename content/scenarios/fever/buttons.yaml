@@ -9,11 +9,9 @@
 #
 # Three causes in the table have the emergency band: dengue with warning
 # signs and dengue with signs that shock may be coming, both from the
-# third day, and malaria after travel. The harness can't yet expect an
-# emergency-band outcome card (it reads `band: emergency` as the red-flag
-# emergency card), so the paths that end on one have no scenario until
-# T39 (#87); PR #85 lists them. The scenarios here show each of those
-# causes ruled out, as the comment on each says.
+# third day, and malaria after travel. The paths that end on that outcome
+# card are in emergency_band.yaml (T42, #94). The scenarios here show each
+# of those causes ruled out, as the comment on each says.
 #
 # Sources (the same keys as content/pathways/fever.yaml):
 #   [DF-GP]   Epidemiology Unit, Ministry of Health, Sri Lanka. Dengue
