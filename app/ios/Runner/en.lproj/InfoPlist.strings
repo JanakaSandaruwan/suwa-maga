@@ -1,5 +1,7 @@
 /* What iOS shows when the app first asks for the microphone, for a spoken
    answer (C3). The same sentence is the fallback in Info.plist; a test in
-   app/test/platform/ keeps the two equal. It has to stay true: the clip is
-   deleted as soon as it has been read (voice_recorder.dart). */
-"NSMicrophoneUsageDescription" = "Suwa Maga records your spoken answer so it can understand it. It does not keep the recording.";
+   app/test/platform/ keeps the two equal. It has to stay true, and to
+   promise only what the app does: the clip is sent to Gemini on Vertex AI
+   (app/lib/gemini/), and the app deletes its own copy as soon as it has
+   been read (voice_recorder.dart). */
+"NSMicrophoneUsageDescription" = "Suwa Maga records your spoken answer and sends it to Google's Gemini service to understand it. The app does not keep the recording.";

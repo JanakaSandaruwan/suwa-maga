@@ -165,7 +165,8 @@ List<String> microphoneTextProblems({
 
 /// What stops Xcode from putting the three `InfoPlist.strings` files in the
 /// app: a language that is not a known region, a file the project does not
-/// list, or a group of them that is not among the resources it copies.
+/// list, or a group of them that is not in the Runner group or not among the
+/// resources the app target copies.
 List<String> xcodeProjectProblems(String project) {
   final regions =
       (RegExp(r'knownRegions = \(([^)]*)\)').firstMatch(project)?[1] ?? '')
@@ -178,8 +179,7 @@ List<String> xcodeProjectProblems(String project) {
   ).firstMatch(project)?[1];
   final files = [for (final language in _languages) fileId(language)];
 
-  // The variant group that holds all three, and the build file that puts
-  // that group in a resources phase.
+  // The variant group that holds all three.
   final groupId =
       RegExp(
             r'(\w{24}) /\* [^*]* \*/ = \{\s*isa = PBXVariantGroup;\s*'
@@ -188,23 +188,61 @@ List<String> xcodeProjectProblems(String project) {
           .allMatches(project)
           .where((group) => files.every((id) => group[2]!.contains(id ?? '?')))
           .firstOrNull?[1];
+
+  // The files' paths start at the Runner folder, so Xcode finds them only
+  // if the variant group is in the group for that folder.
+  final inRunnerGroup =
+      groupId != null &&
+      RegExp(r'isa = PBXGroup;\s*children = \(([^)]*)\);([^}]*)\}')
+          .allMatches(project)
+          .any(
+            (group) =>
+                group[2]!.contains('path = Runner;') &&
+                group[1]!.contains(groupId),
+          );
+
+  // The build file for the group has to be in the resources phase of the
+  // application target. RunnerTests has a resources phase too, and what is
+  // listed there never reaches the app.
   final buildFileId = groupId == null
       ? null
       : RegExp(
           '(\\w{24}) /\\* [^*]* \\*/ = '
           '\\{isa = PBXBuildFile; fileRef = $groupId ',
         ).firstMatch(project)?[1];
+  final appPhases =
+      RegExp(
+            r'isa = PBXNativeTarget;(.*?)productType = "([^"]*)";',
+            dotAll: true,
+          )
+          .allMatches(project)
+          .where((t) => t[2] == 'com.apple.product-type.application')
+          .map(
+            (target) =>
+                RegExp(r'buildPhases = \(([^)]*)\)')
+                    .firstMatch(target[1]!)?[1] ??
+                '',
+          )
+          .join();
   final copied =
       buildFileId != null &&
-      RegExp(r'isa = PBXResourcesBuildPhase;[^}]*files = \(([^)]*)\)')
+      RegExp(
+            r'(\w{24}) /\* [^*]* \*/ = \{\s*isa = PBXResourcesBuildPhase;'
+            r'[^}]*?files = \(([^)]*)\)',
+          )
           .allMatches(project)
-          .any((phase) => phase[1]!.contains(buildFileId));
+          .any(
+            (phase) =>
+                appPhases.contains(phase[1]!) &&
+                phase[2]!.contains(buildFileId),
+          );
   return [
     for (final language in _languages)
       if (!regions.contains(language)) '$language is not a known region',
     for (final (index, language) in _languages.indexed)
       if (files[index] == null)
         '$language.lproj/InfoPlist.strings is not in the project',
+    if (!inRunnerGroup) 'InfoPlist.strings is not in the Runner group',
     if (!copied) 'InfoPlist.strings is not copied into the app',
   ];
 }
@@ -384,13 +422,47 @@ void main() {
       );
     });
 
-    test('Xcode project, the files are not among the resources', () {
+    test('Xcode project, the files are not in the Runner group', () {
       final project = _read(_projectPath).replaceFirst(
-        RegExp(
-          r'^\s*\w{24} /\* InfoPlist\.strings in Resources \*/,\n',
-          multiLine: true,
-        ),
+        RegExp(r'^\s*\w{24} /\* InfoPlist\.strings \*/,\n', multiLine: true),
         '',
+      );
+      expect(
+        xcodeProjectProblems(project),
+        contains('InfoPlist.strings is not in the Runner group'),
+      );
+    });
+
+    // The line that lists the files in a resources phase.
+    final resource = RegExp(
+      r'^\s*\w{24} /\* InfoPlist\.strings in Resources \*/,\n',
+      multiLine: true,
+    );
+
+    test('Xcode project, the files are not among the resources', () {
+      final project = _read(_projectPath).replaceFirst(resource, '');
+      expect(
+        xcodeProjectProblems(project),
+        contains('InfoPlist.strings is not copied into the app'),
+      );
+    });
+
+    // The first resources phase in the file is RunnerTests'. With the files
+    // there the app builds, without the Sinhala and Tamil sentences.
+    test('Xcode project, the files are among the resources of RunnerTests, '
+        'not of the app', () {
+      final real = _read(_projectPath);
+      final line = resource.firstMatch(real)?[0] ?? '';
+      final project = real
+          .replaceFirst(resource, '')
+          .replaceFirstMapped(
+            RegExp(r'isa = PBXResourcesBuildPhase;[^}]*?files = \(\n'),
+            (phase) => '${phase[0]}$line',
+          );
+      expect(
+        resource.allMatches(project),
+        hasLength(resource.allMatches(real).length),
+        reason: 'the line was moved, not dropped',
       );
       expect(
         xcodeProjectProblems(project),

@@ -1,4 +1,4 @@
 /* What iOS shows when the app first asks for the microphone, for a spoken
    answer (C3). Sinhala for the sentence in en.lproj/InfoPlist.strings.
    Agent draft awaiting a native speaker (#50). */
-"NSMicrophoneUsageDescription" = "ඔබ කියන පිළිතුර තේරුම් ගන්න Suwa Maga එය පටිගත කරනවා. පටිගත කළ හඬ තබා ගන්නේ නැහැ.";
+"NSMicrophoneUsageDescription" = "Suwa Maga ඔබ කියන පිළිතුර පටිගත කරලා, එය තේරුම් ගන්න Google සමාගමේ Gemini සේවාවට යවනවා. පටිගත කළ හඬ මේ ඇප් එක තබා ගන්නේ නැහැ.";

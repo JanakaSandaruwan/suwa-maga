@@ -27,7 +27,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Suwa Maga records your spoken answer so it can understand it. It does not keep the recording.</string>
+	<string>Suwa Maga records your spoken answer and sends it to Google's Gemini service to understand it. The app does not keep the recording.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
