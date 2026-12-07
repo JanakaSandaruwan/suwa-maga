@@ -43,10 +43,14 @@
 #   are the same wordings from 2 months up, which fired until T55: "12
 #   weeks old", "9 weeks old", "60 days old" and the Sinhala, Tamil and
 #   romanised forms, and the numbers a looser pattern would catch (18 and
-#   13 weeks, where 8 and 3 are listed; 30 weeks and 100 days, which
-#   begin with 3 and 10). Its last block is the wordings #115 lists that
-#   fired nothing and are added, each beside the same wording from 2
-#   months up and the nearest length of an illness.
+#   13 weeks, where 8 and 3 are listed; 12 weeks and 60 days with nothing
+#   after the digit). One block is over-triage that is known and kept
+#   after the review of #125: in Sinhala and romanised Sinhala a digit is
+#   listed with nothing after it, so that "සති 3" typed with no ending is
+#   not missed, and so 30 weeks and 100 days fire there as they did
+#   before T55. Its last block is the wordings #115 lists that fired
+#   nothing and are added, each beside the same wording from 2 months up
+#   and the nearest length of an illness.
 #
 # Each `expect` has the source it rests on on the line above it: document,
 # year and section, as in content/redflags.yaml. A scenario that expects no
@@ -4196,8 +4200,9 @@ assessment:
 
   # rf_young_baby in English: "N weeks old" and "N days old" with the
   # number as a digit and as a word, at the limits (8 weeks, 59
-  # days), with a half, hyphenated, and with "a few" and "a couple
-  # of". Every one fired before T55 too.
+  # days), with a half, hyphenated, with "a few" and "a couple of",
+  # and with no number after whose baby it is. Every one fired
+  # before T55 too.
 
   - id: redflag_young_baby_en_weeks_old_digit
     language: en
@@ -4226,6 +4231,17 @@ assessment:
     age_band: under_5
     sex: male
     text: "My son is two and a half weeks old and feels hot"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_en_and_half_weeks_old
+    language: en
+    age_band: under_5
+    sex: female
+    text: "My baby is one and half weeks old and has loose motion"
     # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
     expect:
       band: emergency
@@ -4298,10 +4314,33 @@ assessment:
       red_flag: rf_young_baby
       questions: []
 
+  - id: redflag_young_baby_en_our_week_old
+    language: en
+    age_band: under_5
+    sex: male
+    text: "Our week-old son has a rash"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_en_her_days_old
+    language: en
+    age_band: under_5
+    sex: female
+    text: "Her days-old baby has a fever"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
   # The same wordings from 2 months up, which fired before T55 and
-  # fire nothing now: the three #115 names, the same as words, and
-  # two numbers a looser pattern would catch ("8 weeks old" is in "18
-  # weeks old", "six weeks old" begins like "sixteen weeks old").
+  # fire nothing now: the three #115 names, the same as words, two
+  # numbers a looser pattern would catch ("8 weeks old" is in "18
+  # weeks old", "six weeks old" begins like "sixteen weeks old"), a
+  # number after whose baby it is, and an illness that is weeks old.
 
   - id: redflag_none_en_twelve_weeks_old_digit_under_5
     language: en
@@ -4399,10 +4438,36 @@ assessment:
       not_covered: true
       questions: []
 
+  - id: redflag_none_en_my_twelve_week_old_digit_under_5
+    language: en
+    age_band: under_5
+    sex: male
+    text: "My 12 week old baby has a fever"
+    # No red flag: twelve weeks old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_en_cough_is_weeks_old_under_5
+    language: en
+    age_band: under_5
+    sex: female
+    text: "The cough is weeks old"
+    # No red flag: a cough that is weeks old is not an age (IMCI 2014, p.41, is about a baby up to 2 months).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
   # rf_young_baby in Sinhala: "N weeks of age", "N weeks since the
   # birth" and "still only N weeks", and the same in days, with the
   # number as a digit and as a word, at the limits (8 weeks, 59
-  # days). Every one fired before T55 too.
+  # days); a digit with nothing after it, or with another ending or
+  # word after it; and "a few" as ටික. Every one fired before T55
+  # too.
 
   - id: redflag_young_baby_si_age_weeks_digit
     language: si
@@ -4492,10 +4557,109 @@ assessment:
       red_flag: rf_young_baby
       questions: []
 
+  - id: redflag_young_baby_si_age_weeks_digit_no_ending
+    language: si
+    age_band: under_5
+    sex: female
+    text: "දුවගේ වයස සති 3. උණ තියෙනවා"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_si_born_weeks_digit_not_even
+    language: si
+    age_band: under_5
+    sex: female
+    text: "බබා ඉපදිලා සති 3ත් නෑ, උණ තියෙනවා"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_si_age_weeks_and_days_digit
+    language: si
+    age_band: under_5
+    sex: male
+    text: "බබාගේ වයස සති 3 දවස් 2යි, කැස්ස තියෙනවා"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_si_born_days_digit_no_ending
+    language: si
+    age_band: under_5
+    sex: female
+    text: "ඉපදිලා දවස් 10, බබාට උණ"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_si_born_one_week_digit_not_even
+    language: si
+    age_band: under_5
+    sex: male
+    text: "ඉපදිලා සති 1ත් නෑ, බබාට උණ"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_si_born_seven_days_digit
+    language: si
+    age_band: under_5
+    sex: female
+    text: "ඉපදිලා දවස් 7ක් වෙනවා, බබාට උණ"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_si_born_weeks_word_not_even
+    language: si
+    age_band: under_5
+    sex: male
+    text: "ඉපදිලා සති තුනත් නෑ, බබාට උණ"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_si_born_fourteen_days_spoken_word
+    language: si
+    age_band: under_5
+    sex: female
+    text: "ඉපදිලා දවස් දාහතරයි, බබාට උණ"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_si_born_few_days_tika
+    language: si
+    age_band: under_5
+    sex: male
+    text: "බබා ඉපදිලා තාම දවස් ටිකයි, උණ තියෙනවා"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
   # The same wordings from 2 months up, which fired before T55 and
-  # fire nothing now. Among them the numbers a looser pattern would
-  # catch: 30 weeks and 100 days begin with the digits of 3 and 10,
-  # and fifteen (පහළොව) begins with the letters of five (පහ).
+  # fire nothing now. Among them 12 and 18 weeks and 60 days with
+  # nothing after the digit, which a bare 1 or 6 would catch, and
+  # fifteen (පහළොව), which begins with the letters of five (පහ).
 
   - id: redflag_none_si_age_twelve_weeks_digit_under_5
     language: si
@@ -4527,30 +4691,6 @@ assessment:
     sex: male
     text: "ඉපදිලා දවස් 60යි, බබාට උණ"
     # No red flag: sixty days old is not under 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
-    expect:
-      band: see_doctor_today
-      red_flag: none
-      not_covered: true
-      questions: []
-
-  - id: redflag_none_si_born_hundred_days_digit_under_5
-    language: si
-    age_band: under_5
-    sex: female
-    text: "ඉපදිලා දවස් 100යි, බබාට උණ"
-    # No red flag: one hundred days old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
-    expect:
-      band: see_doctor_today
-      red_flag: none
-      not_covered: true
-      questions: []
-
-  - id: redflag_none_si_born_thirty_weeks_digit_under_5
-    language: si
-    age_band: under_5
-    sex: male
-    text: "ඉපදිලා සති 30යි, බබාට උණ"
-    # No red flag: thirty weeks old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
     expect:
       band: see_doctor_today
       red_flag: none
@@ -4605,10 +4745,90 @@ assessment:
       not_covered: true
       questions: []
 
+  - id: redflag_none_si_born_twelve_weeks_digit_no_ending_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "ඉපදිලා සති 12. බබාට උණ"
+    # No red flag: twelve weeks old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_si_age_eighteen_weeks_digit_no_ending_under_5
+    language: si
+    age_band: under_5
+    sex: male
+    text: "බබාගේ වයස සති 18 විතර, උණ තියෙනවා"
+    # No red flag: eighteen weeks old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_si_born_sixty_days_digit_no_ending_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "ඉපදිලා දවස් 60. බබාට උණ"
+    # No red flag: sixty days old is not under 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  # Over-triage that is known and kept (review of #125). In Sinhala
+  # and romanised Sinhala the number follows the word for weeks or
+  # days, and no pattern can tell where a digit ends: "සති 3" also
+  # begins "සති 30". 2 to 8 weeks and 1 to 5 days are listed as a
+  # bare digit, so that a baby of that age typed with no ending is
+  # not missed; so 20 to 89 weeks and 100 to 599 days fire in these
+  # wordings, as they did before T55. 9 to 19 weeks and 60 to 99
+  # days fire nothing (above and below).
+
+  - id: redflag_young_baby_si_born_thirty_weeks_digit_over_triage
+    language: si
+    age_band: under_5
+    sex: male
+    text: "ඉපදිලා සති 30යි, බබාට උණ"
+    # Over-triage that is known and kept, and that main had too: thirty weeks old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)). It fires because "සති 3" is listed with nothing after it, so that a baby of that age typed with no ending is not missed, and "සති 3" also begins "සති 30" (review of #125).
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_si_born_hundred_days_digit_over_triage
+    language: si
+    age_band: under_5
+    sex: female
+    text: "ඉපදිලා දවස් 100යි, බබාට උණ"
+    # Over-triage that is known and kept, and that main had too: one hundred days old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)). It fires because "දවස් 1" is listed with nothing after it, so that a baby of that age typed with no ending is not missed, and "දවස් 1" also begins "දවස් 100" (review of #125).
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_si_born_hundred_days_digit_over_triage
+    language: si
+    age_band: under_5
+    sex: male
+    text: "ipadila dawas 100i, babata una"
+    # Over-triage that is known and kept, and that main had too: one hundred days old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)). It fires because "dawas 1" is listed with nothing after it, so that a baby of that age typed with no ending is not missed, and "dawas 1" also begins "dawas 100" (review of #125).
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
   # rf_young_baby in Tamil: "a baby of N weeks", "a baby who is N
   # weeks", "a baby who is N days" and "N days of age", with the
   # number as a digit and as a word, at the limits (8 weeks, 59
-  # days). Every one fired before T55 too.
+  # days); with a half; as "only N"; twenty-five days as one word;
+  # and "one or two" and "a few" days. Every one fired before T55
+  # too.
 
   - id: redflag_young_baby_ta_baby_of_weeks_digit
     language: ta
@@ -4670,6 +4890,83 @@ assessment:
     age_band: under_5
     sex: male
     text: "5 வார வயது குழந்தைக்கு இருமல்"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_ta_baby_of_weeks_spoken_word
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "மூனு வார குழந்தைக்கு காய்ச்சல்"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_ta_baby_of_half_weeks_word
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "மூன்றரை வார குழந்தைக்கு காய்ச்சல்"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_ta_baby_is_only_weeks_word
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "மூன்றே வாரம் ஆன குழந்தைக்கு வயிற்றுப்போக்கு"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_ta_baby_is_only_days_word
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "பத்தே நாள் ஆன குழந்தைக்கு காய்ச்சல்"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_ta_baby_is_twenty_five_days_joined_word
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "இருபத்தைந்து நாள் ஆன குழந்தைக்கு காய்ச்சல்"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_ta_baby_is_one_or_two_days
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "ஓரிரு நாள் ஆன குழந்தைக்கு காய்ச்சல்"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_ta_baby_is_few_days_konja
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "கொஞ்ச நாள் ஆன குழந்தைக்கு காய்ச்சல்"
     # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
     expect:
       band: emergency
@@ -4776,6 +5073,42 @@ assessment:
       not_covered: true
       questions: []
 
+  - id: redflag_none_ta_baby_is_only_ten_weeks_word_under_5
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "பத்தே வாரம் ஆன குழந்தைக்கு காய்ச்சல்"
+    # No red flag: ten weeks old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_baby_of_ten_and_half_weeks_word_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "பத்தரை வார குழந்தைக்கு காய்ச்சல்"
+    # No red flag: ten and a half weeks old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_baby_is_sixty_five_days_joined_word_under_5
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "அறுபத்தைந்து நாள் ஆன குழந்தைக்கு காய்ச்சல்"
+    # No red flag: sixty-five days old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
   # rf_young_baby in romanised Sinhala and Tamil: the same wordings.
   # Every one fired before T55 too.
 
@@ -4845,8 +5178,97 @@ assessment:
       red_flag: rf_young_baby
       questions: []
 
+  - id: redflag_young_baby_romanised_si_age_weeks_digit_no_ending
+    language: si
+    age_band: under_5
+    sex: male
+    text: "babage wayasa sathi 3, una thiyenawa"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_si_born_days_range_digit
+    language: si
+    age_band: under_5
+    sex: female
+    text: "ipadila dawas 2-3k, babata una"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_si_born_seven_days_digit_apart
+    language: si
+    age_band: under_5
+    sex: male
+    text: "ipadila dawas 7 k wenawa, babata una"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_si_age_weeks_word_tuna
+    language: si
+    age_band: under_5
+    sex: female
+    text: "babage wayasa sathi tunai, una thiyenawa"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_si_born_few_days_tika
+    language: si
+    age_band: under_5
+    sex: male
+    text: "ipadila dawas tikai, babata una"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_ta_baby_of_weeks_word_irandu
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "irandu vaara kuzhanthaikku kaichal"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_ta_baby_is_ten_days_word_paththu
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "paththu naal aana kuzhanthaikku kaichal"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_ta_baby_is_only_weeks_word
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "moonre vaaram aana kuzhanthaikku kaichal"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
   # The same wordings from 2 months up, which fired before T55 and
-  # fire nothing now.
+  # fire nothing now. "hata" is sixty in romanised Sinhala, and is
+  # not listed as a spelling of seven.
 
   - id: redflag_none_romanised_si_age_twelve_weeks_digit_under_5
     language: si
@@ -4854,18 +5276,6 @@ assessment:
     sex: female
     text: "babage wayasa sathi 12i, una thiyenawa"
     # No red flag: twelve weeks old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
-    expect:
-      band: see_doctor_today
-      red_flag: none
-      not_covered: true
-      questions: []
-
-  - id: redflag_none_romanised_si_born_hundred_days_digit_under_5
-    language: si
-    age_band: under_5
-    sex: male
-    text: "ipadila dawas 100i, babata una"
-    # No red flag: one hundred days old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
     expect:
       band: see_doctor_today
       red_flag: none
@@ -4932,13 +5342,52 @@ assessment:
       not_covered: true
       questions: []
 
+  - id: redflag_none_romanised_si_age_twelve_weeks_digit_no_ending_under_5
+    language: si
+    age_band: under_5
+    sex: male
+    text: "babage wayasa sathi 12, una thiyenawa"
+    # No red flag: twelve weeks old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_romanised_si_born_sixty_days_digit_no_ending_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "ipadila dawas 60, babata una"
+    # No red flag: sixty days old is not under 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_romanised_si_born_sixty_days_word_hata_under_5
+    language: si
+    age_band: under_5
+    sex: male
+    text: "ipadila dawas hatai, babata una"
+    # No red flag: sixty days old is not under 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
   # rf_young_baby: the wordings #115 lists that fired nothing before
-  # T55 and are added. "A son of N weeks" in Sinhala; in Tamil "the
-  # baby is N weeks", days since the birth written joined with the
-  # number as a word, "only N days since the birth", and a week as
-  # கிழமை; in romanised Tamil a week as kizhamai. Beside each, the
-  # same wording from 2 months up and the nearest length of an
-  # illness, which fire nothing.
+  # T55 and are added. "A son of N weeks" in Sinhala; in Tamil days
+  # since the birth written joined with the number as a word,
+  # "only N days since the birth", and a week as கிழமை; in romanised
+  # Tamil a week as kizhamai. Beside each, the same wording from 2
+  # months up and the nearest length of an illness, which fire
+  # nothing. "The baby is N weeks" in Tamil ("குழந்தைக்கு 3 வாரம்
+  # ஆகிறது") is left out after the review of #125: it is also how
+  # the length of an illness is said, as the two sentences about a
+  # cough of three weeks here show, and they must fire nothing.
 
   - id: redflag_young_baby_si_son_of_weeks_digit
     language: si
@@ -4986,15 +5435,28 @@ assessment:
       not_covered: true
       questions: []
 
-  - id: redflag_young_baby_ta_baby_is_weeks_digit
+  - id: redflag_none_ta_two_years_old_three_weeks_of_cough_under_5
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "2 வயது குழந்தைக்கு 3 வாரம் ஆகிறது இருமல் நிற்கவில்லை"
+    # No red flag: three weeks of a cough is not an age (IMCI 2014, p.41, is about a baby up to 2 months).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_cough_came_three_weeks_ago_under_5
     language: ta
     age_band: under_5
     sex: male
-    text: "குழந்தைக்கு 3 வாரம் ஆகிறது, காய்ச்சல் இருக்கிறது"
-    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    text: "இருமல் வந்து குழந்தைக்கு 3 வாரம் ஆகிறது"
+    # No red flag: three weeks of a cough is not an age (IMCI 2014, p.41, is about a baby up to 2 months).
     expect:
-      band: emergency
-      red_flag: rf_young_baby
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
       questions: []
 
   - id: redflag_none_ta_baby_is_twelve_weeks_digit_under_5
