@@ -382,7 +382,7 @@ content/
 
 Every error names the file and the place in it. CI runs the bundler in full, so a content file that isn't there fails the build, and the app's tests then run over the bundle it wrote. `--allow-incomplete` is a local option for working on partial content: a file that isn't there yet is a notice and nothing is written, but every file that is there is checked in full. Neither CI nor an app build uses the flag. The input format of every file is the library doc at the top of `tools/bundle/lib/bundle.dart`.
 
-App screen strings that never change live in Flutter's `.arb` files. L5 asks for a human translation of the safety strings among them. In the M1 prototype the Sinhala and Tamil there are agent drafts, marked in `@@x-status` at the top of `app_si.arb` and `app_ta.arb` and pinned by a test (`app/test/features/language/translations_test.dart`), until a native speaker checks them ([#50](https://github.com/JanakaSandaruwan/suwa-maga/issues/50)), so L5 is not met.
+App screen strings that never change live in Flutter's `.arb` files. L5 asks for a human translation of the safety strings among them. In the M1 prototype the Sinhala and Tamil there are agent drafts. `@@x-status` at the top of `app/lib/l10n/app_si.arb` and `app_ta.arb` says so, and a test pins that mark (`app/test/features/language/translations_test.dart`). They stay drafts until a native speaker checks them ([#50](https://github.com/JanakaSandaruwan/suwa-maga/issues/50)), so L5 is not met.
 
 The bundle ships inside the app, so everything in the left column below works from the first launch with no network (Q3, E2). Updating content without a new app release is M2.
 
