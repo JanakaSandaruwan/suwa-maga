@@ -4,12 +4,16 @@ import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/emergency/call_1990_button.dart';
 import 'package:suwa_maga/features/outcome/doctor_summary_screen.dart';
 import 'package:suwa_maga/features/outcome/outcome_screen.dart';
+import 'package:suwa_maga/l10n/gen/app_localizations.dart';
 
 import '../emergency/harness.dart';
 import 'cards.dart';
 
-Future<void> openSummary(WidgetTester tester) async {
-  await tester.tap(find.text('Show this to the doctor'));
+Future<void> openSummary(
+  WidgetTester tester, {
+  String button = 'Show this to the doctor',
+}) async {
+  await tester.tap(find.text(button));
   await tester.pumpAndSettle();
 }
 
@@ -86,7 +90,11 @@ void main() {
       OutcomeScreen(card: outcomeCard()),
       language: AppLanguage.si,
     );
-    await openSummary(tester);
+    await openSummary(
+      tester,
+      button: lookupAppLocalizations(Locale(AppLanguage.si.code))
+          .outcome_show_doctor,
+    );
 
     expect(find.text('[si] How long'), findsOneWidget);
     expect(find.text('[si] 3 to 5 days'), findsOneWidget);

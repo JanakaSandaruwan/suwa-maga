@@ -334,13 +334,17 @@ void main() {
           );
           expect(tester.takeException(), isNull);
 
+          // The app's own strings, in the language under test.
+          final strings = lookupAppLocalizations(Locale(language.code));
           final prefix = '[${language.code}]';
           expect(find.textContaining('$prefix Title one_1'), findsOneWidget);
 
           // A long topic wraps onto more lines rather than being cut off.
           final third = find.textContaining('$prefix Topic three');
           // One line of button text, in the same style as the topics.
-          final line = tester.getSize(find.text('Call 1990 now')).height;
+          final line = tester
+              .getSize(find.text(strings.common_call_1990_now))
+              .height;
           expect(tester.getSize(third).height, greaterThan(line * 1.5));
           await tester.ensureVisible(third);
           await tester.pumpAndSettle();
@@ -359,14 +363,8 @@ void main() {
 
           await scrollToEnd(tester);
           expect(tester.takeException(), isNull);
-          expect(
-            find.text(
-              'Every tip here is based on Ministry of Health material, with '
-              'the date it was published. The app never makes up a tip.',
-            ),
-            findsOneWidget,
-          );
-          expect(find.text('Call 1990 now'), findsOneWidget);
+          expect(find.text(strings.tips_source_note), findsOneWidget);
+          expect(find.text(strings.common_call_1990_now), findsOneWidget);
         });
       }
     }
