@@ -112,14 +112,23 @@
 # - So "under 2 months" does not end the interview on its own screen, as
 #   the same answer does in the cough pathway, where every emergency cause
 #   has one test. Malaria still stands, so the carer is asked the days of
-#   fever, about warning signs (from the third day) and about travel. "No"
-#   to travel rules malaria out and the card follows at once, whatever the
-#   answer about warning signs: that cause shares the blood count. "Yes" or
-#   "I am not sure" to travel keeps malaria, and the two leptospirosis
-#   questions are asked before the card. None of these answers can change
-#   the band or the service: the baby is sent to the emergency unit either
-#   way. They can change the card's likely test (the parasite test when
-#   malaria leads) and its warning signs.
+#   fever, about warning signs (unless the fever is under 2 days old) and
+#   about travel. "No" to travel rules malaria out and the card follows at
+#   once, whatever the answer about warning signs: that cause shares the
+#   blood count. "Yes" or "I am not sure" to travel keeps malaria, and the
+#   leptospirosis questions come before the card: the exposures, then,
+#   only after "no" to those, the signs ("no" to both is what rules that
+#   cause out).
+# - None of these answers can change the card's band, service or warning
+#   signs. The baby is sent to the emergency unit either way, and the card
+#   lists the same ten signs: this cause's five and the seven of the
+#   dengue cause for under-5s, which no answer rules out, already hold
+#   every sign of every other cause an under-5 can have. Only the likely
+#   test can change, on travel: "yes" gives malaria a point and the card
+#   its parasite test, unless warning signs got "yes" too. Then dengue with
+#   warning signs has a point as well and is listed before malaria, so the
+#   blood count stays. The leptospirosis answers change nothing on this
+#   card, only the doctor summary (D7).
 # - The question cap (C11) is above the nine screening questions plus the
 #   longest button path (eight: a woman aged 5 to 64 who is not sure how
 #   many days), with one re-ask to spare. An under-5's longest is six: the
@@ -146,7 +155,9 @@
 #     to the question that is still unclear after the app asks again
 #     counts as "I am not sure" too.
 #   - The likely test, a blood count, is from the dengue fact sheet, not
-#     from the sources for the band (see the cause).
+#     from the sources for the band. The card names it on days 1 and 2
+#     too, where the fact sheet has the first count on the third day (see
+#     the cause).
 #
 # The signs content/redflags.yaml leaves to the pathways (its header, "For
 # the pathways"), and what this table does with each:
@@ -246,8 +257,10 @@ differentials:
   # Listed first: the card lists warning signs in the order of the causes
   # here, so this baby's come first. And a tie in the engine's ranking
   # goes to the cause listed first, so this one leads the card unless an
-  # answer supports another emergency cause: "yes" to travel gives malaria
-  # a point, and the card its parasite test.
+  # answer supports another emergency cause. "Yes" to warning signs gives
+  # dengue with warning signs a point: it has the same blood count. "Yes"
+  # to travel gives malaria a point, and the card its parasite test, unless
+  # dengue with warning signs has a point too: it is listed before malaria.
   # Band emergency, service etu: IMCI 2014, PDF p. 44: a baby up to 2
   # months is assessed on the sick young infant charts; PDF p. 45, "Check
   # for very severe disease and local bacterial infection": a fever (37.5
@@ -259,14 +272,19 @@ differentials:
   # the age in days or take a temperature, so every baby under 2 months is
   # an emergency here (project choice, over-triage: see the header; T05's
   # rf_young_baby does the same on text, and cough_young_baby by button).
-  # Test: DF-GP 2012, p. 2, "Ambulatory care" (a full blood count for a
-  # fever), and p. 3, "Admission to a hospital" (infants may need
-  # admission even without warning signs), as for fever_dengue_young_old.
+  # Test: DF-GP 2012, p. 2, "Ambulatory care": review daily with a full
+  # blood count, the first on the third day of fever, or on the first day
+  # for a pregnant patient or one with a long-term illness; p. 3,
+  # "Admission to a hospital": infants may need admission even without
+  # warning signs. The same pages as for fever_dengue_young_old.
   # IMCI and IITT name no blood test for this baby: IMCI 2014, PDF p. 45,
   # has the health worker measure the temperature and count the breaths,
-  # then refer. A project choice: it is the test every dengue cause here
-  # has, the one in the emergency band for this age included, so once
-  # malaria is ruled out the engine can stop (T41).
+  # then refer. So the test is a project choice, in two ways. DF-GP is
+  # about dengue, not about a fever in a baby under 2 months. And DF-GP
+  # has the first count on the third day, while this cause names it on
+  # any day of the fever: on days 1 and 2 as well. It is the test every
+  # dengue cause here has, the one in the emergency band for this age
+  # included, so once malaria is ruled out the engine can stop (T41).
   # Warning signs: IMCI 2014, PDF p. 45, the other signs of very severe
   # disease in a young infant: not feeding well, convulsions, fast
   # breathing, severe chest indrawing, movement only when stimulated or

@@ -20,12 +20,16 @@
 # answer still possible could rule them all out. The baby's cause has the
 # blood count, as dengue with warning signs has; malaria has a parasite
 # test. So after "under 2 months" the engine asks on until malaria is
-# ruled out: the days of fever, warning signs (from the third day) and
-# travel. "No" to travel ends it, whatever the answer about warning signs.
-# "Yes" or "I am not sure" to travel keeps malaria, and the two
-# leptospirosis questions follow before the card. From the third day that
-# is six of the table's own questions, an under-5's longest path, which
-# one scenario pins.
+# ruled out: the days of fever, warning signs (unless the fever is under 2
+# days old) and travel. "No" to travel ends it, whatever the answer about
+# warning signs. "Yes" or "I am not sure" to travel keeps malaria, and the
+# leptospirosis questions follow before the card: the exposures, then,
+# only after "no" to those, the signs. From the third day, with "no" to
+# the exposures, that is six of the table's own questions, an under-5's
+# longest path, which one scenario pins. These answers change neither the
+# band, the service nor the warning signs on the card. Only "yes" to
+# travel changes its likely test, to the parasite test, unless warning
+# signs got "yes" too (see the pathway's header).
 #
 # No other age band is asked the child's age. Every other fever scenario
 # shows it: a question a scenario does not answer stops its run, and none
