@@ -7,6 +7,7 @@ import 'package:suwa_maga/features/assessment/assessment_models.dart';
 import 'package:suwa_maga/features/assessment/home_screen.dart';
 import 'package:suwa_maga/features/assessment/voice_recorder.dart';
 import 'package:suwa_maga/features/emergency/call_1990_button.dart';
+import 'package:suwa_maga/l10n/gen/app_localizations.dart';
 
 import '../../fakes/fakes.dart';
 import 'assessment_test_support.dart';
@@ -350,7 +351,9 @@ void main() {
       final label = find.text(long.label.of(language)).first;
       expect(tester.getSize(label).height, greaterThan(40), reason: 'wraps');
       await tester.scrollUntilVisible(
-        find.text('Something else'),
+        find.text(
+          lookupAppLocalizations(Locale(language.code)).home_something_else,
+        ),
         100,
         scrollable: find.byType(Scrollable).first,
       );

@@ -6,6 +6,7 @@ import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/assessment/assessment_layout.dart';
 import 'package:suwa_maga/features/assessment/assessment_models.dart';
 import 'package:suwa_maga/features/assessment/check_screen.dart';
+import 'package:suwa_maga/l10n/gen/app_localizations.dart';
 
 import 'assessment_test_support.dart';
 
@@ -491,7 +492,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ChoiceButton), findsNWidgets(4));
       await tester.scrollUntilVisible(
-        find.text(l10nCancel),
+        find.text(
+          lookupAppLocalizations(Locale(language.code)).assessment_cancel,
+        ),
         100,
         scrollable: find.byType(Scrollable).first,
       );
@@ -501,6 +504,3 @@ void main() {
     });
   }
 }
-
-/// The si and ta ARB files are English copies until T13 translates them.
-const l10nCancel = 'Cancel';
