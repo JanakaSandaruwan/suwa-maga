@@ -9,7 +9,8 @@
 # choices are over-triage. The language field only sets the app language
 # for button scenarios.
 #
-# Three causes in the table have the emergency band:
+# Four causes in the table have the emergency band. Three have their
+# scenarios here:
 #   - fever_malaria: travel to a country with malaria in the last 3 months,
 #     every age, any day of the fever;
 #   - fever_dengue_warning_signs: "yes" to fever_warning_signs, from the
@@ -17,6 +18,11 @@
 #   - fever_dengue_impending_shock: breathing a bit harder than usual, or
 #     no urine for 4 to 6 hours, from the third day, ages 5 to 64. (Under 5
 #     and 65 and over, those answers fire a red flag instead.)
+# The fourth, fever_young_baby (a baby under 2 months, under 5 only), has
+# its scenarios in young_baby.yaml (T54, #114). Each scenario here for a
+# child under 5 answers the question that cause brought, fever_child_age,
+# with "2 months or older", which rules it out: the first of the table's
+# own questions, and the only change T54 made to these scenarios.
 #
 # How many questions are asked (T41, #89): the engine stops once every
 # emergency-band cause left has the same service and likely test and no
@@ -102,7 +108,8 @@ assessment:
       capped: false
       questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_travel]
 
-  # Day 1, a child under 5.
+  # Day 1, a child under 5, aged 2 months or more: the age is asked first
+  # (T54, #114) and rules out the cause for a baby under 2 months.
   - id: fever_buttons_malaria_under_5_day1_emergency
     presentation: fever
     language: ta
@@ -118,6 +125,7 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_child_age: fever_age_2_months_plus
       fever_days: fever_under_2_days
       fever_travel: "yes"
     # Expect: ITH 2020, PDF p. 15, section 7.4.3: in a young child it is a
@@ -128,7 +136,7 @@ assessment:
       red_flag: none
       service: etu
       capped: false
-      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_travel]
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_child_age, fever_days, fever_travel]
 
   # Boundary: the same child, no travel. Malaria is ruled out; dengue for a
   # child under 5 keeps "today", and no answer left could change that.
@@ -147,6 +155,7 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_child_age: fever_age_2_months_plus
       fever_days: fever_under_2_days
       fever_travel: "no"
     # Expect: MAL-SL 2016: no malaria caught in Sri Lanka since 2012. DF-GP
@@ -158,7 +167,7 @@ assessment:
       red_flag: none
       service: opd
       capped: false
-      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_travel]
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_child_age, fever_days, fever_travel]
 
   # Day 3, 65 and over, no warning signs. Dengue with warning signs is
   # asked about first and ruled out; then travel keeps malaria.
@@ -350,7 +359,8 @@ assessment:
       capped: false
       questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_warning_signs, fever_travel]
 
-  # Day 3, a child under 5 who keeps crying.
+  # Day 3, a child under 5 who keeps crying, aged 2 months or more (the
+  # age is asked first: T54, #114).
   - id: fever_buttons_warning_signs_under_5_day3_emergency
     presentation: fever
     language: si
@@ -366,6 +376,7 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_child_age: fever_age_2_months_plus
       fever_days: fever_2_to_7_days
       fever_warning_signs: "yes"
       fever_travel: "no"
@@ -378,7 +389,7 @@ assessment:
       red_flag: none
       service: etu
       capped: false
-      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_warning_signs, fever_travel]
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_child_age, fever_days, fever_warning_signs, fever_travel]
 
   # Day 3, an adult with a warning sign who has also travelled: both
   # emergency causes stay, and their likely tests differ, so the card is

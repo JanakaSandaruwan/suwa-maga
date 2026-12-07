@@ -16,7 +16,8 @@
 # A fever after travel to a country with malaria ends on an outcome card
 # in the emergency band; the typed scenarios that reach it are in
 # emergency_band.yaml (T42, #94). The scenarios here that answer "no" to
-# travel show that cause ruled out.
+# travel show that cause ruled out. So does a fever in a baby under 2
+# months; its typed scenarios are in young_baby.yaml (T54, #114).
 #
 # Sources (the same keys as content/pathways/fever.yaml):
 #   [DF-GP]   Epidemiology Unit, Ministry of Health, Sri Lanka. Dengue
@@ -539,6 +540,8 @@ assessment:
       red_flag: none
       service: opd
 
+  # The sentence gives no age, so the app asks it (T54, #114): tapped, 2
+  # months or older.
   - id: fever_typed_ta_under_5
     presentation: fever
     language: ta
@@ -556,6 +559,7 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_child_age: fever_age_2_months_plus
       fever_warning_signs: "no"
       fever_travel: "no"
     # Expect: DF-GP 2012, p. 3, "Admission to a hospital" (infants); p. 2,
