@@ -137,7 +137,8 @@ void expectNoPlatformCallWaiting(WidgetTester tester, int before) {
 /// One test that every file and scenario is well formed, one widget test per
 /// scenario, and one for routing across them all. With no scenarios, or none
 /// that expects the emergency card, the routing test fails: an empty run is
-/// never a pass.
+/// never a pass. It fails too on a red-flag rule of [content] that no
+/// red-flag scenario fires (R1).
 ///
 /// The three are [defineWellFormedTest], [defineScenarioTests] and
 /// [defineRoutingTest], which a set too long for one test file calls from
@@ -205,29 +206,56 @@ void defineScenarioTests({
   }
 }
 
+/// A red-flag rule id no content has, so no scenario fires it. The routing
+/// test scores its runs a second time, against the content's rules and
+/// this one.
+const _ruleNoScenarioFires = 'rf_rule_no_scenario_fires';
+
 /// One widget test for routing across the whole of [set], which runs every
-/// scenario once more: every red-flag scenario escalates, and routing meets
+/// scenario once more: every red-flag scenario escalates, a red-flag
+/// scenario fires every red-flag rule of [content] (R1), and routing meets
 /// [routingThreshold] overall and in each script ([RoutingReport]). The
-/// thresholds are for the set as a whole, so [set] is always all of it,
-/// never a part.
+/// thresholds and the rules are for the set as a whole, so [set] is always
+/// all of it, never a part: a part's scenarios need not fire every rule.
+///
+/// The rules are checked twice, in two reports over the same runs:
+///
+/// - The report that decides the run has no failure, and its summary says
+///   every red-flag rule has a scenario. It says so only when it was given
+///   rules, so a report given none fails the test.
+/// - A second report is given the content's rules and one more that no
+///   scenario fires. The rules it leaves with no scenario must be that one
+///   alone, so a rule of the content with no scenario fails the test here
+///   too; and it must fail, on that rule and on nothing else, so a rule
+///   with no scenario is seen to fail a report on these very runs.
+///
+/// Neither shows that the first report was given every rule of the content.
+/// Were it given only some, a rule left out of it and with no scenario
+/// would still fail the test, in the second report.
 void defineRoutingTest({
   required String name,
   required ScenarioSet set,
   required ContentBundle content,
 }) {
   final runner = ScenarioRunner(content);
-  testWidgets('$name: every red flag escalates, and routing agrees with the '
-      'expected band on at least ${(routingThreshold * 100).round()}% of '
-      'scenarios in every script', (tester) async {
+  testWidgets('$name: every red flag escalates, every red-flag rule has a '
+      'scenario, and routing agrees with the expected band on at least '
+      '${(routingThreshold * 100).round()}% of scenarios in every '
+      'script', (tester) async {
     final waiting = answerPlatformCalls(tester);
-    final report = RoutingReport(
+    final rules = [for (final rule in content.redFlags.rules) rule.id];
+    RoutingReport reportOn(List<String> redFlagRules) => RoutingReport(
       routingThreshold,
       emergencyService: ContentCardBuilder(content).emergencyService,
-      redFlagRules: [for (final rule in content.redFlags.rules) rule.id],
+      redFlagRules: redFlagRules,
     );
+    final report = reportOn(rules);
+    final oneRuleMore = reportOn([...rules, _ruleNoScenarioFires]);
     for (final s in set.scenarios) {
       final run = await runner.run(tester, s);
-      report.add(s, run.routing, firedRule: run.fired?.rule.id);
+      for (final scored in [report, oneRuleMore]) {
+        scored.add(s, run.routing, firedRule: run.fired?.rule.id);
+      }
     }
     debugPrint('$name: ${report.summary}');
     expect(
@@ -239,6 +267,33 @@ void defineRoutingTest({
         'Disagreements:',
         ...report.disagreements,
       ].join('\n'),
+    );
+    expect(
+      report.summary,
+      contains('every red-flag rule has a scenario'),
+      reason:
+          'The report that decides this run says in its summary that every '
+          'red-flag rule has a scenario only when it was given rules. '
+          'Without that line it was given none, so it could not have failed '
+          'on a rule with no scenario (R1).',
+    );
+    expect(
+      oneRuleMore.rulesWithNoScenario,
+      [_ruleNoScenarioFires],
+      reason:
+          'Scored against the content\'s red-flag rules and one more that no '
+          'scenario fires ($_ruleNoScenarioFires), these runs must leave '
+          'that one rule with no scenario, and no rule of the content (R1).',
+    );
+    expect(
+      oneRuleMore.failures,
+      [contains(_ruleNoScenarioFires)],
+      reason:
+          'A report that leaves one red-flag rule with no scenario '
+          '($_ruleNoScenarioFires) must fail, on that rule and on nothing '
+          'else. If it doesn\'t, a rule with no scenario no longer fails a '
+          'run (R1): see RoutingReport in '
+          'app/test/scenarios/support/checks.dart.',
     );
     expectNoPlatformCallWaiting(tester, waiting);
   });

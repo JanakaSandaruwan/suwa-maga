@@ -15,7 +15,10 @@
 //   scenarios can't run and that part is skipped, saying how to build it.
 //   CI builds it before the app's tests, so there every scenario runs.
 // - Otherwise routing is scored across every scenario; an id the bundle
-//   doesn't have fails, and so does a set with no red-flag scenario.
+//   doesn't have fails, and so do a set with no red-flag scenario and a
+//   red-flag rule that no red-flag scenario fires (R1). Only this file asks
+//   for a scenario for every rule: a part file sees a quarter of the
+//   scenarios, which need not fire every rule.
 import 'dart:convert';
 import 'dart:io';
 

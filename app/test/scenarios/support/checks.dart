@@ -519,16 +519,24 @@ List<MapEntry<String, String>> redFlagFixes(ScenarioRun run) {
 }
 
 /// Routing agreement across scenarios: there is at least one scenario and
-/// at least one red-flag scenario, every red-flag scenario escalates, and at
-/// least [threshold] of scenarios, overall and in each script, get the
-/// scenario's band (acceptance list, C4). In the emergency band, the card
-/// and service must agree too: the emergency card for a red-flag scenario,
-/// the outcome card at [emergencyService] for `red_flag: none` (R2, D4).
+/// at least one red-flag scenario, every red-flag scenario escalates, a
+/// red-flag scenario fired each of the red-flag rules the report was given,
+/// and at least [threshold] of scenarios, overall and in each script, get
+/// the scenario's band (acceptance list, C4). In the emergency band, the
+/// card and service must agree too: the emergency card for a red-flag
+/// scenario, the outcome card at [emergencyService] for `red_flag: none`
+/// (R2, D4).
 ///
-/// The summary also tallies each tag, and names the red-flag rules no
-/// red-flag scenario fired; neither fails the run. Only red-flag scenarios,
-/// which expect the emergency card, count as red flags.
+/// A rule no red-flag scenario fired fails the run, by name (R1): the
+/// acceptance list has the red-flag scenarios escalate at 100%, which shows
+/// nothing about a rule none of them fires. The summary also tallies each
+/// tag, which never fails the run. Only red-flag scenarios, which expect
+/// the emergency card, count as red flags.
 class RoutingReport {
+  /// [redFlagRules] are the ids of the content's red-flag rules: a red-flag
+  /// scenario must fire each one. They are asked of the scenarios this
+  /// report is given, so give them only to a report that sees the whole
+  /// set, never to one over a part of it. Left out, no rule is asked for.
   RoutingReport(
     this.threshold, {
     required this.emergencyService,
@@ -597,7 +605,8 @@ class RoutingReport {
       ? 'the outcome card in the emergency band at $emergencyService'
       : s.expect.band.json;
 
-  /// The red-flag rules no red-flag scenario fired, in content order.
+  /// The red-flag rules no red-flag scenario fired, in content order. If
+  /// there are any, they are one of the [failures].
   List<String> get rulesWithNoScenario => [
     for (final rule in _rules)
       if (!_fired.contains(rule)) rule,
@@ -611,6 +620,9 @@ class RoutingReport {
       'no red-flag scenario: at least one must expect the emergency card',
     if (_redFlags.total > 0 && _redFlags.agreed < _redFlags.total)
       'red flags: ${_redFlags.describe()}; every one must escalate',
+    if (rulesWithNoScenario case final rules when rules.isNotEmpty)
+      'red-flag rules with no scenario: ${rules.join(', ')}; a red-flag '
+          'scenario must fire each one (R1)',
     if (!_all.meets(threshold))
       'routing: ${_all.describe()}; at least ${_percent(threshold)} must '
           'agree with the scenarios',
