@@ -88,9 +88,9 @@
 /// (english, native, romanised, code-mixed, buttons only), so romanised and
 /// code-mixed input passes at the same rate. In the emergency band, routing
 /// agrees only on the card and service expected. Once there are scenarios,
-/// at least one must expect the emergency card; the report names the
-/// red-flag rules no scenario fires, without failing on them. Only
-/// red-flag scenarios count towards either.
+/// at least one must expect the emergency card, and every red-flag rule in
+/// the content must fire in one: a rule no scenario fires fails the run,
+/// by name (R1). Only red-flag scenarios count towards either.
 library;
 
 import 'dart:io';

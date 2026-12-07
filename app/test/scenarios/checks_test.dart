@@ -28,6 +28,12 @@ RoutingReport _report({Iterable<String> redFlagRules = const []}) =>
       redFlagRules: redFlagRules,
     );
 
+/// The routing failure for [rules], the red-flag rules no red-flag scenario
+/// fired, as the report lists them.
+String _noScenario(String rules) =>
+    'red-flag rules with no scenario: $rules; a red-flag scenario must fire '
+    'each one (R1)';
+
 /// The emergency card, as routing sees it.
 final Routing _emergencyCard = (
   band: UrgencyBand.emergency,
@@ -894,6 +900,7 @@ void main() {
         ..add(outcome, _card(emergency, _etu));
       expect(report.failures, [
         'no red-flag scenario: at least one must expect the emergency card',
+        _noScenario('rf_a'),
       ]);
       expect(report.summary, contains('red flags 0 of 0'));
 
@@ -901,6 +908,7 @@ void main() {
       // card: it fails, and covers no rule.
       report.add(outcome, _emergencyCard, firedRule: 'rf_a');
       expect(report.rulesWithNoScenario, ['rf_a']);
+      expect(report.failures, contains(_noScenario('rf_a')));
       expect(report.summary, contains('red flags 0 of 0'));
 
       report.add(
@@ -916,8 +924,8 @@ void main() {
       ]);
     });
 
-    test('routing with no scenarios, or no red-flag scenario, fails; '
-        'red-flag rules no scenario fired are named but do not fail', () {
+    test('routing with no scenarios, or no red-flag scenario, fails; so does '
+        'a red-flag rule no red-flag scenario fired, by name (R1)', () {
       Scenario s(int i, {UrgencyBand band = UrgencyBand.selfCare}) =>
           _scenario(id: 's$i', band: band);
       const emergency = UrgencyBand.emergency;
@@ -934,17 +942,31 @@ void main() {
       final coverage = _report(redFlagRules: ['rf_a', 'rf_b', 'rf_c'])
         ..add(s(0, band: emergency), _emergencyCard, firedRule: 'rf_b')
         ..add(s(1), _card(UrgencyBand.selfCare));
-      expect(coverage.failures, isEmpty);
+      expect(coverage.failures, [
+        'red-flag rules with no scenario: rf_a, rf_c; a red-flag scenario '
+            'must fire each one (R1)',
+      ]);
       expect(coverage.rulesWithNoScenario, ['rf_a', 'rf_c']);
       expect(
         coverage.summary,
         contains('red-flag rules with no scenario: rf_a, rf_c'),
       );
-      coverage
-        ..add(s(2, band: emergency), _emergencyCard, firedRule: 'rf_a')
-        ..add(s(3, band: emergency), _emergencyCard, firedRule: 'rf_c');
+
+      // One scenario for one of the two: the other still fails the run.
+      coverage.add(s(2, band: emergency), _emergencyCard, firedRule: 'rf_a');
+      expect(coverage.failures, [_noScenario('rf_c')]);
+
+      coverage.add(s(3, band: emergency), _emergencyCard, firedRule: 'rf_c');
+      expect(coverage.failures, isEmpty);
       expect(coverage.rulesWithNoScenario, isEmpty);
       expect(coverage.summary, contains('every red-flag rule has a scenario'));
+
+      // The rules are asked for only of a report that was given them.
+      final noRules = _report()
+        ..add(s(0, band: emergency), _emergencyCard, firedRule: 'rf_b')
+        ..add(s(1), _card(UrgencyBand.selfCare));
+      expect(noRules.failures, isEmpty);
+      expect(noRules.summary, isNot(contains('red-flag rule')));
     });
 
     test('the routing report tallies each tag, and never fails on one', () {

@@ -42,12 +42,15 @@ steps:
           flutter test
         )
 
-# app/test/scenarios/content_scenarios_test.dart makes this build long: it runs every
-# scenario in content/scenarios/ through the app, in one file and so on one core. That
-# is about ten minutes on a laptop, and more as scenarios are added. The time on Cloud
-# Build is an estimate nobody has measured: about 30 to 40 minutes for the whole build.
-# If a build times out, that file needs splitting or speeding up, not a higher ceiling:
-# https://github.com/JanakaSandaruwan/suwa-maga/issues/101
+# The app's tests spend most of their time on content/scenarios/: every scenario there is
+# run through the app. The four part files in app/test/scenarios/content/ run each one
+# with its checks, and app/test/scenarios/content_scenarios_test.dart runs them all once
+# more to score routing across the whole set. On a ten-core laptop the five files run side
+# by side and the app's tests take about two minutes. On a two-vCPU build machine
+# `flutter test` may run one file at a time, so there the gain from T48 comes from its
+# memory fix (the test process no longer grows as it runs) more than from the split.
+# Nobody has measured this build on Cloud Build yet (T03, #4), so the timeout below is
+# still an estimate.
 timeout: 3600s
 options:
   logging: CLOUD_LOGGING_ONLY

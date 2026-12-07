@@ -8,7 +8,7 @@
 ///
 /// | File | What it runs |
 /// | --- | --- |
-/// | `../content_scenarios_test.dart` | Everything about the set as a whole: every scenario file is well formed, the part files below run every scenario, and routing across **all** the scenarios. The acceptance thresholds apply only there, never to a part. |
+/// | `../content_scenarios_test.dart` | Everything about the set as a whole: every scenario file is well formed, the part files below run every scenario, and routing across **all** the scenarios. The acceptance thresholds, and a scenario for every red-flag rule, are asked for only there, never of a part. |
 /// | `part_1_test.dart` to `part_N_test.dart`, N being [contentScenarioParts] | One test for each scenario of that part, with every per-scenario check. |
 ///
 /// A scenario's part comes from its place in the set ([inPart]), so a
