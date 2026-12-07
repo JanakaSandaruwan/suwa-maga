@@ -41,7 +41,7 @@ Clinical content is data in the repo, not code: `content/redflags.yaml` (rules, 
 
 **Writing content:** the input format of every file (keys, which are required, how ids are defined and referred to, with examples) is the library doc at the top of `tools/bundle/lib/bundle.dart`. Unknown keys are errors, and every error names the file and the place in it. For M1, `reviewed_by` in each pathway, `redflags.yaml` and `not-covered.yaml` reads `Not clinically reviewed: M1 prototype, drafted from <source>` (T2); the bundler rejects it in any other file. A comment citing the source (document, year, section) sits beside each red-flag rule, each cause (its band, service, test and warning signs), each evidence row, the not-covered card and each scenario's `expect`. Tips cite theirs in their `source` field. Question text, answer labels, synonyms, match patterns and translations need no source. The si and ta text is an agent draft, marked at the top of each file for a native speaker (#50); L5 stays open until a person checks it.
 
-Question choices are rendered from the question's declared answer values in the table, not from the model. Safety-critical strings are human-translated and served, never machine-translated live (L5).
+Question choices are rendered from the question's declared answer values in the table, not from the model. Safety-critical strings are human-translated and served, never machine-translated live (L5); in the M1 prototype the Sinhala and Tamil, in the content and in the app strings, are agent drafts marked for a native speaker (#50), served as written and never translated live, so L5 stays open.
 
 ## Commands
 
