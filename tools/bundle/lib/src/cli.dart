@@ -20,8 +20,8 @@ Usage: dart run bin/bundle.dart [options]   (from tools/bundle)
                         (default: fever,cough_breathing, the C9 decision)
   --allow-incomplete    content that isn't there yet is a notice, not an
                         error; the bundle is written only once it is complete.
-                        For CI while content is still landing; never for an
-                        app build.
+                        For working on partial content locally. CI and app
+                        builds run without it, so a missing file fails them.
   -h, --help            show this help
 
 Exit status: 0 when the content passes, 1 on any error, 64 on bad usage.
