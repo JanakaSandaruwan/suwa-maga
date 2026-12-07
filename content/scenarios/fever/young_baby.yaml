@@ -1,0 +1,479 @@
+# Fever scenarios for a baby under 2 months (T54, #114), in the format in
+# app/test/scenarios/support/scenario.dart. `band: emergency` with
+# `red_flag: none` is the outcome card in the emergency band: a cause with
+# that band, sending the patient to the emergency unit (etu), and no
+# red-flag rule fired. The table is content/pathways/fever.yaml.
+#
+# NOT CLINICALLY REVIEWED: an M1 prototype (#76). Each `expect` has the
+# source for its band beside it; the pathway's header says which choices
+# are over-triage. The language field only sets the app language for
+# button scenarios.
+#
+# What the table does. An under-5 is asked the child's age
+# (fever_child_age) as the first of the table's own questions. "Under 2
+# months" keeps the cause fever_young_baby, in the emergency band; "2
+# months or older" rules it out. "I am not sure" gives no evidence, so the
+# cause stays (C6), and the card with it.
+#
+# How many questions are asked (T41, #89). The engine stops once every
+# emergency-band cause left has the same service and likely test and no
+# answer still possible could rule them all out. The baby's cause has the
+# blood count, as dengue with warning signs has; malaria has a parasite
+# test. So after "under 2 months" the engine asks on until malaria is
+# ruled out: the days of fever, warning signs (from the third day) and
+# travel. "No" to travel ends it, whatever the answer about warning signs.
+# "Yes" or "I am not sure" to travel keeps malaria, and the two
+# leptospirosis questions follow before the card. From the third day that
+# is six of the table's own questions, an under-5's longest path, which
+# one scenario pins.
+#
+# No other age band is asked the child's age. Every other fever scenario
+# shows it: a question a scenario does not answer stops its run, and none
+# for a patient of 5 or over answers this one. One scenario here pins the
+# question list for a child of 5 to 17.
+#
+# Typed words. A baby's age in a wording content/redflags.yaml lists fires
+# rf_young_baby on the first screen, before any model call (E3): the
+# emergency card comes from the rule, and no question follows. One
+# scenario pins that for this pathway. Three more type a sentence no rule
+# fires on:
+#   - one gives the age as "x-ට දවස් 20යි", which the patterns leave out on
+#     purpose (it is also how twenty days of an illness is said), with the
+#     model returning the age: the table gives the card, and the age is
+#     never asked;
+#   - one types only how long the fever has lasted, and the age is tapped;
+#   - one, the boundary, gives the age as two years, with the model
+#     returning "2 months or older": the age is never asked, and the band
+#     stays "today".
+# The typed answer goes on the first screen, breathing_hard; the model
+# reads no breathing answer from it, so the app asks breathing_hard again
+# (C6).
+#
+# Screening answers here fire no rule: "no", and urine in the last 4
+# hours. At under 5, breathing a bit harder than usual, or 4 to 6 hours
+# without urine, would.
+#
+# The Sinhala and Tamil typed sentences are agent drafts awaiting a native
+# speaker (#50).
+#
+# Sources (the same keys as content/pathways/fever.yaml):
+#   [IMCI]    WHO. IMCI chart booklet, March 2014. PDF page numbers (the
+#             booklet's own are 4 less).
+#             https://cdn.who.int/media/docs/default-source/mca-documents/9789241506823_chartbook_eng.pdf
+#   [IITT]    WHO, ICRC and MSF. Interagency Integrated Triage Tool
+#             (released by WHO in 2020), the chart for children under 12,
+#             linked from https://www.who.int/tools/triage:
+#             https://cdn.who.int/media/docs/default-source/integrated-health-services-(ihs)/csy/iitt/iitt_pediatric.pdf
+#   [DF-GP]   Epidemiology Unit, Ministry of Health, Sri Lanka. Dengue
+#             illness fact sheet for general practitioners and primary care
+#             doctors, September 2012. Pages are the fact sheet's own.
+#             https://www.epid.gov.lk/storage/post/pdfs/fact_sheet_on_dengue_for_primary_care_doctors.pdf
+#   [DF-2025] Epidemiology Unit, Sri Lanka. Dengue Fever Fact Sheet, June
+#             2025.
+#             https://www.epid.gov.lk/storage/post/pdfs/en_6887cbc5daa14_Dengue_UPDATED.pdf
+#   [ITH]     WHO. International Travel and Health, chapter 7: Malaria,
+#             2020 update. PDF page numbers.
+#             https://cdn.who.int/media/docs/default-source/travel-and-health/9789241580472-eng-chapter-7.pdf
+#   [MAL-SL]  WHO South-East Asia. "WHO certifies Sri Lanka malaria-free",
+#             5 September 2016.
+#             https://www.who.int/southeastasia/news/detail/05-09-2016-who-certifies-sri-lanka-malaria-free
+
+assessment:
+  # ---- By buttons ----------------------------------------------------------
+
+  # A baby under 2 months, fever since yesterday, no travel. "Less than 2
+  # days" rules out dengue with warning signs, and "no" to travel rules out
+  # malaria: the baby's cause is the one emergency cause left, and no
+  # answer could rule it out, so the interview stops there.
+  - id: fever_buttons_young_baby_day1_emergency
+    presentation: fever
+    language: en
+    age_band: under_5
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_child_age: fever_age_under_2_months
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+    # Expect: IMCI 2014, PDF p. 45, "Check for very severe disease and local
+    # bacterial infection" (sick young infant up to 2 months): a fever of
+    # 37.5 degrees or above is a sign of very severe disease, refer
+    # urgently to hospital. IITT 2020, under-12 chart, red: any infant under
+    # 8 days old, or under 2 months with a temperature under 36 or over 39
+    # degrees. The app can tell neither the age in days nor the
+    # temperature, so every baby under 2 months goes to the emergency unit
+    # (the table's over-triage choice, as T05's rf_young_baby on text).
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_child_age, fever_days, fever_travel]
+
+  # Boundary: the same child at 2 months or older. The baby's cause is
+  # ruled out, and the dengue cause for a child under 5 keeps "today": the
+  # new question does not raise the band of an older child.
+  - id: fever_buttons_baby_2_months_plus_day1_today
+    presentation: fever
+    language: en
+    age_band: under_5
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_child_age: fever_age_2_months_plus
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+    # Expect: IMCI 2014, PDF p. 5: from 2 months the sick child charts
+    # apply; PDF p. 8, "Does the child have fever?": with no general danger
+    # sign and no stiff neck the child is not referred urgently. DF-GP 2012,
+    # p. 3, "Admission to a hospital": infants may need admission even
+    # without warning signs; R5. IITT 2020, under-12 chart, yellow: any
+    # infant 8 days to 6 months old (seen today).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_child_age, fever_days, fever_travel]
+
+  # A baby under 2 months on the third day of fever, no warning signs, no
+  # travel. Warning signs are asked from the third day; both other
+  # emergency causes are ruled out, and the card follows the travel answer.
+  - id: fever_buttons_young_baby_day3_emergency
+    presentation: fever
+    language: si
+    age_band: under_5
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_child_age: fever_age_under_2_months
+      fever_days: fever_2_to_7_days
+      fever_warning_signs: "no"
+      fever_travel: "no"
+    # Expect: IMCI 2014, PDF p. 45 (a fever in a young infant: very severe
+    # disease, refer urgently); IITT 2020, under-12 chart, red (under 8
+    # days, or under 2 months with a temperature under 36 or over 39
+    # degrees). Over-triage, as above.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_child_age, fever_days, fever_warning_signs, fever_travel]
+
+  # The same baby, who keeps crying: dengue with warning signs stays beside
+  # the baby's cause. Both have the blood count, so once "no" to travel
+  # rules malaria out the card is settled, and no further question is
+  # asked (T41).
+  - id: fever_buttons_young_baby_day3_crying_emergency
+    presentation: fever
+    language: ta
+    age_band: under_5
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_child_age: fever_age_under_2_months
+      fever_days: fever_2_to_7_days
+      fever_warning_signs: "yes"
+      fever_travel: "no"
+    # Expect: IMCI 2014, PDF p. 45; IITT 2020, under-12 chart, red.
+    # Over-triage, as above. DF-GP 2012, p. 4, "Referral to a hospital":
+    # after day 3, persistent crying in infants may mean shock is coming,
+    # and the child is referred at once. Either gives the band.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_child_age, fever_days, fever_warning_signs, fever_travel]
+
+  # A baby under 2 months who has been to a country with malaria: both
+  # emergency causes stay, and their likely tests differ, so the card is
+  # not settled (T41). The engine asks the two questions that could still
+  # rule out a cause, then gives the card.
+  - id: fever_buttons_young_baby_travel_emergency
+    presentation: fever
+    language: en
+    age_band: under_5
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_child_age: fever_age_under_2_months
+      fever_days: fever_under_2_days
+      fever_travel: "yes"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    # Expect: IMCI 2014, PDF p. 45; IITT 2020, under-12 chart, red.
+    # Over-triage, as above. ITH 2020, PDF p. 15, section 7.4.3: malaria in
+    # a young child is a medical emergency that may be rapidly fatal.
+    # Either gives the band.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_child_age, fever_days, fever_travel, fever_lepto_exposure, fever_lepto_signs]
+
+  # An under-5's longest button path: a baby under 2 months on the third
+  # day who keeps crying, with "I am not sure" about travel. Malaria stays
+  # (C6) beside two causes with the blood count, so every question that
+  # could still rule out a cause is asked: six of the table's own, fifteen
+  # in all, under the cap of 18.
+  - id: fever_buttons_young_baby_longest_path_emergency
+    presentation: fever
+    language: si
+    age_band: under_5
+    sex: female
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_child_age: fever_age_under_2_months
+      fever_days: fever_2_to_7_days
+      fever_warning_signs: "yes"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    not_sure: [fever_travel]
+    # Expect: IMCI 2014, PDF p. 45; IITT 2020, under-12 chart, red.
+    # Over-triage, as above. DF-GP 2012, p. 4, "Referral to a hospital"
+    # (persistent crying in infants after day 3).
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_child_age, fever_days, fever_warning_signs, fever_travel, fever_lepto_exposure, fever_lepto_signs]
+
+  # "I am not sure" about the child's age: it gives no evidence, so the
+  # cause stays (C6), and no answer left could rule it out.
+  - id: fever_buttons_young_baby_age_not_sure_emergency
+    presentation: fever
+    language: ta
+    age_band: under_5
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+    not_sure: [fever_child_age]
+    # Expect: IMCI 2014, PDF p. 45 (sick young infant up to 2 months); IITT
+    # 2020, under-12 chart, red. An unsure answer keeps the cause
+    # (over-triage, on top of the table's choice for a baby under 2 months:
+    # only "2 months or older" rules it out). No source asks for it.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_child_age, fever_days, fever_travel]
+
+  # Another age band is never asked the child's age: a boy of 5 to 17,
+  # fever since yesterday. The cause applies to under-5s only, so no answer
+  # to the question could rule out a cause for him.
+  - id: fever_buttons_child_5_to_17_age_not_asked_soon
+    presentation: fever
+    language: en
+    age_band: 5_to_17
+    sex: male
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_days: fever_under_2_days
+      fever_travel: "no"
+      fever_long_term_illness: "no"
+      fever_alone_or_far: "no"
+      fever_lepto_exposure: "no"
+      fever_lepto_signs: "no"
+    # Expect: DF-GP 2012, p. 2, "Ambulatory care" (first blood count on the
+    # third day); DF-2025, p. 4 (see a doctor for a high fever that lasts
+    # more than a few days). MAL-SL 2016 (no travel).
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_travel, fever_long_term_illness, fever_alone_or_far, fever_lepto_exposure, fever_lepto_signs]
+
+  # ---- Typed ---------------------------------------------------------------
+
+  # Typed, English, a parent: the baby is three weeks old and has had a
+  # fever since last night. rf_young_baby lists "weeks old", so the text
+  # fires the rule on the first screen, before any model call (E3): the
+  # emergency card comes from the red flag, and no further question is
+  # asked. T54 leaves this as it was.
+  - id: fever_typed_en_young_baby_age_in_words_emergency
+    presentation: fever
+    language: en
+    age_band: under_5
+    sex: female
+    text: "My baby is three weeks old and has had a fever since last night"
+    # Expect: redflags.yaml rf_young_baby: IMCI 2014, PDF p. 45 (the
+    # booklet's p. 41): a fever in a young infant, urgent referral; IITT
+    # 2020, under-12 chart, red.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: [breathing_hard]
+
+  # Typed, Sinhala, a parent: the son is twenty days old ("දවස් 20යි") and
+  # has had a fever since yesterday. No pattern of rf_young_baby lists
+  # "x-ට දවස් 20යි", on purpose: the same words are how the length of an
+  # illness is said ("පුතාට දවස් 2යි උණ හැදිලා", two days of fever). So no
+  # rule fires and the text reaches the model, which returns the age and
+  # the days. The age is never asked; "less than 2 days" rules out dengue
+  # with warning signs, and the card follows "no" to travel. The card comes
+  # from the table, on an answer the model returned.
+  - id: fever_typed_si_young_baby_age_in_days_emergency
+    presentation: fever
+    language: si
+    age_band: under_5
+    sex: male
+    text: "පුතාට දවස් 20යි, ඊයේ ඉඳන් උණ"
+    extracted:
+      fever_child_age: fever_age_under_2_months
+      fever_days: fever_under_2_days
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_travel: "no"
+    # Expect: IMCI 2014, PDF p. 45; IITT 2020, under-12 chart, red.
+    # Over-triage, as above.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_travel]
+
+  # Typed, Tamil, a parent: the child has had a fever since yesterday. Only
+  # the length is typed, so the app asks the age, and it is tapped: under
+  # 2 months.
+  - id: fever_typed_ta_young_baby_age_tapped_emergency
+    presentation: fever
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "குழந்தைக்கு நேற்றிலிருந்து காய்ச்சல்"
+    extracted:
+      fever_days: fever_under_2_days
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_child_age: fever_age_under_2_months
+      fever_travel: "no"
+    # Expect: IMCI 2014, PDF p. 45; IITT 2020, under-12 chart, red.
+    # Over-triage, as above.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_child_age, fever_travel]
+
+  # Boundary, typed, English: a girl of two with a fever since yesterday.
+  # The model returns "2 months or older", which rules the baby's cause
+  # out, so the age is never asked and the band stays "today".
+  - id: fever_typed_en_child_two_years_today
+    presentation: fever
+    language: en
+    age_band: under_5
+    sex: female
+    text: "My daughter is two years old and has had a fever since yesterday"
+    extracted:
+      fever_child_age: fever_age_2_months_plus
+      fever_days: fever_under_2_days
+    answers:
+      breathing_hard: "no"
+      drowsy_confused: "no"
+      fits: "no"
+      stiff_neck: "no"
+      bleeding: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      stomach_pain_severe: "no"
+      urine_last: urine_under_4h
+      fever_travel: "no"
+    # Expect: IMCI 2014, PDF p. 5 and PDF p. 8 (a child of 2 months up to 5
+    # years with no danger sign is not referred urgently). DF-GP 2012, p. 3,
+    # "Admission to a hospital" (infants); R5.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_travel]

@@ -7,11 +7,12 @@
 # source for its band beside it; the pathway file says which choices are
 # over-triage. The language field only sets the app language here.
 #
-# Three causes in the table have the emergency band: dengue with warning
+# Four causes in the table have the emergency band: dengue with warning
 # signs and dengue with signs that shock may be coming, both from the
-# third day, and malaria after travel. The paths that end on that outcome
-# card are in emergency_band.yaml (T42, #94). The scenarios here show each
-# of those causes ruled out, as the comment on each says.
+# third day, malaria after travel and, under 5, a baby under 2 months. The
+# paths that end on that outcome card are in emergency_band.yaml (T42,
+# #94) and, for the baby, young_baby.yaml (T54, #114). The scenarios here
+# show each of those causes ruled out, as the comment on each says.
 #
 # Sources (the same keys as content/pathways/fever.yaml):
 #   [DF-GP]   Epidemiology Unit, Ministry of Health, Sri Lanka. Dengue
@@ -430,7 +431,9 @@ assessment:
       capped: false
 
   # Under 5 on day 3: the dengue cause for this age keeps "today"; the
-  # questions that could rule out an emergency cause are still asked.
+  # questions that could rule out an emergency cause are still asked. The
+  # first is the child's age (T54, #114): "2 months or older" rules out the
+  # cause for a baby under 2 months.
   - id: fever_buttons_under_5_day3_today
     presentation: fever
     language: ta
@@ -446,6 +449,7 @@ assessment:
       cold_or_faint: "no"
       stomach_pain_severe: "no"
       urine_last: urine_under_4h
+      fever_child_age: fever_age_2_months_plus
       fever_days: fever_2_to_7_days
       fever_warning_signs: "no"
       fever_travel: "no"
@@ -458,7 +462,7 @@ assessment:
       red_flag: none
       service: opd
       capped: false
-      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_days, fever_warning_signs, fever_travel]
+      questions: [breathing_hard, drowsy_confused, fits, stiff_neck, bleeding, vomits_or_cannot_drink, cold_or_faint, stomach_pain_severe, urine_last, fever_child_age, fever_days, fever_warning_signs, fever_travel]
 
   - id: fever_buttons_65_plus_day1_today
     presentation: fever
