@@ -82,7 +82,7 @@ String? notReadyToRun(ScenarioSet? set, {required bool hasBundle}) {
     return 'There is no app/assets/content.json: nobody has built the content '
         'bundle here, so the ${set.scenarios.length} scenarios in '
         '${set.files.length} files were checked for shape only. To run them, '
-        'write it: cd tools/bundle && dart run bin/bundle.dart. CI writes it '
+        'build it: cd tools/bundle && dart run bin/bundle.dart. CI builds it '
         'before the app\'s tests, so there every scenario runs.';
   }
   return null;

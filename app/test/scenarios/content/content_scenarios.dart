@@ -1,9 +1,10 @@
 /// The scenarios in `content/scenarios/`, run through the app over the real
 /// content bundle (T18), and how the test files share them.
 ///
-/// `flutter test` runs each test file in its own process, several at a time,
-/// and one file on one core. With every scenario in one file, that file took
-/// longer than the rest of the app's tests together (T48, #101). So:
+/// `flutter test` runs each test file in its own process, half as many at a
+/// time as the machine has cores, and one file on one core. With every
+/// scenario in one file, the app's tests waited minutes for that one core
+/// (T48, #101). So:
 ///
 /// | File | What it runs |
 /// | --- | --- |
@@ -28,10 +29,15 @@ import '../support/suite.dart';
 /// What every test of these scenarios is named after.
 const contentScenariosName = 'content/scenarios';
 
-/// How many part files share the scenarios. To change it, add or remove
-/// `part_K_test.dart` files to match: `../content_scenarios_test.dart` fails
-/// until this folder holds exactly parts 1 to this number.
-const contentScenarioParts = 6;
+/// How many part files share the scenarios. Four parts and
+/// `../content_scenarios_test.dart` make five long files, which a ten-core
+/// laptop runs all at once. Six parts were slower there: seven long files,
+/// so two waited for a core (T48, #101).
+///
+/// To change it, add or remove `part_K_test.dart` files to match:
+/// `../content_scenarios_test.dart` fails until this folder holds exactly
+/// parts 1 to this number.
+const contentScenarioParts = 4;
 
 /// The name of part [part]'s test file, in this folder.
 String partFileName(int part) => 'part_${part}_test.dart';

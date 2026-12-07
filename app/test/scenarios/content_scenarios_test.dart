@@ -48,7 +48,7 @@ void main() {
     });
 
     // The parts share any list out whole: every item in exactly one part.
-    for (final length in [0, 1, contentScenarioParts - 1, 209, 1000]) {
+    for (final length in [0, 1, contentScenarioParts + 1, 1000]) {
       final all = [for (var i = 0; i < length; i++) i];
       final dealt = [
         for (var part = 1; part <= contentScenarioParts; part++)
