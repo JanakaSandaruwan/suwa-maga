@@ -26,17 +26,12 @@ steps:
         flutter --version
 
         echo "--- Content bundle (tools/bundle)"
-        # --allow-incomplete while content is still landing (T05, T06, T07, T16):
-        # a file that isn't there yet is a notice and nothing is written, but every
-        # file that is there is checked in full. Drop the flag once content/ is
-        # complete, so a missing file fails the build:
-        # https://github.com/JanakaSandaruwan/suwa-maga/issues/46
         (
           cd tools/bundle
           flutter pub get
           flutter analyze
           flutter test
-          dart run bin/bundle.dart --allow-incomplete
+          dart run bin/bundle.dart
         )
 
         echo "--- App (app)"
@@ -47,6 +42,12 @@ steps:
           flutter test
         )
 
-timeout: 1800s
+# app/test/scenarios/content_scenarios_test.dart makes this build long: it runs every
+# scenario in content/scenarios/ through the app, in one file and so on one core. That
+# is about ten minutes on a laptop, and more as scenarios are added. The time on Cloud
+# Build is an estimate nobody has measured: about 30 to 40 minutes for the whole build.
+# If a build times out, that file needs splitting or speeding up, not a higher ceiling:
+# https://github.com/JanakaSandaruwan/suwa-maga/issues/101
+timeout: 3600s
 options:
   logging: CLOUD_LOGGING_ONLY
