@@ -1,6 +1,6 @@
 # Before submitting: what only a person can do (draft)
 
-> **A draft for a person to edit.** Written on 8 Dec 2026 from `main` at commit `5c3094a`. Submissions close **Thu 10 Dec 2026, 23:59 Sri Lanka time**. Every step below is unfinished work, so the `[confirm before submitting]` marker the other three drafts use is not repeated on each line here.
+> **A draft for a person to edit.** Written on 8 Dec 2026 from `main` at commit `2863cdd`. Submissions close **Thu 10 Dec 2026, 23:59 Sri Lanka time**. Every step below is unfinished work, so the `[confirm before submitting]` marker the other three drafts use is not repeated on each line here.
 
 **What "only a person" means here.** The step needs one of these: billing access, a real phone, a voice, a native speaker, a clinician, the team's hackathon login, a decision the repo's rules keep for a person (`docs/review-checklist.md`, "Needs a person"), or knowledge of what people did outside the repo. Work an agent can do afterwards is listed under each step as "Then an agent can".
 
@@ -8,7 +8,7 @@ The steps are in the order to do them. Steps 5 and 9 need nothing before them an
 
 ## The decision that shapes the rest
 
-**If step 2 is not finished by the deadline, the app cannot call Gemini, and sign-in does not work.** The hackathon asks for a working prototype with a Google AI product at its core. On `5c3094a` that product is built and tested, and there is no record of it being called: `app/lib/app/bootstrap.dart` is empty, and the repo holds no Firebase project config (#4). A person decides, early, which of these it will be:
+**If step 2 is not finished by the deadline, the app cannot call Gemini, and sign-in does not work.** The hackathon asks for a working prototype with a Google AI product at its core. On `2863cdd` that product is built and tested, and there is no record of it being called: `app/lib/app/bootstrap.dart` is empty, and the repo holds no Firebase project config (#4). A person decides, early, which of these it will be:
 
 - finish step 2 and steps 3 and 4, then make the demo script's recording B, which shows sign-in and the Gemini call; or
 - submit with the call built and not connected, and say exactly that. The write-up is written this way today, and the demo script's recording A is the video for it.
@@ -39,7 +39,7 @@ Do not let the video or the form imply the first when the second is true.
 
 - **Step 2, cost.** Phone sign-in sends real text messages, which are billed. `docs/architecture.md` says to use Firebase test phone numbers while developing, and one real number for the acceptance check.
 - **Step 4, what the first Android build has to show.** PR #118 turned Android backup off and declared the microphone and the dialler query in the manifest. No Android build has been made since, so the manifest merge and lint have not seen those changes. If the build passes, the write-up's line on Android backup (section 7) can lose its marker.
-- **Step 14, a first look.** On `5c3094a`, a search of the files and of the history of `main` for Google API keys, private-key blocks and GitHub tokens found none (`design/` was left out, because its file is one long encoded bundle). This is a pattern search, not a review, and it did not read issues or PR comments. It does not replace reading.
+- **Step 14, a first look.** On `2863cdd`, a search of the files and of the history of `main` for Google API keys, private-key blocks and GitHub tokens found none (`design/` was left out, because its file is one long encoded bundle). This is a pattern search, not a review, and it did not read issues or PR comments. It does not replace reading.
 - **Step 14, the name on the commits.** A public repo shows each commit's author name and email address. Check that is what each author wants.
 
 ## If time runs out

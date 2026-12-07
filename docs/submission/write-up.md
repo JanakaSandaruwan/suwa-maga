@@ -1,6 +1,6 @@
 # Suwa Maga: submission write-up (draft)
 
-> **A draft for a person to edit, not the submission.** Written on 8 Dec 2026 from `main` at commit `5c3094a`. Each claim was checked against the code, the content or a test on that commit, and says where to look. A sentence that depends on work not finished on that commit ends with `[confirm before submitting]`. Section 10 lists them all. Before this goes into the form, check each one again, correct the sentence, and only then delete the marker.
+> **A draft for a person to edit, not the submission.** Written on 8 Dec 2026 from `main` at commit `2863cdd`. Each claim was checked against the code, the content or a test on that commit, and says where to look. A sentence that depends on work not finished on that commit ends with `[confirm before submitting]`. Section 10 lists them all. Before this goes into the form, check each one again, correct the sentence, and only then delete the marker.
 
 How to read the references: file paths are in this repo. Ids such as C5 or E3 are requirements in `docs/requirements-and-ux.md`. M1 is the hackathon submission and M2 is what comes after it. `#4` is an issue or pull request in the GitHub repo.
 
@@ -37,7 +37,7 @@ It must not be used by real patients. A clinician signs off all clinical content
 
 "Works" below means: the code is on `main`, and automated tests pass on a laptop. **Nobody has recorded running the app on a phone or an emulator yet** (comment of 5 Dec on #4; the device pass is #20). PR #118 records one build for the iOS simulator, with nothing run on it. No PR records an Android build. `[confirm before submitting]`
 
-| Part | State at `5c3094a` | Where to check |
+| Part | State at `2863cdd` | Where to check |
 | --- | --- | --- |
 | Choosing a language: three buttons, each in its own script; saved; changeable from every screen (L2, L3) | Works. The app's own Sinhala and Tamil strings are still English copies (section 2). | `app/lib/features/language/`, `app/test/app/router_test.dart` |
 | Profile: name, year of birth, sex, and a pregnancy question where relevant; stored on the phone; can be changed (P1 to P4) | Works. Section 7 says which parts of it go with a typed answer. | `app/lib/features/onboarding/profile_screen.dart`, `app/lib/storage/stores.dart` |
@@ -108,7 +108,7 @@ A typed answer -> red-flag matcher on the text -> Gemini: ids only -> bank check
 ```
 
 - **The app** is Flutter, one codebase for Android and iPhone, with Noto Sans Sinhala and Tamil bundled as fonts (`app/pubspec.yaml`).
-- **Clinical content is data, not code.** Each kind of problem has a table: possible causes, a bank of questions with fixed answers, and rows saying which answers support a cause or rule it out (T1; `content/pathways/`). On this commit the fever table has 12 causes and 17 questions with a cap of 18 question screens; the cough table has 12 causes and 17 questions with a cap of 17. PR #119, in review, adds a cause and a question to the fever table. `[confirm before submitting]`
+- **Clinical content is data, not code.** Each kind of problem has a table: possible causes, a bank of questions with fixed answers, and rows saying which answers support a cause or rule it out (T1; `content/pathways/`). On this commit the fever table has 13 causes, 18 questions and 20 evidence rows, with a cap of 18 question screens; the cough table has 12 causes, 17 questions and 16 evidence rows, with a cap of 17. Each count of questions includes the screening questions the two tables share.
 - **The bundler** (`tools/bundle`) refuses to build when a file has no `reviewed_by`, a string is missing in one of the three languages, a cause has no urgency band, service, likely test or warning sign, an id is unknown, or card text contains a term from `content/banned-terms.yaml` (T2, L1, D3, D4, D6). It checks that `reviewed_by` is filled in, not what it says.
 - **All safety logic is plain Dart** with no clock, no randomness and no network: the red-flag matcher, the differential engine and the card builder. The same answers always give the same questions and the same card (T4).
 - **Stored on the phone, and nowhere else by the app:** the language, and the profile (`app/lib/storage/stores.dart`). There is no backend of our own and no database. Two things worked out from the profile go to Gemini with a typed answer: the age band and the sex (section 7).
@@ -119,30 +119,30 @@ The full design is in `docs/architecture.md`.
 
 ## 6. How it was tested
 
-All numbers below are from one run on 8 Dec 2026, on a laptop, at commit `5c3094a`, with Flutter 3.50.1. Run them again if `main` has moved. `[confirm before submitting]`
+All numbers below are from one run on 8 Dec 2026, on a laptop, at commit `2863cdd`, with Flutter 3.50.1. They are a snapshot of `main` at that commit. T55 (#115) is still being coded, and will change the red-flag counts again. Checklist step 12 has a person run the checks again, and replace these numbers, before submitting. `[confirm before submitting]`
 
 **The content build.** From `tools/bundle`, `flutter pub get` then `dart run bin/bundle.dart`:
 
 ```text
-Wrote …/app/assets/content.json: content version ea41c129d67d936f, 2 presentations (0 errors, 0 warnings, 0 notices).
+Wrote …/app/assets/content.json: content version aa4e827be5e0fa91, 2 presentations (0 errors, 0 warnings, 0 notices).
 ```
 
 **The app's tests.** From `app/`, with `build/unit_test_assets` deleted first, `flutter pub get` then `flutter test`:
 
 ```text
 fixtures: routing 31 of 31 (100%); red flags 11 of 11 (100%); buttons 19 of 19 (100%); english 6 of 6 (100%); native 2 of 2 (100%); romanised 2 of 2 (100%); code_mixed 2 of 2 (100%); every red-flag rule has a scenario
-content/scenarios: routing 481 of 481 (100%); red flags 305 of 305 (100%); buttons 73 of 73 (100%); english 82 of 82 (100%); native 177 of 177 (100%); romanised 139 of 139 (100%); code_mixed 10 of 10 (100%); tag code_mixed 8 of 8 (100%); every red-flag rule has a scenario
-02:06 +1497: All tests passed!
+content/scenarios: routing 493 of 493 (100%); red flags 306 of 306 (100%); buttons 81 of 81 (100%); english 84 of 84 (100%); native 179 of 179 (100%); romanised 139 of 139 (100%); code_mixed 10 of 10 (100%); tag code_mixed 8 of 8 (100%); every red-flag rule has a scenario
+02:10 +1509: All tests passed!
 ```
 
-The first two lines are printed part-way through the run, by the two tests that score routing. The last is the total: 1497 tests, in 2 minutes 6 seconds.
+The first two lines are printed part-way through the run, by the two tests that score routing. The last is the total: 1509 tests, in 2 minutes 10 seconds.
 
 `flutter analyze` reports "No issues found!" in `app/` and in `tools/bundle/`, and the bundler's own tests end `+134: All tests passed!`.
 
-**What the `content/scenarios:` line means.** `content/scenarios/` holds 481 scenarios. Each is one patient: an age band, a sex, a language, the buttons they tap or a sentence they type, and the card the scenario expects, with the source for that expectation beside it. The test runs every scenario through the real app (router, screens, flow, red-flag matcher, engine and card builder) over the real content (`app/test/scenarios/support/runner.dart`).
+**What the `content/scenarios:` line means.** `content/scenarios/` holds 493 scenarios. Each is one patient: an age band, a sex, a language, the buttons they tap or a sentence they type, and the card the scenario expects, with the source for that expectation beside it. The test runs every scenario through the real app (router, screens, flow, red-flag matcher, engine and card builder) over the real content (`app/test/scenarios/support/runner.dart`).
 
-- `routing 481 of 481`: every scenario ended on the urgency band it expects. The test fails below 90% overall or in any one script (`routingThreshold` in `app/test/scenarios/support/suite.dart`).
-- `red flags 305 of 305`: every scenario that expects the emergency card reached it. Here the bar is 100%: one miss fails the run.
+- `routing 493 of 493`: every scenario ended on the urgency band it expects. The test fails below 90% overall or in any one script (`routingThreshold` in `app/test/scenarios/support/suite.dart`).
+- `red flags 306 of 306`: every scenario that expects the emergency card reached it. Here the bar is 100%: one miss fails the run.
 - `buttons`, `english`, `native`, `romanised`, `code_mixed`: the same count split by how the patient answered. "Native" is Sinhala or Tamil script.
 - `every red-flag rule has a scenario`: each of the 15 rules fires in at least one scenario. A rule with none fails the run (PR #108).
 
@@ -161,7 +161,7 @@ Every scenario run is also checked for the rules listed at the top of `app/test/
 - `app/integration_test/app_test.dart`: the acceptance list as taps on the real buttons, written to run on a phone. It has run on the laptop only, over a fixture bundle (`app/test/scenarios/acceptance_widget_test.dart`). `[confirm before submitting]`
 - Several pull requests record breaking the code on purpose to see a test fail, for example 57 deliberate breakages of the engine rules in PR #37. Those are the PRs' own reports; this draft did not repeat them.
 
-**Not run for this draft.** `tools/eval`'s own `flutter analyze` and `flutter test`: the shell this draft was written in refused the command. The reviewer of PR #121 ran them on `7fc891c`, and records "No issues found!" and `+22: All tests passed!`. PR #118 did not touch `tools/eval`. Those tests make no Gemini call.
+**Not run for this draft.** `tools/eval`'s own `flutter analyze` and `flutter test`: the shell this draft was written in refused the command. The reviewer of PR #121 ran them on `7fc891c`, and records "No issues found!" and `+22: All tests passed!`. PR #118 and PR #119 did not touch `tools/eval`, and its checks were not run again on `2863cdd` for this draft. Those tests make no Gemini call.
 
 **No record of a run.** Cloud Build: `cloudbuild.yaml` is written, and connecting the trigger to the repo is an open item on #4. `[confirm before submitting]`
 
@@ -170,10 +170,10 @@ Every scenario run is also checked for the rules listed at the top of `app/test/
 | Line | State |
 | --- | --- |
 | Every M1 requirement implemented or waived in writing | No. Section 8 lists what is open. |
-| `reviewed_by` in the prototype form, and one agent review of each file against its source | Yes. The reviews are on PRs #81, #84, #85 and #86; the later content PRs (#99, #105, #110) each had one agent review too. An AI agent did them, not a clinician. On #81 the reviewer could not open the sources, and a second agent session recorded the check against them. |
-| Red-flag scenarios at 100% | Yes: `red flags 305 of 305`. |
+| `reviewed_by` in the prototype form, and one agent review of each file against its source | Yes. The reviews are on PRs #81, #84, #85 and #86; the later content PRs (#99, #105, #110, #119) each had one agent review too. An AI agent did them, not a clinician. On #81 the reviewer could not open the sources, and a second agent session recorded the check against them. |
+| Red-flag scenarios at 100% | Yes: `red flags 306 of 306`. |
 | No output names a condition outside the possible-causes line; no dose, medicine, diet or fluid advice | Checked on every scenario card and by the bundler, against `content/banned-terms.yaml`. A list catches only the terms on it, and its Sinhala and Tamil entries await a native speaker (#21). |
-| Routing agrees with the expected band on at least 90% | Yes: `routing 481 of 481`, with the limits above. |
+| Routing agrees with the expected band on at least 90% | Yes: `routing 493 of 493`, with the limits above. |
 | Same answers, same questions and card | Yes: each scenario is run twice and compared. |
 | No must-not-miss cause dropped without a row that rules it out | Yes: checked on every scenario run. |
 | Possible-causes line off in every presentation | Yes. |
@@ -238,7 +238,7 @@ The phone's own backup is the other way the stored profile can leave the phone:
 
 - **The red-flag matcher reads words, not meaning.** "No chest pain" matches "chest pain" and gives the emergency card (`content/redflags.yaml`, header). This errs towards the emergency unit.
 - **It can also miss.** A sign typed in words that no pattern covers is not caught by the typed-text check. It is then caught only if the screening questions are answered that way, or the model maps the words to an answer. Wordings known to be missing, and patterns known to fire on an ordinary sentence, are listed for a native speaker (#50, #115).
-- **A baby under 2 months with a fever, answered by buttons, gets "Get seen today", not the emergency unit.** The rule for a young baby fires on typed text only (#114; its PR #119 is in review). `[confirm before submitting]`
+- **A baby under 2 months with a fever: the card comes late, and its likely test is a project choice.** Since PR #119, an under-5 answered by buttons is asked the child's age (`fever_child_age` in `content/pathways/fever.yaml`). "Under 2 months" or "I am not sure" ends, on every path, on an outcome card in the emergency band that sends the patient to the emergency unit (`content/scenarios/fever/young_baby.yaml`). That card comes 2 to 5 questions after the answer, because the engine goes on asking until the travel answer settles which test the card names. Nothing asked in between changes the urgency, the place to go or the warning signs (#123, proposed). The likely test on that card, a full blood count, is a choice the file declares: the sources it cites for the band name no blood test for this baby (the comment above `fever_young_baby`). A baby's age typed in a wording the red-flag list has still gives the emergency card at once.
 - **A spoken red flag is caught later than a typed one, and not at all if the call fails;** the patient is then asked to tap or type (`docs/architecture.md`, Privacy). Voice is off today.
 - **The model could fill an answer the patient never saw asked.** The safeguard is the check screen, which plays back every answer, including those the model filled (C7).
 - **The age band comes from the year of birth alone,** so at the edges the app takes the band that escalates earlier (`app/lib/flow/patient.dart`).
@@ -247,12 +247,15 @@ The phone's own backup is the other way the stored profile can leave the phone:
 
 ## 8. What is not done
 
-Issue and PR states are as GitHub gave them on 8 Dec 2026, with `main` at `5c3094a`. They move, so check each again. `[confirm before submitting]`
+Issue and PR states are as GitHub gave them on 8 Dec 2026, with `main` at `2863cdd`. They move, so check each again. `[confirm before submitting]`
+
+Closed since this draft was first written: #112 (PR #118, the platform settings that need no Firebase project) and #114 (PR #119, a baby under 2 months with a fever, by buttons). Both PRs are merged.
 
 | Not done | Tracked in | What it blocks |
 | --- | --- | --- |
-| Firebase project, `flutterfire configure`, starting Firebase and App Check in `bootstrap.dart`, the first Android build, the Cloud Build trigger | #4 (T03); needs a person with billing access | Sign-in, every Gemini call, voice, CI |
+| Firebase project, `flutterfire configure`, starting Firebase and App Check in `bootstrap.dart`, the first Android build, the Cloud Build trigger | #4 (T03), open, and no longer labelled `blocked`; needs a person with billing access | Sign-in, every Gemini call, voice, CI |
 | iPhone backups include the on-phone profile; no line in the app says a typed or spoken answer goes to Gemini | #122 (proposed) | P4 and X3 on iPhone |
+| The emergency-band card for a baby under 2 months with a fever comes 2 to 5 questions after the age answer | #123 (proposed) | |
 | Extraction scenarios for the eval | #117 (T56); a task, not claimed yet | Any figure for how well Gemini reads an answer |
 | The first run of the eval against Gemini | #4 (the comment there from T56) | The same figure |
 | Spoken Sinhala test, and the decision it feeds (L8) | #12 (T11) | Whether voice ships in Sinhala |
@@ -261,8 +264,7 @@ Issue and PR states are as GitHub gave them on 8 Dec 2026, with `main` at `5c309
 | A native-speaker clinician's review of the translations; the reading-level check | #21 (T20) | L6, H4 |
 | A clinician's sign-off of the clinical content | M2 (T7); no issue | Any real patient use; the possible-causes line |
 | Real directory details | No issue | F4: one district covered properly |
-| Fever in a baby under 2 months, by buttons | #114 (T54); PR #119 is in review | |
-| Young-baby patterns that fire for older babies; wordings still missed | #115 (T55), claimed | |
+| Young-baby patterns that fire for older babies; wordings still missed | #115 (T55), claimed and being coded | The red-flag counts in section 6 |
 | A stricter test that no copy of a recording is kept | #116 (proposed) | |
 | A Gemini script that drafts a table from guideline text | #25 (proposed, optional) | |
 | The video, the Antigravity screenshot, making the repo public, the form | #22 (T21) | The submission |
@@ -299,11 +301,11 @@ Designed and not built, by decision: the proxy and anonymous paths, clinic alert
 6. Voice is off; no record shows spoken Sinhala tested; the stricter test for kept recordings is open (#12, #4, #116).
 7. Android backup is turned off in the manifest, and no Android build has been made with it (PR #118, #4). An iPhone backup includes the profile, and no line in the app says where a typed or spoken answer goes (#122).
 8. The sign-in record on Google's servers, once sign-in works (#4).
-9. Fever in a baby under 2 months, by buttons, and the fever table's counts in section 5 (#114; PR #119 is in review).
-10. The test numbers are from `5c3094a`; run them again if `main` has moved.
+9. T55 (#115) is still being coded, and will change the red-flag counts in section 6.
+10. The test numbers are from `2863cdd`; run them again if `main` has moved (checklist step 12).
 11. No record shows the checks running in Cloud Build (#4).
 12. The reading-level check is not done (#21).
 13. The AI tool list has open questions for a person (see `ai-tools.md`).
 14. The repo is private; the video, the screenshot and the form are not done (#22).
 15. The judging criteria, the video length, the public-repo rule, the bonus points, the track and the template's fields were not checked against the team dashboard (#22).
-16. Every issue and PR state in section 8, and the offline line in section 5 (the first sign-in will need the network), are a snapshot of 8 Dec 2026 at `5c3094a`.
+16. Every issue and PR state in section 8, and the offline line in section 5 (the first sign-in will need the network), are a snapshot of 8 Dec 2026 at `2863cdd`.

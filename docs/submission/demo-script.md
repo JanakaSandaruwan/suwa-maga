@@ -1,6 +1,6 @@
 # Demo video: shot list (draft)
 
-> **A draft for a person to edit, not the final script.** Written on 8 Dec 2026 from `main` at commit `5c3094a`. The repo's notes give the limit as **3 minutes or less**; each of the two recordings below adds up to 3:00, so cut rather than add. A line that depends on work not finished on that commit ends with `[confirm before submitting]`. A shot that needs the Gemini call or sign-in is marked `[needs T03]`: it cannot be recorded until the Firebase setup in #4 is done.
+> **A draft for a person to edit, not the final script.** Written on 8 Dec 2026 from `main` at commit `2863cdd`. The repo's notes give the limit as **3 minutes or less**; each of the two recordings below adds up to 3:00, so cut rather than add. A line that depends on work not finished on that commit ends with `[confirm before submitting]`. A shot that needs the Gemini call or sign-in is marked `[needs T03]`: it cannot be recorded until the Firebase setup in #4 is done.
 
 ## What the video has to say plainly
 
@@ -16,7 +16,7 @@ The app opens differently once Firebase is set up, so one script cannot serve bo
 
 | | Recording A | Recording B |
 | --- | --- | --- |
-| When | Firebase is not set up. This is `main` at `5c3094a`. | #4 is done and merged, and sign-in and one typed answer have been tried on the recording phone. `[confirm before submitting]` |
+| When | Firebase is not set up. This is `main` at `2863cdd`. | #4 is done and merged, and sign-in and one typed answer have been tried on the recording phone. `[confirm before submitting]` |
 | First open | Language, profile, home: shot 2A | Language, sign-in, profile, home: shot 2B |
 | The Gemini call | Not connected. Shot 8A shows what the app does then. | Shot 8B shows one typed answer being read. |
 | Shots | 1, 2A, 3, 4, 5, 6, 7, 8A, 9 | 1, 2B, 3, 4, 5, 6, 7, 8B, 9 |
@@ -82,7 +82,7 @@ Make recording A. The video then shows no Google AI call, and says so in shot 8A
 - **The possible-causes line.** It is off, because no clinician has signed it off (D9).
 - **Clinic alerts, family profiles, the no-account path.** They are designed, not built. Say they are next; do not imply they work.
 - **That the sex or the age stays on the phone.** The name and the year of birth do. The sex and an age band go with a typed answer.
-- **Any accuracy figure for Gemini.** None exists (#117). If the test line `content/scenarios: routing 481 of 481 (100%)` is shown, say what it is: the app follows its drafted tables, with a stand-in for the AI, and no clinician set the expected results.
+- **Any accuracy figure for Gemini.** None exists (#117). If the test line `content/scenarios: routing 493 of 493 (100%)` is shown (the count at `2863cdd`; it moves as scenarios are added), say what it is: the app follows its drafted tables, with a stand-in for the AI, and no clinician set the expected results.
 - **"A doctor reviewed", "clinically validated", "diagnoses".** None is true.
 - **A named illness as what the patient has.** The app never does this, and the voice-over should not either.
 - **A directory row without its "Example listing" label in view.**
