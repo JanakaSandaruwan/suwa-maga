@@ -33,7 +33,7 @@ void main() {
           expect(clip.audio.target, everyElement(0), reason: 'wiped');
           // Still mid-call, the extractor holds the clip; this shows the
           // check below can see a clip that is still reachable.
-          await tester.runAsync(_collectGarbage);
+          await _collectGarbage(tester);
           expect(clip.answer.target, isNotNull);
         }
 
@@ -44,7 +44,7 @@ void main() {
           ending == _Ending.completes ? Showing.check : Showing.question,
         );
 
-        await tester.runAsync(_collectGarbage);
+        await _collectGarbage(tester);
         expect(clip.answer.target, isNull);
         expect(clip.audio.target, isNull);
       });
@@ -98,14 +98,66 @@ class _CallHolder implements AnswerExtractor {
   }
 }
 
-/// Allocates until the VM has run two full garbage collections, which clear
-/// every weak reference whose target nothing else reaches.
-Future<void> _collectGarbage() async {
-  final barrier = reachabilityBarrier;
-  final garbage = <List<Object>>[];
-  while (reachabilityBarrier < barrier + 2) {
-    await Future<void>.delayed(Duration.zero);
-    garbage.add(List<Object>.generate(20000, (i) => Object()));
-    if (garbage.length > 50) garbage.removeAt(0);
+/// One round's garbage, in bytes. A buffer this big does not fit in new
+/// space, so the VM allocates it straight into old space.
+const _bufferBytes = 1024 * 1024;
+
+/// The most rounds [_collectGarbage] waits, far more than the 60 or so that
+/// a wait takes.
+const _maxRounds = 4096;
+
+/// A buffer in old space that nothing holds.
+WeakReference<Uint8List> _unheldBuffer() =>
+    WeakReference(Uint8List(_bufferBytes));
+
+/// Waits until the VM has collected the whole heap, which clears every weak
+/// reference whose target nothing else reaches. Fails the test if it has not
+/// by the end of [_maxRounds] rounds, so no test passes without it.
+///
+/// The collection is over when [reachabilityBarrier] has advanced by two and
+/// a buffer allocated as the wait began, which nothing holds, is gone. The
+/// barrier alone can mislead: the VM advances it when a collection starts as
+/// well as when it ends, so two advances may be the end of a collection that
+/// began while the clip was still held, then the start of the next. The
+/// buffer goes only in a collection that began after the wait did.
+///
+/// Each round allocates one buffer in old space, which makes this thread
+/// help the collector mark, so the collection finishes. Garbage that reaches
+/// old space by outliving new space, as the rounds made before, gives the
+/// collector work and no help: in some runs it never caught up, and the wait
+/// went on for 190 s (#107).
+Future<void> _collectGarbage(WidgetTester tester) async {
+  final wait = await tester.runAsync(() async {
+    final barrier = reachabilityBarrier;
+    final unheld = _unheldBuffer();
+    // Holds the latest buffer, so that no allocation is optimised away.
+    final garbage = <Uint8List?>[null];
+    var rounds = 0;
+    while (rounds < _maxRounds &&
+        (reachabilityBarrier < barrier + 2 || unheld.target != null)) {
+      await Future<void>.delayed(Duration.zero);
+      garbage[0] = Uint8List(_bufferBytes);
+      rounds++;
+    }
+    return (
+      advanced: reachabilityBarrier - barrier,
+      unheldCollected: unheld.target == null,
+    );
+  });
+  if (wait == null) {
+    fail(
+      'The wait for garbage collection threw; the error is reported above. '
+      'The clip was not checked.',
+    );
+  }
+  if (wait.advanced < 2 || !wait.unheldCollected) {
+    fail(
+      'Gave up waiting for garbage collection after $_maxRounds rounds of '
+      '${_bufferBytes ~/ 1024} KB of garbage each. reachabilityBarrier '
+      'advanced by ${wait.advanced}; the test waits for 2, which is two full '
+      'collections as the VM counts them. The buffer that nothing holds was '
+      '${wait.unheldCollected ? '' : 'not '}collected; the test waits for '
+      'that too. The clip was not checked.',
+    );
   }
 }
