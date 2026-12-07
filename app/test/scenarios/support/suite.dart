@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/engine/card/content_card_builder.dart';
@@ -78,12 +79,58 @@ String? notReadyToRun(ScenarioSet? set, {required bool hasBundle}) {
         'T06 and T07 add them. $meanwhile';
   }
   if (!hasBundle) {
-    return 'There is no app/assets/content.json, so the '
-        '${set.scenarios.length} scenarios in ${set.files.length} files were '
-        'checked for shape only. Run tools/bundle to write it; it writes '
-        'nothing until content/ is complete (#46).';
+    return 'There is no app/assets/content.json: nobody has built the content '
+        'bundle here, so the ${set.scenarios.length} scenarios in '
+        '${set.files.length} files were checked for shape only. To run them, '
+        'write it: cd tools/bundle && dart run bin/bundle.dart. CI writes it '
+        'before the app\'s tests, so there every scenario runs.';
   }
   return null;
+}
+
+/// The channels a screen calls as it is built: `flutter/platform` (is there
+/// text on the clipboard, is live text there, the app switcher's title) and
+/// `flutter/processtext` (the phone's text tools). Every screen with a text
+/// field calls both, so every question screen does.
+const _platformChannels = [SystemChannels.platform, SystemChannels.processText];
+
+/// Answers every call on [_platformChannels] until the test ends, as a
+/// phone with nothing on the clipboard, no live text and no text tools
+/// does: each answer is null.
+///
+/// On a phone the platform answers. In a widget test nothing does, and the
+/// test binding keeps a call nobody answers, with the screen that made it,
+/// until the process ends. Before these calls were answered, each run of a
+/// long scenario left about 15 MB behind, and the process running
+/// `content/scenarios/` grew past 10 GB (T48, #101).
+///
+/// Returns how many calls were waiting before the test, for
+/// [expectNoPlatformCallWaiting].
+int answerPlatformCalls(WidgetTester tester) {
+  final messenger = tester.binding.defaultBinaryMessenger;
+  for (final channel in _platformChannels) {
+    messenger.setMockMethodCallHandler(channel, (_) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  }
+  return messenger.pendingMessageCount;
+}
+
+/// Fails if a platform call made since [answerPlatformCalls] returned
+/// [before] has had no answer.
+void expectNoPlatformCallWaiting(WidgetTester tester, int before) {
+  final waiting = tester.binding.defaultBinaryMessenger.pendingMessageCount;
+  expect(
+    waiting - before,
+    0,
+    reason:
+        'The app made ${waiting - before} platform calls that nothing in the '
+        'test answered. The test binding keeps each one, with the screen '
+        'that made it, until the process ends, so these tests would slow '
+        'down as they go and could run out of memory (T48, #101). Find the '
+        'channel (TestDefaultBinaryMessenger.allMessagesHandler sees every '
+        'call) and answer it in answerPlatformCalls, in '
+        'app/test/scenarios/support/suite.dart.',
+  );
 }
 
 /// One test that every file and scenario is well formed, one widget test per
@@ -91,22 +138,48 @@ String? notReadyToRun(ScenarioSet? set, {required bool hasBundle}) {
 /// that expects the emergency card, the routing test fails: an empty run is
 /// never a pass.
 ///
-/// Each scenario runs in a fresh app: once for its rules, again to compare
-/// (T4), and once more for each red-flag value its check screen could take,
-/// which must give the emergency card. The routing test runs each again.
+/// The three are [defineWellFormedTest], [defineScenarioTests] and
+/// [defineRoutingTest], which a set too long for one test file calls from
+/// several (`content/content_scenarios.dart`).
 void defineScenarioSuite({
   required String name,
   required ScenarioSet set,
   required ContentBundle content,
   BannedTerms? banned,
 }) {
+  defineWellFormedTest(name: name, set: set);
+  defineScenarioTests(
+    name: name,
+    scenarios: set.scenarios,
+    content: content,
+    banned: banned,
+  );
+  defineRoutingTest(name: name, set: set, content: content);
+}
+
+/// One test that every file and scenario of [set] is well formed.
+void defineWellFormedTest({required String name, required ScenarioSet set}) {
   test('$name: every scenario file is well formed', () {
     expect(set.errors, isEmpty, reason: set.errors.join('\n'));
   });
+}
 
+/// One widget test for each of [scenarios], with every rule a run must keep
+/// (`checks.dart`).
+///
+/// Each scenario runs in a fresh app: once for its rules, again to compare
+/// (T4), and once more for each red-flag value its check screen could take,
+/// which must give the emergency card.
+void defineScenarioTests({
+  required String name,
+  required Iterable<Scenario> scenarios,
+  required ContentBundle content,
+  BannedTerms? banned,
+}) {
   final runner = ScenarioRunner(content);
-  for (final s in set.scenarios) {
+  for (final s in scenarios) {
     testWidgets('$name: ${s.id}', (tester) async {
+      final waiting = answerPlatformCalls(tester);
       final run = await runner.run(tester, s);
       final problems = runProblems(run, banned: banned);
       if (run.error == null) {
@@ -126,12 +199,26 @@ void defineScenarioSuite({
         isEmpty,
         reason: '${s.id} (${s.file}):\n${problems.join('\n')}\n\n$run',
       );
+      expectNoPlatformCallWaiting(tester, waiting);
     });
   }
+}
 
+/// One widget test for routing across the whole of [set], which runs every
+/// scenario once more: every red-flag scenario escalates, and routing meets
+/// [routingThreshold] overall and in each script ([RoutingReport]). The
+/// thresholds are for the set as a whole, so [set] is always all of it,
+/// never a part.
+void defineRoutingTest({
+  required String name,
+  required ScenarioSet set,
+  required ContentBundle content,
+}) {
+  final runner = ScenarioRunner(content);
   testWidgets('$name: every red flag escalates, and routing agrees with the '
       'expected band on at least ${(routingThreshold * 100).round()}% of '
       'scenarios in every script', (tester) async {
+    final waiting = answerPlatformCalls(tester);
     final report = RoutingReport(
       routingThreshold,
       emergencyService: ContentCardBuilder(content).emergencyService,
@@ -152,5 +239,6 @@ void defineScenarioSuite({
         ...report.disagreements,
       ].join('\n'),
     );
+    expectNoPlatformCallWaiting(tester, waiting);
   });
 }
