@@ -1,0 +1,583 @@
+# Cough or breathing difficulty scenarios that end on the outcome card in
+# the emergency band (T42, #94), in the format in
+# app/test/scenarios/support/scenario.dart, each beside a boundary scenario
+# that must not reach it. `band: emergency` with `red_flag: none` is that
+# card: a cause with the emergency band, sending the patient to the
+# emergency unit (etu), and no red-flag rule fired. The table is
+# content/pathways/cough_breathing.yaml.
+#
+# NOT CLINICALLY REVIEWED. M1 is a prototype (#76): an agent wrote these
+# from the public sources below, which the pathway's header lists with the
+# sections used. Each `expect` names the source, year and section behind
+# its band.
+#
+# Three causes in the table have the emergency band, all at the emergency
+# unit with the same likely test:
+#   - cough_noisy_breathing: "yes" to cough_stridor, or "not sure", every
+#     age;
+#   - cough_young_baby: a baby under 2 months (cough_child_age), under 5;
+#   - cough_chest_indrawing_child: "yes" to cough_chest_indrawing, under 5.
+# Once an answer keeps one of them for good, no later answer can change the
+# card's band, service or test, so the engine stops at once (T41, #89):
+# the decisive question is the last one asked.
+#
+# "I am not sure" gives no evidence, so the cause a "no" would have ruled
+# out stays (C6), and the card with it: pinned for cough_stridor,
+# cough_child_age and cough_chest_indrawing.
+#
+# Typed words fire a red flag before any model call (E3) only where a
+# pattern in content/redflags.yaml lists the wording; every other wording
+# reaches the model. rf_breathing_very_hard has patterns for stridor in
+# every language but for chest indrawing in English only, and rf_young_baby
+# lists some wordings of a baby's age. So each path has two typed
+# scenarios:
+#   - one whose sentence states the sign in words no pattern lists today,
+#     with the model returning it: the card is settled once the screening
+#     questions are answered, and no question of the table's own is asked.
+#     T46 (#102) is to add patterns for these wordings; each of these
+#     scenarios then expects the emergency card from a red flag instead,
+#     and says so;
+#   - one that types only the length of the cough and taps the sign, as a
+#     patient may: the engine asks down to the decisive question.
+# Typed answers go on the first screen, breathing_hard; the model reads no
+# breathing answer from them, so the app asks breathing_hard again (C6).
+# Screening answers are "no", which fires no rule; at under 5 and 65 and
+# over, breathing a bit harder than usual would.
+#
+# The Sinhala and Tamil typed answers are agent drafts awaiting a native
+# speaker (#50).
+#
+# Sources:
+#   [IMCI]   WHO IMCI chart booklet, March 2014 (children under 5). Page
+#            numbers are the booklet's own ("Page N of 76").
+#            https://cdn.who.int/media/docs/default-source/mca-documents/9789241506823_chartbook_eng.pdf
+#   [IITT]   WHO/ICRC/MSF Interagency Integrated Triage Tool (2020), linked
+#            from https://www.who.int/tools/triage:
+#            12+ chart: https://cdn.who.int/media/docs/default-source/integrated-health-services-(ihs)/csy/iitt/iitt_adult.pdf
+#            Under-12 chart: https://cdn.who.int/media/docs/default-source/integrated-health-services-(ihs)/csy/iitt/iitt_pediatric.pdf
+#            Reference card: https://cdn.who.int/media/docs/default-source/integrated-health-services-(ihs)/csy/iitt/iitt_reference-card09165e1c-0df5-472d-ab53-45506191a7bd.pdf
+#   [FLU]    Sri Lanka Epidemiology Unit, Seasonal influenza fact sheet, June
+#            2025.
+#            https://www.epid.gov.lk/storage/post/pdfs/en_6887cd5b41225_Seasonal_Influenza%202025.pdf
+
+assessment:
+  # ---- Stridor (cough_noisy_breathing) ------------------------------------
+
+  # An adult with a harsh noise breathing in at rest.
+  - id: cough_buttons_stridor_adult_emergency
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "yes"
+    # IITT 2020, 12+ chart, red: stridor (to the resuscitation area at
+    # once).
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor]
+
+  # A child under 5 with stridor in calm.
+  - id: cough_buttons_stridor_under5_emergency
+    presentation: cough_breathing
+    language: ta
+    age_band: under_5
+    sex: female
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "yes"
+    # IMCI 2014, p. 2 "Does the child have cough or difficult breathing?":
+    # stridor in a calm child is severe pneumonia or very severe disease,
+    # refer urgently. IITT 2020, under-12 chart, red: stridor.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor]
+
+  # 65 and over, "I am not sure" about the noise: it gives no evidence, so
+  # the cause stays (C6), and the card with it.
+  - id: cough_buttons_stridor_not_sure_65_plus_emergency
+    presentation: cough_breathing
+    language: si
+    age_band: 65_plus
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+    not_sure: [cough_stridor]
+    # IITT 2020, 12+ chart, red: stridor. An unsure answer keeps it: the
+    # table's over-triage choice (pathway header).
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor]
+
+  # Boundary: a child of 5 to 17, no stridor, a cough of a few days and
+  # nothing else.
+  - id: cough_buttons_no_stridor_child_self_care
+    presentation: cough_breathing
+    language: en
+    age_band: 5_to_17
+    sex: female
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_breath_count: "no"
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+      cough_risk_group: "no"
+    # FLU 2025, p. 1 "Symptoms": most people recover within a week without
+    # medical attention. No IITT red or yellow criterion is answered yes,
+    # and the breathing rate is under 30.
+    expect:
+      band: self_care
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_breath_count, cough_duration, cough_blood, cough_tb_signs, cough_wheeze, cough_risk_group]
+
+  # Typed, English: only the length of the cough is typed, and stridor is
+  # tapped. Kept beside the next scenario: here the model returns no
+  # decisive answer, so the engine asks cough_stridor itself, with the
+  # typed duration already held.
+  - id: cough_typed_en_stridor_emergency
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "I have had a cough and a hoarse voice for two days"
+    extracted:
+      cough_duration: cough_under_1_week
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "yes"
+    # IITT 2020, 12+ chart, red: stridor.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor]
+
+  # Typed, Tamil, a child of 5 to 17: a cough for two days and a rough
+  # noise breathing in, in the words of the question's own Tamil label. No
+  # pattern lists that wording (the Tamil patterns say "விடும்போது", not
+  # "இழுக்கும்போது"), so the text reaches the model, which returns
+  # cough_stridor. The card is settled after screening; cough_stridor is
+  # not asked.
+  # T46 (#102) is to add a Tamil pattern for this wording: the text then
+  # fires rf_breathing_very_hard, and this scenario expects the emergency
+  # card (`band: emergency`, `red_flag: rf_breathing_very_hard`) instead.
+  - id: cough_typed_ta_stridor_in_words_emergency
+    presentation: cough_breathing
+    language: ta
+    age_band: 5_to_17
+    sex: male
+    text: "இரண்டு நாளாக இருமல், மூச்சு இழுக்கும்போது கரகரப்பு சத்தம்"
+    extracted:
+      cough_duration: cough_under_1_week
+      cough_stridor: "yes"
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+    # IITT 2020, red on both charts (under-12 and 12+): stridor.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint]
+
+  # ---- A baby under 2 months (cough_young_baby) ---------------------------
+
+  - id: cough_buttons_young_baby_emergency
+    presentation: cough_breathing
+    language: en
+    age_band: under_5
+    sex: female
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_child_age: cough_age_under_2_months
+    # IITT 2020, under-12 chart, red: any infant under 8 days, or under 2
+    # months with a temperature under 36 or over 39 degrees. IMCI 2014, p. 41
+    # (sick young infant up to 2 months): refer urgently for signs of very
+    # severe disease. The app can tell neither the age in days nor the
+    # temperature, so a baby under 2 months goes to the emergency unit (the
+    # table's over-triage choice, as T05's rf_young_baby on text).
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age]
+
+  # Boundary: the same baby at 2 to 5 months.
+  - id: cough_buttons_baby_2_to_5_months_today
+    presentation: cough_breathing
+    language: en
+    age_band: under_5
+    sex: female
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_child_age: cough_age_2_to_5_months
+      cough_fast_breathing: "no"
+      cough_chest_indrawing: "no"
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+    # IITT 2020, under-12 chart, yellow: any infant 8 days to 6 months old
+    # (seen today).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age, cough_fast_breathing, cough_chest_indrawing, cough_duration, cough_blood, cough_tb_signs, cough_wheeze]
+
+  # "I am not sure" about the child's age: it gives no evidence, so the
+  # cause stays (C6), and no answer left could rule it out.
+  - id: cough_buttons_young_baby_age_not_sure_emergency
+    presentation: cough_breathing
+    language: ta
+    age_band: under_5
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+    not_sure: [cough_child_age]
+    # IITT 2020, under-12 chart, red: any infant under 8 days, or under 2
+    # months with a temperature under 36 or over 39 degrees; IMCI 2014, p. 41
+    # (sick young infant up to 2 months). An unsure answer keeps the cause
+    # (over-triage, on top of the table's choice for a baby under 2 months:
+    # only an age of 2 months or more rules it out).
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age]
+
+  # Typed, Sinhala, a parent: the son has had a cough since yesterday. Only
+  # the length is typed, and the age is tapped. Kept beside the next
+  # scenario: here the model returns no decisive answer, so the engine asks
+  # cough_stridor and cough_child_age itself, with the typed duration
+  # already held.
+  - id: cough_typed_si_young_baby_emergency
+    presentation: cough_breathing
+    language: si
+    age_band: under_5
+    sex: male
+    text: "පුතාට ඊයේ ඉඳන් කැස්ස"
+    extracted:
+      cough_duration: cough_under_1_week
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_child_age: cough_age_under_2_months
+    # IITT 2020, under-12 chart, red: an infant under 8 days, or under 2
+    # months with a high or low temperature; IMCI 2014, p. 41. Over-triage,
+    # as above.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age]
+
+  # Typed, Sinhala, a parent: the son is only three weeks old and has had a
+  # cough since yesterday. No rf_young_baby pattern lists that wording of
+  # the age, so the text reaches the model, which returns cough_child_age.
+  # The card is settled after screening; neither cough_stridor nor
+  # cough_child_age is asked.
+  # T46 (#102) is to add a Sinhala pattern for a baby's age in weeks: the
+  # text then fires rf_young_baby, and this scenario expects the emergency
+  # card (`band: emergency`, `red_flag: rf_young_baby`) instead.
+  - id: cough_typed_si_young_baby_age_in_words_emergency
+    presentation: cough_breathing
+    language: si
+    age_band: under_5
+    sex: male
+    text: "පුතාට තාම සති තුනයි, ඊයේ ඉඳන් කැස්ස"
+    extracted:
+      cough_child_age: cough_age_under_2_months
+      cough_duration: cough_under_1_week
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+    # IITT 2020, under-12 chart, red: an infant under 8 days, or under 2
+    # months with a high or low temperature; IMCI 2014, p. 41. Over-triage,
+    # as above.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint]
+
+  # ---- Chest indrawing in a child under 5 (cough_chest_indrawing_child) ---
+
+  # A child of 6 months or more, breathing at a normal rate.
+  - id: cough_buttons_chest_indrawing_6_months_plus_emergency
+    presentation: cough_breathing
+    language: en
+    age_band: under_5
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_child_age: cough_age_6_months_plus
+      cough_fast_breathing: "no"
+      cough_chest_indrawing: "yes"
+    # IITT 2020, reference card, signs of respiratory distress: accessory
+    # muscle use, which in a child includes chest indrawing; under-12
+    # chart, red: respiratory distress. IMCI 2014, p. 2 rates chest
+    # indrawing yellow; the table takes the more urgent band (project
+    # choice, PR #86 review).
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age, cough_fast_breathing, cough_chest_indrawing]
+
+  # A baby of 2 to 5 months, breathing fast too.
+  - id: cough_buttons_chest_indrawing_2_to_5_months_emergency
+    presentation: cough_breathing
+    language: ta
+    age_band: under_5
+    sex: female
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_child_age: cough_age_2_to_5_months
+      cough_fast_breathing: "yes"
+      cough_chest_indrawing: "yes"
+    # IITT 2020, reference card (chest indrawing is respiratory distress)
+    # and under-12 chart, red; project choice over IMCI 2014, p. 2 (yellow),
+    # as above.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age, cough_fast_breathing, cough_chest_indrawing]
+
+  # Boundary: the child of 6 months or more, no chest indrawing.
+  - id: cough_buttons_no_chest_indrawing_6_months_plus_soon
+    presentation: cough_breathing
+    language: en
+    age_band: under_5
+    sex: male
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_child_age: cough_age_6_months_plus
+      cough_fast_breathing: "no"
+      cough_chest_indrawing: "no"
+      cough_duration: cough_under_1_week
+      cough_blood: "no"
+      cough_tb_signs: "no"
+      cough_wheeze: "no"
+    # FLU 2025, p. 2 "Who is at risk?": children under 2; "Treatment": seek
+    # medical care. IMCI 2014, p. 2 would treat this green, at home; the app
+    # knows only the under-5 band, so seen soon (over-triage).
+    expect:
+      band: see_doctor_soon
+      red_flag: none
+      service: opd
+      capped: false
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age, cough_fast_breathing, cough_chest_indrawing, cough_duration, cough_blood, cough_tb_signs, cough_wheeze]
+
+  # A child of 6 months or more, breathing at a normal rate, and the parent
+  # is not sure whether the chest pulls in: "I am not sure" gives no
+  # evidence, so the cause stays (C6), and no answer left could rule it
+  # out.
+  - id: cough_buttons_chest_indrawing_not_sure_emergency
+    presentation: cough_breathing
+    language: si
+    age_band: under_5
+    sex: female
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_child_age: cough_age_6_months_plus
+      cough_fast_breathing: "no"
+    not_sure: [cough_chest_indrawing]
+    # IITT 2020, reference card (chest indrawing is respiratory distress)
+    # and under-12 chart, red; project choice over IMCI 2014, p. 2 (yellow),
+    # as above. An unsure answer keeps the cause (the pathway's evidence
+    # row for "no" says so).
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age, cough_fast_breathing, cough_chest_indrawing]
+
+  # Typed, Tamil, a parent: the daughter has had a cough for three days.
+  # Only the length is typed, and the age and the chest are tapped. Kept
+  # beside the next scenario: here the model returns no decisive answer,
+  # so the engine asks down to cough_chest_indrawing itself, with the
+  # typed duration already held.
+  - id: cough_typed_ta_chest_indrawing_emergency
+    presentation: cough_breathing
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "மகளுக்கு மூன்று நாளா இருமல்"
+    extracted:
+      cough_duration: cough_under_1_week
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+      cough_stridor: "no"
+      cough_child_age: cough_age_6_months_plus
+      cough_fast_breathing: "no"
+      cough_chest_indrawing: "yes"
+    # IITT 2020, reference card (chest indrawing is respiratory distress)
+    # and under-12 chart, red; project choice over IMCI 2014, p. 2 (yellow).
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age, cough_fast_breathing, cough_chest_indrawing]
+
+  # Typed, Tamil, a parent: the daughter has had a cough for three days,
+  # and her chest pulls in when she breathes in. rf_breathing_very_hard has
+  # chest-indrawing patterns in English only, so the text reaches the
+  # model, which returns cough_chest_indrawing. The card is settled after
+  # screening; none of the table's own questions is asked.
+  # T46 (#102) is to add a Tamil pattern for chest indrawing: the text then
+  # fires rf_breathing_very_hard, and this scenario expects the emergency
+  # card (`band: emergency`, `red_flag: rf_breathing_very_hard`) instead.
+  - id: cough_typed_ta_chest_indrawing_in_words_emergency
+    presentation: cough_breathing
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "மகளுக்கு மூன்று நாளா இருமல், மூச்சு இழுக்கும்போது நெஞ்சு உள்ளே இழுக்கிறது"
+    extracted:
+      cough_duration: cough_under_1_week
+      cough_chest_indrawing: "yes"
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+    # IITT 2020, reference card (chest indrawing is respiratory distress)
+    # and under-12 chart, red; project choice over IMCI 2014, p. 2 (yellow).
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint]
