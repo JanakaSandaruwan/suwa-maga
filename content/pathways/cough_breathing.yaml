@@ -48,12 +48,33 @@
 # applies to the patient's age band and sex stays until an evidence row
 # that holds rules it out; the card takes the most urgent band left. "I am
 # not sure" gives no evidence, so the cause it would have ruled out stays.
-# The shared screening questions (redflags.yaml, T05) come first, by
-# button too; their red-flag rules send very hard breathing, chest pain in
-# adults, harder breathing in under-5s and over-65s, a stiff neck, fits,
-# drowsiness, vomiting everything and fainting straight to the emergency
-# card. The questions here are asked only while an answer could still rule
-# a cause out; each is prefixed cough_.
+# A question that typed or spoken answers leave unanswered twice counts as
+# answered "I am not sure" (C6), here and below. The shared screening
+# questions (redflags.yaml, T05) come first, by button too; their red-flag
+# rules send very hard breathing, chest pain in adults, harder breathing
+# in under-5s and over-65s, a stiff neck, fits, drowsiness, vomiting
+# everything and fainting straight to the emergency card. The questions
+# here are asked only while an answer could still rule a cause out, and no
+# longer once an answer keeps an emergency cause for good (next
+# paragraph); each is prefixed cough_.
+#
+# Three causes here have the emergency band, all at the emergency unit
+# (etu) with the same likely test (cough_test_oxygen): stridor at every
+# age and, under 5, a baby under 2 months and chest indrawing. An answer
+# that keeps one of them for good settles the card's band, service and
+# test, so the engine stops there, even with questions still open (T41,
+# #89). That answer is "yes" or "I am not sure" to cough_stridor, "under 2
+# months" or "I am not sure" to cough_child_age, or "yes" or "I am not
+# sure" to cough_chest_indrawing. Given on its own question's screen, it
+# makes that question the last one asked. So a child under 5 with stridor
+# is not asked the age, and a baby under 2 months is not asked about fast
+# breathing or chest indrawing. The card, after the check screen (C7), is
+# an outcome card in the emergency band, not the red-flag emergency card;
+# it lists the warning signs of every cause not ruled out by then, the
+# milder ones included (D6). An answer read from a typed or spoken
+# sentence before its question comes up settles the card the same way: the
+# screening questions are still asked, then the card follows, and its own
+# question is never asked.
 #
 # Over-triage choices (project choices, where a source allows less):
 #   - Stridor (a harsh noise breathing in at rest) is an emergency at every
@@ -61,6 +82,10 @@
 #   - A baby under 2 months goes to the emergency unit: IITT makes only
 #     babies under 8 days red, but the app cannot tell 8 days from 8 weeks
 #     or take a temperature (T05's rf_young_baby does the same on text).
+#     "Not sure" to cough_child_age keeps it, so on that answer any child
+#     under 5 goes to the emergency unit. No source asks for that: it
+#     follows from "not sure" giving no evidence (C6). The M2 clinician
+#     may want to look at it.
 #   - A baby 2 to 5 months old is seen today (IITT under-12 chart, yellow:
 #     any infant 8 days to 6 months).
 #   - A child under 5 whose lower chest pulls in goes to the emergency unit
@@ -71,7 +96,7 @@
 #     sources disagree the table takes the more urgent, and T05's typed
 #     patterns for chest indrawing already fire rf_breathing_very_hard, so
 #     the button answer matches the typed words (orchestrator decision, PR
-#     #86 review).
+#     #86 review). "Not sure" to cough_chest_indrawing keeps it.
 #   - Coughing up any blood is seen today, at every age (IITT 12+ chart,
 #     yellow: ongoing bleeding).
 #   - Wheeze is seen today at every age (IITT yellow, both charts), though
@@ -92,10 +117,6 @@
 #     measure. Breathing rate is the one a carer or patient can count
 #     (cough_fast_breathing under 5, cough_breath_count from 5). A very
 #     slow rate (IITT: under 10) is not asked.
-#   - The emergency-band causes (stridor, a baby under 2 months, a young
-#     child's chest indrawing) give their card only once no other question
-#     could rule a cause out, a few screens after the answer that keeps
-#     them (#89 changes the engine; #87 lets a scenario expect that card).
 #   - Headache alone, 5 to 11: the IITT under-12 chart makes it yellow
 #     (seen today). Not asked: [FLU] (2025), p. 1 lists headache among the
 #     usual signs of the flu, most people recover within a week, and asking
