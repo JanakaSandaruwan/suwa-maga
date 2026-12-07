@@ -380,7 +380,7 @@ content/
 - a red-flag rule whose `patterns` leave out any of `en`, `si`, `ta` or `romanised` gets a warning (R3)
 - no card text names a condition as a conclusion, a medicine, a dose, or diet and fluid advice (scanned against a banned-terms list). Cause labels may name a condition, since they appear only in the possible-causes line, but are scanned for the rest and for wording that states a conclusion
 
-Every error names the file and the place in it. While content is still landing, CI runs the bundler with `--allow-incomplete`: a file that isn't there yet is a notice and nothing is written, but every file that is there is checked in full. An app build never uses the flag, and [#46](https://github.com/JanakaSandaruwan/suwa-maga/issues/46) drops it from CI once `content/` is complete. The input format of every file is the library doc at the top of `tools/bundle/lib/bundle.dart`.
+Every error names the file and the place in it. CI runs the bundler in full, so a content file that isn't there fails the build, and the app's tests then run over the bundle it wrote. `--allow-incomplete` is a local option for working on partial content: a file that isn't there yet is a notice and nothing is written, but every file that is there is checked in full. Neither CI nor an app build uses the flag. The input format of every file is the library doc at the top of `tools/bundle/lib/bundle.dart`.
 
 App screen strings that never change live in Flutter's `.arb` files, human-translated (L5).
 
