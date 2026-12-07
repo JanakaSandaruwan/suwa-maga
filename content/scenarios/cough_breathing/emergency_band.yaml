@@ -27,20 +27,20 @@
 #
 # Typed words fire a red flag before any model call (E3) only where a
 # pattern in content/redflags.yaml lists the wording; every other wording
-# reaches the model. rf_breathing_very_hard has patterns for stridor in
-# every language but for chest indrawing in English only, and rf_young_baby
-# lists some wordings of a baby's age. So each path has two typed
-# scenarios:
-#   - one whose sentence states the sign in words no pattern lists today,
-#     with the model returning it: the card is settled once the screening
-#     questions are answered, and no question of the table's own is asked.
-#     T46 (#102) is to add patterns for these wordings; each of these
-#     scenarios then expects the emergency card from a red flag instead,
-#     and says so;
+# reaches the model. Since T46 (#102), rf_breathing_very_hard has patterns
+# for stridor and for chest indrawing in every language, and rf_young_baby
+# for a baby's age in weeks or days. So each path has two typed scenarios:
+#   - one whose sentence states the sign in words. A red-flag rule fires on
+#     the text, on the first screen, so the patient gets the emergency card
+#     from the rule (`red_flag: rf_…`), not from the table: the model is
+#     never called and no further question is asked. Before T46 no pattern
+#     listed these three wordings, and the same card came from the table
+#     after the screening questions;
 #   - one that types only the length of the cough and taps the sign, as a
-#     patient may: the engine asks down to the decisive question.
-# Typed answers go on the first screen, breathing_hard; the model reads no
-# breathing answer from them, so the app asks breathing_hard again (C6).
+#     patient may: no rule fires, and the engine asks down to the decisive
+#     question. The typed answer goes on the first screen, breathing_hard;
+#     the model reads no breathing answer from it, so the app asks
+#     breathing_hard again (C6).
 # Screening answers are "no", which fires no rule; at under 5 and 65 and
 # over, breathing a bit harder than usual would.
 #
@@ -199,38 +199,23 @@ assessment:
       questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor]
 
   # Typed, Tamil, a child of 5 to 17: a cough for two days and a rough
-  # noise breathing in, in the words of the question's own Tamil label. No
-  # pattern lists that wording (the Tamil patterns say "விடும்போது", not
-  # "இழுக்கும்போது"), so the text reaches the model, which returns
-  # cough_stridor. The card is settled after screening; cough_stridor is
-  # not asked.
-  # T46 (#102) is to add a Tamil pattern for this wording: the text then
-  # fires rf_breathing_very_hard, and this scenario expects the emergency
-  # card (`band: emergency`, `red_flag: rf_breathing_very_hard`) instead.
+  # noise breathing in, in the words of the question's own Tamil label,
+  # "இழுக்கும்போது" (breathing in). Since T46 (#102) rf_breathing_very_hard
+  # lists that wording beside "விடும்போது", so the text fires the rule on
+  # the first screen, before any model call (E3): the emergency card comes
+  # from the red flag, and no further question is asked.
   - id: cough_typed_ta_stridor_in_words_emergency
     presentation: cough_breathing
     language: ta
     age_band: 5_to_17
     sex: male
     text: "இரண்டு நாளாக இருமல், மூச்சு இழுக்கும்போது கரகரப்பு சத்தம்"
-    extracted:
-      cough_duration: cough_under_1_week
-      cough_stridor: "yes"
-    answers:
-      breathing_hard: "no"
-      chest_pain: "no"
-      drowsy_confused: "no"
-      stiff_neck: "no"
-      fits: "no"
-      vomits_or_cannot_drink: "no"
-      cold_or_faint: "no"
-    # IITT 2020, red on both charts (under-12 and 12+): stridor.
+    # redflags.yaml rf_breathing_very_hard: IITT 2020, red on both charts
+    # (under-12 and 12+): stridor.
     expect:
       band: emergency
-      red_flag: none
-      service: etu
-      capped: false
-      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint]
+      red_flag: rf_breathing_very_hard
+      questions: [breathing_hard]
 
   # ---- A baby under 2 months (cough_young_baby) ---------------------------
 
@@ -355,40 +340,24 @@ assessment:
       capped: false
       questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age]
 
-  # Typed, Sinhala, a parent: the son is only three weeks old and has had a
-  # cough since yesterday. No rf_young_baby pattern lists that wording of
-  # the age, so the text reaches the model, which returns cough_child_age.
-  # The card is settled after screening; neither cough_stridor nor
-  # cough_child_age is asked.
-  # T46 (#102) is to add a Sinhala pattern for a baby's age in weeks: the
-  # text then fires rf_young_baby, and this scenario expects the emergency
-  # card (`band: emergency`, `red_flag: rf_young_baby`) instead.
+  # Typed, Sinhala, a parent: the son is still only three weeks old and has
+  # had a cough since yesterday. Since T46 (#102) rf_young_baby lists that
+  # wording of the age ("පුතාට තාම සති"), so the text fires the rule on the
+  # first screen, before any model call (E3): the emergency card comes from
+  # the red flag, and no further question is asked.
   - id: cough_typed_si_young_baby_age_in_words_emergency
     presentation: cough_breathing
     language: si
     age_band: under_5
     sex: male
     text: "පුතාට තාම සති තුනයි, ඊයේ ඉඳන් කැස්ස"
-    extracted:
-      cough_child_age: cough_age_under_2_months
-      cough_duration: cough_under_1_week
-    answers:
-      breathing_hard: "no"
-      chest_pain: "no"
-      drowsy_confused: "no"
-      stiff_neck: "no"
-      fits: "no"
-      vomits_or_cannot_drink: "no"
-      cold_or_faint: "no"
-    # IITT 2020, under-12 chart, red: an infant under 8 days, or under 2
-    # months with a high or low temperature; IMCI 2014, p. 41. Over-triage,
-    # as above.
+    # redflags.yaml rf_young_baby: IITT 2020, under-12 chart, red: an infant
+    # under 8 days, or under 2 months with a high or low temperature; IMCI
+    # 2014, p. 41. Over-triage, as above.
     expect:
       band: emergency
-      red_flag: none
-      service: etu
-      capped: false
-      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint]
+      red_flag: rf_young_baby
+      questions: [breathing_hard]
 
   # ---- Chest indrawing in a child under 5 (cough_chest_indrawing_child) ---
 
@@ -549,35 +518,21 @@ assessment:
       questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint, cough_stridor, cough_child_age, cough_fast_breathing, cough_chest_indrawing]
 
   # Typed, Tamil, a parent: the daughter has had a cough for three days,
-  # and her chest pulls in when she breathes in. rf_breathing_very_hard has
-  # chest-indrawing patterns in English only, so the text reaches the
-  # model, which returns cough_chest_indrawing. The card is settled after
-  # screening; none of the table's own questions is asked.
-  # T46 (#102) is to add a Tamil pattern for chest indrawing: the text then
-  # fires rf_breathing_very_hard, and this scenario expects the emergency
-  # card (`band: emergency`, `red_flag: rf_breathing_very_hard`) instead.
+  # and her chest pulls in when she breathes in. Since T46 (#102)
+  # rf_breathing_very_hard has chest-indrawing patterns in Tamil
+  # ("நெஞ்சு உள்ளே இழு"), so the text fires the rule on the first screen,
+  # before any model call (E3): the emergency card comes from the red flag,
+  # and no further question is asked.
   - id: cough_typed_ta_chest_indrawing_in_words_emergency
     presentation: cough_breathing
     language: ta
     age_band: under_5
     sex: female
     text: "மகளுக்கு மூன்று நாளா இருமல், மூச்சு இழுக்கும்போது நெஞ்சு உள்ளே இழுக்கிறது"
-    extracted:
-      cough_duration: cough_under_1_week
-      cough_chest_indrawing: "yes"
-    answers:
-      breathing_hard: "no"
-      chest_pain: "no"
-      drowsy_confused: "no"
-      stiff_neck: "no"
-      fits: "no"
-      vomits_or_cannot_drink: "no"
-      cold_or_faint: "no"
-    # IITT 2020, reference card (chest indrawing is respiratory distress)
-    # and under-12 chart, red; project choice over IMCI 2014, p. 2 (yellow).
+    # redflags.yaml rf_breathing_very_hard: IITT 2020, reference card (chest
+    # indrawing is respiratory distress) and under-12 chart, red; project
+    # choice over IMCI 2014, p. 2 (yellow).
     expect:
       band: emergency
-      red_flag: none
-      service: etu
-      capped: false
-      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint]
+      red_flag: rf_breathing_very_hard
+      questions: [breathing_hard]

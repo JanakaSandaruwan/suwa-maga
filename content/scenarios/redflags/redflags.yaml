@@ -21,6 +21,10 @@
 #   the open prompt ends on the not-covered card (C10).
 # - Texts that must fire nothing, to catch a pattern that sits inside an
 #   ordinary word or phrase.
+# - T46 (#102), at the end of the file: one firing sentence for each group
+#   of patterns added for a sign that had English patterns only, in
+#   Sinhala, Tamil and romanised text, and a near-miss wherever a new
+#   pattern could have caught an ordinary sentence.
 #
 # Each `expect` has the source it rests on on the line above it: document,
 # year and section, as in content/redflags.yaml. A scenario that expects no
@@ -1357,4 +1361,1395 @@ assessment:
       band: see_doctor_today
       red_flag: none
       not_covered: true
+      questions: []
+
+  # T46 (#102): Sinhala, Tamil and romanised wordings for signs that had
+  # English patterns only, and the app's own labels for an emergency sign
+  # typed word for word. Every sentence below fired no rule before T46. The
+  # ones that expect no red flag are near-misses: an ordinary sentence that
+  # a looser pattern would have caught.
+
+  # rf_breathing_very_hard: too breathless to talk, very fast breathing and a
+  # blue tongue.
+
+  - id: redflag_cannot_talk_si
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "ඊයේ ඉඳන් කැස්ස, දැන් හතියට කතා කරන්න බැහැ"
+    # IITT 2020, red (both age groups): respiratory distress; reference card: cannot talk.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_cannot_talk_ta
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "மூச்சு வாங்குவதால் பேச முடியவில்லை"
+    # IITT 2020, red (both age groups): respiratory distress; reference card: cannot talk.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_cannot_talk_romanised_ta
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "moochu vaanguthu, pesa mudiyala"
+    # IITT 2020, red (both age groups): respiratory distress; reference card: cannot talk.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_very_fast_breathing_si
+    language: si
+    age_band: 5_to_17
+    sex: male
+    text: "පුතා ගොඩක් ඉක්මනින් හුස්ම ගන්නවා"
+    # IITT 2020, red (both age groups): respiratory distress; reference card: very fast breathing.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_very_fast_breathing_ta
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "அவர் மிக வேகமாக மூச்சு விடுகிறார்"
+    # IITT 2020, red (both age groups): respiratory distress; reference card: very fast breathing.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_very_fast_breathing_romanised_si
+    language: si
+    age_band: 5_to_17
+    sex: female
+    text: "duwa godak ikmanin husma gannawa"
+    # IITT 2020, red (both age groups): respiratory distress; reference card: very fast breathing.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_blue_tongue_romanised_si
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "thaththage diwa nil pata wela"
+    # IITT 2020, red (both age groups): central cyanosis.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  # rf_breathing_very_hard: struggling for breath, and very breathless.
+
+  - id: redflag_struggling_to_breathe_si
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "එයා හුස්ම ගන්න දඟලනවා"
+    # IITT 2020, red (both age groups): respiratory distress.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_struggling_to_breathe_ta
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "அவர் மூச்சு விட திணறுகிறார்"
+    # IITT 2020, red (both age groups): respiratory distress.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_struggling_to_breathe_romanised_ta
+    language: ta
+    age_band: 5_to_17
+    sex: male
+    text: "avan moochu vida thinaruran"
+    # IITT 2020, red (both age groups): respiratory distress.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_very_breathless_si
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "නැගිට්ටාමත් ගොඩක් හති වැටෙනවා"
+    # IITT 2020, red (both age groups): respiratory distress.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_very_breathless_ta
+    language: ta
+    age_band: 5_to_17
+    sex: female
+    text: "மூச்சு ரொம்ப வாங்குது"
+    # IITT 2020, red (both age groups): respiratory distress.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_very_breathless_romanised_si
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "mata godak hathi watenawa"
+    # IITT 2020, red (both age groups): respiratory distress.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  # rf_breathing_very_hard: stridor. The first three are the label of
+  # cough_stridor in pathways/cough_breathing.yaml, word for word.
+
+  - id: redflag_stridor_label_en
+    language: en
+    age_band: 5_to_17
+    sex: male
+    text: "Harsh noise breathing in"
+    # IITT 2020, red (both age groups): stridor. IMCI 2014, p.2: stridor in a calm child.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_stridor_label_si
+    language: si
+    age_band: 5_to_17
+    sex: female
+    text: "හුස්ම ගන්නකොට රළු ශබ්දය"
+    # IITT 2020, red (both age groups): stridor. IMCI 2014, p.2: stridor in a calm child.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_stridor_label_ta
+    language: ta
+    age_band: 5_to_17
+    sex: male
+    text: "மூச்சு இழுக்கும்போது கரகரப்பு சத்தம்"
+    # IITT 2020, red (both age groups): stridor. IMCI 2014, p.2: stridor in a calm child.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_stridor_romanised_si_breathing_in
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "husma athulata gannakota sadda enawa"
+    # IITT 2020, red (both age groups): stridor. IMCI 2014, p.2: stridor in a calm child.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_stridor_romanised_ta_breathing_in
+    language: ta
+    age_band: 5_to_17
+    sex: female
+    text: "moochu izhukkumbothu satham varuthu"
+    # IITT 2020, red (both age groups): stridor. IMCI 2014, p.2: stridor in a calm child.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  # rf_breathing_very_hard: chest indrawing. The last two are the label of
+  # cough_chest_indrawing, word for word.
+
+  - id: redflag_chest_indrawing_si_under_5
+    language: si
+    age_band: under_5
+    sex: male
+    text: "බබා හුස්ම ගන්නකොට පපුව ඇතුළට ඇදෙනවා"
+    # IITT 2020, reference card, respiratory distress: chest indrawing. IMCI 2014, p.41: severe chest indrawing.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_chest_indrawing_ta_under_5
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "குழந்தை மூச்சு விடும்போது நெஞ்சு உள்ளே இழுக்கிறது"
+    # IITT 2020, reference card, respiratory distress: chest indrawing. IMCI 2014, p.41: severe chest indrawing.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_chest_indrawing_romanised_si_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "babata husma gannakota papuwa athulata adenawa"
+    # IITT 2020, reference card, respiratory distress: chest indrawing. IMCI 2014, p.41: severe chest indrawing.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_chest_indrawing_romanised_ta_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "kulanthaikku nenju ulla izhukkuthu"
+    # IITT 2020, reference card, respiratory distress: chest indrawing. IMCI 2014, p.41: severe chest indrawing.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_chest_indrawing_label_si
+    language: si
+    age_band: under_5
+    sex: male
+    text: "පපුවේ පහළ කොටස ඇතුළට ඇදීම"
+    # IITT 2020, reference card, respiratory distress: chest indrawing. IMCI 2014, p.41: severe chest indrawing.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_chest_indrawing_label_ta
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "நெஞ்சின் கீழ்ப்பகுதி உள்ளே இழுத்தல்"
+    # IITT 2020, reference card, respiratory distress: chest indrawing. IMCI 2014, p.41: severe chest indrawing.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  # rf_breathing_very_hard: grunting, only beside a word for breathing. The
+  # same word for moaning with a fever fires nothing.
+
+  - id: redflag_grunting_si_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "බබා හුස්ම ගන්නකොට කෙඳිරි ගානවා"
+    # IITT 2020, red (both age groups): respiratory distress; reference card: grunting.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_grunting_ta_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "குழந்தை மூச்சு விடும்போது முனகுகிறது"
+    # IITT 2020, red (both age groups): respiratory distress; reference card: grunting.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_grunting_romanised_si_under_5
+    language: si
+    age_band: under_5
+    sex: male
+    text: "baba kendiri gaga husma gannawa"
+    # IITT 2020, red (both age groups): respiratory distress; reference card: grunting.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_grunting_romanised_ta_under_5
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "moochu vidumbothu munaguthu"
+    # IITT 2020, red (both age groups): respiratory distress; reference card: grunting.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_none_si_moaning_with_fever_under_5
+    language: si
+    age_band: under_5
+    sex: male
+    text: "බබා උණට කෙඳිරි ගානවා"
+    # No red flag: moaning with a fever is not grunting (IITT 2020, reference card).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_moaning_with_fever_under_5
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "குழந்தை காய்ச்சலில் முனகுகிறது"
+    # No red flag: moaning with a fever is not grunting (IITT 2020, reference card).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  # rf_fits: eyes rolled up, and jerking. Eyes closing with sleep fire
+  # nothing.
+
+  - id: redflag_fits_si_eyes_rolled_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "උණත් එක්ක දරුවාගේ ඇස් උඩ ගියා"
+    # IMCI 2014, p.1, general danger signs: convulsions. IITT 2020, red: convulsions.
+    expect:
+      band: emergency
+      red_flag: rf_fits
+      questions: []
+
+  - id: redflag_fits_ta_eyes_rolled_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "குழந்தையின் கண்கள் மேலே சொருகின"
+    # IMCI 2014, p.1, general danger signs: convulsions. IITT 2020, red: convulsions.
+    expect:
+      band: emergency
+      red_flag: rf_fits
+      questions: []
+
+  - id: redflag_fits_romanised_si_eyes_rolled_under_5
+    language: si
+    age_band: under_5
+    sex: male
+    text: "babage as uda giya"
+    # IMCI 2014, p.1, general danger signs: convulsions. IITT 2020, red: convulsions.
+    expect:
+      band: emergency
+      red_flag: rf_fits
+      questions: []
+
+  - id: redflag_fits_si_jerking
+    language: si
+    age_band: 5_to_17
+    sex: male
+    text: "පුතාගේ ඇඟ ගැස්සුණා"
+    # IMCI 2014, p.1, general danger signs: convulsions. IITT 2020, red: convulsions.
+    expect:
+      band: emergency
+      red_flag: rf_fits
+      questions: []
+
+  - id: redflag_fits_ta_jerking
+    language: ta
+    age_band: 5_to_17
+    sex: female
+    text: "கை கால் வெட்டி வெட்டி இழுத்தது"
+    # IMCI 2014, p.1, general danger signs: convulsions. IITT 2020, red: convulsions.
+    expect:
+      band: emergency
+      red_flag: rf_fits
+      questions: []
+
+  - id: redflag_fits_romanised_ta_jerking
+    language: ta
+    age_band: 5_to_17
+    sex: male
+    text: "kai kaal vetti vetti izhuthathu"
+    # IMCI 2014, p.1, general danger signs: convulsions. IITT 2020, red: convulsions.
+    expect:
+      band: emergency
+      red_flag: rf_fits
+      questions: []
+
+  - id: redflag_none_ta_eyes_closing_with_sleep
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "தூக்கத்தில் கண் சொருகுது"
+    # No red flag: eyes closing with sleep are not a convulsion (IMCI 2014, p.1; IITT 2020).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  # rf_drowsy_confused: not responding when called, and acting strangely. A
+  # fever that does not respond to a medicine fires nothing.
+
+  - id: redflag_not_responding_si_under_5
+    language: si
+    age_band: under_5
+    sex: male
+    text: "බබා කතා කළාට උත්තර දෙන්නේ නැහැ"
+    # IITT 2020, red: unresponsive. IMCI 2014, p.1, general danger signs: lethargic or unconscious.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_not_responding_ta_65_plus
+    language: ta
+    age_band: 65_plus
+    sex: male
+    text: "அப்பாவை கூப்பிட்டால் பதில் இல்லை"
+    # IITT 2020, red: unresponsive. IMCI 2014, p.1, general danger signs: lethargic or unconscious.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_not_responding_romanised_ta_65_plus
+    language: ta
+    age_band: 65_plus
+    sex: female
+    text: "amma kooptalum pathil illa"
+    # IITT 2020, red: unresponsive. IMCI 2014, p.1, general danger signs: lethargic or unconscious.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_none_si_fever_not_responding_to_medicine
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "උණ බෙහෙත් වලට ප්‍රතිචාර දක්වන්නේ නැහැ"
+    # No red flag: no source cited escalates a fever for this alone; IITT's 'unresponsive' is about a person.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_acting_strange_si_65_plus
+    language: si
+    age_band: 65_plus
+    sex: male
+    text: "සීයා අමුතු විදියට හැසිරෙනවා"
+    # IITT 2020, red: altered mental status with fever. DF-GP 2012, Referral: change in behaviour.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_acting_strange_ta_65_plus
+    language: ta
+    age_band: 65_plus
+    sex: female
+    text: "அவர் வித்தியாசமாக நடந்து கொள்கிறார்"
+    # IITT 2020, red: altered mental status with fever. DF-GP 2012, Referral: change in behaviour.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_acting_strange_romanised_si
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "amma amuthu widiyata hasirenawa"
+    # IITT 2020, red: altered mental status with fever. DF-GP 2012, Referral: change in behaviour.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  # rf_drowsy_confused: floppy, very restless, not recognising people, and
+  # the Tamil label and reason wordings. A child who is a little tired, and
+  # an adult worn out by a fever, fire nothing.
+
+  - id: redflag_floppy_si_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "බබා හොඳටම මැලවිලා"
+    # IMCI 2014, p.1, general danger signs: lethargic. DF-GP 2012, Ambulatory care: lethargy.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_floppy_ta_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "குழந்தை துவண்டு போய்விட்டது"
+    # IMCI 2014, p.1, general danger signs: lethargic. DF-GP 2012, Ambulatory care: lethargy.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_floppy_romanised_si_under_5
+    language: si
+    age_band: under_5
+    sex: male
+    text: "baba hondatama malawila"
+    # IMCI 2014, p.1, general danger signs: lethargic. DF-GP 2012, Ambulatory care: lethargy.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_none_si_a_little_tired_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "දුව ටිකක් මැලවිලා"
+    # No red flag: a little tired is not lethargic (IMCI 2014, p.1, general danger signs).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_adult_worn_out
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "காய்ச்சலால் துவண்டு போனேன்"
+    # No red flag: no source cited escalates an adult who feels worn out by a fever.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_restless_ta_65_plus
+    language: ta
+    age_band: 65_plus
+    sex: male
+    text: "அவர் மிகவும் அமைதியின்றி இருக்கிறார்"
+    # DF-GP 2012, Ambulatory care: lethargy, irritability or restlessness.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_restless_romanised_si_65_plus
+    language: si
+    age_band: 65_plus
+    sex: female
+    text: "amma godak nosansun"
+    # DF-GP 2012, Ambulatory care: lethargy, irritability or restlessness.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_not_recognising_romanised_ta_65_plus
+    language: ta
+    age_band: 65_plus
+    sex: female
+    text: "avangalukku enna adaiyalam theriyala"
+    # IITT 2020, red: altered mental status with fever. DF-GP 2012, Referral: change in behaviour.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_drowsy_confused_label_ta
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "தூக்கம் அல்லது குழப்பம்"
+    # IITT 2020, red: altered mental status with fever. DF-GP 2012, Referral: drowsiness.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_hard_to_wake_ta_65_plus
+    language: ta
+    age_band: 65_plus
+    sex: male
+    text: "அவரை எழுப்ப கடினமாக இருக்கிறது"
+    # IITT 2020, red: unresponsive. IMCI 2014, p.1, general danger signs: lethargic.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  # rf_cold_or_faint: the label of cold_or_faint in Tamil, and a cold sweat
+  # in romanised Tamil.
+
+  - id: redflag_cold_or_faint_label_ta
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "மயக்கம் அல்லது குளிர்ந்த கை கால்"
+    # DF-GP 2012, Ambulatory care and Referral: cold, clammy hands and feet.
+    expect:
+      band: emergency
+      red_flag: rf_cold_or_faint
+      questions: []
+
+  - id: redflag_cold_sweat_romanised_ta
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "kulirntha viyarvai varuthu"
+    # DF-GP 2012, Referral to a hospital: sweating, cold clammy skin.
+    expect:
+      band: emergency
+      red_flag: rf_cold_or_faint
+      questions: []
+
+  # rf_bleeding: under the skin, and blood in the urine, in the stools and
+  # between periods in romanised text. A urine leak fires nothing.
+
+  - id: redflag_bleeding_under_skin_si
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "හම යට ලේ පැල්ලම් තියෙනවා"
+    # DF-GP 2012, Ambulatory care: any bleeding. DF-HOME: bleeding from any site.
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  - id: redflag_bleeding_under_skin_ta
+    language: ta
+    age_band: 5_to_17
+    sex: male
+    text: "தோலுக்கு அடியில் இரத்தப் புள்ளிகள் தெரிகின்றன"
+    # DF-GP 2012, Ambulatory care: any bleeding. DF-HOME: bleeding from any site.
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  - id: redflag_bleeding_under_skin_romanised_si
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "hama yata le pallam thiyenawa"
+    # DF-GP 2012, Ambulatory care: any bleeding. DF-HOME: bleeding from any site.
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  - id: redflag_blood_in_urine_romanised_ta
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "siruneerla ratham irukku"
+    # DF-GP 2012, Ambulatory care: any bleeding. DF-HOME: bleeding from any site.
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  - id: redflag_blood_in_stool_romanised_ta
+    language: ta
+    age_band: 5_to_17
+    sex: female
+    text: "malathula ratham irukku"
+    # DF-GP 2012, Ambulatory care: any bleeding. DF-HOME: bleeding from any site.
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  - id: redflag_bleeding_between_periods_romanised_si
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "masika nathi kale le giya"
+    # DF-GP 2012, Ambulatory care: any bleeding, including between periods.
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  - id: redflag_none_romanised_si_urine_leak
+    language: si
+    age_band: 65_plus
+    sex: female
+    text: "urine eke leak ekak thiyenawa"
+    # No red flag: no source cited escalates a urine leak; it is not bleeding.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  # rf_bite_poison_injury: rat poison, a chemical, too many tablets, run over,
+  # crushed or trapped, and in romanised text pesticide, a fall and a stab
+  # wound. A folic acid tablet and getting on a bus fire nothing.
+
+  - id: redflag_rat_poison_si_under_5
+    language: si
+    age_band: under_5
+    sex: male
+    text: "පුතා මී පාෂාණ කාලා"
+    # IITT 2020, red (both age groups), Other: poisoning or ingestion.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_rat_poison_ta_under_5
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "குழந்தை எலி மருந்து சாப்பிட்டுவிட்டது"
+    # IITT 2020, red (both age groups), Other: poisoning or ingestion.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_rat_poison_romanised_ta
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "avan eli marunthu saaptan"
+    # IITT 2020, red (both age groups), Other: poisoning or ingestion.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_chemical_si_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "පොඩි එකා බ්ලීච් බිව්වා"
+    # IITT 2020, red (both age groups), Other: exposure to a dangerous chemical.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_chemical_ta
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "கண்ணில் ஆசிட் பட்டுவிட்டது"
+    # IITT 2020, red (both age groups), Other: exposure to a dangerous chemical.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_chemical_romanised_si
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "ahata chemical ekak giya"
+    # IITT 2020, red (both age groups), Other: exposure to a dangerous chemical.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_overdose_si
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "එයා පෙති ගොඩක් එකපාර බීලා"
+    # IITT 2020, red (both age groups), Other: poisoning or ingestion.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_overdose_ta
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "அளவுக்கு அதிகமாக மாத்திரை சாப்பிட்டுவிட்டார்"
+    # IITT 2020, red (both age groups), Other: poisoning or ingestion.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_overdose_romanised_si
+    language: si
+    age_band: 5_to_17
+    sex: female
+    text: "eya pethi wadipura biwwa"
+    # IITT 2020, red (both age groups), Other: poisoning or ingestion.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_run_over_si
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "එයාගේ කකුල බස් එකකට යට වුණා"
+    # IITT 2020, red, Other: high-risk trauma; reference card: pedestrian hit by a vehicle.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_run_over_ta
+    language: ta
+    age_band: 5_to_17
+    sex: male
+    text: "காலில் சக்கரம் ஏறிவிட்டது"
+    # IITT 2020, red, Other: high-risk trauma; reference card: pedestrian hit by a vehicle.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_run_over_romanised_si
+    language: si
+    age_band: 5_to_17
+    sex: male
+    text: "malli car ekakata yata wuna"
+    # IITT 2020, red, Other: high-risk trauma; reference card: pedestrian hit by a vehicle.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_crush_si
+    language: si
+    age_band: 65_plus
+    sex: male
+    text: "තාත්තා ගහකට යට වුණා"
+    # IITT 2020, red, Other: high-risk trauma; reference card: crush injury.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_crush_ta
+    language: ta
+    age_band: 5_to_17
+    sex: female
+    text: "சுவர் இடிந்து கால் நசுங்கிவிட்டது"
+    # IITT 2020, red, Other: high-risk trauma; reference card: crush injury.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_crush_romanised_ta
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "sevuru adiyila sikkitaaru"
+    # IITT 2020, red, Other: high-risk trauma; reference card: crush injury.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_pesticide_romanised_si
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "krumi nashaka gahala passe amaru una"
+    # IITT 2020, red (both age groups), Other: exposure to a dangerous chemical.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_fall_romanised_si
+    language: si
+    age_band: 65_plus
+    sex: male
+    text: "thaththa inimagen watuna"
+    # IITT 2020, red, Other: high-risk trauma; reference card: fall from a height.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_stab_romanised_si
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "ayyata pihiyen anala"
+    # IITT 2020, red, Other: high-risk trauma; reference card: penetrating wound.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_none_si_folic_acid
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "ෆෝලික් ඇසිඩ් බිව්වා, දැන් ඔක්කාරෙට එනවා"
+    # No red flag: a folic acid tablet is not a dangerous chemical (IITT 2020, red, Other).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_folic_acid
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "ஃபோலிக் அமிலம் குடிக்கிறேன்"
+    # No red flag: a folic acid tablet is not a dangerous chemical (IITT 2020, red, Other).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_got_on_a_bus
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "பஸ் ஏறி ஆஸ்பத்திரிக்கு வந்தேன்"
+    # No red flag: getting on a bus is not being run over (IITT 2020, red, Other: high-risk trauma).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  # rf_chest_pain_adult: pressure or squeezing, and discomfort.
+
+  - id: redflag_chest_pressure_si_adult
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "පපුව තෙරපෙනවා වගේ දැනෙනවා"
+    # IITT 2020, red (12+), Other: acute chest pain over 50; all adults (project choice).
+    expect:
+      band: emergency
+      red_flag: rf_chest_pain_adult
+      questions: []
+
+  - id: redflag_chest_pressure_romanised_si_adult
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "papuwa mirikanawa wage"
+    # IITT 2020, red (12+), Other: acute chest pain over 50; all adults (project choice).
+    expect:
+      band: emergency
+      red_flag: rf_chest_pain_adult
+      questions: []
+
+  - id: redflag_chest_discomfort_ta_65_plus
+    language: ta
+    age_band: 65_plus
+    sex: female
+    text: "நெஞ்சில் அசௌகரியமாக இருக்கிறது"
+    # IITT 2020, red (12+), Other: acute chest pain over 50.
+    expect:
+      band: emergency
+      red_flag: rf_chest_pain_adult
+      questions: []
+
+  - id: redflag_chest_discomfort_romanised_ta_adult
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "nenjula asaukariyama irukku"
+    # IITT 2020, red (12+), Other: acute chest pain over 50; all adults (project choice).
+    expect:
+      band: emergency
+      red_flag: rf_chest_pain_adult
+      questions: []
+
+  # rf_stiff_neck: cannot turn or move the neck.
+
+  - id: redflag_stiff_neck_si_cannot_turn
+    language: si
+    age_band: 5_to_17
+    sex: female
+    text: "උණත් එක්ක බෙල්ල හරවන්න බැහැ"
+    # IMCI 2014, p.4, fever: stiff neck. IITT 2020, red (12+): any two of fever, stiff neck, headache.
+    expect:
+      band: emergency
+      red_flag: rf_stiff_neck
+      questions: []
+
+  - id: redflag_stiff_neck_romanised_ta_cannot_move
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "kaichal, kaluthu asaikka mudiyala"
+    # IMCI 2014, p.4, fever: stiff neck. IITT 2020, red (12+): any two of fever, stiff neck, headache.
+    expect:
+      band: emergency
+      red_flag: rf_stiff_neck
+      questions: []
+
+  # rf_vomits_or_cannot_drink: the label of vomits_or_cannot_drink in Tamil.
+
+  - id: redflag_cannot_drink_label_ta
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "வாந்தி அல்லது குடிக்க முடியாமை"
+    # IMCI 2014, p.1, general danger signs: not able to drink or breastfeed.
+    expect:
+      band: emergency
+      red_flag: rf_vomits_or_cannot_drink
+      questions: []
+
+  # rf_no_urine: very little urine, and a dry nappy.
+
+  - id: redflag_little_urine_si
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "චූ යන්නේ ගොඩක් අඩුවෙන්"
+    # DF-GP 2012, Ambulatory care: no urine for more than 6 hours.
+    expect:
+      band: emergency
+      red_flag: rf_no_urine
+      questions: []
+
+  - id: redflag_little_urine_ta
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "சிறுநீர் மிகக் குறைவாக வருகிறது"
+    # DF-GP 2012, Ambulatory care: no urine for more than 6 hours.
+    expect:
+      band: emergency
+      red_flag: rf_no_urine
+      questions: []
+
+  - id: redflag_little_urine_romanised_si
+    language: si
+    age_band: 5_to_17
+    sex: male
+    text: "ada chu godak adui"
+    # DF-GP 2012, Ambulatory care: no urine for more than 6 hours.
+    expect:
+      band: emergency
+      red_flag: rf_no_urine
+      questions: []
+
+  - id: redflag_dry_nappy_si_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "උදේ ඉඳන් බබාගේ නැපිය වේලිලා"
+    # DF-GP 2012, Ambulatory care: no urine for more than 6 hours.
+    expect:
+      band: emergency
+      red_flag: rf_no_urine
+      questions: []
+
+  - id: redflag_dry_nappy_romanised_ta_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "kaalaila irunthu diaper kaanju irukku"
+    # DF-GP 2012, Ambulatory care: no urine for more than 6 hours.
+    expect:
+      band: emergency
+      red_flag: rf_no_urine
+      questions: []
+
+  # rf_young_baby: under-5 only, on text. An age in weeks or days, born last
+  # week, and the answer label "Under 2 months" of the cough pathway. How
+  # long an illness has lasted, a birthday and an age of about four months
+  # fire nothing.
+
+  - id: redflag_young_baby_si_weeks
+    language: si
+    age_band: under_5
+    sex: male
+    text: "සති හතරක බබාට උණ"
+    # IMCI 2014, p.41, sick young infant: fever. IITT 2020, red (under 12): infant under 2 months.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_si_age_in_weeks
+    language: si
+    age_band: under_5
+    sex: female
+    text: "දුවගේ වයස සති පහයි, උණ තියෙනවා"
+    # IMCI 2014, p.41, sick young infant: fever. IITT 2020, red (under 12): infant under 2 months.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_ta_weeks
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "மூன்று வார குழந்தைக்கு காய்ச்சல்"
+    # IMCI 2014, p.41, sick young infant: fever. IITT 2020, red (under 12): infant under 2 months.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_si_weeks
+    language: si
+    age_band: under_5
+    sex: male
+    text: "babata thama sathi thunai, una thiyenawa"
+    # IMCI 2014, p.41, sick young infant: fever. IITT 2020, red (under 12): infant under 2 months.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_ta_weeks
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "piranthu moonu vaaram aachu, kaichal irukku"
+    # IMCI 2014, p.41, sick young infant: fever. IITT 2020, red (under 12): infant under 2 months.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_si_days
+    language: si
+    age_band: under_5
+    sex: female
+    text: "ඉපදිලා දවස් දහයයි, බබාට උණ"
+    # IMCI 2014, p.41, sick young infant: fever. IITT 2020, red (under 12): infant under 2 months.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_ta_days
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "பிறந்து பத்து நாள் ஆகிறது, காய்ச்சல் இருக்கிறது"
+    # IMCI 2014, p.41, sick young infant: fever. IITT 2020, red (under 12): infant under 2 months.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_si_days
+    language: si
+    age_band: under_5
+    sex: female
+    text: "babage wayasa dawas dahayai, una thiyenawa"
+    # IMCI 2014, p.41, sick young infant: fever. IITT 2020, red (under 12): infant under 2 months.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_ta_days
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "pathu naal aana kulanthai, kaichal irukku"
+    # IMCI 2014, p.41, sick young infant: fever. IITT 2020, red (under 12): infant under 2 months.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_si_born_last_week
+    language: si
+    age_band: under_5
+    sex: male
+    text: "ගිය සතියේ ඉපදුණ බබාට උණ"
+    # IMCI 2014, p.41, sick young infant: fever. IITT 2020, red (under 12): infant under 8 days.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_ta_born_last_week
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "போன வாரம் பிறந்த குழந்தைக்கு காய்ச்சல்"
+    # IMCI 2014, p.41, sick young infant: fever. IITT 2020, red (under 12): infant under 8 days.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_ta_born_last_week
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "pona vaaram porantha kulanthai, kaichal"
+    # IMCI 2014, p.41, sick young infant: fever. IITT 2020, red (under 12): infant under 8 days.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_label_en
+    language: en
+    age_band: under_5
+    sex: female
+    text: "Under 2 months"
+    # IMCI 2014, p.41, sick young infant (up to 2 months). IITT 2020, red (under 12): infant under 2 months. The age alone fires.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_label_si
+    language: si
+    age_band: under_5
+    sex: male
+    text: "මාස 2ට අඩුයි"
+    # IMCI 2014, p.41, sick young infant (up to 2 months). IITT 2020, red (under 12): infant under 2 months. The age alone fires.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_label_ta
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "2 மாதத்துக்குக் குறைவு"
+    # IMCI 2014, p.41, sick young infant (up to 2 months). IITT 2020, red (under 12): infant under 2 months. The age alone fires.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_si_under_2_months
+    language: si
+    age_band: under_5
+    sex: male
+    text: "babata masa dekata adui"
+    # IMCI 2014, p.41, sick young infant (up to 2 months). IITT 2020, red (under 12): infant under 2 months. The age alone fires.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_none_si_two_weeks_of_cough_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "බබාට සති දෙකක ඉඳන් කැස්ස"
+    # No red flag: two weeks of a cough is not an age (IMCI 2014, p.41, is about a baby up to 2 months).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_si_only_two_days_of_fever_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "දුවට තාම දවස් දෙකයි උණ හැදිලා"
+    # No red flag: two days of fever is not an age (IMCI 2014, p.41, is about a baby up to 2 months).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_three_days_of_fever_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "மூன்று நாள் குழந்தைக்கு காய்ச்சல்"
+    # No red flag: three days of fever is not an age (IMCI 2014, p.41, is about a baby up to 2 months).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_birthday_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "நேற்று பிறந்தநாள் விழாவில் சாப்பிட்ட பிறகு வயிறு சரியில்லை"
+    # No red flag: a birthday yesterday is not a birth yesterday (IITT 2020, red (under 12): infant under 8 days).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_romanised_ta_four_months_under_5
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "piranthu oru naalu maasam aachu, sali irukku"
+    # No red flag: about four months old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  # rf_breathing_hard_young_old: fast breathing, as the label of
+  # cough_fast_breathing words it and in romanised Tamil.
+
+  - id: redflag_fast_breathing_label_si_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "ඉක්මන් හුස්ම"
+    # IMCI 2014, p.39, when to return immediately: fast or difficult breathing (R5).
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard_young_old
+      questions: []
+
+  - id: redflag_fast_breathing_label_ta_65_plus
+    language: ta
+    age_band: 65_plus
+    sex: male
+    text: "வேகமான மூச்சு"
+    # DF-GP 2012, Admission: elderly may need it without warning signs (R5, project choice).
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard_young_old
+      questions: []
+
+  - id: redflag_fast_breathing_romanised_ta_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "kulanthai vegama moochu viduthu"
+    # IMCI 2014, p.39, when to return immediately: fast or difficult breathing (R5).
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard_young_old
       questions: []

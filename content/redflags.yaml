@@ -8,6 +8,10 @@
 #
 # The Sinhala (si) and Tamil (ta) text and patterns are agent drafts
 # awaiting a native speaker (#50). So are the romanised patterns.
+# That includes the patterns under each "T46 (#102)" comment below: Sinhala,
+# Tamil and romanised wordings for signs that had English patterns only,
+# and the wordings of the app's own labels for emergency signs. None of
+# them has been checked by a native speaker.
 #
 # Sources (paraphrased, never copied). Each rule and question below names
 # the source, year and section it comes from.
@@ -420,6 +424,10 @@ rules:
         - chest drawing in
         - chest indrawing
         - grunting
+        # T46 (#102): stridor as the cough pathway's label words it
+        # (cough_stridor, "Harsh noise breathing in").
+        - harsh noise breathing
+        - harsh sound breathing
       si:
         - හුස්ම ගන්න බැහැ
         - හුස්ම ගන්න බෑ
@@ -435,6 +443,54 @@ rules:
         - හුස්ම ගන්නකොට සද්ද
         - හුස්ම ගන්නකොට ශබ්ද
         - හුස්ම ගන්න හැම පාරම සද්ද
+        # T46 (#102), agent drafts (#50): signs that had English patterns
+        # only.
+        # Too breathless to talk.
+        - හුස්ම මදි නිසා කතා කරන්න
+        - කතා කරන්න හුස්ම මදි
+        - කතා කරන්නත් හුස්ම මදි
+        - හතියට කතා කරන්න බැහැ
+        - හතියට කතා කරන්න බෑ
+        - හතියට කතා කරන්න බැරි
+        - කතා කරන්න බැරි තරම් හති
+        - කතා කරන්න බැරි තරම් හුස්ම
+        # Breathing very fast.
+        - ගොඩක් ඉක්මනින් හුස්ම
+        - හරිම ඉක්මනින් හුස්ම
+        - ගොඩක් වේගයෙන් හුස්ම
+        - හරිම වේගයෙන් හුස්ම
+        - හුස්ම ගොඩක් ඉක්මන්
+        - හුස්ම ගොඩක් වේග
+        # Struggling for breath, and very breathless.
+        - හුස්ම ගන්න දඟල
+        - හුස්මට දඟල
+        - ගොඩක් හති
+        - හරිම හති
+        - හොඳටම හති
+        # Stridor: a harsh noise, or a noise breathing in. The first is the
+        # label of cough_stridor in pathways/cough_breathing.yaml.
+        - හුස්ම ගන්නකොට රළු
+        - හුස්ම ගන්න හැම වතාවකම රළු
+        - හුස්ම ඇතුළට ගන්නකොට සද්ද
+        - හුස්ම ඇතුළට ගන්නකොට ශබ්ද
+        - හුස්ම ඇතුළට ගන්නකොට රළු
+        # Chest indrawing: the chest pulls or sinks in. The last is the
+        # label of cough_chest_indrawing. "Goes in" (ඇතුළට යනවා) is left
+        # out: it is also said of phlegm going into the chest.
+        - පපුව ඇතුළට ඇදෙ
+        - පපුව ඇතුළට ඇදී
+        - පපුව ඇතුලට ඇදෙ
+        - පපුව ඇතුළට ගිලෙ
+        - පපුව ගිලෙ
+        - පපුවේ පහළ කොටස ඇතුළට
+        # Grunting. කෙඳිරි also means moaning with pain or a fever, so it
+        # is matched only beside a word for breathing.
+        - හුස්ම ගන්නකොට කෙඳිරි
+        - හුස්ම ගන්න හැම පාරම කෙඳිරි
+        - හුස්ම පිට කරනකොට කෙඳිරි
+        - හුස්මත් එක්ක කෙඳිරි
+        - කෙඳිරි ගගා හුස්ම
+        - කෙඳිරි ගාමින් හුස්ම
       ta:
         - மூச்சு விட முடியவில்லை
         - மூச்சு விட முடியல
@@ -455,6 +511,60 @@ rules:
         - மூச்சில் சத்தம்
         - மூச்சு சத்தம்
         - மூச்சுச் சத்தம்
+        # T46 (#102), agent drafts (#50): signs that had English patterns
+        # only.
+        # Too breathless to talk.
+        - மூச்சுத் திணறலால் பேச
+        - மூச்சு திணறலால் பேச
+        - மூச்சு வாங்குவதால் பேச
+        - பேச முடியாத அளவுக்கு மூச்சு
+        - ஒரு வாக்கியம் கூட பேச முடியவில்லை
+        - ஒரு வாக்கியம் கூட பேச முடியல
+        # Breathing very fast.
+        - மிக வேகமாக மூச்சு
+        - மிகவும் வேகமாக மூச்சு
+        - ரொம்ப வேகமாக மூச்சு
+        - ரொம்ப வேகமா மூச்சு
+        - மூச்சு மிக வேகமா
+        - மூச்சு ரொம்ப வேகமா
+        # Struggling for breath, and very breathless.
+        - மூச்சு விட திணற
+        - மூச்சு விடத் திணற
+        - மூச்சு விட போராடு
+        - மிகவும் மூச்சு வாங்கு
+        - ரொம்ப மூச்சு வாங்கு
+        - மூச்சு மிகவும் வாங்கு
+        - மூச்சு ரொம்ப வாங்கு
+        - கடுமையான மூச்சுத் திணறல்
+        - கடுமையான மூச்சு திணறல்
+        # Stridor: a noise or a rough sound breathing in. The second is the
+        # label of cough_stridor in pathways/cough_breathing.yaml.
+        - மூச்சு இழுக்கும்போது சத்தம்
+        - மூச்சு இழுக்கும்போது கரகரப்ப
+        - மூச்சை இழுக்கும்போது சத்தம்
+        - மூச்சை இழுக்கும்போது கரகரப்ப
+        - மூச்சை உள்ளிழுக்கும்போது சத்தம்
+        - மூச்சை உள்ளிழுக்கும்போது கரகரப்ப
+        - மூச்சை உள்ளே இழுக்கும்போது சத்தம்
+        # Chest indrawing: the chest pulls or sinks in. நெஞ்சின் கீழ்ப்பகுதி
+        # உள்ளே starts the label of cough_chest_indrawing. "Goes in" (உள்ளே
+        # போகிறது) is left out: it is also said of phlegm going into the
+        # chest.
+        - நெஞ்சு உள்ளே இழு
+        - நெஞ்சு உள்ளிழு
+        - நெஞ்சு உள்ளே அமுங்கு
+        - நெஞ்சு உள்வாங்கு
+        - நெஞ்சின் கீழ்ப்பகுதி உள்ளே
+        - மார்பு உள்ளே இழு
+        - மார்பு உள்ளிழு
+        # Grunting. முனகல் also means moaning with pain or a fever, so it
+        # is matched only beside a word for breathing.
+        - மூச்சு விடும்போது முனக
+        - மூச்சை வெளியே விடும்போது முனக
+        - மூச்சுடன் முனக
+        - முனகிக்கொண்டே மூச்சு
+        - முனகிக்கொண்டு மூச்சு
+        - முனகல் சத்தத்துடன் மூச்சு
       romanised:
         - husma ganna baha
         - husma ganna bae
@@ -487,6 +597,77 @@ rules:
         - moochu vidumbothu sath
         - moochu vidumpothu sath
         - breathing la sath
+        # T46 (#102), agent drafts (#50): signs that had English patterns
+        # only, in romanised Sinhala and then romanised Tamil.
+        # Too breathless to talk.
+        - hathiyata katha karanna baha
+        - hathiyata katha karanna bae
+        - hathiyata katha karanna bari
+        - katha karanna husma madi
+        - katha karannath husma madi
+        - moochu vaanguthu pesa mudiyala
+        - moochu thinaruthu pesa mudiyala
+        - pesa mudiyatha alavukku moochu
+        # Breathing very fast.
+        - godak ikmanin husma
+        - husma godak ikman
+        - godak wegen husma
+        - godak vegen husma
+        - breathing godak ikman
+        - romba vegama moochu
+        - moochu romba vegam
+        - breathing romba vegam
+        # Struggling for breath, and very breathless.
+        - husma ganna dangal
+        - hoosma ganna dangal
+        - husmata dangal
+        - godak hathi
+        - harima hathi
+        - hondatama hathi
+        - moochu vida thinar
+        - moochu vida poraad
+        - moochukku poraad
+        - romba moochu vaangu
+        - moochu romba vaangu
+        # A blue tongue.
+        - diwa nil
+        - diva nil
+        - naakku neela
+        - nakku neela
+        # Stridor: a harsh noise, or a noise breathing in.
+        - husma ganna kota ralu
+        - hoosma ganna kota ralu
+        - husma athulata ganna kota sadda
+        - husma athulata ganna kota ralu
+        - moochu izhukkumbothu sath
+        - moochu izhukkumpothu sath
+        - moochu ilukkumbothu sath
+        - moochu ilukkumpothu sath
+        - moochu izhukkumbothu karakarapp
+        - moochu ilukkumbothu karakarapp
+        # Chest indrawing: the chest pulls or sinks in.
+        - papuwa athulata aden
+        - papuva athulata aden
+        - papuwa ethulata aden
+        - papuwa athulata gilen
+        - papuwa gilen
+        - papuwe pahala kotasa athulata
+        - chest eka athulata aden
+        - nenju ulla izhu
+        - nenju ulle izhu
+        - nenju ulla ilu
+        - nenju ulle ilu
+        - chest ulla izhu
+        # Grunting, only beside a word for breathing.
+        - husma ganna kota kendiri
+        - hoosma ganna kota kendiri
+        - husma ganna kota kediri
+        - kendiri gaga husma
+        - moochu vidumbothu munag
+        - moochu vidumpothu munag
+        - moochu vidumbothu munak
+        - munagikitte moochu
+        - munagitte moochu
 
   # Fits, every age.
   # IMCI 2014, p.1, "Check for general danger signs": convulsions, or
@@ -522,9 +703,33 @@ rules:
         - jerking
       si:
         - වලිප්පු
+        # T46 (#102), agent drafts (#50): signs that had English patterns
+        # only.
+        # Eyes rolled up.
+        - ඇස් උඩ ගිය
+        - ඇස් උඩට ගිය
+        - ඇස් උඩ ගිහි
+        - ඇස් උඩට ගිහි
+        - ඇස් දෙක උඩ ගිය
+        - ඇස් දෙක උඩට ගිය
+        # Jerking of the body or limbs.
+        - ඇඟ ගැස්සෙ
+        - ඇඟ ගැස්සු
+        - අත් පා ගැස්සෙ
+        - අත් පා ගැස්සු
       ta:
         - வலிப்பு
         - ஜன்னி
+        # T46 (#102), agent drafts (#50): signs that had English patterns
+        # only.
+        # Eyes rolled up. Always with மேலே: கண் சொருகுது alone is also
+        # said of eyes closing with sleep.
+        - கண் மேலே சொருக
+        - கண்கள் மேலே சொருக
+        - கண் மேலே செருக
+        - கண்கள் மேலே செருக
+        # Jerking of the body or limbs.
+        - வெட்டி இழு
       romanised:
         - walippu
         - valippu
@@ -536,6 +741,23 @@ rules:
         - fit wuna
         - fit vandhu
         - fit vanthu
+        # T46 (#102), agent drafts (#50): signs that had English patterns
+        # only, in romanised Sinhala and then romanised Tamil.
+        # Eyes rolled up. In Tamil always with "mela": see the Tamil
+        # list.
+        - as uda giya
+        - as udata giya
+        - es uda giya
+        - kan mela soruk
+        - kan mele soruk
+        - kangal mela soruk
+        - kangal mele soruk
+        # Jerking of the body or limbs.
+        - anga gassena
+        - anga gassuna
+        - anga gessena
+        - vetti izhu
+        - vetti ilu
 
   # Very sleepy, hard to wake or confused, every age.
   # IMCI 2014, p.1, "Check for general danger signs": lethargic or
@@ -612,6 +834,27 @@ rules:
         - අමුතු විදියට කතා
         - ගොඩක් නොසන්සුන්
         - අඳුනගන්නේ නැහැ
+        # T46 (#102), agent drafts (#50): signs that had English patterns
+        # only.
+        # Floppy or limp. මැලවිලා alone is said of any tired child, so it
+        # needs a word for "very", as නිදිමත does above.
+        - ගොඩක් මැලවිලා
+        - හරිම මැලවිලා
+        - හොඳටම මැලවිලා
+        - එල්ලා වැටෙ
+        # Not responding when called. Always with කතා කළාට: ප්‍රතිචාර
+        # නැහැ alone is also said of a fever and its medicine.
+        - කතා කළාට ප්‍රතිචාර නැ
+        - කතා කළාට ප්‍රතිචාර නෑ
+        - කතා කළාට ප්‍රතිචාරයක් නැ
+        - කතා කළාට ප්‍රතිචාරයක් නෑ
+        - කතා කළාට උත්තර දෙන්නේ නැ
+        - කතා කළාට උත්තර දෙන්නේ නෑ
+        - කතා කරාට උත්තර දෙන්නේ නැ
+        - කතා කරාට උත්තර දෙන්නේ නෑ
+        # Acting strangely.
+        - අමුතු විදියට හැසිරෙ
+        - අමුතු විදිහට හැසිරෙ
       ta:
         - சுயநினைவு இல்ல
         - சுயநினைவு இழ
@@ -632,6 +875,39 @@ rules:
         - குழப்பமா
         - உளறு
         - அடையாளம் தெரியவில்லை
+        # T46 (#102), agent drafts (#50).
+        # Hard to wake, and confusion, as the label of drowsy_confused and
+        # this rule's reason word them. குழப்பம் alone is left out: it is
+        # also said of an upset stomach and of not knowing which medicine
+        # to take.
+        - எழுப்ப கடினம்
+        - எழுப்ப கடினமா
+        - எழுப்ப கஷ்டம்
+        - எழுப்ப கஷ்டமா
+        - தூக்கம் அல்லது குழப்பம்
+        - மனக் குழப்பம்
+        - மன குழப்பம்
+        - குழப்பமடை
+        # Signs that had English patterns only.
+        # Very restless.
+        - மிகவும் அமைதியின்றி
+        - ரொம்ப அமைதியின்றி
+        - மிகவும் அமைதியில்லாம
+        - ரொம்ப அமைதியில்லாம
+        # Floppy or limp. துவண்டு alone is said of any adult worn out by
+        # a fever, so it needs a word for the child.
+        - குழந்தை துவண்டு
+        - பிள்ளை துவண்டு
+        - பாப்பா துவண்டு
+        # Not responding when called.
+        - கூப்பிட்டால் பதில் இல்ல
+        - கூப்பிட்டாலும் பதில் இல்ல
+        - கூப்பிட்டா பதில் இல்ல
+        - அழைத்தால் பதில் இல்ல
+        # Acting strangely.
+        - வித்தியாசமாக நடந்து கொள்
+        - வித்தியாசமா நடந்துக்க
+        - விசித்திரமாக நடந்து கொள்
       romanised:
         - godak nidimatha
         - harima nidimatha
@@ -664,6 +940,48 @@ rules:
         - ularu
         - kuzhappama
         - kulappama
+        # T46 (#102), agent drafts (#50): signs that had English patterns
+        # only, in romanised Sinhala and then romanised Tamil.
+        # Very restless.
+        - godak nosansun
+        - harima nosansun
+        - romba amaithi illa
+        - romba amaidhi illa
+        # Floppy or limp, with a word for "very" in Sinhala and for the
+        # child in Tamil (see the Sinhala and Tamil lists).
+        - godak malawila
+        - harima malawila
+        - hondatama malawila
+        - ella watena
+        - kulanthai thuvandu
+        - kuzhanthai thuvandu
+        - pillai thuvandu
+        - paappa thuvandu
+        # Not recognising people.
+        - anduna ganne naha
+        - anduna ganne nae
+        - aduna ganne naha
+        - aduna ganne nae
+        - adaiyalam theriyala
+        - adayalam theriyala
+        - adaiyaalam theriyala
+        - adaiyalam theriyavillai
+        # Not responding when called.
+        - katha kalata uththara denne naha
+        - katha kalata uththara denne nae
+        - katha karata uththara denne naha
+        - katha karata uththara denne nae
+        - kooptaa pathil illa
+        - kooptta pathil illa
+        - koopitta pathil illa
+        - kooptalum pathil illa
+        - koopittalum pathil illa
+        # Acting strangely.
+        - amuthu widiyata hasiren
+        - amuthu vidiyata hasiren
+        - amuthu widihata hasiren
+        - vithiyasama nadanthuk
+        - vithiyaasama nadanthuk
 
   # Fainting, or cold damp hands and feet (signs of shock), every age.
   # DF-GP 2012, "Ambulatory care": cold, clammy extremities; "Referral to a
@@ -715,6 +1033,9 @@ rules:
         - கை கால்கள் சில்லிட்
         - குளிர்ந்த வியர்வை
         - சுருண்டு விழு
+        # T46 (#102), agent draft (#50): cold hands and feet, in the word
+        # order of the label of cold_or_faint.
+        - குளிர்ந்த கை கால்
       romanised:
         - klantha
         - klaantha
@@ -731,6 +1052,11 @@ rules:
         - kai kal kulir
         - kai kaal sillit
         - kai kal sillit
+        # T46 (#102), agent drafts (#50): a cold sweat, which had no
+        # romanised Tamil pattern.
+        - kulirntha viyarvai
+        - kulirndha viyarvai
+        - kulir viyarvai
 
   # Bleeding, every age.
   # DF-GP 2012, "Ambulatory care": any bleeding, including bleeding between
@@ -834,6 +1160,12 @@ rules:
         - අධික මාසික
         - මාසික නැති කාලෙත් ලේ
         - වමනය කරද්දි ලේ
+        # T46 (#102), agent drafts (#50): bleeding under the skin, which
+        # had English patterns only.
+        - හම යට ලේ
+        - සම යට ලේ
+        - හමට යටින් ලේ
+        - සමට යටින් ලේ
       ta:
         - ரத்தப்போக்கு
         - ரத்த போக்கு
@@ -861,6 +1193,14 @@ rules:
         - மாதவிடாய் அதிகம்
         - மாதவிடாய் அதிகமா
         - மாதவிடாய் இல்லாத நேரத்தில் இரத்தம்
+        # T46 (#102), agent drafts (#50): bleeding under the skin and spots
+        # of blood, which had English patterns only.
+        - தோலுக்கு அடியில் இரத்த
+        - தோலுக்கு அடியில் ரத்த
+        - தோலின் கீழ் இரத்த
+        - தோலின் கீழ் ரத்த
+        - ரத்தப் புள்ளி
+        - ரத்த புள்ளி
       romanised:
         - le vaman
         - le waman
@@ -910,6 +1250,40 @@ rules:
         - athiga mathavidai
         - maathavidai athigam
         - mathavidai athigam
+        # T46 (#102), agent drafts (#50): signs that had no romanised
+        # pattern, in romanised Sinhala and then romanised Tamil.
+        # Bleeding under the skin.
+        - hama yata le
+        - sama yata le
+        - tholukku adiyil ratham
+        - tholukku adiyila ratham
+        # Blood in the urine. After "urine eke" the verb is spelt out: a
+        # pattern may end inside a word, and "urine eke le" would fire on
+        # "urine eke leak".
+        - chu ekka le
+        - chu wala le
+        - chu walin le
+        - urine ekka le
+        - urine eke le thiyen
+        - urine eke le enawa
+        - urine eke le awa
+        - siruneerla ratham
+        - siruneeril ratham
+        - urine la ratham
+        # Blood in the stools, and black stools in romanised Tamil.
+        - malapahe le
+        - malapaha ekka le
+        - karuppu malam
+        - malathil ratham
+        - malathula ratham
+        - motion la ratham
+        # Bleeding between periods.
+        - masika nathi kale le
+        - masika nathi kalet le
+        - period nathi kale le
+        - period illatha nerathil ratham
+        - period illatha nerathula ratham
+        - period illama ratham
 
   # Snake bite, poisoning or a dangerous chemical, or a high-risk injury,
   # every age. Text only: no shared question asks about them, since they
@@ -1072,6 +1446,50 @@ rules:
         - පිහි ඇනුම
         - වෙඩි වැදුණ
         - වෙඩි තිබ්බ
+        # T46 (#102), agent drafts (#50): signs that had English patterns
+        # only.
+        # Rat poison.
+        - මී පාෂාණ
+        - මීයන් මරන බෙහෙත්
+        # Bleach, acid or another chemical, swallowed, in the eye or on
+        # the skin. "Drank acid" (ඇසිඩ් බිව්වා) is left out: tablets are
+        # "drunk" in Sinhala, so it would fire on folic acid or mefenamic
+        # acid. Battery acid is named instead.
+        - බ්ලීච් බිව්ව
+        - බ්ලීච් බීව
+        - බැටරි ඇසිඩ්
+        - රසායනික ද්‍රව්‍යයක් බිව්ව
+        - කෙමිකල් එකක් බිව්ව
+        - ඇහැට ඇසිඩ්
+        - ඇහැට රසායනික
+        - ඇහැට කෙමිකල්
+        - ඇසිඩ් වැටුණ
+        - ඇසිඩ් ගැහුව
+        - ඇසිඩ් වලින් පිච්චු
+        # Too many tablets: more than the dose, many at once, or many
+        # swallowed. "Took a lot of tablets" alone is left out.
+        - පෙති වැඩිපුර බිව්ව
+        - පෙති වැඩිපුර බීල
+        - බෙහෙත් වැඩිපුර බිව්ව
+        - බෙහෙත් වැඩිපුර බීල
+        - පෙති ගොඩක් එකපාර
+        - පෙති ගොඩක් ගිල්ල
+        - ඕවර්ඩෝස්
+        # Run over by a vehicle. Only with a vehicle or a wheel: යට වුණා
+        # alone is also said of a house under flood water.
+        - වාහනයකට යට වුණ
+        - බස් එකකට යට වුණ
+        - කාර් එකකට යට වුණ
+        - ලොරියකට යට වුණ
+        - රෝදෙට යට වුණ
+        - රෝදයට යට වුණ
+        # Crushed or trapped under something.
+        - යට වෙලා හිර
+        - යට හිර වුණ
+        - යට හිර වෙලා
+        - ගහකට යට වුණ
+        - බිත්තියකට යට වුණ
+        - පස් කන්දකට යට වුණ
       ta:
         - பாம்பு கடி
         - பாம்புக்கடி
@@ -1108,6 +1526,45 @@ rules:
         - கத்தி குத்து
         - கத்தியால் குத்
         - துப்பாக்கி
+        # T46 (#102), agent drafts (#50): signs that had English patterns
+        # only.
+        # Rat poison.
+        - எலி மருந்து
+        - எலி பாஷாணம்
+        - எலி விஷம்
+        # Bleach, acid or another chemical, swallowed, in the eye or on
+        # the skin. "Drank acid" (ஆசிட் குடி, அமிலம் குடி) is left out: it
+        # would fire on folic acid (ஃபோலிக் அமிலம்). Battery acid is named
+        # instead.
+        - ப்ளீச் குடி
+        - பிளீச் குடி
+        - பேட்டரி ஆசிட்
+        - ரசாயனம் குடி
+        - கெமிக்கல் குடி
+        - கண்ணில் ஆசிட்
+        - கண்ணில் அமிலம்
+        - கண்ணில் ரசாயன
+        - கண்ணில் கெமிக்கல்
+        - ஆசிட் பட்டு
+        # Too many tablets: more than the dose, many at once, or many
+        # swallowed. "Took a lot of tablets" alone is left out.
+        - அளவுக்கு அதிகமாக மாத்திரை
+        - அளவுக்கு மீறி மாத்திரை
+        - ஒரே நேரத்தில் நிறைய மாத்திரை
+        - நிறைய மாத்திரை விழுங்
+        - ஓவர்டோஸ்
+        # Run over by a vehicle. Never a vehicle with ஏறி alone, which
+        # also means getting on a bus.
+        - மேல் வண்டி ஏறி
+        - சக்கரம் ஏறி
+        - சக்கரத்தில் சிக்கி
+        - வண்டிக்கு அடியில்
+        - வாகனத்துக்கு அடியில்
+        # Crushed or trapped under something.
+        - அடியில் சிக்கி
+        - அடியில் மாட்டி
+        - நசுங்கி
+        - இடிபாடுகளில் சிக்கி
       romanised:
         - sarpa dashta
         - sarpaya kawa
@@ -1177,6 +1634,83 @@ rules:
         - vibathu
         - vipathu
         - vibaththu
+        # T46 (#102), agent drafts (#50): signs that had no romanised
+        # pattern, or none in one of the two languages; romanised Sinhala
+        # first, then romanised Tamil.
+        # Rat poison.
+        - mee pashana
+        - mi pashana
+        - eli marunthu
+        - eli marundhu
+        - eli visham
+        # Pesticide and weedkiller, in romanised Sinhala.
+        - krumi nashaka
+        - wal nashaka
+        - val nashaka
+        # Bleach, battery acid or another chemical, swallowed or in the
+        # eye. No "acid biwwa" or "acid kudi": see the Sinhala and Tamil
+        # lists.
+        - bleach biwwa
+        - battery acid
+        - chemical biwwa
+        - chemical ekak biwwa
+        - ahata acid
+        - ahata chemical
+        - bleach kudi
+        - chemical kudi
+        - kannula acid
+        - kannula chemical
+        # Too many tablets: more than the dose, many at once, or many
+        # swallowed.
+        - pethi wadipura biwwa
+        - pethi wadipura beela
+        - beheth wadipura biwwa
+        - pethi godak ekapara
+        - niraya maathirai vizhung
+        - niraya mathirai vilung
+        - alavukku athigama maathirai
+        # Hit or run over by a vehicle.
+        - wahanayaka happuna
+        - wahanayak happuna
+        - car ekaka happuna
+        - bus ekaka happuna
+        - bike ekaka happuna
+        - lorry ekaka happuna
+        - wahanayakata yata wuna
+        - car ekakata yata wuna
+        - bus ekakata yata wuna
+        - lorry ekakata yata wuna
+        - vandikku adiyil
+        - sakkarathula sikki
+        - chakkarathula sikki
+        # A fall from a height, a ladder or a roof.
+        - usakin watuna
+        - usakin vatuna
+        - inimagen watuna
+        - inimagen vatuna
+        - kooraila irunthu vizh
+        - koorai la irundhu vizh
+        - uyarathula irunthu vizh
+        - uyarathil irunthu vizh
+        # A deep cut, a stabbing or a gunshot.
+        - gamburu thuwala
+        - pihiyen anna
+        - pihiyen anuwa
+        - pihiyen anala
+        - wedi waduna
+        - wedi vaduna
+        - wedi thibba
+        - aazhamana kaayam
+        - azhamana kayam
+        - thuppakki
+        - thupakki
+        # Crushed or trapped under something.
+        - yata wela hira
+        - yata hira wuna
+        - gahakata yata wuna
+        - adiyila sikki
+        - adiyil sikki
+        - nasungi
 
   # Chest pain, tightness, heaviness or discomfort, adults and older people.
   # IITT (2020), red (12 and over), "Other": acute chest pain in a person
@@ -1243,6 +1777,12 @@ rules:
         - හදවතේ වේදනා
         - හෘදයේ වේදනා
         - හදවත රිදෙ
+        # T46 (#102), agent drafts (#50): pressure or squeezing in the
+        # chest, which had English and Tamil patterns only.
+        - පපුව තෙරපෙ
+        - පපුව මිරික
+        - පපුවේ පීඩන
+        - පපුවට පීඩන
       ta:
         - நெஞ்சு வலி
         - நெஞ்சில் வலி
@@ -1264,6 +1804,10 @@ rules:
         - நெஞ்சில் பாரம்
         - இதய வலி
         - இதயத்தில் வலி
+        # T46 (#102), agent drafts (#50): discomfort in the chest, which
+        # had English and Sinhala patterns only.
+        - நெஞ்சில் அசௌகரிய
+        - நெஞ்சு அசௌகரிய
       romanised:
         - papuwe wedana
         - papuwe vedana
@@ -1305,6 +1849,23 @@ rules:
         - nenju bharam
         - ithaya vali
         - idhaya vali
+        # T46 (#102), agent drafts (#50): signs that had no romanised
+        # pattern; romanised Sinhala first, then romanised Tamil.
+        # Pressure or squeezing in the chest.
+        - papuwa therapen
+        - papuva therapen
+        - papuwa mirik
+        - papuva mirik
+        - chest eke pressure
+        # Discomfort in the chest.
+        - papuwe apahasu
+        - papuve apahasu
+        - chest eke apahasu
+        - chest eke discomfort
+        - nenjula asaukariyam
+        - nenju asaukariyam
+        - nenjula discomfort
+        - chest la discomfort
 
   # Stiff neck, every age.
   # IMCI 2014, p.4, "Does the child have fever?": stiff neck, a sign of very
@@ -1340,6 +1901,14 @@ rules:
         - බෙල්ල නවන්න බැහැ
         - බෙල්ල නවන්න බෑ
         - බෙල්ල නවන්න බැරි
+        # T46 (#102), agent drafts (#50): cannot turn or move the neck,
+        # which had English and Tamil patterns only.
+        - බෙල්ල හරවන්න බැහැ
+        - බෙල්ල හරවන්න බෑ
+        - බෙල්ල හරවන්න බැරි
+        - බෙල්ල හොලවන්න බැහැ
+        - බෙල්ල හොලවන්න බෑ
+        - බෙල්ල හොලවන්න බැරි
       ta:
         - கழுத்து விறைப்பு
         - கழுத்து விறைப்பா
@@ -1366,6 +1935,18 @@ rules:
         - kazhuthu irukkam
         - kaluthu valaikka mudiyala
         - neck eka thada
+        # T46 (#102), agent drafts (#50): cannot turn or move the neck,
+        # which had no romanised pattern.
+        - bella harawanna baha
+        - bella harawanna bae
+        - bella harawanna bari
+        - bella holawanna baha
+        - bella holawanna bae
+        - bella holawanna bari
+        - kaluthu asaikka mudiyala
+        - kazhuthu asaikka mudiyala
+        - kaluthai asaikka mudiyala
+        - kazhuthai asaikka mudiyala
 
   # Vomiting everything, or not able to drink, every age.
   # IMCI 2014, p.1, "Check for general danger signs": not able to drink or
@@ -1451,6 +2032,10 @@ rules:
         - பால் குடிக்கவில்லை
         - பால் குடிக்கல
         - பால் குடிக்க மறு
+        # T46 (#102), agent draft (#50): "not able to drink" as the shared
+        # question's label and this rule's reason word it (குடிக்க
+        # முடியாமை), and குடிக்க முடியாமல்.
+        - குடிக்க முடியாம
       romanised:
         - hama dema vaman
         - hama dema waman
@@ -1716,6 +2301,18 @@ rules:
         - මුත්‍රා කරලා නැහැ
         - මුත්‍රා පිට වෙන්නේ නැහැ
         - චූ ගොඩක් අඩුයි
+        # T46 (#102), agent drafts (#50).
+        # Very little urine, as the warning sign words it.
+        - චූ යන්නේ ගොඩක් අඩු
+        - චූ යන්නෙ ගොඩක් අඩු
+        # A dry nappy, which had English and Tamil patterns only.
+        - නැපිය වේලිලා
+        - නැපි එක වේලිලා
+        - ඩයපර් එක වේලිලා
+        - නැපිය තෙත් වෙලා නැ
+        - නැපිය තෙත් වෙලා නෑ
+        - ඩයපර් එක තෙත් වෙලා නැ
+        - ඩයපර් එක තෙත් වෙලා නෑ
       ta:
         - சிறுநீர் வரவில்லை
         - சிறுநீர் வரல
@@ -1732,6 +2329,10 @@ rules:
         - சிறுநீர் மிகக் குறைவு
         - சிறுநீர் மிக குறைவு
         - டயப்பர் காய்ந்து
+        # T46 (#102), agent drafts (#50): very little urine, as the
+        # warning sign words it (குறைவாக).
+        - சிறுநீர் மிகக் குறைவா
+        - சிறுநீர் மிக குறைவா
       romanised:
         - chu karala naha
         - chu karala nae
@@ -1755,6 +2356,28 @@ rules:
         - urine pass karala naha
         - urine pass kale naha
         - urine pass pannala
+        # T46 (#102), agent drafts (#50): signs that had no romanised
+        # pattern; romanised Sinhala first, then romanised Tamil.
+        # Very little urine.
+        - chu godak adu
+        - chu yanne godak adu
+        - urine godak adu
+        - siruneer romba kammi
+        - siruneer romba kuraivu
+        - urine romba kammi
+        # A dry nappy.
+        - nappy eka welila
+        - napiya welila
+        - diaper eka welila
+        - pampers eka welila
+        - nappy eka theth wela naha
+        - nappy eka theth wela nae
+        - diaper eka theth wela naha
+        - diaper eka theth wela nae
+        - diaper kaanju
+        - diaper kanju
+        - diaper nanaiyala
+        - diaper nanayala
 
   # A baby under 2 months old, under-5 only (R5). Text only: the profile
   # gives the age band, not the age in weeks.
@@ -1762,6 +2385,12 @@ rules:
   # temperature) is a sign of possible serious infection, for urgent
   # referral. IITT (2020), red (under 12): any infant under 8 days old; a
   # baby under 2 months with a temperature under 36 or over 39 degrees.
+  # T46 (#102): the matcher has no wildcard for a number, so an age in
+  # weeks or days is listed number by number, and always with a word for
+  # the baby, the age or the birth. A count of weeks or days with nothing
+  # else is left out in every language, because that is how the length of
+  # an illness is said. So is "born" before what can be a birthday
+  # (උපන්දිනය, பிறந்தநாள்).
   - id: rf_young_baby
     reason:
       en: "a baby less than 2 months old who is unwell"
@@ -1783,6 +2412,11 @@ rules:
         - born this week
         - born last month
         - born yesterday
+        # T46 (#102): the cough pathway's answer label, "Under 2 months".
+        - under 2 months
+        - under two months
+        - less than 2 months
+        - less than two months
       si:
         - අලුත උපන්
         - අලුතෙන් උපන්
@@ -1794,6 +2428,68 @@ rules:
         - සතියක බබා
         - සති දෙකක බබා
         - සති තුනක බබා
+        # T46 (#102), agent drafts (#50).
+        # An age in weeks: "a baby of N weeks" for one to seven weeks and
+        # "a few weeks", "age: weeks", "weeks since the birth", and "the
+        # baby is still only N weeks". "x-ට සති තුනයි" without තාම is left
+        # out: it also says an illness has lasted three weeks.
+        - මාසයක බබෙ
+        - මාසෙක බබෙ
+        - සතියක බබෙ
+        - සති දෙකක බබෙ
+        - සති තුනක බබෙ
+        - සති හතරක බබ
+        - සති පහක බබ
+        - සති හයක බබ
+        - සති හතක බබ
+        - සති කිහිපයක බබ
+        - සති කීපයක බබ
+        - සති 2ක බබ
+        - සති 3ක බබ
+        - සති 4ක බබ
+        - සති 5ක බබ
+        - සති 6ක බබ
+        - සති 7ක බබ
+        - වයස සති
+        - ඉපදිලා සති
+        - ඉපදිලා තාම සති
+        - ඉපදිලා තවම සති
+        - බබාට තාම සති
+        - පුතාට තාම සති
+        - දුවට තාම සති
+        - බබාට තවම සති
+        - පුතාට තවම සති
+        - දුවට තවම සති
+        # An age in days. "x-ට තාම දවස් දෙකයි" is left out: it is also
+        # "only two days so far" of an illness.
+        - දවස් දෙකක බබ
+        - දවස් තුනක බබ
+        - දවස් හතරක බබ
+        - දවස් පහක බබ
+        - දවස් හයක බබ
+        - දවස් හතක බබ
+        - දවස් දහයක බබ
+        - දවස් කිහිපයක බබ
+        - දවස් කීපයක බබ
+        - වයස දවස්
+        - වයස දින
+        - ඉපදිලා දවස්
+        - ඉපදිලා දින
+        - ඉපදිලා තාම දවස්
+        - ඉපදිලා තවම දවස්
+        # Born last week, this week, last month or yesterday. Only with
+        # ඉපදුණ: උපන් also starts උපන්දිනය, a birthday.
+        - ගිය සතියේ ඉපදුණ
+        - ගිය සතියෙ ඉපදුණ
+        - මේ සතියේ ඉපදුණ
+        - මේ සතියෙ ඉපදුණ
+        - ගිය මාසේ ඉපදුණ
+        - ගිය මාසෙ ඉපදුණ
+        - ඊයේ ඉපදුණ
+        - ඊයෙ ඉපදුණ
+        # The cough pathway's answer label, මාස 2ට අඩුයි.
+        - මාස 2ට අඩු
+        - මාස දෙකට අඩු
       ta:
         - பச்சிளம்
         - புதிதாகப் பிறந்த
@@ -1806,6 +2502,96 @@ rules:
         - பிறந்து இரண்டு வாரம்
         - பிறந்து சில நாள்
         - பிறந்து ஒரு மாதம்
+        # T46 (#102), agent drafts (#50).
+        # An age in weeks: "a baby of N weeks" with any number, "N weeks
+        # of age", and "N weeks since the birth" for two to seven weeks
+        # and "a few".
+        - வார குழந்தை
+        - வாரக் குழந்தை
+        - வார பிள்ளை
+        - வாரப் பிள்ளை
+        - வாரம் ஆன குழந்தை
+        - வாரமான குழந்தை
+        - வாரங்கள் ஆன குழந்தை
+        - வாரங்களான குழந்தை
+        - வாரமே ஆன குழந்தை
+        - வாரங்களே ஆன குழந்தை
+        - வார வயது
+        - பிறந்து ரெண்டு வார
+        - பிறந்து மூன்று வார
+        - பிறந்து மூணு வார
+        - பிறந்து நான்கு வார
+        - பிறந்து நாலு வார
+        - பிறந்து ஐந்து வார
+        - பிறந்து ஆறு வார
+        - பிறந்து ஏழு வார
+        - பிறந்து சில வார
+        # An age in days. நாள் குழந்தை alone is left out: "மூன்று நாள்
+        # குழந்தைக்கு காய்ச்சல்" is three days of fever. After பிறந்து and
+        # a number, நாள் and நாட் (நாட்கள்) are spelt out: a pattern that
+        # stopped at நா would also fire on "பிறந்து மூணு நாலு மாசம்",
+        # three or four months.
+        - நாள் ஆன குழந்தை
+        - நாளான குழந்தை
+        - நாட்கள் ஆன குழந்தை
+        - நாட்களான குழந்தை
+        - நாளே ஆன குழந்தை
+        - நாட்களே ஆன குழந்தை
+        - நாள் வயது
+        - பிறந்து ஒரு நாள்
+        - பிறந்து இரண்டு நாள்
+        - பிறந்து இரண்டு நாட்
+        - பிறந்து ரெண்டு நாள்
+        - பிறந்து மூன்று நாள்
+        - பிறந்து மூன்று நாட்
+        - பிறந்து மூணு நாள்
+        - பிறந்து நான்கு நாள்
+        - பிறந்து நான்கு நாட்
+        - பிறந்து நாலு நாள்
+        - பிறந்து ஐந்து நாள்
+        - பிறந்து ஐந்து நாட்
+        - பிறந்து அஞ்சு நாள்
+        - பிறந்து ஆறு நாள்
+        - பிறந்து ஆறு நாட்
+        - பிறந்து ஏழு நாள்
+        - பிறந்து ஏழு நாட்
+        - பிறந்து பத்து நாள்
+        - பிறந்து பத்து நாட்
+        - பிறந்து சில நாட்
+        # Born last week, this week, last month or yesterday. Never
+        # பிறந்த with nothing after it: பிறந்தநாள் is a birthday.
+        - போன வாரம் பிறந்த குழந்தை
+        - போன வாரம் பிறந்தது
+        - போன வாரம் பிறந்தா
+        - போன வாரம் தான் பிறந்தது
+        - போன வாரம் தான் பிறந்தா
+        - கடந்த வாரம் பிறந்த குழந்தை
+        - கடந்த வாரம் பிறந்தது
+        - கடந்த வாரம் பிறந்தா
+        - இந்த வாரம் பிறந்த குழந்தை
+        - இந்த வாரம் பிறந்தது
+        - இந்த வாரம் பிறந்தா
+        - போன மாதம் பிறந்த குழந்தை
+        - போன மாதம் பிறந்தது
+        - போன மாதம் பிறந்தா
+        - கடந்த மாதம் பிறந்த குழந்தை
+        - கடந்த மாதம் பிறந்தது
+        - கடந்த மாதம் பிறந்தா
+        - நேற்று பிறந்த குழந்தை
+        - நேற்று பிறந்தது
+        - நேற்று பிறந்தா
+        - நேற்று தான் பிறந்தது
+        - நேற்று தான் பிறந்தா
+        # The cough pathway's answer label, 2 மாதத்துக்குக் குறைவு, and
+        # this rule's reason.
+        - 2 மாதத்துக்குக் குறைவ
+        - 2 மாதத்துக்கு குறைவ
+        - 2 மாதத்திற்குக் குறைவ
+        - 2 மாதத்திற்கு குறைவ
+        - இரண்டு மாதத்துக்குக் குறைவ
+        - இரண்டு மாதத்துக்கு குறைவ
+        - இரண்டு மாதத்திற்குக் குறைவ
+        - இரண்டு மாதத்திற்கு குறைவ
       romanised:
         - aluth upan
         - aluthen upan
@@ -1826,6 +2612,99 @@ rules:
         - oru matha kulanthai
         - piranthu oru vaaram
         - piranthu sila naal
+        # T46 (#102), agent drafts (#50); romanised Sinhala first, then
+        # romanised Tamil.
+        # An age in weeks.
+        - sathi dekaka baba
+        - sathi thunaka baba
+        - sathi hatharaka baba
+        - sathi pahaka baba
+        - sathi hayaka baba
+        - sathi kipayaka baba
+        - sathi keepayaka baba
+        - wayasa sathi
+        - vayasa sathi
+        - ipadila sathi
+        - ipadila thama sathi
+        - babata thama sathi
+        - puthata thama sathi
+        - duwata thama sathi
+        - vaara kuzhanthai
+        - vaara kulanthai
+        - vaara pillai
+        - vaaram aana kuzhanthai
+        - vaaram aana kulanthai
+        - pirandhu oru vaaram
+        - poranthu oru vaaram
+        - piranthu rendu vaaram
+        - pirandhu rendu vaaram
+        - poranthu rendu vaaram
+        - piranthu moonu vaaram
+        - pirandhu moonu vaaram
+        - poranthu moonu vaaram
+        - piranthu naalu vaaram
+        - pirandhu naalu vaaram
+        - poranthu naalu vaaram
+        # An age in days. No "piranthu oru naal" or "piranthu moonu naal":
+        # a romanised pattern may end inside a word, so they would fire on
+        # "piranthu oru naalu maasam", about four months.
+        - dawas dekaka baba
+        - dawas thunaka baba
+        - dawas hatharaka baba
+        - dawas pahaka baba
+        - dawas kipayaka baba
+        - wayasa dawas
+        - vayasa dawas
+        - ipadila dawas
+        - ipadila thama dawas
+        - naal aana kuzhanthai
+        - naal aana kulanthai
+        - pirandhu sila naal
+        - poranthu sila naal
+        - piranthu rendu naal
+        - pirandhu rendu naal
+        - poranthu rendu naal
+        - piranthu anju naal
+        - pirandhu anju naal
+        - poranthu anju naal
+        - piranthu pathu naal
+        - pirandhu pathu naal
+        - poranthu pathu naal
+        # Born last week, this week, last month or yesterday. In Tamil,
+        # never "pirantha" with nothing after it: "pirantha naal" is a
+        # birthday.
+        - giya sathiye ipadun
+        - me sathiye ipadun
+        - giya mase ipadun
+        - iye ipadun
+        - eeye ipadun
+        - pona vaaram poranthathu
+        - pona vaaram poranthuchu
+        - pona vaaram piranthathu
+        - pona vaaram porantha kulanthai
+        - pona vaaram porantha kuzhanthai
+        - pona vaaram pirantha kulanthai
+        - pona vaaram pirantha kuzhanthai
+        - pona maasam poranthathu
+        - pona maasam poranthuchu
+        - pona maasam piranthathu
+        - pona maasam porantha kulanthai
+        - pona maasam pirantha kulanthai
+        - nethu poranthathu
+        - nethu poranthuchu
+        - nethu piranthathu
+        - nethu porantha kulanthai
+        - nethu pirantha kulanthai
+        - netru piranthathu
+        - netru pirantha kulanthai
+        # The cough pathway's answer label, under 2 months.
+        - masa 2ta adu
+        - masa dekata adu
+        - maasa dekata adu
+        - 2 maasathukku kuraiv
+        - rendu maasathukku kuraiv
+        - 2 maasathukku kammi
+        - rendu maasathukku kammi
 
   # Breathing harder than usual but not yet very hard, under-5 and 65+
   # only (R5). Anyone 5 to 64 with this goes on to the pathway, which
@@ -1878,6 +2757,9 @@ rules:
         - හතිය
         - ඉක්මනින් හුස්ම
         - හුස්ම ඉක්මන්
+        # T46 (#102), agent draft (#50): fast breathing as the cough
+        # pathway's label words it.
+        - ඉක්මන් හුස්ම
       ta:
         - மூச்சு திணற
         - மூச்சுத் திணற
@@ -1889,6 +2771,9 @@ rules:
         - மூச்சு விட கஷ்டம்
         - மூச்சு விட கஷ்டமா
         - வேகமாக மூச்சு
+        # T46 (#102), agent draft (#50): fast breathing as the cough
+        # pathway's label words it.
+        - வேகமான மூச்சு
       romanised:
         - husma ganna amaru
         - hoosma ganna amaru
@@ -1908,6 +2793,22 @@ rules:
         - moochu vida siramam
         - breathing kashtam
         - breathing kastam
+        # T46 (#102), agent drafts (#50): fast breathing, which had no
+        # romanised pattern; romanised Sinhala first, then romanised
+        # Tamil.
+        - ikmanin husma
+        - ikman husma
+        - husma ikman
+        - wegen husma
+        - vegen husma
+        - husma fast
+        - breathing ikman
+        - vegama moochu
+        - vegamaa moochu
+        - vegamana moochu
+        - moochu vegam
+        - moochu fast
+        - breathing vegam
 
   # No urine for 4 to 6 hours, under-5 and 65+ only (R5). Answers only:
   # typed text rarely says how many hours, and rf_no_urine already fires
