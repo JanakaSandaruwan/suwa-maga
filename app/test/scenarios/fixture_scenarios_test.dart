@@ -1,7 +1,8 @@
 // The scenario harness on its own fixtures (T18): the scenarios in
 // fixtures/ over the fixture bundle in support/fixture_content.dart, test
-// text only. content_scenarios_test.dart runs the same suite over the real
-// content once it lands.
+// text only. Over the real content, the part files in
+// app/test/scenarios/content/ run each scenario of content/scenarios/, and
+// content_scenarios_test.dart scores routing across them all.
 import 'dart:io';
 
 import 'support/fixture_content.dart';
