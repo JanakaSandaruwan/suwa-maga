@@ -94,6 +94,33 @@ void main() {
       });
     }
 
+    // T57 (#124): every si and ta value is an agent draft. These opening
+    // words stay until a native speaker has checked the file (L5, L6, #50):
+    // whoever records that check changes the marker and this test together.
+    // A key added later needs its si and ta drafts in the same change. An
+    // English copy would call for the "Untranslated" marker again (the test
+    // above), which this test refuses.
+    const agentDraft =
+        'Agent draft: every value is a draft written by an AI tool, not '
+        'checked by a native speaker or a clinician.';
+
+    for (final locale in translations.translatedLocales) {
+      test('$locale is marked as an agent draft that no native speaker or '
+          'clinician has checked (L5, L6)', () {
+        final status = translations.readArb(locale)['@@x-status'];
+        expect(status, startsWith(agentDraft));
+        // What is still open, and where it is tracked.
+        expect(status, contains('L5'));
+        expect(status, contains('L6'));
+        expect(status, contains('#50'));
+        // The keys a translator leaves alone, and the rule for the rest.
+        for (final key in translations.sameInEveryLanguage) {
+          expect(status, contains(key));
+        }
+        expect(status, contains('Keys must match app_en.arb (L1)'));
+      });
+    }
+
     test('every same-in-every-language key exists', () {
       expect(en.keys, containsAll(translations.sameInEveryLanguage));
     });
