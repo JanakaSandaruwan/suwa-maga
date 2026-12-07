@@ -66,8 +66,9 @@ ModelSpec? readModelSpec(Directory repo) {
 String? notReadyToRun(ScenarioSet? set, {required bool hasBundle}) {
   const meanwhile =
       'The same suite runs on fixtures in fixture_scenarios_test.dart '
-      'meanwhile, and content_scenarios_test.dart runs the real ones when '
-      'they land.';
+      'meanwhile. When the real ones land, the part files in '
+      'app/test/scenarios/content/ run each of them, and '
+      'content_scenarios_test.dart scores routing across them all.';
   if (set == null) {
     return 'content/scenarios/ does not exist yet; T05, T06 and T07 add it. '
         '$meanwhile';
