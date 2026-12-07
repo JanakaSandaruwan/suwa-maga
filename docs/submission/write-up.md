@@ -1,6 +1,6 @@
 # Suwa Maga: submission write-up (draft)
 
-> **A draft for a person to edit, not the submission.** Written on 8 Dec 2026 from `main` at commit `7fc891c`. Each claim was checked against the code, the content or a test on that commit, and says where to look. A sentence that depends on work not finished on that commit ends with `[confirm before submitting]`. Section 10 lists them all. Before this goes into the form, check each one again, correct the sentence, and only then delete the marker.
+> **A draft for a person to edit, not the submission.** Written on 8 Dec 2026 from `main` at commit `5c3094a`. Each claim was checked against the code, the content or a test on that commit, and says where to look. A sentence that depends on work not finished on that commit ends with `[confirm before submitting]`. Section 10 lists them all. Before this goes into the form, check each one again, correct the sentence, and only then delete the marker.
 
 How to read the references: file paths are in this repo. Ids such as C5 or E3 are requirements in `docs/requirements-and-ux.md`. M1 is the hackathon submission and M2 is what comes after it. `#4` is an issue or pull request in the GitHub repo.
 
@@ -14,7 +14,7 @@ Suwa Maga is a phone app for someone in Sri Lanka who feels unwell and wants to 
 - It never names an illness as its conclusion, and never gives a medicine, a dose, or diet or fluid advice (D3).
 - A 1990 ambulance button is on every screen (E1; `app/lib/app/shell.dart`).
 
-It is one Flutter codebase for Android and iPhone (`app/`). The languages are Sinhala, Tamil and English.
+It is one Flutter codebase for Android and iPhone (`app/`). The questions, answers, warning signs, tips and directory are in Sinhala, Tamil and English. The app's own buttons, headings and notices are in English only for now (section 2). `[confirm before submitting]`
 
 **Who it is for.** M1 has one user: an adult checking their own symptoms on their own phone (`docs/requirements-and-ux.md`, "Who uses it, and in what state"). The same document says that in rural Sri Lanka the person holding the phone is often a son, a daughter or a midwife. That path is designed for M2 and is not built.
 
@@ -22,50 +22,53 @@ It is one Flutter codebase for Android and iPhone (`app/`). The languages are Si
 
 ## 2. Read this first: it is a prototype
 
-These three things are true of everything below.
+These four things are true of everything below. The first three are about the content. The fourth is about the build.
 
 1. **The clinical content is an unreviewed prototype.** The red flags, the two symptom tables, the answer wording, the "not covered" card and the health tips were drafted by an AI coding agent from public sources, which each file cites. **No clinician has reviewed any of it** (T2, T7; decided 6 Dec 2026, #76, recorded in PR #79). Every file says so at the top, and in its `reviewed_by` line, which begins `Not clinically reviewed: M1 prototype, drafted from` (`content/redflags.yaml`, `content/not-covered.yaml`, `content/pathways/fever.yaml`, `content/pathways/cough_breathing.yaml`). The app says so too, on every screen that gives advice (D10).
 2. **The Sinhala and Tamil are not checked by a native speaker.** There are two parts:
    - The clinical content (questions, answers, warning signs, tips, directory) has Sinhala and Tamil text that an AI agent drafted. It is waiting for a native speaker (#50; L5 and L6 are open).
    - The app's own screen text (buttons, headings, notices) has **no Sinhala or Tamil yet**. All 148 strings in each language are copies of the English, waiting for a human translator (`@@x-status` in `app/lib/l10n/app_si.arb` and `app_ta.arb`; #50). So with Sinhala chosen, a question and its answers show in Sinhala, and the buttons and headings around them show in English. `[confirm before submitting]`
 3. **Every directory row is an example.** All 10 rows in `content/directory/anuradhapura.csv` are marked `synthetic`. The hospital names and grades are real, from a Ministry of Health circular. The clinic days, hours, services and what to bring are placeholders, because no public source gives them (PR #81). The app labels each row "Example listing: these details are not real" (F3; `directory_synthetic` in `app/lib/l10n/app_en.arb`).
+4. **The Google AI call is built, and there is no record of it being made.** Firebase is not set up, so on this commit the app cannot call Gemini, and it skips sign-in (#4). No record shows the app running on a phone or an emulator (#20). Sections 3 and 4 give the detail. `[confirm before submitting]`
 
 It must not be used by real patients. A clinician signs off all clinical content before that (T7, M2).
 
 ## 3. What works on `main` today
 
-"Works" below means: the code is on `main`, and automated tests pass on a laptop. **Nobody has recorded running the app on a phone or an emulator yet** (comment of 5 Dec on #4; the device pass is #20). `[confirm before submitting]`
+"Works" below means: the code is on `main`, and automated tests pass on a laptop. **Nobody has recorded running the app on a phone or an emulator yet** (comment of 5 Dec on #4; the device pass is #20). PR #118 records one build for the iOS simulator, with nothing run on it. No PR records an Android build. `[confirm before submitting]`
 
-| Part | State at `7fc891c` | Where to check |
+| Part | State at `5c3094a` | Where to check |
 | --- | --- | --- |
 | Choosing a language: three buttons, each in its own script; saved; changeable from every screen (L2, L3) | Works. The app's own Sinhala and Tamil strings are still English copies (section 2). | `app/lib/features/language/`, `app/test/app/router_test.dart` |
-| Profile: name, year of birth, sex, and a pregnancy question where relevant; kept on the phone; can be changed (P1 to P4) | Works. | `app/lib/features/onboarding/profile_screen.dart`, `app/lib/storage/stores.dart` |
+| Profile: name, year of birth, sex, and a pregnancy question where relevant; stored on the phone; can be changed (P1 to P4) | Works. Section 7 says which parts of it go with a typed answer. | `app/lib/features/onboarding/profile_screen.dart`, `app/lib/storage/stores.dart` |
 | Sign-in by phone number or Google account (A1) | **Does not work yet.** The code and its tests exist, but Firebase is not set up, so the app skips sign-in: first open goes language, profile, home. `[confirm before submitting]` | `app/lib/app/bootstrap.dart` (empty), `app/lib/features/onboarding/onboarding.dart`, test "a first open before Firebase starts (T03) goes language, profile, home" in `app/test/features/onboarding/redirect_test.dart` |
 | Assessment answered with buttons, for fever and for cough or difficult breathing (C2, C9) | Works, with no network and no model call. | Test "reaches the card with no network and no model call (Q3)" in `app/test/flow/assessment_flow_test.dart`; the scenario runs in section 6 |
 | Red flags: 15 rules, checked on every answer, and on typed text before any model call (R1 to R5, E3) | Works. The check on typed text needs no network. | `content/redflags.yaml`, `app/lib/engine/redflags/`, test "typed text is checked before any model call; a hit never reaches the model" in `app/test/flow/assessment_flow_test.dart` |
 | Typed answers read by Gemini (C3 to C6) | **Does not work yet.** The request builder, schema, parser and transport are written and unit-tested. With Firebase not started every call fails, and the screen asks the patient to tap a choice or type again. `[confirm before submitting]` | `app/lib/main.dart` (the comment on `extractor:`), `app/lib/gemini/` |
-| Spoken answers (C3, L8) | **Off.** `main.dart` does not turn voice on, neither platform declares the microphone on this commit (#112; its PR #118 is open, not merged), and spoken Sinhala has not been tested (#12). `[confirm before submitting]` | `app/lib/main.dart`, test "with content.json, the flow over it, voice off" in `app/test/flow/main_test.dart` |
+| Spoken answers (C3, L8) | **Off.** `main.dart` does not turn voice on, and no record shows spoken Sinhala tested (#12). Both platforms declare the microphone since PR #118. Voice needs the Gemini call, so it also waits for #4. `[confirm before submitting]` | `app/lib/main.dart`, test "with content.json, the flow over it, voice off" in `app/test/flow/main_test.dart`; `app/test/platform/platform_settings_test.dart` |
 | "This is what I understood": every answer played back before any result, and fixable (C7) | Works. | `app/lib/features/assessment/check_screen.dart` |
 | Outcome card, and "Show this to the doctor" (D1 to D7) | Works. | `app/lib/features/outcome/` |
 | Possible-causes line (D9) | Built, and switched off: `show_possible_causes: false` in both tables, because no clinician has signed it off. | `content/pathways/*.yaml`, `app/lib/features/outcome/possible_causes_line.dart` |
 | "I cannot check this kind of problem yet" card, with warning signs and the OPD (C10) | Works. | `content/not-covered.yaml` |
-| Emergency card and the 1990 button (E1 to E3) | Works in tests. Dialling 1990 on a real phone has not been tried. `[confirm before submitting]` | `app/lib/features/emergency/`, test "dials on the tap itself, with nothing awaited first (E3)" in `app/test/features/emergency/call_1990_button_test.dart` |
+| Emergency card and the 1990 button (E1 to E3) | Works in tests. No record shows 1990 dialled from the app on a real phone. `[confirm before submitting]` | `app/lib/features/emergency/`, test "dials on the tap itself, with nothing awaited first (E3)" in `app/test/features/emergency/call_1990_button_test.dart` |
 | Health tips: 11 tips in two topics, each with its source and the date it was published (H1 to H3) | Works, with no network. | `content/tips/`, `app/lib/features/tips/tips_screen.dart` |
-| Directory: 10 hospitals in Anuradhapura district, with a last-updated date (F1 to F3, Q3) | Works, with no network. Every row is an example (section 2). | `content/directory/anuradhapura.csv`, `app/lib/features/directory/directory_screen.dart` |
+| Directory: 10 listings for 9 hospitals in Anuradhapura district (the teaching hospital has one for its OPD and one for its emergency unit), each with a last-updated date (F1 to F3, Q3) | Works, with no network. Every row is an example (section 2). | `content/directory/anuradhapura.csv`, `app/lib/features/directory/directory_screen.dart` |
 | "This is a test version. A doctor has not checked this advice yet." on the outcome card, the not-covered card and the tips screen; not on the emergency card (D10) | Works, in English only until the app strings are translated. | `app/lib/features/outcome/prototype_notice.dart`, `app/test/features/outcome/prototype_notice_test.dart` |
 | Past assessments (X3) | Not kept at all. A store for them exists, and nothing calls it. | `createSessionStore` in `app/lib/storage/stores.dart` |
 
 ## 4. How Gemini is used, and what it is never allowed to do
 
-**State today.** The Gemini call is built and unit-tested, and it has never been made: not from the app, and not from the eval tool. `app/lib/app/bootstrap.dart` is empty, so Firebase is not started, and there is no Firebase project for it to reach (#4). PR #38, which added the call, says the model, the location and the request format have not been checked against a live project. `[confirm before submitting]`
+**State today.** The Gemini call is built and unit-tested, and there is no record of it being made: no PR, log or issue records a call from the app or from the eval tool. The app as it stands cannot make one. `app/lib/app/bootstrap.dart` is empty, so Firebase is not started, and the repo holds no Firebase project config (#4). PR #38, which added the call, says the model, the location and the request format have not been checked against a live project. `[confirm before submitting]`
 
-**The one job.** When a patient types an answer, or speaks one, Gemini maps it onto question ids and answer ids the app already knows. One sentence can fill several answers: "fever for three days with a headache" answers two questions (C5). That is all it does.
+**The one job.** When a patient types an answer, or speaks one, Gemini maps it onto question ids and answer ids the app already knows. That is all it does.
+
+One sentence can fill several answers (C5). The repo's own case is the test scenario `fever_typed_en_several_answers_soon` (`content/scenarios/fever/typed.yaml`). Its sentence is "The fever started this morning. My breathing is fine, there is no bleeding, I am not throwing up, and I passed urine an hour ago." The scenario expects it to fill five answers, for the questions `fever_days`, `breathing_hard`, `bleeding`, `vomits_or_cannot_drink` and `urine_last`. In the test a stand-in returns those five. No record shows what Gemini returns for that sentence. `[confirm before submitting]`
 
 **How the call is built** (`app/lib/gemini/`):
 
 - **Model:** `gemini-2.5-flash`, in `asia-south1`, at temperature 0 with no thinking budget (`gemini_model.dart`).
 - **Route:** Firebase AI Logic with the Vertex AI backend, never the Gemini Developer API (`firebase_gemini_transport.dart`; test "lib/gemini/ uses the Vertex AI backend, never the Gemini Developer API"). The reason given in `docs/architecture.md` is health-data privacy: Vertex AI prompts are not used to train Google's models.
-- **Request:** one class, `RequestBuilder`, assembles every request (`request_builder.dart`). It holds the prompt from `content/model/model.yaml` (version `2026-12-05.1`); the language, age band and sex; the id of the question on screen, as a hint; the question bank, with the reviewed question text, answer labels and synonyms; and the patient's answer.
+- **Request:** one class, `RequestBuilder`, assembles every request (`request_builder.dart`). It holds the prompt from `content/model/model.yaml` (version `2026-12-05.1`); the language, age band and sex; the id of the question on screen, as a hint; the question bank, with the question text, answer labels and synonyms from the content bundle; and the patient's answer. That text is written in the repo and checked for form by the bundler. Each change to it had one agent review, which does not check question text, answer labels or synonyms against a source (`docs/review-checklist.md`, section 1). No clinician has checked it, and no native speaker has checked its Sinhala and Tamil (section 2).
 - **Response schema:** built per request from the question bank (`response_schema.dart`). `answers` has one optional property per question, and each property is an enum of that question's answer ids. `uncertain` is a list of question ids. `nothing_matched` is true or false. A spoken answer must also return a word-for-word `transcript`. So the model cannot return a question or an answer that does not exist.
 - **Checked again in the app:** `parseExtraction` drops any pair that is not in the bank, and a question the model marks uncertain is asked again rather than guessed (C5, C6; `response_parser.dart`).
 
@@ -82,7 +85,7 @@ It must not be used by real patients. A clinician signs off all clinical content
 
 **Speech is the one exception to E3.** A recording has no text until Gemini returns the transcript, so the red-flag check on a spoken answer runs after the call, on the transcript, before any answer from the call is used (decided 5 Dec 2026, PR #31). Voice is off today.
 
-**Not measured.** There is no figure for how well Gemini reads Sinhala, Tamil, romanised or code-mixed answers. The eval tool (`tools/eval`) has never been run, and `content/scenarios/` holds no extraction scenario for it to send, so today it would print "No extraction scenarios found." (#117). `[confirm before submitting]`
+**Not measured.** There is no figure for how well Gemini reads Sinhala, Tamil, romanised or code-mixed answers. No PR or log records the eval tool (`tools/eval`) being run against Gemini, and PR #38 says it was not. `content/scenarios/` holds no extraction scenario for it to send, so today it would print "No extraction scenarios found." Writing the scenarios is #117 (T56). The first run is a step on #4 (the comment there from T56). `[confirm before submitting]`
 
 ## 5. The architecture in one page
 
@@ -105,18 +108,18 @@ A typed answer -> red-flag matcher on the text -> Gemini: ids only -> bank check
 ```
 
 - **The app** is Flutter, one codebase for Android and iPhone, with Noto Sans Sinhala and Tamil bundled as fonts (`app/pubspec.yaml`).
-- **Clinical content is data, not code.** Each kind of problem has a table: possible causes, a bank of questions with fixed answers, and rows saying which answers support a cause or rule it out (T1; `content/pathways/`). On this commit the fever table has 12 causes and 17 questions with a cap of 18 question screens; the cough table has 12 causes and 17 questions with a cap of 17.
+- **Clinical content is data, not code.** Each kind of problem has a table: possible causes, a bank of questions with fixed answers, and rows saying which answers support a cause or rule it out (T1; `content/pathways/`). On this commit the fever table has 12 causes and 17 questions with a cap of 18 question screens; the cough table has 12 causes and 17 questions with a cap of 17. PR #119, in review, adds a cause and a question to the fever table. `[confirm before submitting]`
 - **The bundler** (`tools/bundle`) refuses to build when a file has no `reviewed_by`, a string is missing in one of the three languages, a cause has no urgency band, service, likely test or warning sign, an id is unknown, or card text contains a term from `content/banned-terms.yaml` (T2, L1, D3, D4, D6). It checks that `reviewed_by` is filled in, not what it says.
 - **All safety logic is plain Dart** with no clock, no randomness and no network: the red-flag matcher, the differential engine and the card builder. The same answers always give the same questions and the same card (T4).
-- **On the phone only:** the language, and the profile (`app/lib/storage/stores.dart`). There is no backend of our own and no database.
-- **Google services the design uses:** Firebase Auth for sign-in, Firebase App Check to keep the Gemini route for the app alone, Firebase AI Logic, and Gemini on Vertex AI (`docs/architecture.md`). None of them is set up yet: there is no Firebase project config in the repo, and `firebase_app_check` is a dependency that no code calls (#4). `[confirm before submitting]`
-- **Offline:** the emergency card, the 1990 button, tips, the directory and an assessment answered with buttons need no network (E2, Q3). Only a typed or spoken answer needs it.
+- **Stored on the phone, and nowhere else by the app:** the language, and the profile (`app/lib/storage/stores.dart`). There is no backend of our own and no database. Two things worked out from the profile go to Gemini with a typed answer: the age band and the sex (section 7).
+- **Google services the design uses:** Firebase Auth for sign-in, Firebase App Check to keep the Gemini route for the app alone, Firebase AI Logic, and Gemini on Vertex AI (`docs/architecture.md`). No record shows any of them set up: there is no Firebase project config in the repo, and `firebase_app_check` is a dependency that no code calls (#4). `[confirm before submitting]`
+- **Offline:** the emergency card, the 1990 button, tips, the directory and an assessment answered with buttons need no network (E2, Q3). On this commit only a typed or spoken answer needs it. Once sign-in works, the first sign-in needs it too (`docs/architecture.md`, Offline). `[confirm before submitting]`
 
 The full design is in `docs/architecture.md`.
 
 ## 6. How it was tested
 
-All numbers below are from one run on 8 Dec 2026, on a laptop, at commit `7fc891c`, with Flutter 3.50.1. Run them again if `main` has moved. `[confirm before submitting]`
+All numbers below are from one run on 8 Dec 2026, on a laptop, at commit `5c3094a`, with Flutter 3.50.1. Run them again if `main` has moved. `[confirm before submitting]`
 
 **The content build.** From `tools/bundle`, `flutter pub get` then `dart run bin/bundle.dart`:
 
@@ -129,10 +132,10 @@ Wrote …/app/assets/content.json: content version ea41c129d67d936f, 2 presentat
 ```text
 fixtures: routing 31 of 31 (100%); red flags 11 of 11 (100%); buttons 19 of 19 (100%); english 6 of 6 (100%); native 2 of 2 (100%); romanised 2 of 2 (100%); code_mixed 2 of 2 (100%); every red-flag rule has a scenario
 content/scenarios: routing 481 of 481 (100%); red flags 305 of 305 (100%); buttons 73 of 73 (100%); english 82 of 82 (100%); native 177 of 177 (100%); romanised 139 of 139 (100%); code_mixed 10 of 10 (100%); tag code_mixed 8 of 8 (100%); every red-flag rule has a scenario
-03:35 +1473: All tests passed!
+02:06 +1497: All tests passed!
 ```
 
-The first two lines are printed part-way through the run, by the two tests that score routing. The last is the total: 1473 tests, in 3 minutes 35 seconds.
+The first two lines are printed part-way through the run, by the two tests that score routing. The last is the total: 1497 tests, in 2 minutes 6 seconds.
 
 `flutter analyze` reports "No issues found!" in `app/` and in `tools/bundle/`, and the bundler's own tests end `+134: All tests passed!`.
 
@@ -158,7 +161,9 @@ Every scenario run is also checked for the rules listed at the top of `app/test/
 - `app/integration_test/app_test.dart`: the acceptance list as taps on the real buttons, written to run on a phone. It has run on the laptop only, over a fixture bundle (`app/test/scenarios/acceptance_widget_test.dart`). `[confirm before submitting]`
 - Several pull requests record breaking the code on purpose to see a test fail, for example 57 deliberate breakages of the engine rules in PR #37. Those are the PRs' own reports; this draft did not repeat them.
 
-**Not run.** The checks have never run in Cloud Build: `cloudbuild.yaml` is written, and the trigger is not connected (#4). `[confirm before submitting]`
+**Not run for this draft.** `tools/eval`'s own `flutter analyze` and `flutter test`: the shell this draft was written in refused the command. The reviewer of PR #121 ran them on `7fc891c`, and records "No issues found!" and `+22: All tests passed!`. PR #118 did not touch `tools/eval`. Those tests make no Gemini call.
+
+**No record of a run.** Cloud Build: `cloudbuild.yaml` is written, and connecting the trigger to the repo is an open item on #4. `[confirm before submitting]`
 
 **Where the acceptance list stands** (`docs/requirements-and-ux.md`, "Acceptance criteria"):
 
@@ -173,15 +178,15 @@ Every scenario run is also checked for the rules listed at the top of `app/test/
 | No must-not-miss cause dropped without a row that rules it out | Yes: checked on every scenario run. |
 | Possible-causes line off in every presentation | Yes. |
 | Prototype notice on every advice screen | Yes, in English only (section 2). |
-| Romanised and code-mixed input passes at the same rate | For red-flag matching and routing with a stand-in model: `romanised 139 of 139`, `code_mixed 10 of 10`. For Gemini itself: not measured (#117). `[confirm before submitting]` |
+| Romanised and code-mixed input passes at the same rate | For red-flag matching and routing with a stand-in model: `romanised 139 of 139`, `code_mixed 10 of 10`. For Gemini itself: not measured (#117, #4). `[confirm before submitting]` |
 | Phone and Google sign-in complete; the profile saves and reloads | Sign-in: not done (#4, #20). The profile saving is tested with fakes only. `[confirm before submitting]` |
 | Choices render, with text and voice reachable on every question | Text: yes. Voice: off. `[confirm before submitting]` |
 | Sinhala and Tamil render on a real Android device | Not done (#20). The fonts are bundled, and `app/test/features/language/script_fonts_test.dart` checks them on the laptop. `[confirm before submitting]` |
 | Reading level checked in three languages | Not done (#21). `[confirm before submitting]` |
 | Emergency card and 1990 work with the network off | In tests only (#20). `[confirm before submitting]` |
 | Synthetic directory rows labelled in the interface | Yes: test "a synthetic row carries a visible label; a real one does not (F3)" in `app/test/features/directory/directory_screen_test.dart`. |
-| No outgoing model request carries a name, number or profile id, verified by inspecting it | By unit test. No real request has been captured, because none has been sent (#4). `[confirm before submitting]` |
-| AI tool list complete | Draft in `ai-tools.md`, with two gaps for a person. `[confirm before submitting]` |
+| No outgoing model request carries a name, number or profile id, verified by inspecting it | By unit test. No real request has been captured, and no record shows one sent (#4). `[confirm before submitting]` |
+| AI tool list complete | Draft in `ai-tools.md`, with open questions for a person. `[confirm before submitting]` |
 | Repo opens logged out; demo runs without a retake; template read by someone else | Not done (#22). `[confirm before submitting]` |
 | The submission says plainly that the content is an unreviewed prototype and that its Sinhala and Tamil are agent drafts | In these drafts: section 2 here, and `demo-script.md`. The submission itself is not written (#22). `[confirm before submitting]` |
 
@@ -199,7 +204,7 @@ Every scenario run is also checked for the rules listed at the top of `app/test/
 
 ### Privacy
 
-**What may reach the model, and what never does (X1, X2).** Nothing has been sent yet, so this describes the code. `[confirm before submitting]`
+**What may reach the model, and what never does (X1, X2).** No record shows a request sent yet, so this describes the code. `[confirm before submitting]`
 
 | Sent | Never sent |
 | --- | --- |
@@ -207,29 +212,33 @@ Every scenario run is also checked for the rules listed at the top of `app/test/
 | The app language | Firebase user id, profile id, device id |
 | Age band (under 5, 5 to 17, 18 to 64, 65 and over) and sex | Year of birth: it becomes the age band on the phone |
 | The id of the question on screen | The Firebase ID token, which holds the user id and the phone number or email |
-| The question bank: ids, reviewed question text, answer labels and synonyms | Earlier assessments |
-| When voice is turned on: the recording of the answer | |
+| The question bank: ids, and the question text, answer labels and synonyms from the content bundle | Earlier assessments |
+| When voice is turned on: the recording of the answer | The pregnancy answer |
 
 - The request builder is the only code that builds a request, and only `app/lib/gemini/` talks to Gemini (test "no file outside lib/gemini/ imports firebase_ai").
 - The Firebase SDK attaches the signed-in user's ID token to each call. A header allowlist drops it, with any header not on the list (`app/lib/gemini/header_filter.dart`; test "without the filter, firebase_ai would send the patient's ID token").
 - **A limit.** The typed answer goes as the patient wrote it. If they type their name or their number into it, that reaches the model. The app does not remove it.
 
-**The profile stays on the phone (P4, X3).** The name, year of birth, sex and pregnancy answer are kept in the app's own storage on the phone (`shared_preferences`, `app/lib/storage/stores.dart`). No code sends them anywhere. Two things can still copy them off the phone, and both are the phone's own backup:
+**The profile is stored on the phone (P4, X3).** The name, year of birth, sex and pregnancy answer are kept in the app's own storage on the phone (`shared_preferences`, `app/lib/storage/stores.dart`). No code sends the name, the year of birth or the pregnancy answer anywhere. The sex, and the age band worked out from the year of birth, go to Gemini with each typed answer, and with each spoken one once voice is on (the table above; `_context` in `app/lib/gemini/request_builder.dart`, filled from the profile in `app/lib/flow/patient.dart`). The app's own line promises only this much: "Your name and year of birth stay on this phone." (`profile_stays_on_phone` in `app/lib/l10n/app_en.arb`).
 
-- **Android.** Android's automatic backup copies an app's data to the user's Google Drive unless the app turns it off. On this commit the app does not turn it off (`app/android/app/src/main/AndroidManifest.xml` has no `android:allowBackup="false"`). PR #118, for #112, turns it off, and is not merged. `[confirm before submitting]`
-- **iPhone.** iOS has no per-app switch to keep this kind of storage (`NSUserDefaults`) out of a device backup. So the profile is part of the user's own iCloud or computer backup of the phone (comment of 5 Dec on #4, from T12). M1 does not change this.
+The phone's own backup is the other way the stored profile can leave the phone:
 
-**Sign-in.** Once sign-in works, Google's servers hold a sign-in record in the team's Firebase project: the phone number, or the Google account's email, name and photo address. The app's own code reads only the user id and never the email (A2; `app/lib/auth/firebase_auth_service.dart`). M1 has no way to delete that record (A8 is M2). `[confirm before submitting]`
+- **Android.** Android's automatic backup copies an app's data to the user's Google Drive unless the app turns it off. Since PR #118 the app turns it off: `android:allowBackup="false"`, with rules that keep every storage area out of cloud backup and out of a transfer to a new phone (`app/android/app/src/main/AndroidManifest.xml`, `app/android/app/src/main/res/xml/data_extraction_rules.xml`; test "the manifest has the microphone, the tel query and backup off" in `app/test/platform/platform_settings_test.dart`). No Android build has been made with these settings, so the Android build tools have not checked them (PR #118, "Not done, and not verified"). `[confirm before submitting]`
+- **iPhone.** iOS has no per-app switch to keep this kind of storage (`NSUserDefaults`) out of a device backup. So the profile is part of the user's own iCloud or computer backup of the phone (comment of 5 Dec on #4, from T12). Nothing on `main` changes this; #122 (proposed) tracks it.
+
+**Sign-in.** Once sign-in works, Google's servers hold a sign-in record in the team's Firebase project: the phone number, or the Google account's email, name and photo address. The app's own code reads only the user id and never the email (A2; `app/lib/auth/firebase_auth_service.dart`). M1 has no way to delete that record (A8 is M2). On the phone, the sign-in SDKs keep the signed-in account, email included, in their own storage until sign-out (`docs/architecture.md`, Privacy). `[confirm before submitting]`
 
 **What is kept during an assessment.** The answers, and what the patient typed, are held in memory until the card shows or the patient goes back to the first screen. Nothing is saved or logged (`app/lib/flow/assessment_flow.dart`, class comment).
 
 **Voice, once it is on.** A recording could hold a spoken name. The app's buffer is overwritten with zeros when the call ends (`app/lib/gemini/gemini_answer_extractor.dart`). Copies inside the SDK or the HTTP client are left to the runtime to free, and the test for this does not catch a copy the app itself might keep (#116). `[confirm before submitting]`
 
+**What the patient is told about where an answer goes.** On iPhone, the system's microphone prompt says: "Suwa Maga records your spoken answer and sends it to Google's Gemini service to understand it. The app does not keep the recording." (`app/ios/Runner/en.lproj/InfoPlist.strings`; its Sinhala and Tamil are agent drafts, #50). iOS shows it in the phone's language, not the language chosen in the app, and Android shows its own microphone dialog with no sentence from the app (PR #118). No line inside the app tells the patient that a typed or spoken answer goes to Google's Gemini service (#122, proposed). `[confirm before submitting]`
+
 ### Known limits
 
 - **The red-flag matcher reads words, not meaning.** "No chest pain" matches "chest pain" and gives the emergency card (`content/redflags.yaml`, header). This errs towards the emergency unit.
 - **It can also miss.** A sign typed in words that no pattern covers is not caught by the typed-text check. It is then caught only if the screening questions are answered that way, or the model maps the words to an answer. Wordings known to be missing, and patterns known to fire on an ordinary sentence, are listed for a native speaker (#50, #115).
-- **A baby under 2 months with a fever, answered by buttons, gets "Get seen today", not the emergency unit.** The rule for a young baby fires on typed text only (#114, in progress). `[confirm before submitting]`
+- **A baby under 2 months with a fever, answered by buttons, gets "Get seen today", not the emergency unit.** The rule for a young baby fires on typed text only (#114; its PR #119 is in review). `[confirm before submitting]`
 - **A spoken red flag is caught later than a typed one, and not at all if the call fails;** the patient is then asked to tap or type (`docs/architecture.md`, Privacy). Voice is off today.
 - **The model could fill an answer the patient never saw asked.** The safeguard is the check screen, which plays back every answer, including those the model filled (C7).
 - **The age band comes from the year of birth alone,** so at the edges the app takes the band that escalates earlier (`app/lib/flow/patient.dart`).
@@ -238,19 +247,22 @@ Every scenario run is also checked for the rules listed at the top of `app/test/
 
 ## 8. What is not done
 
+Issue and PR states are as GitHub gave them on 8 Dec 2026, with `main` at `5c3094a`. They move, so check each again. `[confirm before submitting]`
+
 | Not done | Tracked in | What it blocks |
 | --- | --- | --- |
 | Firebase project, `flutterfire configure`, starting Firebase and App Check in `bootstrap.dart`, the first Android build, the Cloud Build trigger | #4 (T03); needs a person with billing access | Sign-in, every Gemini call, voice, CI |
-| Microphone and dial declarations on both platforms; Android backup off | #112 (T52); PR #118 is open | Voice; the profile staying off Google Drive |
-| Extraction scenarios, and a first run of the eval against Gemini | #117 (proposed) | Any figure for how well Gemini reads an answer |
+| iPhone backups include the on-phone profile; no line in the app says a typed or spoken answer goes to Gemini | #122 (proposed) | P4 and X3 on iPhone |
+| Extraction scenarios for the eval | #117 (T56); a task, not claimed yet | Any figure for how well Gemini reads an answer |
+| The first run of the eval against Gemini | #4 (the comment there from T56) | The same figure |
 | Spoken Sinhala test, and the decision it feeds (L8) | #12 (T11) | Whether voice ships in Sinhala |
 | Running the app on a real Android phone and a real iPhone: offline, Sinhala and Tamil on screen, sign-in, 1990 | #20 (T19) | The demo video |
-| Human translation of the app's Sinhala and Tamil strings; a native speaker's check of the content's Sinhala and Tamil | #50 | L1, L5 |
+| Human translation of the app's Sinhala and Tamil strings; a native speaker's check of the content's Sinhala and Tamil | #50 (proposed). Its first comment lists the content files, and leaves to a person whether #50 or a new issue tracks them | L1, L5 |
 | A native-speaker clinician's review of the translations; the reading-level check | #21 (T20) | L6, H4 |
 | A clinician's sign-off of the clinical content | M2 (T7); no issue | Any real patient use; the possible-causes line |
 | Real directory details | No issue | F4: one district covered properly |
-| Fever in a baby under 2 months, by buttons | #114 (T54), in progress | |
-| Young-baby patterns that fire for older babies; wordings still missed | #115 (T55), in progress | |
+| Fever in a baby under 2 months, by buttons | #114 (T54); PR #119 is in review | |
+| Young-baby patterns that fire for older babies; wordings still missed | #115 (T55), claimed | |
 | A stricter test that no copy of a recording is kept | #116 (proposed) | |
 | A Gemini script that drafts a table from guideline text | #25 (proposed, optional) | |
 | The video, the Antigravity screenshot, making the repo public, the form | #22 (T21) | The submission |
@@ -261,7 +273,7 @@ Designed and not built, by decision: the proxy and anonymous paths, clinic alert
 
 **From the public page** (https://hack.devfest.lk, read on 8 Dec 2026):
 
-- A working prototype with "at least one Google AI product at its core". Here that is Gemini on Vertex AI, through Firebase AI Logic. The call is built and has never been made (section 4). `[confirm before submitting]`
+- A working prototype with "at least one Google AI product at its core". Here that is Gemini on Vertex AI, through Firebase AI Logic. The call is built, and there is no record of it being made (section 4). `[confirm before submitting]`
 - A filled-in submission template, a short demo video, and the code. The page does not list the template's fields.
 - Every AI tool used, with how it helped: `ai-tools.md`.
 - Hosting is not required; a video of it working is enough.
@@ -272,25 +284,26 @@ Designed and not built, by decision: the proxy and anonymous paths, clinic alert
 **For "use of Google AI and technical depth", what a judge can check in the code:**
 
 - Structured output with a schema generated per request from the question bank, so the model's output is closed to known ids (`app/lib/gemini/response_schema.dart`).
-- One request builder, with a test that only reviewed content, the request's fields and the answer are in a request (`app/test/gemini/privacy_test.dart`).
+- One request builder, with a test that only text from the content bundle, the request's fields and the answer are in a request (`app/test/gemini/privacy_test.dart`).
 - A header allowlist that drops the ID token the SDK adds (`app/lib/gemini/header_filter.dart`).
 - The Vertex AI backend rather than the Developer API, pinned by a test.
-- An eval tool that sends the app's own request, prompt and schema to Vertex AI (`tools/eval`). It has not been run. `[confirm before submitting]`
+- An eval tool that sends the app's own request, prompt and schema to Vertex AI (`tools/eval`). No record shows it run against Gemini. `[confirm before submitting]`
 
 ## 10. Every `[confirm before submitting]` in this file
 
 1. The app's Sinhala and Tamil strings are English copies; the content's Sinhala and Tamil are unchecked agent drafts (#50, #21).
 2. Nobody has recorded running the app on a phone or an emulator, so: Sinhala and Tamil on a real screen, offline use, dialling 1990 and the on-device acceptance tests are unchecked (#20, #4).
 3. Firebase is not set up: sign-in does not work, and no Google service is configured (#4).
-4. Gemini has never been called, from the app or the eval tool; typed answers are not read; no real request has been captured (#4).
-5. There is no figure for Gemini's reading of answers, and no extraction scenario to produce one (#117).
-6. Voice is off; spoken Sinhala is untested; the stricter test for kept recordings is open (#12, #112, #116).
-7. Android backup is not turned off on this commit (#112).
+4. There is no record of Gemini being called, from the app or the eval tool; typed answers are not read; no real request has been captured (#4).
+5. There is no figure for Gemini's reading of answers, and no extraction scenario to produce one (#117 for the scenarios, #4 for the first run).
+6. Voice is off; no record shows spoken Sinhala tested; the stricter test for kept recordings is open (#12, #4, #116).
+7. Android backup is turned off in the manifest, and no Android build has been made with it (PR #118, #4). An iPhone backup includes the profile, and no line in the app says where a typed or spoken answer goes (#122).
 8. The sign-in record on Google's servers, once sign-in works (#4).
-9. Fever in a baby under 2 months, by buttons (#114).
-10. The test numbers are from `7fc891c`; run them again if `main` has moved.
-11. The checks have never run in Cloud Build (#4).
+9. Fever in a baby under 2 months, by buttons, and the fever table's counts in section 5 (#114; PR #119 is in review).
+10. The test numbers are from `5c3094a`; run them again if `main` has moved.
+11. No record shows the checks running in Cloud Build (#4).
 12. The reading-level check is not done (#21).
-13. The AI tool list has two gaps (see `ai-tools.md`).
+13. The AI tool list has open questions for a person (see `ai-tools.md`).
 14. The repo is private; the video, the screenshot and the form are not done (#22).
 15. The judging criteria, the video length, the public-repo rule, the bonus points, the track and the template's fields were not checked against the team dashboard (#22).
+16. Every issue and PR state in section 8, and the offline line in section 5 (the first sign-in will need the network), are a snapshot of 8 Dec 2026 at `5c3094a`.
