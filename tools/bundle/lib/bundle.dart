@@ -6,7 +6,7 @@
 /// cd tools/bundle
 /// flutter pub get                     # once
 /// dart run bin/bundle.dart             # check and write; exit 1 on an error
-/// dart run bin/bundle.dart --allow-incomplete   # CI, while content lands
+/// dart run bin/bundle.dart --allow-incomplete   # partial content, locally
 /// ```
 ///
 /// The output is the shape in `app/lib/core/contracts/content_bundle.dart`,

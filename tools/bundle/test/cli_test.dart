@@ -148,6 +148,23 @@ void main() {
     expect(bundle(['--content']).$1, 64);
   });
 
+  test('--help prints the options and writes nothing; --allow-incomplete is '
+      'for partial content locally, not for CI or an app build', () {
+    final (status, messages) = bundle(['--help']);
+    expect(status, 0);
+    expect(messages, usage);
+    expect(File(out).existsSync(), isFalse);
+
+    final lines = usage.split('\n');
+    final from = lines.indexWhere((l) => l.contains('--allow-incomplete'));
+    final to = lines.indexWhere((l) => l.contains('--help'));
+    expect(from, isNonNegative);
+    expect(to, greaterThan(from));
+    final option = lines.sublist(from, to).map((l) => l.trim()).join(' ');
+    expect(option, contains('partial content locally'));
+    expect(option, contains('CI and app builds run without it'));
+  });
+
   test('finds the repository root from tools/bundle', () {
     final root = findRepoRoot(Directory.current)!;
     expect(File('${root.path}/app/pubspec.yaml').existsSync(), isTrue);
