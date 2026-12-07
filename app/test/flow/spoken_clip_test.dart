@@ -154,8 +154,9 @@ Future<void> _collectGarbage(WidgetTester tester) async {
     fail(
       'Gave up waiting for garbage collection after $_maxRounds rounds of '
       '${_bufferBytes ~/ 1024} KB of garbage each. reachabilityBarrier '
-      'advanced by ${wait.advanced}; the test waits for 2, which is two full '
-      'collections as the VM counts them. The buffer that nothing holds was '
+      'advanced by ${wait.advanced}; the test waits for 2, since the VM '
+      'advances it when a collection starts and again when it ends. The '
+      'buffer that nothing holds was '
       '${wait.unheldCollected ? '' : 'not '}collected; the test waits for '
       'that too. The clip was not checked.',
     );
