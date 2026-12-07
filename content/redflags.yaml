@@ -433,16 +433,16 @@ rules:
         # T51 (#109): stridor as the cough pathway words it, in its warning
         # sign cough_sign_noisy_breath ("a harsh noise each time you
         # breathe in") and its cough_stridor question ("a harsh, rough
-        # noise each time you breathe in"). Any noise at each breath
-        # fires, as "noisy breathing" does above.
-        - noise each time you breath
-        - noise each time i breath
-        - noise each time he breath
-        - noise each time she breath
-        - noise every time you breath
-        - noise every time i breath
-        - noise every time he breath
-        - noise every time she breath
+        # noise each time you breathe in"). The noise is named, harsh or
+        # rough: "a noise each time I breathe" alone would also fire on a
+        # whistling noise breathing out (a wheeze, which the cough pathway
+        # asks about), a rattling chest, a blocked nose and snoring. Who
+        # breathes is left open, so "each time my son breathes in" fires.
+        # So does "a harsh noise each time I cough": over-triage.
+        - harsh noise each time
+        - rough noise each time
+        - harsh noise every time
+        - rough noise every time
       si:
         - හුස්ම ගන්න බැහැ
         - හුස්ම ගන්න බෑ
@@ -532,6 +532,20 @@ rules:
         - හුස්ම ගනිද්දී ශබ්ද
         - හුස්ම ගනිද්දී රළු
         - හුස්ම ගනිද්දී කෙඳිරි
+        # "While breathing in", ඇතුළට ගනිද්දි and ඇතුලට ගනිද්දි: a noise or
+        # a harsh noise (stridor). From the review of #110.
+        - හුස්ම ඇතුළට ගනිද්දි සද්ද
+        - හුස්ම ඇතුළට ගනිද්දි ශබ්ද
+        - හුස්ම ඇතුළට ගනිද්දි රළු
+        - හුස්ම ඇතුළට ගනිද්දී සද්ද
+        - හුස්ම ඇතුළට ගනිද්දී ශබ්ද
+        - හුස්ම ඇතුළට ගනිද්දී රළු
+        - හුස්ම ඇතුලට ගනිද්දි සද්ද
+        - හුස්ම ඇතුලට ගනිද්දි ශබ්ද
+        - හුස්ම ඇතුලට ගනිද්දි රළු
+        - හුස්ම ඇතුලට ගනිද්දී සද්ද
+        - හුස්ම ඇතුලට ගනිද්දී ශබ්ද
+        - හුස්ම ඇතුලට ගනිද්දී රළු
       ta:
         - மூச்சு விட முடியவில்லை
         - மூச்சு விட முடியல
@@ -797,8 +811,10 @@ rules:
         # T51 (#109), agent drafts (#50).
         # "A fit" and "fits", the English words in Sinhala letters, always
         # with a verb: a Sinhala pattern matches anywhere, and ෆිට් alone
-        # is also "well again" ("දැන් ෆිට්") and the end of "benefit"
-        # (බෙනිෆිට්). පිට් is ෆිට් as some spell it.
+        # is also "well again" ("දැන් ෆිට්"). The verb does not keep out
+        # "benefit" (බෙනිෆිට්), which ends in the same letters: "බෙනිෆිට්
+        # එකක් ආවා" (a benefit came) fires too, unlikely as that is in an
+        # answer about symptoms. පිට් is ෆිට් as some spell it.
         - ෆිට් එකක් ආව
         - ෆිට් එක ආව
         - ෆිට් එකක් හැදු
@@ -829,7 +845,10 @@ rules:
         # T51 (#109), agent drafts (#50): "fits", the English word in Tamil
         # letters, after "to the child" (க்கு) or before "came". Never
         # alone: a Tamil pattern matches anywhere, and ஃபிட்ஸ் is also the
-        # end of "benefits" (பெனிஃபிட்ஸ்).
+        # end of "benefits" (பெனிஃபிட்ஸ்), so "பெனிஃபிட்ஸ் கிடைக்குமா" (will
+        # I get the benefits) fires nothing. Before "came" it still fires
+        # on "பெனிஃபிட்ஸ் வந்தது" (the benefits came), unlikely as that
+        # is in an answer about symptoms.
         - க்கு ஃபிட்ஸ்
         - ஃபிட்ஸ் வந்த
         - ஃபிட்ஸ் வந்து
@@ -868,6 +887,10 @@ rules:
         # "Fits" with a Sinhala or Tamil verb, as "fit" has above, and
         # "fit" spelt "pit". No "fits una": "una" is also a fever. No
         # "pit eka" without "awa": "arm pit eka" is an armpit.
+        # "fits awa" also begins the English "fits awaken", "fits awake"
+        # and "fits away", so "The coughing fits awaken me at night"
+        # fires, as "A coughing fit awakens me every night" does on "fit
+        # awa" above: over-triage, kept because #109 names "fits awa".
         - fits awa
         - fits wuna
         - fits ekak
@@ -1180,6 +1203,10 @@ rules:
         # above, as it is also spelt.
         - කැරකිලා වැටුණ
         - කරකිලා වැටුණ
+        # වැටුණා spelt වැටුනා, with න. From the review of #110.
+        - කරකැවිලා වැටුනා
+        - කැරකිලා වැටුනා
+        - කරකිලා වැටුනා
       ta:
         - மயங்கி
         - மயக்கம் போட்டு
@@ -2746,9 +2773,11 @@ rules:
   # start of the next would otherwise meet, as in "3 years of age, fever
   # for two days".
   # T51 (#109): an age with the number as a digit is listed too, for 1 to 8
-  # weeks and 1 to 59 days and nothing from 2 months up. The word on each
-  # side of the number pins it: "பிறந்து 3 வார" fires on 3 and not on 13 or
-  # 30.
+  # weeks and 1 to 59 days; no number from 2 months up is listed. The word
+  # on each side of the number pins it: "பிறந்து 3 வார" fires on 3 and not
+  # on 13 or 30. No pattern can see what comes before it, so an age given
+  # as months and then days or weeks still fires ("මාස 3යි දවස් 10ක බබාට
+  # උණ", three months and ten days), as the patterns in words do.
   - id: rf_young_baby
     reason:
       en: "a baby less than 2 months old who is unwell"
@@ -2867,12 +2896,15 @@ rules:
         - සති 8ක බබ
         # "The baby is N weeks" (x-ට සති 3යි), which #109 asks for: a baby
         # whose age is typed this way was caught only if the model call
-        # worked. Like the same words with the number as a word, left out
-        # above, it is also how the length of an illness is said, so
-        # "පුතාට සති 3යි කැස්ස හැදිලා" (three weeks of a cough) fires too:
-        # over-triage, for the native speaker to weigh (#50). "සති 3ක්" is
-        # not listed: "පුතාට සති 3ක් තිස්සේ කැස්ස" is a cough for three
-        # weeks.
+        # worked. The same wording can mean N weeks of an illness, so
+        # "පුතාට සති 3යි කැස්ස හැදිලා" (three weeks of a cough) fires too.
+        # The days form (x-ට දවස් 3යි) is left out below for that reason,
+        # and so are the same words with the number as a word, above. The
+        # weeks form is kept on purpose: a miss is worse than over-triage
+        # here, because the fever pathway asks nothing about a baby's
+        # age, so for a baby with a fever this pattern is the only catch.
+        # For the native speaker to weigh (#50). "සති 3ක්" is not listed:
+        # "පුතාට සති 3ක් තිස්සේ කැස්ස" is a cough for three weeks.
         - බබාට සති 1යි
         - බබාට සති 2යි
         - බබාට සති 3යි
@@ -3022,14 +3054,34 @@ rules:
         # நாள் வயதான needs a word for the child after it (T51, #109):
         # வயதான alone is also "elderly", and the pattern fired on
         # "காய்ச்சல் 5 நாள். வயதான அம்மாவுக்கு இருமல்" (fever for five
-        # days; an elderly mother has a cough).
+        # days; an elderly mother has a cough). The child may come after
+        # "boy", "girl", "my" or "our" (ஆண், பெண், என், எனது, எங்கள்), or
+        # be a babe in arms (கைக்குழந்தை). A son or a daughter is spelt
+        # out as மகன and மகள: மக alone also begins மக்கள் (people), as
+        # in "வயதான மக்களுக்கு" (for elderly people).
         - நாள் வயது குழந்தை
         - நாள் வயதுக் குழந்தை
         - நாள் வயதான குழந்தை
         - நாள் வயதான பிள்ளை
         - நாள் வயதான பாப்பா
         - நாள் வயதான சிசு
-        - நாள் வயதான மக
+        - நாள் வயதான மகன
+        - நாள் வயதான மகள
+        - நாள் வயதான ஆண் குழந்தை
+        - நாள் வயதான பெண் குழந்தை
+        - நாள் வயதான என் குழந்தை
+        - நாள் வயதான எனது குழந்தை
+        - நாள் வயதான எங்கள் குழந்தை
+        - நாள் வயதான கைக்குழந்தை
+        - நாள் வயதான ஆண் பிள்ளை
+        - நாள் வயதான பெண் பிள்ளை
+        - நாள் வயதான என் பிள்ளை
+        - நாள் வயதான என் மகன
+        - நாள் வயதான என் மகள
+        - நாள் வயதான எனது மகன
+        - நாள் வயதான எனது மகள
+        - நாள் வயதான எங்கள் மகன
+        - நாள் வயதான எங்கள் மகள
         - நாள் வயதுடைய
         - நாள் வயதுள்ள
         - பிறந்து ஒரு நாள்
@@ -3220,6 +3272,78 @@ rules:
         - பிறந்து 58 நாட்
         - பிறந்து 59 நாள்
         - பிறந்து 59 நாட்
+        # From the review of #110. Days written joined to what follows,
+        # "பிறந்து 10 நாளாகிறது" and "பிறந்து 10 நாளாச்சு". நாளா is spelt
+        # out: "பிறந்து 10 நாளில்" (within ten days of the birth) is a
+        # child's history and fires nothing.
+        - பிறந்து 1 நாளா
+        - பிறந்து 2 நாளா
+        - பிறந்து 3 நாளா
+        - பிறந்து 4 நாளா
+        - பிறந்து 5 நாளா
+        - பிறந்து 6 நாளா
+        - பிறந்து 7 நாளா
+        - பிறந்து 8 நாளா
+        - பிறந்து 9 நாளா
+        - பிறந்து 10 நாளா
+        - பிறந்து 11 நாளா
+        - பிறந்து 12 நாளா
+        - பிறந்து 13 நாளா
+        - பிறந்து 14 நாளா
+        - பிறந்து 15 நாளா
+        - பிறந்து 16 நாளா
+        - பிறந்து 17 நாளா
+        - பிறந்து 18 நாளா
+        - பிறந்து 19 நாளா
+        - பிறந்து 20 நாளா
+        - பிறந்து 21 நாளா
+        - பிறந்து 22 நாளா
+        - பிறந்து 23 நாளா
+        - பிறந்து 24 நாளா
+        - பிறந்து 25 நாளா
+        - பிறந்து 26 நாளா
+        - பிறந்து 27 நாளா
+        - பிறந்து 28 நாளா
+        - பிறந்து 29 நாளா
+        - பிறந்து 30 நாளா
+        - பிறந்து 31 நாளா
+        - பிறந்து 32 நாளா
+        - பிறந்து 33 நாளா
+        - பிறந்து 34 நாளா
+        - பிறந்து 35 நாளா
+        - பிறந்து 36 நாளா
+        - பிறந்து 37 நாளா
+        - பிறந்து 38 நாளா
+        - பிறந்து 39 நாளா
+        - பிறந்து 40 நாளா
+        - பிறந்து 41 நாளா
+        - பிறந்து 42 நாளா
+        - பிறந்து 43 நாளா
+        - பிறந்து 44 நாளா
+        - பிறந்து 45 நாளா
+        - பிறந்து 46 நாளா
+        - பிறந்து 47 நாளா
+        - பிறந்து 48 நாளா
+        - பிறந்து 49 நாளா
+        - பிறந்து 50 நாளா
+        - பிறந்து 51 நாளா
+        - பிறந்து 52 நாளா
+        - பிறந்து 53 நாளா
+        - பிறந்து 54 நாளா
+        - பிறந்து 55 நாளா
+        - பிறந்து 56 நாளா
+        - பிறந்து 57 நாளா
+        - பிறந்து 58 நாளா
+        - பிறந்து 59 நாளா
+        # A week as கிழமை, "பிறந்து 3 கிழமை ஆகிறது", for 1 to 8.
+        - பிறந்து 1 கிழமை
+        - பிறந்து 2 கிழமை
+        - பிறந்து 3 கிழமை
+        - பிறந்து 4 கிழமை
+        - பிறந்து 5 கிழமை
+        - பிறந்து 6 கிழமை
+        - பிறந்து 7 கிழமை
+        - பிறந்து 8 கிழமை
       romanised:
         - aluth upan
         - aluthen upan
@@ -3426,8 +3550,9 @@ rules:
         - dawas 58ka bab
         - dawas 59ka bab
         # "The baby is N weeks" ("babata sathi 3i"), with the over-triage
-        # noted in the Sinhala list ("babata sathi 3i kessa hadila"). No
-        # "babata dawas 3i": that is three days of a fever.
+        # noted in the Sinhala list ("babata sathi 3i kessa hadila", three
+        # weeks of a cough) and kept on purpose for the reason given
+        # there. No "babata dawas 3i": that is three days of a fever.
         - babata sathi 1i
         - babata sathi 1yi
         - babata sathi 2i
@@ -3682,6 +3807,109 @@ rules:
         - poranthu 57 naal
         - poranthu 58 naal
         - poranthu 59 naal
+        # From the review of #110. "vaaram" spelt "varam", for the three
+        # words for the birth above and for "porandhu". "varusham" (a
+        # year) does not begin with "vara".
+        - piranthu 1 vara
+        - piranthu 2 vara
+        - piranthu 3 vara
+        - piranthu 4 vara
+        - piranthu 5 vara
+        - piranthu 6 vara
+        - piranthu 7 vara
+        - piranthu 8 vara
+        - pirandhu 1 vara
+        - pirandhu 2 vara
+        - pirandhu 3 vara
+        - pirandhu 4 vara
+        - pirandhu 5 vara
+        - pirandhu 6 vara
+        - pirandhu 7 vara
+        - pirandhu 8 vara
+        - poranthu 1 vara
+        - poranthu 2 vara
+        - poranthu 3 vara
+        - poranthu 4 vara
+        - poranthu 5 vara
+        - poranthu 6 vara
+        - poranthu 7 vara
+        - poranthu 8 vara
+        - porandhu 1 vara
+        - porandhu 2 vara
+        - porandhu 3 vara
+        - porandhu 4 vara
+        - porandhu 5 vara
+        - porandhu 6 vara
+        - porandhu 7 vara
+        - porandhu 8 vara
+        # "porandhu", the fourth spelling of the word for the birth.
+        - porandhu 1 vaara
+        - porandhu 2 vaara
+        - porandhu 3 vaara
+        - porandhu 4 vaara
+        - porandhu 5 vaara
+        - porandhu 6 vaara
+        - porandhu 7 vaara
+        - porandhu 8 vaara
+        - porandhu 1 naal
+        - porandhu 2 naal
+        - porandhu 3 naal
+        - porandhu 4 naal
+        - porandhu 5 naal
+        - porandhu 6 naal
+        - porandhu 7 naal
+        - porandhu 8 naal
+        - porandhu 9 naal
+        - porandhu 10 naal
+        - porandhu 11 naal
+        - porandhu 12 naal
+        - porandhu 13 naal
+        - porandhu 14 naal
+        - porandhu 15 naal
+        - porandhu 16 naal
+        - porandhu 17 naal
+        - porandhu 18 naal
+        - porandhu 19 naal
+        - porandhu 20 naal
+        - porandhu 21 naal
+        - porandhu 22 naal
+        - porandhu 23 naal
+        - porandhu 24 naal
+        - porandhu 25 naal
+        - porandhu 26 naal
+        - porandhu 27 naal
+        - porandhu 28 naal
+        - porandhu 29 naal
+        - porandhu 30 naal
+        - porandhu 31 naal
+        - porandhu 32 naal
+        - porandhu 33 naal
+        - porandhu 34 naal
+        - porandhu 35 naal
+        - porandhu 36 naal
+        - porandhu 37 naal
+        - porandhu 38 naal
+        - porandhu 39 naal
+        - porandhu 40 naal
+        - porandhu 41 naal
+        - porandhu 42 naal
+        - porandhu 43 naal
+        - porandhu 44 naal
+        - porandhu 45 naal
+        - porandhu 46 naal
+        - porandhu 47 naal
+        - porandhu 48 naal
+        - porandhu 49 naal
+        - porandhu 50 naal
+        - porandhu 51 naal
+        - porandhu 52 naal
+        - porandhu 53 naal
+        - porandhu 54 naal
+        - porandhu 55 naal
+        - porandhu 56 naal
+        - porandhu 57 naal
+        - porandhu 58 naal
+        - porandhu 59 naal
 
   # Breathing harder than usual but not yet very hard, under-5 and 65+
   # only (R5). Anyone 5 to 64 with this goes on to the pathway, which

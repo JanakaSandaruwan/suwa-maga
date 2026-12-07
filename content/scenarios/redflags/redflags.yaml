@@ -27,12 +27,14 @@
 #   pattern could have caught an ordinary sentence. Its last block is from
 #   the review of #105: the wordings it found missing, and the ordinary
 #   sentences that fired a rule until a pattern was tightened.
-# - T51 (#109), in the last block of the file: a baby's age with the number
-#   as a digit, 1 to 8 weeks and 1 to 59 days, and the wordings and
-#   spellings T46 left out. Each group of patterns has a firing sentence.
-#   The near-misses are a length of illness in weeks and in days, an age of
-#   9 weeks, 60 days or more, and an ordinary sentence wherever a new
-#   pattern is short enough to have caught one.
+# - T51 (#109), at the end of the file: a baby's age with the number as a
+#   digit, 1 to 8 weeks and 1 to 59 days, and the wordings and spellings
+#   T46 left out. Each group of patterns has a firing sentence. The
+#   near-misses are a length of illness in weeks and in days, an age of 9
+#   weeks, 60 days or more, and an ordinary sentence wherever a new
+#   pattern is short enough to have caught one. Its last block is from the
+#   review of #110: the wordings it found missing, and the ordinary
+#   sentences that fired a rule until a pattern was tightened.
 #
 # Each `expect` has the source it rests on on the line above it: document,
 # year and section, as in content/redflags.yaml. A scenario that expects no
@@ -2985,9 +2987,10 @@ assessment:
   # T51 (#109): a baby's age with the number as a digit, and wordings and
   # spellings T46 left out. Each sentence below that expects a red flag
   # fired no rule before T51, apart from the two "many tablets swallowed"
-  # ones, which pin a pattern T51 tightened. The ones that expect no red
-  # flag are near-misses: an ordinary sentence that a looser pattern would
-  # catch, or that fired a rule until T51 tightened a pattern.
+  # ones and the two "N days old" ones in the last block, which pin
+  # patterns T51 tightened. The ones that expect no red flag are
+  # near-misses: an ordinary sentence that a looser pattern would catch,
+  # or that fired a rule until T51 tightened a pattern.
 
   # rf_young_baby: an age with the number as a digit, 1 to 8 weeks and 1 to
   # 59 days. How long an illness has lasted in weeks or in days, and an age
@@ -3910,6 +3913,264 @@ assessment:
     sex: female
     text: "chu wala ledak thibba"
     # No red flag: no source cited escalates an illness of the urine; it is not bleeding.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  # T51, from the review of #110: the wordings the review found missing,
+  # and the ordinary sentences that fired a rule until a pattern was
+  # tightened or that sit closest to a pattern T51 added.
+
+  # rf_breathing_very_hard: stridor in English needs the noise named, harsh
+  # or rough, and not who breathes, so "each time my son breathes in"
+  # fires. A whistling noise breathing out (a wheeze), a rattling chest and
+  # snoring fire nothing; T51's first patterns, any noise at each breath,
+  # caught all three.
+
+  - id: redflag_stridor_en_son_breathes_in_under_5
+    language: en
+    age_band: under_5
+    sex: male
+    text: "There is a harsh noise each time my son breathes in"
+    # IITT 2020, red (both age groups): stridor. IMCI 2014, p.2: stridor in a calm child.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_none_en_whistling_breathing_out
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "I hear a whistling noise every time I breathe out"
+    # No red flag: a whistling noise breathing out is a wheeze, not stridor; IITT 2020, 12+ chart, yellow: wheezing with no red criteria.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_en_rattling_chest
+    language: en
+    age_band: 5_to_17
+    sex: female
+    text: "Her chest makes a rattling noise each time she breathes"
+    # No red flag: no source cited escalates a rattling chest; it is not stridor (IITT 2020, red (both age groups)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_en_snoring
+    language: en
+    age_band: 5_to_17
+    sex: male
+    text: "He makes a snoring noise each time he breathes when asleep"
+    # No red flag: no source cited escalates snoring in sleep; it is not stridor (IITT 2020, red (both age groups)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  # rf_young_baby: "N days old" in Tamil with "boy" or "my" before the word
+  # for the child. Both fired before T51 and fired nothing while நாள் வயதான
+  # needed the child's word straight after it. Three days of fever and a
+  # question about elderly people (மக்கள்) fire nothing.
+
+  - id: redflag_young_baby_ta_days_old_boy
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "10 நாள் வயதான ஆண் குழந்தைக்கு காய்ச்சல்"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_ta_days_old_my_son
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "20 நாள் வயதான எனது மகனுக்கு காய்ச்சல்"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_none_ta_days_of_fever_then_elderly_people_under_5
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "காய்ச்சல் 3 நாள். வயதான மக்களுக்கு இது ஆபத்தா"
+    # No red flag: three days of fever, and a question about elderly people, is not a baby under 2 months (IMCI 2014, p.41).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  # rf_young_baby: days since the birth written joined (நாளாகிறது), a week
+  # as கிழமை, "vaaram" spelt "varam", and "porandhu". Sixty days, nine
+  # weeks and three years ("varusham") fire nothing.
+
+  - id: redflag_young_baby_ta_days_joined_digit
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "பிறந்து 10 நாளாகிறது, காய்ச்சல் இருக்கிறது"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_ta_kizhamai_digit
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "பிறந்து 3 கிழமை ஆகிறது, காய்ச்சல் இருக்கிறது"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_ta_varam_digit
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "piranthu 3 varam aachu, kaichal irukku"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_young_baby_romanised_ta_porandhu_days_digit
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "porandhu 10 naal aachu, kaichal irukku"
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_none_ta_sixty_days_joined_digit_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "பிறந்து 60 நாளாகிறது, காய்ச்சல் இருக்கிறது"
+    # No red flag: sixty days old is not under 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_nine_kizhamai_digit_under_5
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "பிறந்து 9 கிழமை ஆகிறது, காய்ச்சல் இருக்கிறது"
+    # No red flag: nine weeks old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_romanised_ta_three_years_varusham_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "piranthu 3 varusham aachu, kaichal irukku"
+    # No red flag: three years old is past 2 months (IMCI 2014, p.41; IITT 2020, red (under 12)).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  # rf_cold_or_faint and rf_breathing_very_hard: fell down dizzy with වැටුනා
+  # spelt with න, and a noise "while breathing in" as ඇතුළට ගනිද්දි.
+
+  - id: redflag_faint_si_fell_dizzy_dental_n_65_plus
+    language: si
+    age_band: 65_plus
+    sex: female
+    text: "අම්මා කැරකිලා වැටුනා"
+    # IITT 2020, yellow (12+): recent fainting, escalated with a fever (project choice).
+    expect:
+      band: emergency
+      red_flag: rf_cold_or_faint
+      questions: []
+
+  - id: redflag_stridor_si_athulata_ganiddi
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "හුස්ම ඇතුළට ගනිද්දි සද්දයක් එනවා"
+    # IITT 2020, red (both age groups): stridor.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  # rf_vomits_or_cannot_drink and rf_fits: the ordinary sentences closest
+  # to the T51 patterns that fire nothing. Medicine not taken, said with
+  # "drank" in the past in Sinhala and with "ate" in Tamil; and Tamil
+  # "benefits" (பெனிஃபிட்ஸ்), which ends in the letters of "fits".
+
+  - id: redflag_none_si_took_no_medicine
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "බෙහෙත් මුකුත් බිව්වේ නැහැ"
+    # No red flag: taking no medicine is not the danger sign, which is not able to drink or breastfeed (IMCI 2014, p.1, general danger signs).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_romanised_si_took_no_medicine
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "beheth mukuth biwwe naha"
+    # No red flag: taking no medicine is not the danger sign, which is not able to drink or breastfeed (IMCI 2014, p.1, general danger signs).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_took_no_medicine
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "மருந்து எதுவும் சாப்பிடவில்லை"
+    # No red flag: taking no medicine is not the danger sign, which is not able to drink or breastfeed (IMCI 2014, p.1, general danger signs).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_benefits
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "இன்சூரன்ஸ் பெனிஃபிட்ஸ் கிடைக்குமா"
+    # No red flag: asking about insurance benefits is not a convulsion (IMCI 2014, p.1; IITT 2020).
     expect:
       band: see_doctor_today
       red_flag: none
