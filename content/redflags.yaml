@@ -12,6 +12,8 @@
 # Tamil and romanised wordings for signs that had English patterns only,
 # and the wordings of the app's own labels for emergency signs. None of
 # them has been checked by a native speaker.
+# The same goes for the patterns under each "T51 (#109)" comment: a baby's
+# age with the number as a digit, and wordings and spellings T46 left out.
 #
 # Sources (paraphrased, never copied). Each rule and question below names
 # the source, year and section it comes from.
@@ -428,6 +430,19 @@ rules:
         # (cough_stridor, "Harsh noise breathing in").
         - harsh noise breathing
         - harsh sound breathing
+        # T51 (#109): stridor as the cough pathway words it, in its warning
+        # sign cough_sign_noisy_breath ("a harsh noise each time you
+        # breathe in") and its cough_stridor question ("a harsh, rough
+        # noise each time you breathe in"). The noise is named, harsh or
+        # rough: "a noise each time I breathe" alone would also fire on a
+        # whistling noise breathing out (a wheeze, which the cough pathway
+        # asks about), a rattling chest, a blocked nose and snoring. Who
+        # breathes is left open, so "each time my son breathes in" fires.
+        # So does "a harsh noise each time I cough": over-triage.
+        - harsh noise each time
+        - rough noise each time
+        - harsh noise every time
+        - rough noise every time
       si:
         - හුස්ම ගන්න බැහැ
         - හුස්ම ගන්න බෑ
@@ -494,6 +509,43 @@ rules:
         - හුස්මත් එක්ක කෙඳිරි
         - කෙඳිරි ගගා හුස්ම
         - කෙඳිරි ගාමින් හුස්ම
+        # T51 (#109), agent drafts (#50): spellings of the T46 groups
+        # above that fired nothing.
+        # ඇතුළට spelt ඇතුලට and පහළ spelt පහල, for stridor and for chest
+        # indrawing.
+        - හුස්ම ඇතුලට ගන්න හැම වතාවකම රළු
+        - හුස්ම ඇතුලට ගන්නකොට සද්ද
+        - හුස්ම ඇතුලට ගන්නකොට ශබ්ද
+        - හුස්ම ඇතුලට ගන්නකොට රළු
+        - පපුව ඇතුලට ඇදී
+        - පපුව ඇතුලට ගිලෙ
+        - පපුවේ පහල කොටස ඇතුලට
+        - පපුවේ පහල කොටස ඇතුළට
+        - පපුවේ පහළ කොටස ඇතුලට
+        # "While breathing" as ගනිද්දි, beside ගන්නකොට above: a noise or a
+        # harsh noise (stridor), and grunting.
+        - හුස්ම ගනිද්දි සද්ද
+        - හුස්ම ගනිද්දි ශබ්ද
+        - හුස්ම ගනිද්දි රළු
+        - හුස්ම ගනිද්දි කෙඳිරි
+        - හුස්ම ගනිද්දී සද්ද
+        - හුස්ම ගනිද්දී ශබ්ද
+        - හුස්ම ගනිද්දී රළු
+        - හුස්ම ගනිද්දී කෙඳිරි
+        # "While breathing in", ඇතුළට ගනිද්දි and ඇතුලට ගනිද්දි: a noise or
+        # a harsh noise (stridor). From the review of #110.
+        - හුස්ම ඇතුළට ගනිද්දි සද්ද
+        - හුස්ම ඇතුළට ගනිද්දි ශබ්ද
+        - හුස්ම ඇතුළට ගනිද්දි රළු
+        - හුස්ම ඇතුළට ගනිද්දී සද්ද
+        - හුස්ම ඇතුළට ගනිද්දී ශබ්ද
+        - හුස්ම ඇතුළට ගනිද්දී රළු
+        - හුස්ම ඇතුලට ගනිද්දි සද්ද
+        - හුස්ම ඇතුලට ගනිද්දි ශබ්ද
+        - හුස්ම ඇතුලට ගනිද්දි රළු
+        - හුස්ම ඇතුලට ගනිද්දී සද්ද
+        - හුස්ම ඇතුලට ගනිද්දී ශබ්ද
+        - හුස්ම ඇතුලට ගනිද්දී රළු
       ta:
         - மூச்சு விட முடியவில்லை
         - மூச்சு விட முடியல
@@ -601,8 +653,8 @@ rules:
         - breathing eke sadda
         - moochu sath
         - mochu sath
-        - moochu vidumbothu sath
-        - moochu vidumpothu sath
+        - moochu vidum bothu sath
+        - moochu vidum pothu sath
         - breathing la sath
         # T46 (#102), agent drafts (#50): signs that had English patterns
         # only, in romanised Sinhala and then romanised Tamil.
@@ -646,12 +698,12 @@ rules:
         - hoosma ganna kota ralu
         - husma athulata ganna kota sadda
         - husma athulata ganna kota ralu
-        - moochu izhukkumbothu sath
-        - moochu izhukkumpothu sath
-        - moochu ilukkumbothu sath
-        - moochu ilukkumpothu sath
-        - moochu izhukkumbothu karakarapp
-        - moochu ilukkumbothu karakarapp
+        - moochu izhukkum bothu sath
+        - moochu izhukkum pothu sath
+        - moochu ilukkum bothu sath
+        - moochu ilukkum pothu sath
+        - moochu izhukkum bothu karakarapp
+        - moochu ilukkum bothu karakarapp
         # Chest indrawing: the chest pulls or sinks in.
         - papuwa athulata aden
         - papuva athulata aden
@@ -670,11 +722,43 @@ rules:
         - hoosma ganna kota kendiri
         - husma ganna kota kediri
         - kendiri gaga husma
-        - moochu vidumbothu munag
-        - moochu vidumpothu munag
-        - moochu vidumbothu munak
+        - moochu vidum bothu munag
+        - moochu vidum pothu munag
+        - moochu vidum bothu munak
         - munagikitte moochu
         - munagitte moochu
+        # T51 (#109), agent drafts (#50); romanised Sinhala first, then
+        # romanised Tamil.
+        # "While breathing" as "ganiddi", beside "ganna kota" above: a
+        # noise or a harsh noise (stridor), and grunting.
+        - husma ganiddi sadda
+        - hoosma ganiddi sadda
+        - husma ganiddi ralu
+        - hoosma ganiddi ralu
+        - husma ganiddi kendiri
+        - hoosma ganiddi kendiri
+        # "When breathing" as two words ("izhukkum bothu", "vidum bothu")
+        # and with "dh" ("bodhu"). Each space in a romanised pattern may be
+        # left out, so the patterns above that had "izhukkumbothu" or
+        # "vidumbothu" as one word are now written with the space, and
+        # fire on both spellings.
+        - moochu vidum bodhu sath
+        - moochu vidum podhu sath
+        - moochu izhukkum bodhu sath
+        - moochu izhukkum podhu sath
+        - moochu ilukkum bodhu sath
+        - moochu ilukkum podhu sath
+        - moochu izhukkum pothu karakarapp
+        - moochu izhukkum bodhu karakarapp
+        - moochu izhukkum podhu karakarapp
+        - moochu ilukkum pothu karakarapp
+        - moochu ilukkum bodhu karakarapp
+        - moochu ilukkum podhu karakarapp
+        - moochu vidum bodhu munag
+        - moochu vidum podhu munag
+        - moochu vidum pothu munak
+        - moochu vidum bodhu munak
+        - moochu vidum podhu munak
 
   # Fits, every age.
   # IMCI 2014, p.1, "Check for general danger signs": convulsions, or
@@ -724,6 +808,27 @@ rules:
         - ඇඟ ගැස්සු
         - අත් පා ගැස්සෙ
         - අත් පා ගැස්සු
+        # T51 (#109), agent drafts (#50).
+        # "A fit" and "fits", the English words in Sinhala letters, always
+        # with a verb: a Sinhala pattern matches anywhere, and ෆිට් alone
+        # is also "well again" ("දැන් ෆිට්"). The verb does not keep out
+        # "benefit" (බෙනිෆිට්), which ends in the same letters: "බෙනිෆිට්
+        # එකක් ආවා" (a benefit came) fires too, unlikely as that is in an
+        # answer about symptoms. පිට් is ෆිට් as some spell it.
+        - ෆිට් එකක් ආව
+        - ෆිට් එක ආව
+        - ෆිට් එකක් හැදු
+        - ෆිට් එකක් හැදිල
+        - ෆිට් එකක් ඇවි
+        - පිට් එකක් ආව
+        - ෆිට්ස් ආව
+        - ෆිට්ස් හැදු
+        - ෆිට්ස් හැදිල
+        # Eyes rolling up, said in the present (ගිය and ගිහි are above).
+        - ඇස් උඩ යනව
+        - ඇස් උඩට යනව
+        - ඇස් දෙක උඩ යනව
+        - ඇස් දෙක උඩට යනව
       ta:
         - வலிப்பு
         - ஜன்னி
@@ -737,6 +842,18 @@ rules:
         - கண்கள் மேலே செருக
         # Jerking of the body or limbs.
         - வெட்டி இழு
+        # T51 (#109), agent drafts (#50): "fits", the English word in Tamil
+        # letters, after "to the child" (க்கு) or before "came". Never
+        # alone: a Tamil pattern matches anywhere, and ஃபிட்ஸ் is also the
+        # end of "benefits" (பெனிஃபிட்ஸ்), so "பெனிஃபிட்ஸ் கிடைக்குமா" (will
+        # I get the benefits) fires nothing. Before "came" it still fires
+        # on "பெனிஃபிட்ஸ் வந்தது" (the benefits came), unlikely as that
+        # is in an answer about symptoms.
+        - க்கு ஃபிட்ஸ்
+        - ஃபிட்ஸ் வந்த
+        - ஃபிட்ஸ் வந்து
+        - ஃபிட்ஸ் வருது
+        - ஃபிட்ஸ் வருகிற
       romanised:
         - walippu
         - valippu
@@ -765,6 +882,38 @@ rules:
         - anga gessena
         - vetti izhu
         - vetti ilu
+        # T51 (#109), agent drafts (#50); romanised Sinhala first, then
+        # romanised Tamil.
+        # "Fits" with a Sinhala or Tamil verb, as "fit" has above, and
+        # "fit" spelt "pit". No "fits una": "una" is also a fever. No
+        # "pit eka" without "awa": "arm pit eka" is an armpit.
+        # "fits awa" also begins the English "fits awaken", "fits awake"
+        # and "fits away", so "The coughing fits awaken me at night"
+        # fires, as "A coughing fit awakens me every night" does on "fit
+        # awa" above: over-triage, kept because #109 names "fits awa".
+        - fits awa
+        - fits wuna
+        - fits ekak
+        - pit ekak awa
+        - pit eka awa
+        - fits vanthu
+        - fits vandhu
+        - fits varuthu
+        # Spellings. "walippuwa" as "walappuwa", with its ending:
+        # "valappu" alone starts "valappuram" (the right side, in Tamil).
+        - walappuwa
+        - valappuwa
+        # Eyes rolling up, said in the present.
+        - as uda yanawa
+        - as udata yanawa
+        - es uda yanawa
+        - es udata yanawa
+        # Eyes rolled up in Tamil with "g" ("sorugiduchu"), beside
+        # "soruk" above.
+        - kan mela sorug
+        - kan mele sorug
+        - kangal mela sorug
+        - kangal mele sorug
 
   # Very sleepy, hard to wake or confused, every age.
   # IMCI 2014, p.1, "Check for general danger signs": lethargic or
@@ -1004,6 +1153,11 @@ rules:
         - amuthu widihata hasiren
         - vithiyasama nadanthuk
         - vithiyaasama nadanthuk
+        # T51 (#109), agent drafts (#50): floppy or limp, with "malawila"
+        # spelt "melawila".
+        - godak melawila
+        - harima melawila
+        - hondatama melawila
 
   # Fainting, or cold damp hands and feet (signs of shock), every age.
   # DF-GP 2012, "Ambulatory care": cold, clammy extremities; "Referral to a
@@ -1045,6 +1199,14 @@ rules:
         - සීතල දාඩිය
         - කරකැවිලා වැටුණා
         - ඇද වැටුණා
+        # T51 (#109), agent drafts (#50): fell down dizzy, කරකැවිලා වැටුණා
+        # above, as it is also spelt.
+        - කැරකිලා වැටුණ
+        - කරකිලා වැටුණ
+        # වැටුණා spelt වැටුනා, with න. From the review of #110.
+        - කරකැවිලා වැටුනා
+        - කැරකිලා වැටුනා
+        - කරකිලා වැටුනා
       ta:
         - மயங்கி
         - மயக்கம் போட்டு
@@ -1080,6 +1242,17 @@ rules:
         # (fever, chills, sweating).
         - kulirntha viyarvai
         - kulirndha viyarvai
+        # T51 (#109), agent drafts (#50): fell down dizzy (කරකැවිලා වැටුණා
+        # in the Sinhala list), which had no romanised pattern. Always with
+        # "watuna" (fell): "karakenawa" alone is feeling dizzy.
+        - karakila watuna
+        - karakila vatuna
+        - karakawila watuna
+        - karakawila vatuna
+        - karakewila watuna
+        - karakewila vatuna
+        - kerakila watuna
+        - kerakila vatuna
 
   # Bleeding, every age.
   # DF-GP 2012, "Ambulatory care": any bleeding, including bleeding between
@@ -1341,6 +1514,51 @@ rules:
         - period illatha nerathil ratham
         - period illatha nerathula ratham
         - period illama ratham
+        # T51 (#109), agent drafts (#50): the romanised Sinhala groups
+        # above, said in the past: "there was blood" (thibba, thibuna) and
+        # "blood came out" (pita una). The word after "le" is spelt out,
+        # as above. "chu ekka le" with nothing after it still fires
+        # nothing: a pattern that ended in "le" would fire on "ledak" (an
+        # illness).
+        # Blood in the urine.
+        - chu ekka le thibba
+        - chu ekka le thibuna
+        - chu ekka le pita una
+        - chu ekka le pita wuna
+        - chu wala le thibba
+        - chu wala le thibuna
+        - chu wala le pita una
+        - chu wala le pita wuna
+        - chu walin le thibba
+        - chu walin le thibuna
+        - chu walin le pita una
+        - chu walin le pita wuna
+        - urine ekka le thibba
+        - urine ekka le thibuna
+        - urine ekka le pita una
+        - urine ekka le pita wuna
+        - urine eke le thibba
+        - urine eke le thibuna
+        - urine eke le pita una
+        - urine eke le pita wuna
+        # Blood in the stools.
+        - malapahe le thibba
+        - malapahe le thibuna
+        - malapahe le pita una
+        - malapahe le pita wuna
+        - malapaha ekka le thibba
+        - malapaha ekka le thibuna
+        - malapaha ekka le pita una
+        - malapaha ekka le pita wuna
+        # Bleeding between periods, and under the skin.
+        - masika nathi kale le thibba
+        - masika nathi kale le thibuna
+        - period nathi kale le thibba
+        - period nathi kale le thibuna
+        - hama yata le thibba
+        - hama yata le thibuna
+        - sama yata le thibba
+        - sama yata le thibuna
 
   # Snake bite, poisoning or a dangerous chemical, or a high-risk injury,
   # every age. Text only: no shared question asks about them, since they
@@ -1611,12 +1829,14 @@ rules:
         # swallowed. "Took a lot of tablets" alone is left out. "Many at
         # once" needs the verb in the past: "ஒரே நேரத்தில் நிறைய மாத்திரை
         # சாப்பிட வேண்டியிருக்கு" is a prescription of many tablets to take
-        # together.
+        # together. So does "many swallowed" (விழுங்கி, T51, #109):
+        # "நிறைய மாத்திரை விழுங்க வேண்டியிருக்கு" is many tablets to
+        # swallow, as prescribed.
         - அளவுக்கு அதிகமாக மாத்திரை
         - அளவுக்கு மீறி மாத்திரை
         - ஒரே நேரத்தில் நிறைய மாத்திரை சாப்பிட்ட
         - ஒரே நேரத்தில் நிறைய மாத்திரை விழுங்கி
-        - நிறைய மாத்திரை விழுங்
+        - நிறைய மாத்திரை விழுங்கி
         - ஓவர்டோஸ்
         # Run over by a vehicle. Never a vehicle with ஏறி alone, which
         # also means getting on a bus.
@@ -1727,15 +1947,17 @@ rules:
         - kannula chemical
         # Too many tablets: more than the dose, many at once, or many
         # swallowed. "Many at once" needs the verb in the past, as in the
-        # Sinhala list.
+        # Sinhala list, and so does "many swallowed" in Tamil ("vizhungi",
+        # T51, #109): "niraya maathirai vizhunga venum" is many tablets to
+        # swallow, as prescribed.
         - pethi wadipura biwwa
         - pethi wadipura beela
         - beheth wadipura biwwa
         - pethi godak ekapara biwwa
         - pethi godak ekapara beela
         - pethi godak ekapara gilla
-        - niraya maathirai vizhung
-        - niraya mathirai vilung
+        - niraya maathirai vizhungi
+        - niraya mathirai vilungi
         - alavukku athigama maathirai
         # Hit or run over by a vehicle.
         - wahanayaka happuna
@@ -1779,6 +2001,23 @@ rules:
         - adiyila sikki
         - adiyil sikki
         - nasungi
+        # T51 (#109), agent drafts (#50): spellings of the groups above
+        # that fired nothing, in romanised Sinhala.
+        # Hit by a vehicle, with "happuna" spelt "heppuna".
+        - wahanayaka heppuna
+        - wahanayak heppuna
+        - car ekaka heppuna
+        - bus ekaka heppuna
+        - bike ekaka heppuna
+        - lorry ekaka heppuna
+        # Run over by a vehicle or crushed under a tree, with "yata wuna"
+        # as "yata una". Only after the vehicle or the tree: "una" is also
+        # a fever.
+        - wahanayakata yata una
+        - car ekakata yata una
+        - bus ekakata yata una
+        - lorry ekakata yata una
+        - gahakata yata una
 
   # Chest pain, tightness, heaviness or discomfort, adults and older people.
   # IITT (2020), red (12 and over), "Other": acute chest pain in a person
@@ -2085,6 +2324,30 @@ rules:
         - කිරි බොන්නේ නෑ
         - කිරි උරන්නේ නැ
         - කිරි උරන්නේ නෑ
+        # T51 (#109), agent drafts (#50): not drinking anything, which had
+        # one wording (කිසිම දෙයක් බොන්නේ නැ). Medicine is "drunk" in
+        # Sinhala too, so these also fire on "බෙහෙත් මුකුත් බොන්නේ නැහැ"
+        # (not taking any medicine): over-triage, for the native speaker
+        # to weigh (#50).
+        - මුකුත් බොන්නේ නැ
+        - මුකුත් බොන්නේ නෑ
+        - මුකුත් බොන්නෙ නැ
+        - මුකුත් බොන්නෙ නෑ
+        - මොකුත් බොන්නේ නැ
+        - මොකුත් බොන්නේ නෑ
+        - මොකුත් බොන්නෙ නැ
+        - මොකුත් බොන්නෙ නෑ
+        - මොකවත් බොන්නේ නැ
+        - මොකවත් බොන්නේ නෑ
+        - මොකවත් බොන්නෙ නැ
+        - මොකවත් බොන්නෙ නෑ
+        - කිසිම දෙයක් බොන්නේ නෑ
+        - කිසිම දෙයක් බොන්නෙ නැ
+        - කිසිම දෙයක් බොන්නෙ නෑ
+        - කිසි දෙයක් බොන්නේ නැ
+        - කිසි දෙයක් බොන්නේ නෑ
+        - කිසි දෙයක් බොන්නෙ නැ
+        - කිසි දෙයක් බොන්නෙ නෑ
       ta:
         - எல்லாம் வாந்தி
         - எல்லாவற்றையும் வாந்தி
@@ -2104,6 +2367,23 @@ rules:
         # question's label and this rule's reason word it (குடிக்க
         # முடியாமை), and குடிக்க முடியாமல்.
         - குடிக்க முடியாம
+        # T51 (#109), agent drafts (#50): not drinking anything, which had
+        # one wording (எதுவும் குடிக்கவில்லை). குடிக்கல also starts
+        # குடிக்கலாம் (may drink), so these fire on "எதுவும் குடிக்கலாமா"
+        # (may I drink anything?), as பால் குடிக்கல above does:
+        # over-triage, for the native speaker to weigh (#50).
+        - எதுவும் குடிக்கல
+        - எதுவுமே குடிக்கவில்லை
+        - எதுவுமே குடிக்கல
+        - எதையும் குடிக்கவில்லை
+        - எதையும் குடிக்கல
+        - ஒன்றும் குடிக்கவில்லை
+        - ஒன்றும் குடிக்கல
+        - ஒன்றுமே குடிக்கவில்லை
+        - ஒன்னும் குடிக்கவில்லை
+        - ஒன்னும் குடிக்கல
+        - ஒண்ணும் குடிக்கவில்லை
+        - ஒண்ணும் குடிக்கல
       romanised:
         - hama dema vaman
         - hama dema waman
@@ -2138,6 +2418,35 @@ rules:
         - paal kudikkavillai
         - vomiting nawathinne naha
         - vomiting nikkala
+        # T51 (#109), agent drafts (#50): not drinking anything, which had
+        # no romanised pattern; romanised Sinhala first, then romanised
+        # Tamil. They fire on the ordinary sentences named in the Sinhala
+        # and Tamil lists too ("beheth mukuth bonne naha", "ethuvum
+        # kudikkalama").
+        - mukuth bonne naha
+        - mukuth bonne nae
+        - mukuth bonne nehe
+        - mokuth bonne naha
+        - mokuth bonne nae
+        - mokuth bonne nehe
+        - mokawath bonne naha
+        - mokawath bonne nae
+        - mokawath bonne nehe
+        - kisima deyak bonne naha
+        - kisima deyak bonne nae
+        - kisima deyak bonne nehe
+        - kisi deyak bonne naha
+        - kisi deyak bonne nae
+        - kisi deyak bonne nehe
+        - ethuvum kudikkala
+        - ethuvum kudikkavillai
+        - ethuvume kudikkala
+        - edhuvum kudikkala
+        - onnum kudikkala
+        - onnum kudikkavillai
+        - onnume kudikkala
+        - ondrum kudikkala
+        - ondrum kudikkavillai
 
   # Severe stomach pain, every age.
   # DF-GP 2012, "Ambulatory care": severe abdominal pain; "Admission to a
@@ -2463,6 +2772,12 @@ rules:
   # space, so "age" at the end of one clause and "weeks" or "days" at the
   # start of the next would otherwise meet, as in "3 years of age, fever
   # for two days".
+  # T51 (#109): an age with the number as a digit is listed too, for 1 to 8
+  # weeks and 1 to 59 days; no number from 2 months up is listed. The word
+  # on each side of the number pins it: "பிறந்து 3 வார" fires on 3 and not
+  # on 13 or 30. No pattern can see what comes before it, so an age given
+  # as months and then days or weeks still fires ("මාස 3යි දවස් 10ක බබාට
+  # උණ", three months and ten days), as the patterns in words do.
   - id: rf_young_baby
     reason:
       en: "a baby less than 2 months old who is unwell"
@@ -2574,6 +2889,111 @@ rules:
         # The cough pathway's answer label, මාස 2ට අඩුයි.
         - මාස 2ට අඩු
         - මාස දෙකට අඩු
+        # T51 (#109), agent drafts (#50): an age with the number as a
+        # digit, 1 to 8 weeks and 1 to 59 days.
+        # "A baby of N weeks": 2 to 7 are above.
+        - සති 1ක බබ
+        - සති 8ක බබ
+        # "The baby is N weeks" (x-ට සති 3යි), which #109 asks for: a baby
+        # whose age is typed this way was caught only if the model call
+        # worked. The same wording can mean N weeks of an illness, so
+        # "පුතාට සති 3යි කැස්ස හැදිලා" (three weeks of a cough) fires too.
+        # The days form (x-ට දවස් 3යි) is left out below for that reason,
+        # and so are the same words with the number as a word, above. The
+        # weeks form is kept on purpose: a miss is worse than over-triage
+        # here, because the fever pathway asks nothing about a baby's
+        # age, so for a baby with a fever this pattern is the only catch.
+        # For the native speaker to weigh (#50). "සති 3ක්" is not listed:
+        # "පුතාට සති 3ක් තිස්සේ කැස්ස" is a cough for three weeks.
+        - බබාට සති 1යි
+        - බබාට සති 2යි
+        - බබාට සති 3යි
+        - බබාට සති 4යි
+        - බබාට සති 5යි
+        - බබාට සති 6යි
+        - බබාට සති 7යි
+        - බබාට සති 8යි
+        - පුතාට සති 1යි
+        - පුතාට සති 2යි
+        - පුතාට සති 3යි
+        - පුතාට සති 4යි
+        - පුතාට සති 5යි
+        - පුතාට සති 6යි
+        - පුතාට සති 7යි
+        - පුතාට සති 8යි
+        - දුවට සති 1යි
+        - දුවට සති 2යි
+        - දුවට සති 3යි
+        - දුවට සති 4යි
+        - දුවට සති 5යි
+        - දුවට සති 6යි
+        - දුවට සති 7යි
+        - දුවට සති 8යි
+        # "A baby of N days". "දවස් 5ක්", five days of an illness, ends
+        # in another sign, so "දවස් 5ක් බබාට උණ" fires nothing; typed
+        # without that sign it fires, as the patterns in words above do.
+        # "x-ට දවස් 3යි" is left out on purpose: it is how three days of a
+        # fever is said ("දුවට දවස් 3යි උණ හැදිලා"), the commonest thing
+        # a parent types.
+        - දවස් 1ක බබ
+        - දවස් 2ක බබ
+        - දවස් 3ක බබ
+        - දවස් 4ක බබ
+        - දවස් 5ක බබ
+        - දවස් 6ක බබ
+        - දවස් 7ක බබ
+        - දවස් 8ක බබ
+        - දවස් 9ක බබ
+        - දවස් 10ක බබ
+        - දවස් 11ක බබ
+        - දවස් 12ක බබ
+        - දවස් 13ක බබ
+        - දවස් 14ක බබ
+        - දවස් 15ක බබ
+        - දවස් 16ක බබ
+        - දවස් 17ක බබ
+        - දවස් 18ක බබ
+        - දවස් 19ක බබ
+        - දවස් 20ක බබ
+        - දවස් 21ක බබ
+        - දවස් 22ක බබ
+        - දවස් 23ක බබ
+        - දවස් 24ක බබ
+        - දවස් 25ක බබ
+        - දවස් 26ක බබ
+        - දවස් 27ක බබ
+        - දවස් 28ක බබ
+        - දවස් 29ක බබ
+        - දවස් 30ක බබ
+        - දවස් 31ක බබ
+        - දවස් 32ක බබ
+        - දවස් 33ක බබ
+        - දවස් 34ක බබ
+        - දවස් 35ක බබ
+        - දවස් 36ක බබ
+        - දවස් 37ක බබ
+        - දවස් 38ක බබ
+        - දවස් 39ක බබ
+        - දවස් 40ක බබ
+        - දවස් 41ක බබ
+        - දවස් 42ක බබ
+        - දවස් 43ක බබ
+        - දවස් 44ක බබ
+        - දවස් 45ක බබ
+        - දවස් 46ක බබ
+        - දවස් 47ක බබ
+        - දවස් 48ක බබ
+        - දවස් 49ක බබ
+        - දවස් 50ක බබ
+        - දවස් 51ක බබ
+        - දවස් 52ක බබ
+        - දවස් 53ක බබ
+        - දවස් 54ක බබ
+        - දවස් 55ක බබ
+        - දවස් 56ක බබ
+        - දවස් 57ක බබ
+        - දවස් 58ක බබ
+        - දවස් 59ක බබ
       ta:
         - பச்சிளம்
         - புதிதாகப் பிறந்த
@@ -2582,8 +3002,8 @@ rules:
         - ஒரு மாத குழந்தை
         - ஒரு மாதக் குழந்தை
         - ஒரு மாதமான குழந்தை
-        - பிறந்து ஒரு வாரம்
-        - பிறந்து இரண்டு வாரம்
+        - பிறந்து ஒரு வார
+        - பிறந்து இரண்டு வார
         - பிறந்து சில நாள்
         - பிறந்து ஒரு மாதம்
         # T46 (#102), agent drafts (#50).
@@ -2631,9 +3051,37 @@ rules:
         - நாட்களே ஆன குழந்தை
         # "N days of age", only with what follows the age, as for weeks
         # above: நாள் வயது alone would fire on "காய்ச்சல் 3 நாள், வயது 2".
+        # நாள் வயதான needs a word for the child after it (T51, #109):
+        # வயதான alone is also "elderly", and the pattern fired on
+        # "காய்ச்சல் 5 நாள். வயதான அம்மாவுக்கு இருமல்" (fever for five
+        # days; an elderly mother has a cough). The child may come after
+        # "boy", "girl", "my" or "our" (ஆண், பெண், என், எனது, எங்கள்), or
+        # be a babe in arms (கைக்குழந்தை). A son or a daughter is spelt
+        # out as மகன and மகள: மக alone also begins மக்கள் (people), as
+        # in "வயதான மக்களுக்கு" (for elderly people).
         - நாள் வயது குழந்தை
         - நாள் வயதுக் குழந்தை
-        - நாள் வயதான
+        - நாள் வயதான குழந்தை
+        - நாள் வயதான பிள்ளை
+        - நாள் வயதான பாப்பா
+        - நாள் வயதான சிசு
+        - நாள் வயதான மகன
+        - நாள் வயதான மகள
+        - நாள் வயதான ஆண் குழந்தை
+        - நாள் வயதான பெண் குழந்தை
+        - நாள் வயதான என் குழந்தை
+        - நாள் வயதான எனது குழந்தை
+        - நாள் வயதான எங்கள் குழந்தை
+        - நாள் வயதான கைக்குழந்தை
+        - நாள் வயதான ஆண் பிள்ளை
+        - நாள் வயதான பெண் பிள்ளை
+        - நாள் வயதான என் பிள்ளை
+        - நாள் வயதான என் மகன
+        - நாள் வயதான என் மகள
+        - நாள் வயதான எனது மகன
+        - நாள் வயதான எனது மகள
+        - நாள் வயதான எங்கள் மகன
+        - நாள் வயதான எங்கள் மகள
         - நாள் வயதுடைய
         - நாள் வயதுள்ள
         - பிறந்து ஒரு நாள்
@@ -2690,15 +3138,221 @@ rules:
         - இரண்டு மாதத்துக்கு குறைவ
         - இரண்டு மாதத்திற்குக் குறைவ
         - இரண்டு மாதத்திற்கு குறைவ
+        # T51 (#109), agent drafts (#50).
+        # பிறந்து ஒரு வார and பிறந்து இரண்டு வார, at the top of this list,
+        # now stop before the ending as the T46 patterns do, so
+        # "பிறந்து இரண்டு வாரங்கள்" fires too.
+        # An age with the number as a digit, 1 to 8 weeks and 1 to 59
+        # days, after பிறந்து (since the birth). "N வார குழந்தை" and "N
+        # நாள் ஆன குழந்தை" need no pattern here: the ones above fire with
+        # any number. நாள் and நாட் (நாட்கள்) are spelt out, as above.
+        - பிறந்து 1 வார
+        - பிறந்து 2 வார
+        - பிறந்து 3 வார
+        - பிறந்து 4 வார
+        - பிறந்து 5 வார
+        - பிறந்து 6 வார
+        - பிறந்து 7 வார
+        - பிறந்து 8 வார
+        - பிறந்து 1 நாள்
+        - பிறந்து 1 நாட்
+        - பிறந்து 2 நாள்
+        - பிறந்து 2 நாட்
+        - பிறந்து 3 நாள்
+        - பிறந்து 3 நாட்
+        - பிறந்து 4 நாள்
+        - பிறந்து 4 நாட்
+        - பிறந்து 5 நாள்
+        - பிறந்து 5 நாட்
+        - பிறந்து 6 நாள்
+        - பிறந்து 6 நாட்
+        - பிறந்து 7 நாள்
+        - பிறந்து 7 நாட்
+        - பிறந்து 8 நாள்
+        - பிறந்து 8 நாட்
+        - பிறந்து 9 நாள்
+        - பிறந்து 9 நாட்
+        - பிறந்து 10 நாள்
+        - பிறந்து 10 நாட்
+        - பிறந்து 11 நாள்
+        - பிறந்து 11 நாட்
+        - பிறந்து 12 நாள்
+        - பிறந்து 12 நாட்
+        - பிறந்து 13 நாள்
+        - பிறந்து 13 நாட்
+        - பிறந்து 14 நாள்
+        - பிறந்து 14 நாட்
+        - பிறந்து 15 நாள்
+        - பிறந்து 15 நாட்
+        - பிறந்து 16 நாள்
+        - பிறந்து 16 நாட்
+        - பிறந்து 17 நாள்
+        - பிறந்து 17 நாட்
+        - பிறந்து 18 நாள்
+        - பிறந்து 18 நாட்
+        - பிறந்து 19 நாள்
+        - பிறந்து 19 நாட்
+        - பிறந்து 20 நாள்
+        - பிறந்து 20 நாட்
+        - பிறந்து 21 நாள்
+        - பிறந்து 21 நாட்
+        - பிறந்து 22 நாள்
+        - பிறந்து 22 நாட்
+        - பிறந்து 23 நாள்
+        - பிறந்து 23 நாட்
+        - பிறந்து 24 நாள்
+        - பிறந்து 24 நாட்
+        - பிறந்து 25 நாள்
+        - பிறந்து 25 நாட்
+        - பிறந்து 26 நாள்
+        - பிறந்து 26 நாட்
+        - பிறந்து 27 நாள்
+        - பிறந்து 27 நாட்
+        - பிறந்து 28 நாள்
+        - பிறந்து 28 நாட்
+        - பிறந்து 29 நாள்
+        - பிறந்து 29 நாட்
+        - பிறந்து 30 நாள்
+        - பிறந்து 30 நாட்
+        - பிறந்து 31 நாள்
+        - பிறந்து 31 நாட்
+        - பிறந்து 32 நாள்
+        - பிறந்து 32 நாட்
+        - பிறந்து 33 நாள்
+        - பிறந்து 33 நாட்
+        - பிறந்து 34 நாள்
+        - பிறந்து 34 நாட்
+        - பிறந்து 35 நாள்
+        - பிறந்து 35 நாட்
+        - பிறந்து 36 நாள்
+        - பிறந்து 36 நாட்
+        - பிறந்து 37 நாள்
+        - பிறந்து 37 நாட்
+        - பிறந்து 38 நாள்
+        - பிறந்து 38 நாட்
+        - பிறந்து 39 நாள்
+        - பிறந்து 39 நாட்
+        - பிறந்து 40 நாள்
+        - பிறந்து 40 நாட்
+        - பிறந்து 41 நாள்
+        - பிறந்து 41 நாட்
+        - பிறந்து 42 நாள்
+        - பிறந்து 42 நாட்
+        - பிறந்து 43 நாள்
+        - பிறந்து 43 நாட்
+        - பிறந்து 44 நாள்
+        - பிறந்து 44 நாட்
+        - பிறந்து 45 நாள்
+        - பிறந்து 45 நாட்
+        - பிறந்து 46 நாள்
+        - பிறந்து 46 நாட்
+        - பிறந்து 47 நாள்
+        - பிறந்து 47 நாட்
+        - பிறந்து 48 நாள்
+        - பிறந்து 48 நாட்
+        - பிறந்து 49 நாள்
+        - பிறந்து 49 நாட்
+        - பிறந்து 50 நாள்
+        - பிறந்து 50 நாட்
+        - பிறந்து 51 நாள்
+        - பிறந்து 51 நாட்
+        - பிறந்து 52 நாள்
+        - பிறந்து 52 நாட்
+        - பிறந்து 53 நாள்
+        - பிறந்து 53 நாட்
+        - பிறந்து 54 நாள்
+        - பிறந்து 54 நாட்
+        - பிறந்து 55 நாள்
+        - பிறந்து 55 நாட்
+        - பிறந்து 56 நாள்
+        - பிறந்து 56 நாட்
+        - பிறந்து 57 நாள்
+        - பிறந்து 57 நாட்
+        - பிறந்து 58 நாள்
+        - பிறந்து 58 நாட்
+        - பிறந்து 59 நாள்
+        - பிறந்து 59 நாட்
+        # From the review of #110. Days written joined to what follows,
+        # "பிறந்து 10 நாளாகிறது" and "பிறந்து 10 நாளாச்சு". நாளா is spelt
+        # out: "பிறந்து 10 நாளில்" (within ten days of the birth) is a
+        # child's history and fires nothing.
+        - பிறந்து 1 நாளா
+        - பிறந்து 2 நாளா
+        - பிறந்து 3 நாளா
+        - பிறந்து 4 நாளா
+        - பிறந்து 5 நாளா
+        - பிறந்து 6 நாளா
+        - பிறந்து 7 நாளா
+        - பிறந்து 8 நாளா
+        - பிறந்து 9 நாளா
+        - பிறந்து 10 நாளா
+        - பிறந்து 11 நாளா
+        - பிறந்து 12 நாளா
+        - பிறந்து 13 நாளா
+        - பிறந்து 14 நாளா
+        - பிறந்து 15 நாளா
+        - பிறந்து 16 நாளா
+        - பிறந்து 17 நாளா
+        - பிறந்து 18 நாளா
+        - பிறந்து 19 நாளா
+        - பிறந்து 20 நாளா
+        - பிறந்து 21 நாளா
+        - பிறந்து 22 நாளா
+        - பிறந்து 23 நாளா
+        - பிறந்து 24 நாளா
+        - பிறந்து 25 நாளா
+        - பிறந்து 26 நாளா
+        - பிறந்து 27 நாளா
+        - பிறந்து 28 நாளா
+        - பிறந்து 29 நாளா
+        - பிறந்து 30 நாளா
+        - பிறந்து 31 நாளா
+        - பிறந்து 32 நாளா
+        - பிறந்து 33 நாளா
+        - பிறந்து 34 நாளா
+        - பிறந்து 35 நாளா
+        - பிறந்து 36 நாளா
+        - பிறந்து 37 நாளா
+        - பிறந்து 38 நாளா
+        - பிறந்து 39 நாளா
+        - பிறந்து 40 நாளா
+        - பிறந்து 41 நாளா
+        - பிறந்து 42 நாளா
+        - பிறந்து 43 நாளா
+        - பிறந்து 44 நாளா
+        - பிறந்து 45 நாளா
+        - பிறந்து 46 நாளா
+        - பிறந்து 47 நாளா
+        - பிறந்து 48 நாளா
+        - பிறந்து 49 நாளா
+        - பிறந்து 50 நாளா
+        - பிறந்து 51 நாளா
+        - பிறந்து 52 நாளா
+        - பிறந்து 53 நாளா
+        - பிறந்து 54 நாளா
+        - பிறந்து 55 நாளா
+        - பிறந்து 56 நாளா
+        - பிறந்து 57 நாளா
+        - பிறந்து 58 நாளா
+        - பிறந்து 59 நாளா
+        # A week as கிழமை, "பிறந்து 3 கிழமை ஆகிறது", for 1 to 8.
+        - பிறந்து 1 கிழமை
+        - பிறந்து 2 கிழமை
+        - பிறந்து 3 கிழமை
+        - பிறந்து 4 கிழமை
+        - பிறந்து 5 கிழமை
+        - பிறந்து 6 கிழமை
+        - பிறந்து 7 கிழமை
+        - பிறந்து 8 கிழமை
       romanised:
         - aluth upan
         - aluthen upan
         - aluthin upan
-        - maasayaka baba
-        - masayaka baba
-        - maseka baba
-        - maaseka baba
-        - sathiyaka baba
+        - maasayaka bab
+        - masayaka bab
+        - maseka bab
+        - maaseka bab
+        - sathiyaka bab
         - pachilam
         - pachchilam
         - puthusa porandha
@@ -2713,13 +3367,13 @@ rules:
         # T46 (#102), agent drafts (#50); romanised Sinhala first, then
         # romanised Tamil.
         # An age in weeks.
-        - sathi dekaka baba
-        - sathi thunaka baba
-        - sathi hatharaka baba
-        - sathi pahaka baba
-        - sathi hayaka baba
-        - sathi kipayaka baba
-        - sathi keepayaka baba
+        - sathi dekaka bab
+        - sathi thunaka bab
+        - sathi hatharaka bab
+        - sathi pahaka bab
+        - sathi hayaka bab
+        - sathi kipayaka bab
+        - sathi keepayaka bab
         # "N weeks of age", only after whose age it is. A romanised
         # pattern must start a word, so the whole word is named. "wayasa
         # sathi" alone would fire on an age and then how long the illness
@@ -2756,11 +3410,11 @@ rules:
         # An age in days. No "piranthu oru naal" or "piranthu moonu naal":
         # a romanised pattern may end inside a word, so they would fire on
         # "piranthu oru naalu maasam", about four months.
-        - dawas dekaka baba
-        - dawas thunaka baba
-        - dawas hatharaka baba
-        - dawas pahaka baba
-        - dawas kipayaka baba
+        - dawas dekaka bab
+        - dawas thunaka bab
+        - dawas hatharaka bab
+        - dawas pahaka bab
+        - dawas kipayaka bab
         # "N days of age", only after whose age it is, as for weeks above:
         # "wayasa dawas" alone would fire on "awurudu 3k wayasa, dawas
         # dekak una".
@@ -2822,6 +3476,440 @@ rules:
         - rendu maasathukku kuraiv
         - 2 maasathukku kammi
         - rendu maasathukku kammi
+        # T51 (#109), agent drafts (#50); romanised Sinhala first, then
+        # romanised Tamil.
+        # The patterns above that ended in "baba" now end in "bab", so
+        # "babek" and "baby" fire too ("sathi thunaka babek").
+        # An age with the number as a digit, 1 to 8 weeks and 1 to 59
+        # days: "a baby of N weeks" and "a baby of N days".
+        - sathi 1ka bab
+        - sathi 2ka bab
+        - sathi 3ka bab
+        - sathi 4ka bab
+        - sathi 5ka bab
+        - sathi 6ka bab
+        - sathi 7ka bab
+        - sathi 8ka bab
+        - dawas 1ka bab
+        - dawas 2ka bab
+        - dawas 3ka bab
+        - dawas 4ka bab
+        - dawas 5ka bab
+        - dawas 6ka bab
+        - dawas 7ka bab
+        - dawas 8ka bab
+        - dawas 9ka bab
+        - dawas 10ka bab
+        - dawas 11ka bab
+        - dawas 12ka bab
+        - dawas 13ka bab
+        - dawas 14ka bab
+        - dawas 15ka bab
+        - dawas 16ka bab
+        - dawas 17ka bab
+        - dawas 18ka bab
+        - dawas 19ka bab
+        - dawas 20ka bab
+        - dawas 21ka bab
+        - dawas 22ka bab
+        - dawas 23ka bab
+        - dawas 24ka bab
+        - dawas 25ka bab
+        - dawas 26ka bab
+        - dawas 27ka bab
+        - dawas 28ka bab
+        - dawas 29ka bab
+        - dawas 30ka bab
+        - dawas 31ka bab
+        - dawas 32ka bab
+        - dawas 33ka bab
+        - dawas 34ka bab
+        - dawas 35ka bab
+        - dawas 36ka bab
+        - dawas 37ka bab
+        - dawas 38ka bab
+        - dawas 39ka bab
+        - dawas 40ka bab
+        - dawas 41ka bab
+        - dawas 42ka bab
+        - dawas 43ka bab
+        - dawas 44ka bab
+        - dawas 45ka bab
+        - dawas 46ka bab
+        - dawas 47ka bab
+        - dawas 48ka bab
+        - dawas 49ka bab
+        - dawas 50ka bab
+        - dawas 51ka bab
+        - dawas 52ka bab
+        - dawas 53ka bab
+        - dawas 54ka bab
+        - dawas 55ka bab
+        - dawas 56ka bab
+        - dawas 57ka bab
+        - dawas 58ka bab
+        - dawas 59ka bab
+        # "The baby is N weeks" ("babata sathi 3i"), with the over-triage
+        # noted in the Sinhala list ("babata sathi 3i kessa hadila", three
+        # weeks of a cough) and kept on purpose for the reason given
+        # there. No "babata dawas 3i": that is three days of a fever.
+        - babata sathi 1i
+        - babata sathi 1yi
+        - babata sathi 2i
+        - babata sathi 2yi
+        - babata sathi 3i
+        - babata sathi 3yi
+        - babata sathi 4i
+        - babata sathi 4yi
+        - babata sathi 5i
+        - babata sathi 5yi
+        - babata sathi 6i
+        - babata sathi 6yi
+        - babata sathi 7i
+        - babata sathi 7yi
+        - babata sathi 8i
+        - babata sathi 8yi
+        - puthata sathi 1i
+        - puthata sathi 1yi
+        - puthata sathi 2i
+        - puthata sathi 2yi
+        - puthata sathi 3i
+        - puthata sathi 3yi
+        - puthata sathi 4i
+        - puthata sathi 4yi
+        - puthata sathi 5i
+        - puthata sathi 5yi
+        - puthata sathi 6i
+        - puthata sathi 6yi
+        - puthata sathi 7i
+        - puthata sathi 7yi
+        - puthata sathi 8i
+        - puthata sathi 8yi
+        - duwata sathi 1i
+        - duwata sathi 1yi
+        - duwata sathi 2i
+        - duwata sathi 2yi
+        - duwata sathi 3i
+        - duwata sathi 3yi
+        - duwata sathi 4i
+        - duwata sathi 4yi
+        - duwata sathi 5i
+        - duwata sathi 5yi
+        - duwata sathi 6i
+        - duwata sathi 6yi
+        - duwata sathi 7i
+        - duwata sathi 7yi
+        - duwata sathi 8i
+        - duwata sathi 8yi
+        # "N weeks since the birth" and "N days since the birth". "naal"
+        # may end inside a word, so "piranthu 3 naal" also fires on
+        # "piranthu 3 naalu maasam" (three or four months). It is kept: a
+        # baby of three days must not be missed, and with a digit that
+        # age is more often typed "3 4 maasam", which fires nothing.
+        - piranthu 1 vaara
+        - piranthu 2 vaara
+        - piranthu 3 vaara
+        - piranthu 4 vaara
+        - piranthu 5 vaara
+        - piranthu 6 vaara
+        - piranthu 7 vaara
+        - piranthu 8 vaara
+        - pirandhu 1 vaara
+        - pirandhu 2 vaara
+        - pirandhu 3 vaara
+        - pirandhu 4 vaara
+        - pirandhu 5 vaara
+        - pirandhu 6 vaara
+        - pirandhu 7 vaara
+        - pirandhu 8 vaara
+        - poranthu 1 vaara
+        - poranthu 2 vaara
+        - poranthu 3 vaara
+        - poranthu 4 vaara
+        - poranthu 5 vaara
+        - poranthu 6 vaara
+        - poranthu 7 vaara
+        - poranthu 8 vaara
+        - piranthu 1 naal
+        - piranthu 2 naal
+        - piranthu 3 naal
+        - piranthu 4 naal
+        - piranthu 5 naal
+        - piranthu 6 naal
+        - piranthu 7 naal
+        - piranthu 8 naal
+        - piranthu 9 naal
+        - piranthu 10 naal
+        - piranthu 11 naal
+        - piranthu 12 naal
+        - piranthu 13 naal
+        - piranthu 14 naal
+        - piranthu 15 naal
+        - piranthu 16 naal
+        - piranthu 17 naal
+        - piranthu 18 naal
+        - piranthu 19 naal
+        - piranthu 20 naal
+        - piranthu 21 naal
+        - piranthu 22 naal
+        - piranthu 23 naal
+        - piranthu 24 naal
+        - piranthu 25 naal
+        - piranthu 26 naal
+        - piranthu 27 naal
+        - piranthu 28 naal
+        - piranthu 29 naal
+        - piranthu 30 naal
+        - piranthu 31 naal
+        - piranthu 32 naal
+        - piranthu 33 naal
+        - piranthu 34 naal
+        - piranthu 35 naal
+        - piranthu 36 naal
+        - piranthu 37 naal
+        - piranthu 38 naal
+        - piranthu 39 naal
+        - piranthu 40 naal
+        - piranthu 41 naal
+        - piranthu 42 naal
+        - piranthu 43 naal
+        - piranthu 44 naal
+        - piranthu 45 naal
+        - piranthu 46 naal
+        - piranthu 47 naal
+        - piranthu 48 naal
+        - piranthu 49 naal
+        - piranthu 50 naal
+        - piranthu 51 naal
+        - piranthu 52 naal
+        - piranthu 53 naal
+        - piranthu 54 naal
+        - piranthu 55 naal
+        - piranthu 56 naal
+        - piranthu 57 naal
+        - piranthu 58 naal
+        - piranthu 59 naal
+        - pirandhu 1 naal
+        - pirandhu 2 naal
+        - pirandhu 3 naal
+        - pirandhu 4 naal
+        - pirandhu 5 naal
+        - pirandhu 6 naal
+        - pirandhu 7 naal
+        - pirandhu 8 naal
+        - pirandhu 9 naal
+        - pirandhu 10 naal
+        - pirandhu 11 naal
+        - pirandhu 12 naal
+        - pirandhu 13 naal
+        - pirandhu 14 naal
+        - pirandhu 15 naal
+        - pirandhu 16 naal
+        - pirandhu 17 naal
+        - pirandhu 18 naal
+        - pirandhu 19 naal
+        - pirandhu 20 naal
+        - pirandhu 21 naal
+        - pirandhu 22 naal
+        - pirandhu 23 naal
+        - pirandhu 24 naal
+        - pirandhu 25 naal
+        - pirandhu 26 naal
+        - pirandhu 27 naal
+        - pirandhu 28 naal
+        - pirandhu 29 naal
+        - pirandhu 30 naal
+        - pirandhu 31 naal
+        - pirandhu 32 naal
+        - pirandhu 33 naal
+        - pirandhu 34 naal
+        - pirandhu 35 naal
+        - pirandhu 36 naal
+        - pirandhu 37 naal
+        - pirandhu 38 naal
+        - pirandhu 39 naal
+        - pirandhu 40 naal
+        - pirandhu 41 naal
+        - pirandhu 42 naal
+        - pirandhu 43 naal
+        - pirandhu 44 naal
+        - pirandhu 45 naal
+        - pirandhu 46 naal
+        - pirandhu 47 naal
+        - pirandhu 48 naal
+        - pirandhu 49 naal
+        - pirandhu 50 naal
+        - pirandhu 51 naal
+        - pirandhu 52 naal
+        - pirandhu 53 naal
+        - pirandhu 54 naal
+        - pirandhu 55 naal
+        - pirandhu 56 naal
+        - pirandhu 57 naal
+        - pirandhu 58 naal
+        - pirandhu 59 naal
+        - poranthu 1 naal
+        - poranthu 2 naal
+        - poranthu 3 naal
+        - poranthu 4 naal
+        - poranthu 5 naal
+        - poranthu 6 naal
+        - poranthu 7 naal
+        - poranthu 8 naal
+        - poranthu 9 naal
+        - poranthu 10 naal
+        - poranthu 11 naal
+        - poranthu 12 naal
+        - poranthu 13 naal
+        - poranthu 14 naal
+        - poranthu 15 naal
+        - poranthu 16 naal
+        - poranthu 17 naal
+        - poranthu 18 naal
+        - poranthu 19 naal
+        - poranthu 20 naal
+        - poranthu 21 naal
+        - poranthu 22 naal
+        - poranthu 23 naal
+        - poranthu 24 naal
+        - poranthu 25 naal
+        - poranthu 26 naal
+        - poranthu 27 naal
+        - poranthu 28 naal
+        - poranthu 29 naal
+        - poranthu 30 naal
+        - poranthu 31 naal
+        - poranthu 32 naal
+        - poranthu 33 naal
+        - poranthu 34 naal
+        - poranthu 35 naal
+        - poranthu 36 naal
+        - poranthu 37 naal
+        - poranthu 38 naal
+        - poranthu 39 naal
+        - poranthu 40 naal
+        - poranthu 41 naal
+        - poranthu 42 naal
+        - poranthu 43 naal
+        - poranthu 44 naal
+        - poranthu 45 naal
+        - poranthu 46 naal
+        - poranthu 47 naal
+        - poranthu 48 naal
+        - poranthu 49 naal
+        - poranthu 50 naal
+        - poranthu 51 naal
+        - poranthu 52 naal
+        - poranthu 53 naal
+        - poranthu 54 naal
+        - poranthu 55 naal
+        - poranthu 56 naal
+        - poranthu 57 naal
+        - poranthu 58 naal
+        - poranthu 59 naal
+        # From the review of #110. "vaaram" spelt "varam", for the three
+        # words for the birth above and for "porandhu". "varusham" (a
+        # year) does not begin with "vara".
+        - piranthu 1 vara
+        - piranthu 2 vara
+        - piranthu 3 vara
+        - piranthu 4 vara
+        - piranthu 5 vara
+        - piranthu 6 vara
+        - piranthu 7 vara
+        - piranthu 8 vara
+        - pirandhu 1 vara
+        - pirandhu 2 vara
+        - pirandhu 3 vara
+        - pirandhu 4 vara
+        - pirandhu 5 vara
+        - pirandhu 6 vara
+        - pirandhu 7 vara
+        - pirandhu 8 vara
+        - poranthu 1 vara
+        - poranthu 2 vara
+        - poranthu 3 vara
+        - poranthu 4 vara
+        - poranthu 5 vara
+        - poranthu 6 vara
+        - poranthu 7 vara
+        - poranthu 8 vara
+        - porandhu 1 vara
+        - porandhu 2 vara
+        - porandhu 3 vara
+        - porandhu 4 vara
+        - porandhu 5 vara
+        - porandhu 6 vara
+        - porandhu 7 vara
+        - porandhu 8 vara
+        # "porandhu", the fourth spelling of the word for the birth.
+        - porandhu 1 vaara
+        - porandhu 2 vaara
+        - porandhu 3 vaara
+        - porandhu 4 vaara
+        - porandhu 5 vaara
+        - porandhu 6 vaara
+        - porandhu 7 vaara
+        - porandhu 8 vaara
+        - porandhu 1 naal
+        - porandhu 2 naal
+        - porandhu 3 naal
+        - porandhu 4 naal
+        - porandhu 5 naal
+        - porandhu 6 naal
+        - porandhu 7 naal
+        - porandhu 8 naal
+        - porandhu 9 naal
+        - porandhu 10 naal
+        - porandhu 11 naal
+        - porandhu 12 naal
+        - porandhu 13 naal
+        - porandhu 14 naal
+        - porandhu 15 naal
+        - porandhu 16 naal
+        - porandhu 17 naal
+        - porandhu 18 naal
+        - porandhu 19 naal
+        - porandhu 20 naal
+        - porandhu 21 naal
+        - porandhu 22 naal
+        - porandhu 23 naal
+        - porandhu 24 naal
+        - porandhu 25 naal
+        - porandhu 26 naal
+        - porandhu 27 naal
+        - porandhu 28 naal
+        - porandhu 29 naal
+        - porandhu 30 naal
+        - porandhu 31 naal
+        - porandhu 32 naal
+        - porandhu 33 naal
+        - porandhu 34 naal
+        - porandhu 35 naal
+        - porandhu 36 naal
+        - porandhu 37 naal
+        - porandhu 38 naal
+        - porandhu 39 naal
+        - porandhu 40 naal
+        - porandhu 41 naal
+        - porandhu 42 naal
+        - porandhu 43 naal
+        - porandhu 44 naal
+        - porandhu 45 naal
+        - porandhu 46 naal
+        - porandhu 47 naal
+        - porandhu 48 naal
+        - porandhu 49 naal
+        - porandhu 50 naal
+        - porandhu 51 naal
+        - porandhu 52 naal
+        - porandhu 53 naal
+        - porandhu 54 naal
+        - porandhu 55 naal
+        - porandhu 56 naal
+        - porandhu 57 naal
+        - porandhu 58 naal
+        - porandhu 59 naal
 
   # Breathing harder than usual but not yet very hard, under-5 and 65+
   # only (R5). Anyone 5 to 64 with this goes on to the pathway, which
