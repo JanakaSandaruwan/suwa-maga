@@ -341,7 +341,10 @@ void main() {
 
           // A long topic wraps onto more lines rather than being cut off.
           final third = find.textContaining('$prefix Topic three');
-          // One line of button text, in the same style as the topics.
+          // The height of the 1990 button's label in this language, in the
+          // same style as the topics. It is one line or more: a long label
+          // wraps (the Tamil one, in the test font), which only asks more
+          // of the topic.
           final line = tester
               .getSize(find.text(strings.common_call_1990_now))
               .height;
