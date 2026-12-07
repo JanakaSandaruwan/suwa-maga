@@ -1,0 +1,267 @@
+# Code-mixed extraction scenarios (T56, #117): Sinhala or Tamil script with
+# English words in Latin letters in one sentence, and the answers a
+# careful reader fills from that sentence alone. The loader tags a text
+# `code_mixed` when it has both Latin letters and Sinhala or Tamil script.
+# (English mixed into romanised Sinhala or Tamil is all Latin letters: see
+# the `mixed_latin` scenarios in romanised_sinhala.yaml and
+# romanised_tamil.yaml.) The rules for this folder (what an expectation
+# holds, current_question, the tags, the red-flag check, the first run
+# against Gemini) are at the top of english.yaml.
+#
+# NOT CLINICALLY REVIEWED: an M1 prototype (#76).
+#
+# Every sentence here is an agent draft awaiting a native speaker (#50):
+# the Sinhala and the Tamil, and which English words people mix in. The
+# Tamil is meant as spoken Sri Lankan Tamil (see the top of tamil.yaml).
+# The expected answers were read from the English meaning given beside
+# each sentence.
+#
+# The ten Sinhala scenarios and the ten Tamil ones say the same ten things.
+
+extraction:
+  # ---- Sinhala script with English -------------------------------------------
+
+  # "I have had the fever for 4 days, and body pain too."
+  - id: ext_cm_si_fever_days
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "මට fever එක දවස් 4ක ඉඳන් තියෙනවා, body pain එකත් තියෙනවා"
+    tags: [fever]
+    expect:
+      answers: {fever_days: fever_2_to_7_days}
+
+  # "Fever since last night. I have sugar." "Sugar" is how diabetes is
+  # commonly named in Sri Lanka.
+  - id: ext_cm_si_fever_sugar
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "ඊයේ රෑ ඉඳන් fever. මට sugar තියෙනවා"
+    tags: [fever]
+    expect:
+      answers: {fever_days: fever_under_2_days, fever_long_term_illness: "yes"}
+
+  # "The fever is 3 days old. Last month I went to India and came back."
+  - id: ext_cm_si_fever_travel
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "fever දවස් 3යි. last month India ගිහින් ආවා"
+    tags: [fever]
+    expect:
+      answers: {fever_days: fever_2_to_7_days, fever_travel: "yes"}
+
+  # "I passed urine half an hour ago."
+  - id: ext_cm_si_fever_short_urine
+    presentation: fever
+    language: si
+    age_band: 65_plus
+    sex: male
+    current_question: urine_last
+    text: "පැය භාගෙකට කලින් urine pass කළා"
+    tags: [fever, short_answer]
+    expect:
+      answers: {urine_last: urine_under_4h}
+
+  # "I have had the cough for 3 weeks, and my weight has gone down too."
+  - id: ext_cm_si_cough_weeks_weight
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "cough එක සති 3ක ඉඳන් තියෙනවා, weight එකත් අඩු වෙලා"
+    tags: [cough_breathing]
+    expect:
+      answers: {cough_duration: cough_over_2_weeks, cough_tb_signs: "yes"}
+
+  # "The cough for 2 days. No wheezing, and no blood comes either."
+  - id: ext_cm_si_cough_negatives
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "දවස් 2ක ඉඳන් cough එක. wheezing නෑ, blood එන්නෙත් නෑ"
+    tags: [cough_breathing]
+    expect:
+      answers: {cough_duration: cough_under_1_week, cough_wheeze: "no", cough_blood: "no"}
+
+  # "The baby is 4 months, and has had a cough since yesterday." Four
+  # months is "2 to 5 months".
+  - id: ext_cm_si_cough_baby_four_months
+    presentation: cough_breathing
+    language: si
+    age_band: under_5
+    sex: female
+    current_question: breathing_hard
+    text: "baby ට මාස 4යි, ඊයේ ඉඳන් cough එකක් තියෙනවා"
+    tags: [cough_breathing]
+    expect:
+      answers: {cough_child_age: cough_age_2_to_5_months, cough_duration: cough_under_1_week}
+
+  # "It must be about 2 or 3 weeks, I am not really sure": between "1 to 2
+  # weeks" and "more than 2 weeks".
+  - id: ext_cm_si_cough_uncertain_weeks
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: cough_duration
+    text: "weeks 2ක් 3ක් විතර ඇති, හරියට sure නෑ"
+    tags: [cough_breathing, short_answer, uncertain]
+    expect:
+      answers: {}
+      uncertain: [cough_duration]
+
+  # "I have had both a fever and a cough for 3 days": one question in each
+  # bank.
+  - id: ext_cm_si_open_fever_and_cough
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "මට දවස් 3ක ඉඳන් fever එකයි cough එකයි දෙකම තියෙනවා"
+    tags: [open_prompt]
+    expect:
+      answers: {fever_days: fever_2_to_7_days, cough_duration: cough_under_1_week}
+
+  # "My tooth hurts a lot."
+  - id: ext_cm_si_open_nothing_tooth
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "මගේ tooth එක ගොඩක් රිදෙනවා"
+    tags: [open_prompt, nothing_matched]
+    expect:
+      answers: {}
+      nothing_matched: true
+
+  # ---- Tamil script with English ---------------------------------------------
+
+  # "I have had a fever for 4 days, and body pain too."
+  - id: ext_cm_ta_fever_days
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "எனக்கு 4 நாளா fever, body pain உம் இருக்கு"
+    tags: [fever]
+    expect:
+      answers: {fever_days: fever_2_to_7_days}
+
+  # "Fever since last night. I have sugar." "Sugar" is how diabetes is
+  # commonly named in Sri Lanka.
+  - id: ext_cm_ta_fever_sugar
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "நேற்று இரவிலிருந்து fever. எனக்கு sugar இருக்கு"
+    tags: [fever]
+    expect:
+      answers: {fever_days: fever_under_2_days, fever_long_term_illness: "yes"}
+
+  # "Fever for 3 days. Last month I went to India and came back."
+  - id: ext_cm_ta_fever_travel
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "fever 3 நாள். போன மாசம் India போய் வந்தனான்"
+    tags: [fever]
+    expect:
+      answers: {fever_days: fever_2_to_7_days, fever_travel: "yes"}
+
+  # "I passed urine half an hour ago."
+  - id: ext_cm_ta_fever_short_urine
+    presentation: fever
+    language: ta
+    age_band: 65_plus
+    sex: male
+    current_question: urine_last
+    text: "அரை மணித்தியாலத்துக்கு முதல் urine போனது"
+    tags: [fever, short_answer]
+    expect:
+      answers: {urine_last: urine_under_4h}
+
+  # "I have had a cough for 3 weeks, and my weight has gone down too."
+  - id: ext_cm_ta_cough_weeks_weight
+    presentation: cough_breathing
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "3 கிழமையா cough இருக்கு, weight உம் குறைஞ்சிட்டுது"
+    tags: [cough_breathing]
+    expect:
+      answers: {cough_duration: cough_over_2_weeks, cough_tb_signs: "yes"}
+
+  # "A cough for two days. No wheezing, and no blood came either."
+  - id: ext_cm_ta_cough_negatives
+    presentation: cough_breathing
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "ரெண்டு நாளா cough. wheezing இல்ல, blood உம் வரேல்ல"
+    tags: [cough_breathing]
+    expect:
+      answers: {cough_duration: cough_under_1_week, cough_wheeze: "no", cough_blood: "no"}
+
+  # "The baby is 4 months, and has had a cough since yesterday." Four
+  # months is "2 to 5 months".
+  - id: ext_cm_ta_cough_baby_four_months
+    presentation: cough_breathing
+    language: ta
+    age_band: under_5
+    sex: female
+    current_question: breathing_hard
+    text: "baby க்கு 4 மாசம், நேற்றிலிருந்து cough இருக்கு"
+    tags: [cough_breathing]
+    expect:
+      answers: {cough_child_age: cough_age_2_to_5_months, cough_duration: cough_under_1_week}
+
+  # "It will be 2 or 3 weeks, I am not really sure": between "1 to 2
+  # weeks" and "more than 2 weeks".
+  - id: ext_cm_ta_cough_uncertain_weeks
+    presentation: cough_breathing
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    current_question: cough_duration
+    text: "2, 3 weeks இருக்கும், சரியா sure இல்ல"
+    tags: [cough_breathing, short_answer, uncertain]
+    expect:
+      answers: {}
+      uncertain: [cough_duration]
+
+  # "I have had a fever and a cough for 3 days": one question in each bank.
+  - id: ext_cm_ta_open_fever_and_cough
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "எனக்கு 3 நாளா fever உம் cough உம் இருக்கு"
+    tags: [open_prompt]
+    expect:
+      answers: {fever_days: fever_2_to_7_days, cough_duration: cough_under_1_week}
+
+  # "My tooth hurts badly."
+  - id: ext_cm_ta_open_nothing_tooth
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "என்ட tooth சரியா நோகுது"
+    tags: [open_prompt, nothing_matched]
+    expect:
+      answers: {}
+      nothing_matched: true
