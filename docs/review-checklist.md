@@ -30,8 +30,11 @@ What every PR review checks, by an agent or a person. Requirement ids refer to [
 
 ## 4. Language and accessibility
 
-- New strings exist in Sinhala, Tamil and English (L1), human-translated (L5). Layouts wrap for longer Sinhala and Tamil text.
-- In clinical content, si and ta may be agent drafts until a native speaker checks them (#50), marked as such at the top of the file; L5 stays open until then.
+- New strings exist in Sinhala, Tamil and English (L1). Layouts wrap for longer Sinhala and Tamil text.
+- L5 (safety-critical strings are human-translated) and L6 (a native-speaker clinician reviews the translations) are M1 requirements, and neither is met: no native speaker and no clinician has read any Sinhala or Tamil in the repo. Both stay open until people do (#50, #21).
+- Until then the si and ta are agent drafts, marked as such and served as written, never translated live. In clinical content the mark is at the top of the file. In the app strings it is `@@x-status` at the top of `app/lib/l10n/app_si.arb` and `app_ta.arb`, pinned by a test (`app/test/features/language/translations_test.dart`); since T57 (#124) every value there is a draft an AI tool wrote, apart from the five keys named in the next line.
+- A PR that adds an ARB key writes its si and ta drafts in the same change. No si or ta value may equal the English, apart from the five keys meant to read the same in every language (`sameInEveryLanguage` in `app/test/features/language/translations.dart`).
+- For each new or changed si or ta safety string in the ARB files (a key whose description says "Safety string", `emergency_…`, `outcome_band_…`, the disclaimers and the prototype notices), the reviewer translates it back into English and compares it with the English: nothing added, dropped, softened or raised. This is an agent's check, not a native speaker's, and does not meet L5 or L6. #50 lists what a native speaker reads first.
 - Tap targets at least 48dp (Q7); urgency shown by a word and a shape, not colour alone (Q8); one decision per screen.
 
 ## 5. Code
