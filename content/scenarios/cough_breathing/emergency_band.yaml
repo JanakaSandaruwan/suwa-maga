@@ -41,6 +41,12 @@
 #     question. The typed answer goes on the first screen, breathing_hard;
 #     the model reads no breathing answer from it, so the app asks
 #     breathing_hard again (C6).
+# The young-baby path has a third: a sentence that gives the age in a
+# wording no pattern lists (the number as a digit), with the model
+# returning the age. No rule fires, and the card is settled once the
+# screening questions are answered, with no question of the table's own.
+# It is the file's one scenario where the model returns the answer that
+# decides the emergency band.
 # Screening answers are "no", which fires no rule; at under 5 and 65 and
 # over, breathing a bit harder than usual would.
 #
@@ -358,6 +364,45 @@ assessment:
       band: emergency
       red_flag: rf_young_baby
       questions: [breathing_hard]
+
+  # Typed, Sinhala, a parent: the son is three weeks old, with the number
+  # as a digit ("සති 3යි"), and has had a cough since yesterday. The age
+  # patterns of rf_young_baby write the number as a word and none lists a
+  # digit, so no rule fires and the text reaches the model, which returns
+  # cough_child_age. The card is settled once the screening questions are
+  # answered; neither cough_stridor nor cough_child_age is asked. Kept
+  # beside the scenario above: there the rule gives the card, here the
+  # table does, on an answer the model returned.
+  # When ages in digits get patterns, this text fires rf_young_baby and
+  # the scenario moves to the red-flag card (`band: emergency`, `red_flag:
+  # rf_young_baby`, `questions: [breathing_hard]`); this path then needs
+  # another wording that the patterns leave out.
+  - id: cough_typed_si_young_baby_age_in_digits_emergency
+    presentation: cough_breathing
+    language: si
+    age_band: under_5
+    sex: male
+    text: "පුතාට සති 3යි, ඊයේ ඉඳන් කැස්ස"
+    extracted:
+      cough_child_age: cough_age_under_2_months
+      cough_duration: cough_under_1_week
+    answers:
+      breathing_hard: "no"
+      chest_pain: "no"
+      drowsy_confused: "no"
+      stiff_neck: "no"
+      fits: "no"
+      vomits_or_cannot_drink: "no"
+      cold_or_faint: "no"
+    # IITT 2020, under-12 chart, red: an infant under 8 days, or under 2
+    # months with a high or low temperature; IMCI 2014, p. 41. Over-triage,
+    # as above.
+    expect:
+      band: emergency
+      red_flag: none
+      service: etu
+      capped: false
+      questions: [breathing_hard, breathing_hard, chest_pain, drowsy_confused, stiff_neck, fits, vomits_or_cannot_drink, cold_or_faint]
 
   # ---- Chest indrawing in a child under 5 (cough_chest_indrawing_child) ---
 

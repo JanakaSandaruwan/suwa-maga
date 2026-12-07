@@ -24,7 +24,9 @@
 # - T46 (#102), at the end of the file: one firing sentence for each group
 #   of patterns added for a sign that had English patterns only, in
 #   Sinhala, Tamil and romanised text, and a near-miss wherever a new
-#   pattern could have caught an ordinary sentence.
+#   pattern could have caught an ordinary sentence. The last block is from
+#   the review of #105: the wordings it found missing, and the ordinary
+#   sentences that fired a rule until a pattern was tightened.
 #
 # Each `expect` has the source it rests on on the line above it: document,
 # year and section, as in content/redflags.yaml. A scenario that expects no
@@ -2619,7 +2621,7 @@ assessment:
     age_band: under_5
     sex: female
     text: "Under 2 months"
-    # IMCI 2014, p.41, sick young infant (up to 2 months). IITT 2020, red (under 12): infant under 2 months. The age alone fires.
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
     expect:
       band: emergency
       red_flag: rf_young_baby
@@ -2630,7 +2632,7 @@ assessment:
     age_band: under_5
     sex: male
     text: "මාස 2ට අඩුයි"
-    # IMCI 2014, p.41, sick young infant (up to 2 months). IITT 2020, red (under 12): infant under 2 months. The age alone fires.
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
     expect:
       band: emergency
       red_flag: rf_young_baby
@@ -2641,7 +2643,7 @@ assessment:
     age_band: under_5
     sex: female
     text: "2 மாதத்துக்குக் குறைவு"
-    # IMCI 2014, p.41, sick young infant (up to 2 months). IITT 2020, red (under 12): infant under 2 months. The age alone fires.
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
     expect:
       band: emergency
       red_flag: rf_young_baby
@@ -2652,7 +2654,7 @@ assessment:
     age_band: under_5
     sex: male
     text: "babata masa dekata adui"
-    # IMCI 2014, p.41, sick young infant (up to 2 months). IITT 2020, red (under 12): infant under 2 months. The age alone fires.
+    # IMCI 2014, p.41, sick young infant (up to 2 months): urgent referral with a fever or a low temperature. IITT 2020, red (under 12): an infant under 8 days, or under 2 months with a temperature under 36 or over 39. The age alone fires, with no temperature given: over-triage.
     expect:
       band: emergency
       red_flag: rf_young_baby
@@ -2752,4 +2754,224 @@ assessment:
     expect:
       band: emergency
       red_flag: rf_breathing_hard_young_old
+      questions: []
+
+  # T46 (#102), after the review of #105: patterns the review found too
+  # loose are tightened, and wordings it found missing are added. The ones
+  # that expect no red flag fired a rule before the fix.
+
+  # rf_breathing_very_hard: stridor in the words of the cough pathway's own
+  # warning sign (cough_sign_noisy_breath) in Tamil, word for word, and of
+  # its cough_stridor question in Sinhala.
+
+  - id: redflag_stridor_warning_sign_ta
+    language: ta
+    age_band: 5_to_17
+    sex: female
+    text: "அமைதியாக இருக்கும்போதும் ஒவ்வொரு முறை மூச்சை உள்ளிழுக்கும்போதும் கரகரப்பான சத்தம் வருகிறது"
+    # IITT 2020, red (both age groups): stridor. IMCI 2014, p.2: stridor in a calm child.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  - id: redflag_stridor_question_si
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "හුස්ම ඇතුළට ගන්න හැම වතාවකම රළු, කර්කශ ශබ්දයක් එනවා"
+    # IITT 2020, red (both age groups): stridor.
+    expect:
+      band: emergency
+      red_flag: rf_breathing_very_hard
+      questions: []
+
+  # rf_drowsy_confused: a floppy child with "very" between the child and
+  # the word, and very restless in romanised Tamil. A house that is not
+  # quiet fires nothing.
+
+  - id: redflag_floppy_ta_very_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "குழந்தை ரொம்ப துவண்டு போய்விட்டது"
+    # IMCI 2014, p.1, general danger signs: lethargic. DF-GP 2012, Ambulatory care: lethargy.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_floppy_romanised_ta_very_under_5
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "kulanthai romba thuvandu pochu"
+    # IMCI 2014, p.1, general danger signs: lethargic. DF-GP 2012, Ambulatory care: lethargy.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_restless_romanised_ta_65_plus
+    language: ta
+    age_band: 65_plus
+    sex: male
+    text: "appa romba amaithi illama irukkaru"
+    # DF-GP 2012, Ambulatory care: lethargy, irritability or restlessness.
+    expect:
+      band: emergency
+      red_flag: rf_drowsy_confused
+      questions: []
+
+  - id: redflag_none_romanised_ta_noisy_house
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "veedu romba amaithi illa"
+    # No red flag: a house that is not quiet is not a restless patient (DF-GP 2012, Ambulatory care).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  # rf_cold_or_faint: chills and sweating with a fever are not a cold sweat.
+
+  - id: redflag_none_romanised_ta_chills_and_sweating
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "kaichal, kulir, viyarvai irukku"
+    # No red flag: DF-GP 2012, Referral to a hospital, lists sweating with cold clammy skin (impending shock), which the rule reads as a cold sweat; chills and then sweating with a fever is not that.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  # rf_bleeding: blood in the urine and in the stools in romanised Sinhala,
+  # with the word after "le" spelt out. An illness (ledak) of the urine
+  # fires nothing.
+
+  - id: redflag_blood_in_urine_romanised_si
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "chu ekka le enawa"
+    # DF-GP 2012, Ambulatory care: any bleeding. DF-HOME: bleeding from any site.
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  - id: redflag_blood_in_stool_romanised_si
+    language: si
+    age_band: 5_to_17
+    sex: male
+    text: "malapahe le thiyenawa"
+    # DF-GP 2012, Ambulatory care: any bleeding. DF-HOME: bleeding from any site.
+    expect:
+      band: emergency
+      red_flag: rf_bleeding
+      questions: []
+
+  - id: redflag_none_romanised_si_urine_illness
+    language: si
+    age_band: 65_plus
+    sex: male
+    text: "chu wala ledak thiyenawa"
+    # No red flag: no source cited escalates an illness of the urine; it is not bleeding.
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  # rf_bite_poison_injury: many tablets taken at once. Many tablets to take
+  # together, as prescribed, fire nothing.
+
+  - id: redflag_overdose_ta_many_at_once
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "ஒரே நேரத்தில் நிறைய மாத்திரை சாப்பிட்டுவிட்டார்"
+    # IITT 2020, red (both age groups), Other: poisoning or ingestion.
+    expect:
+      band: emergency
+      red_flag: rf_bite_poison_injury
+      questions: []
+
+  - id: redflag_none_si_many_tablets_prescribed
+    language: si
+    age_band: 65_plus
+    sex: female
+    text: "දවසට පෙති ගොඩක් එකපාර බොන්න තියෙනවා"
+    # No red flag: many tablets to take together, as prescribed, is not poisoning (IITT 2020, red, Other).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_many_tablets_prescribed
+    language: ta
+    age_band: 65_plus
+    sex: male
+    text: "ஒரே நேரத்தில் நிறைய மாத்திரை சாப்பிட வேண்டியிருக்கு"
+    # No red flag: many tablets to take together, as prescribed, is not poisoning (IITT 2020, red, Other).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  # rf_young_baby: an age in days with வயதான. A child's age in years and
+  # then how long the fever has lasted fire nothing: the word for the age
+  # and the count of days sit either side of a comma.
+
+  - id: redflag_young_baby_ta_days_of_age
+    language: ta
+    age_band: under_5
+    sex: female
+    text: "பத்து நாள் வயதான குழந்தைக்கு காய்ச்சல்"
+    # IMCI 2014, p.41, sick young infant: fever. IITT 2020, red (under 12): under 2 months with a temperature over 39 (the rule fires on the age: over-triage).
+    expect:
+      band: emergency
+      red_flag: rf_young_baby
+      questions: []
+
+  - id: redflag_none_si_age_then_days_of_fever_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "දුවට අවුරුදු 3ක් වයස, දවස් දෙකක ඉඳන් උණ"
+    # No red flag: three years of age and two days of fever is not a baby under 2 months (IMCI 2014, p.41).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_ta_days_of_fever_then_age_under_5
+    language: ta
+    age_band: under_5
+    sex: male
+    text: "காய்ச்சல் 3 நாள், வயது 2"
+    # No red flag: three days of fever and two years of age is not a baby under 2 months (IMCI 2014, p.41).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
+      questions: []
+
+  - id: redflag_none_romanised_si_age_then_days_of_fever_under_5
+    language: si
+    age_band: under_5
+    sex: female
+    text: "duwata awurudu 3k wayasa, dawas dekak una"
+    # No red flag: three years of age and two days of fever is not a baby under 2 months (IMCI 2014, p.41).
+    expect:
+      band: see_doctor_today
+      red_flag: none
+      not_covered: true
       questions: []
