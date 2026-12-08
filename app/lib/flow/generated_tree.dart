@@ -1,6 +1,7 @@
 import '../core/contracts/contracts.dart';
 import '../gemini/generated_presentation.dart';
 import '../gemini/generated_table.dart';
+import '../generated/generated_table_evaluator.dart';
 
 /// A Gemini-written table made ready for one interview (#161): the
 /// presentation the screens and the card builder read, and the engine that
@@ -29,8 +30,14 @@ class GeneratedTree {
   /// [label] is what the check screen's "Main problem" line shows: app text,
   /// never the model's.
   ///
-  /// Throws when the content gives it nothing to work with, such as a blank
-  /// not-covered service. The flow treats that like any other failure: the
+  /// The evaluator (`GeneratedTableEvaluator`, #169) asks the screening
+  /// questions first and then Gemini's, with no question cap, gives the
+  /// emergency band only when an answer supports an emergency-band cause,
+  /// and otherwise never less than its floor.
+  ///
+  /// Throws [ArgumentError] when the content gives the conversion nothing to
+  /// work with, such as a blank not-covered service, or when the evaluator
+  /// refuses the table. The flow treats that like any other failure: the
   /// not-covered card.
   factory GeneratedTree.from(
     GeneratedTable table, {
@@ -58,10 +65,9 @@ class GeneratedTree {
       showPossibleCauses: true,
       aiWritten: true,
     );
-    // The evaluator of #169 (PR #177) is not on main yet: wired in when it is.
-    throw UnsupportedError(
-      'No evaluator for ${presentation.id} yet (#169), '
-      'floor ${notCovered.band.json}',
+    return GeneratedTree._(
+      presentation,
+      GeneratedTableEvaluator(presentation, floor: notCovered.band),
     );
   }
 
