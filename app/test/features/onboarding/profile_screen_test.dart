@@ -6,6 +6,7 @@ import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/assessment/home_screen.dart';
 import 'package:suwa_maga/features/emergency/call_1990_button.dart';
 import 'package:suwa_maga/features/onboarding/profile_screen.dart';
+import 'package:suwa_maga/l10n/gen/app_localizations.dart';
 
 import '../../fakes/fakes.dart';
 import 'onboarding_test_support.dart';
@@ -252,5 +253,131 @@ void main() {
       expect(find.text('Sunil Perera'), findsOneWidget);
       expect(store.profile!.name, 'Sunil Perera');
     });
+  });
+
+  // The Sinhala and Tamil strings run longer than the English (L1). Every
+  // step and every message of the profile, on a small phone (Q5), at normal
+  // and at double text size. The text is drawn in the test font, one square
+  // an em wide per character, so the lines here are longer than a phone's;
+  // language/real_font_fit_test.dart measures the title and the button
+  // labels in the bundled fonts.
+  group('layout in Sinhala and Tamil (L1, Q5)', () {
+    for (final language in [AppLanguage.si, AppLanguage.ta]) {
+      final strings = lookupAppLocalizations(Locale(language.code));
+      for (final textScale in [1.0, 2.0]) {
+        final setting = '${language.name} at 360x640, text at ${textScale}x';
+
+        testWidgets('a new profile\'s four questions, and what each says '
+            'when its answer is missing or wrong, fit ($setting)', (
+          tester,
+        ) async {
+          usePhone(tester, textScale: textScale);
+          final store = InMemoryProfileStore();
+          await launch(
+            tester,
+            onboarding: fakeOnboarding(signedIn: signedIn, profiles: store),
+            languages: InMemoryLanguageStore(language),
+          );
+          expect(find.byType(ProfileScreen), findsOneWidget);
+          expect(find.text(strings.profile_title), findsOneWidget);
+          // E1: the full-width 1990 button, above every step.
+          expect(find.text(strings.common_call_1990_now), findsOneWidget);
+
+          // The name, first left empty.
+          await scrollTo(tester, find.text(strings.profile_name_title));
+          await scrollTo(tester, find.text(strings.profile_stays_on_phone));
+          await expectFitsPhone(tester, reason: 'name');
+          await scrollToAndTap(tester, strings.profile_next);
+          await scrollTo(tester, find.text(strings.profile_name_missing));
+          await expectFitsPhone(tester, reason: 'name missing');
+          await scrollToAndType(tester, 'Kamala Wijesinghe');
+          await scrollToAndTap(tester, strings.profile_next);
+
+          // The year of birth, first one the app does not accept.
+          await scrollTo(tester, find.text(strings.profile_birth_year_title));
+          await expectFitsPhone(tester, reason: 'year of birth');
+          await scrollToAndType(tester, '1800');
+          await scrollToAndTap(tester, strings.profile_next);
+          await scrollTo(
+            tester,
+            find.text(
+              strings.profile_birth_year_invalid(
+                '${thisYear - 120}',
+                '$thisYear',
+              ),
+            ),
+          );
+          await expectFitsPhone(tester, reason: 'year of birth not accepted');
+          await scrollTo(tester, find.text(strings.common_back));
+          await scrollToAndType(tester, '${thisYear - 30}');
+          await scrollToAndTap(tester, strings.profile_next);
+
+          // Female or male.
+          await scrollTo(tester, find.text(strings.profile_sex_title));
+          await scrollTo(tester, find.text(strings.profile_male));
+          await expectFitsPhone(tester, reason: 'sex');
+          await scrollToAndTap(tester, strings.profile_female);
+
+          // Pregnant, asked of a woman of 30.
+          await scrollTo(tester, find.text(strings.profile_pregnant_title));
+          await scrollTo(tester, find.text(strings.profile_no));
+          await expectFitsPhone(tester, reason: 'pregnant');
+          await scrollToAndTap(tester, strings.profile_yes);
+
+          expect(find.byType(HomeScreen), findsOneWidget);
+          expect(store.profile!.name, 'Kamala Wijesinghe');
+          expect(store.profile!.pregnant, isTrue);
+        });
+
+        testWidgets('the saved profile, opened over home beside a back '
+            'arrow, and one answer being changed fit ($setting)', (
+          tester,
+        ) async {
+          usePhone(tester, textScale: textScale);
+          // Four lines: a woman of 30 has the pregnancy line too. It cannot
+          // save, to draw that message as well.
+          final store = BrokenProfileStore()
+            ..profile = Profile(
+              name: 'Kamala Wijesinghe',
+              birthYear: thisYear - 30,
+              sex: Sex.female,
+              pregnant: false,
+            );
+          await launch(
+            tester,
+            onboarding: fakeOnboarding(signedIn: signedIn, profiles: store),
+            languages: InMemoryLanguageStore(language),
+          );
+          GoRouter.of(tester.element(find.byType(HomeScreen))).push('/profile');
+          await tester.pumpAndSettle();
+          expect(find.byType(ProfileScreen), findsOneWidget);
+
+          // The title is in the app bar, beside the back arrow and the
+          // language button, and again as the heading of the summary.
+          expect(find.byType(BackButton), findsOneWidget);
+          expect(find.text(strings.profile_title), findsNWidgets(2));
+          expect(find.text(strings.profile_edit_hint), findsOneWidget);
+          for (final label in [
+            strings.profile_row_name,
+            strings.profile_row_birth_year,
+            strings.profile_row_sex,
+            strings.profile_row_pregnant,
+            strings.profile_done,
+          ]) {
+            await scrollTo(tester, find.text(label));
+          }
+          await expectFitsPhone(tester, reason: 'summary');
+
+          // One answer being changed: Save, and Back under it.
+          await scrollToAndTap(tester, strings.profile_row_name);
+          await scrollTo(tester, find.text(strings.profile_name_title));
+          await scrollTo(tester, find.text(strings.common_back));
+          await expectFitsPhone(tester, reason: 'changing the name');
+          await scrollToAndTap(tester, strings.profile_save);
+          await scrollTo(tester, find.text(strings.profile_save_failed));
+          await expectFitsPhone(tester, reason: 'could not be saved');
+        });
+      }
+    }
   });
 }

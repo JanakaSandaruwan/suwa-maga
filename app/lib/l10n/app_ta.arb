@@ -1,7 +1,7 @@
 {
   "@@locale": "ta",
   "@@x-status": "Agent draft: every value is a draft written by an AI tool, not checked by a native speaker or a clinician. L5 (human translation of the safety strings) and L6 (a native-speaker clinician's review) are open; #50 is the human translation and check of these drafts. Five keys are meant to read the same in every language and are not drafts: common_app_name, common_call_1990, language_english, language_sinhala, language_tamil (sameInEveryLanguage in test/features/language/translations.dart). A value equal to app_en.arb is an English copy still to draft: list any from app/ with: dart run test/features/language/translations.dart. Keys must match app_en.arb (L1).",
-  "assessment_cancel": "இரத்துச் செய்யுங்கள்",
+  "assessment_cancel": "இரத்து",
   "assessment_change_prompt": "நீங்கள் மாற்ற விரும்பும் வரியை அழுத்துங்கள்.",
   "assessment_describe_title": "உங்களுக்கு எப்படி இருக்கிறது என்பதை உங்கள் சொந்த வார்த்தைகளில் எங்களிடம் சொல்லுங்கள்",
   "assessment_done": "முடிந்தது",
@@ -39,7 +39,7 @@
   "auth_send_code": "குறியீட்டை அனுப்புங்கள்",
   "auth_title": "உள்நுழையுங்கள்",
   "check_also_told_us": "மேலும் எங்களிடம் சொன்னவை",
-  "check_change": "இல்லை, நான் ஏதாவது மாற்ற வேண்டும்",
+  "check_change": "இல்லை, ஏதாவது மாற்ற வேண்டும்",
   "check_confirm": "ஆம், அது சரி",
   "check_from_profile": "உங்கள் சுயவிவரத்திலிருந்து",
   "check_main_problem": "முக்கிய பிரச்சினை",

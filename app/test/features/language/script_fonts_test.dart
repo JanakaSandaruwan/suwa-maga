@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:suwa_maga/app/theme.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/language/language_screen.dart';
-import 'package:yaml/yaml.dart';
 
+import 'bundled_fonts.dart';
 import 'translations.dart' as translations;
 
 /// The characters a TrueType or OpenType font has a glyph for, read from its
@@ -78,16 +78,6 @@ class FontCoverage {
     }
     return 0;
   }
-}
-
-/// The font files `pubspec.yaml` bundles for [family].
-List<String> bundledFiles(String family) {
-  final pubspec = loadYaml(File('pubspec.yaml').readAsStringSync()) as Map;
-  final fonts = (pubspec['flutter'] as Map)['fonts'] as List;
-  final entry = fonts.cast<Map>().singleWhere((f) => f['family'] == family);
-  return [
-    for (final f in entry['fonts'] as List) (f as Map)['asset'] as String,
-  ];
 }
 
 void main() {
