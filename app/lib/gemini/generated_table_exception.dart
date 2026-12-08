@@ -57,6 +57,10 @@ enum GeneratedTableFault {
   /// A text holds a number with a dose unit.
   dose,
 
+  /// A text holds seven or more digits in a row: a phone number, or another
+  /// number no table needs.
+  longNumber,
+
   /// A text holds a term or pattern from the banned lists (D3).
   bannedTerm,
 

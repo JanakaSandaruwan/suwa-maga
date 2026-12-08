@@ -135,7 +135,10 @@ final class GeneratedEvidence {
 ///      nothing shaped like a web address (letters or digits, a dot, two or
 ///      more letters). This also rejects a sentence with no space after its
 ///      full stop, which is the safe side;
-///    - no number with a dose unit, such as "500mg", "2 tablets", "5 ml";
+///    - no run of seven or more digits, a space or hyphen between two digits
+///      counted in the run, so no phone number;
+///    - no number with a dose unit, abbreviated or written out, such as
+///      "500mg", "2 tablets", "5 millilitres" or "3 cups";
 ///    - only characters of [language]'s script, digits, spaces and common
 ///      punctuation, and in Sinhala and Tamil only well-formed letters and
 ///      signs: [scriptFault] has the rule. A letter of any other script, an
@@ -534,6 +537,12 @@ class _Parser {
         '$where holds something shaped like a web address',
       );
     }
+    if (_longNumber.hasMatch(json)) {
+      throw _fail(
+        GeneratedTableFault.longNumber,
+        '$where holds a number of seven or more digits',
+      );
+    }
     if (_dose.hasMatch(json)) {
       throw _fail(
         GeneratedTableFault.dose,
@@ -581,10 +590,21 @@ final _link = RegExp(
   caseSensitive: false,
 );
 
-/// A digit, then a unit a dose is counted in, as a whole word.
+/// Seven or more digits in a row, with a single space, hyphen or en dash
+/// between two digits counted in the row: a phone number, which no directory
+/// row gave (D5), or a number no table needs. "1990", "38°C" and "100-120"
+/// are shorter.
+final _longNumber = RegExp(r'\d(?:[ \-\u{2013}]?\d){6,}', unicode: true);
+
+/// A digit, then a unit a dose is counted in, as a whole word: the
+/// abbreviations, the units written out, their plurals and both spellings.
 final _dose = RegExp(
-  r'\d\s*(?:mg|mcg|µg|g|ml|l|litres?|liters?|cc|iu|units?|tablets?|tabs?|'
-  r'capsules?|caps?|pills?|drops?|puffs?|sachets?|teaspoons?|tsp|'
-  r'tablespoons?|tbsp|spoons?|doses?)\b',
+  r'\d\s*(?:'
+  r'mgs?|mcgs?|µg|milligrams?|micrograms?|grams?|gms?|g|'
+  r'mls?|millilit(?:re|er)s?|lit(?:re|er)s?|l|cc|iu|units?|'
+  r'tablets?|tabs?|capsules?|caps?|pills?|drops?|puffs?|sachets?|'
+  r'teaspoons?|teaspoonfuls?|tsps?|tablespoons?|tablespoonfuls?|tbsps?|'
+  r'spoons?|spoonfuls?|cups?|glass(?:es)?|doses?'
+  r')\b',
   caseSensitive: false,
 );

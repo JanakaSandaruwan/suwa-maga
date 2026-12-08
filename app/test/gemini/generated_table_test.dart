@@ -841,6 +841,25 @@ void main() {
         '2 doses',
         '2 litres',
         '1.5 l',
+        // The units written out, plurals and both spellings.
+        '500 milligrams',
+        '1 milligram',
+        '100 micrograms',
+        '2 grams',
+        '5 gm',
+        '250 mgs',
+        '10 mls',
+        '5 millilitres',
+        '5 milliliters',
+        '1 liter',
+        '2 spoonfuls',
+        '1 teaspoonful',
+        '2 tablespoons',
+        '3 cups',
+        '1 Cup',
+        '2 glasses',
+        '1 glass',
+        '2 sachets',
       ]) {
         expectRejectedEverywhere(text, GeneratedTableFault.dose);
       }
@@ -851,8 +870,43 @@ void main() {
       );
     });
 
+    test('a phone number or another long number, in every kind of '
+        'field', () {
+      for (final text in [
+        'call 0771234567',
+        'call +94 77 123 4567',
+        'tel:0771234567',
+        '077-123-4567',
+        '011 2 691 111',
+        'ring 077\u{2013}1234567',
+        'code 1234567',
+      ]) {
+        expectRejectedEverywhere(text, GeneratedTableFault.longNumber);
+      }
+      expectRejectedEverywhere(
+        'අමතන්න 0771234567',
+        GeneratedTableFault.longNumber,
+        language: AppLanguage.si,
+      );
+    });
+
+    test('but takes the numbers a question needs', () {
+      for (final text in [
+        'Did you call 1990?',
+        'Is your temperature above 38°C?',
+        'Is your pulse 100-120 a minute?',
+        'Is it 120/80 or 140/90?',
+        'Were you born before 1960, or after 2000?',
+        'More than 3 days, 2 nights and 10 hours?',
+        'Is it 6 digits: 123456?',
+      ]) {
+        expectAccepted(text);
+      }
+    });
+
     test('but takes a number that is no dose', () {
       for (final text in [
+        'Are there 2 cupboards and 3 glassy marks?',
         'Has the pain lasted more than 3 days?',
         'Is your temperature above 38°C?',
         'Have you fallen in the last 2 weeks?',
