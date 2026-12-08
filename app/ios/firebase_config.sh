@@ -1,7 +1,7 @@
 #!/bin/sh
 # The "Firebase Config" build phase of the Runner target runs this on every
 # build. It puts this machine's GoogleService-Info.plist into the app and
-# registers the URL schemes sign-in needs, which it reads from that file.
+# registers the URL schemes sign-in needs, which it works out from that file.
 #
 # The file holds an API key and identifies the Firebase project, so it is
 # git-ignored, every machine supplies its own copy, and nothing from it is
@@ -10,30 +10,93 @@
 # typed or spoken answers, while the 1990 button, the emergency card, the
 # tips and button-only assessments work (E1, E2, Q3).
 #
-# iOS comes back to the app from a sign-in page through a URL scheme, and
-# Firebase Auth stops the app if the scheme it needs is not registered:
-#   - phone sign-in, when it shows its reCAPTCHA page: the app id as a scheme,
-#     "app-" and then GOOGLE_APP_ID with each ":" turned into "-";
-#   - Google sign-in: REVERSED_CLIENT_ID. The file has it only once Google
-#     sign-in is on in the Firebase console, so a newer copy of the file is
-#     all that is needed then. Until then this prints a warning: the app
-#     still offers Google on its sign-in screen, and tapping it is expected
-#     to end the app (#142).
+# iOS comes back to the app from a sign-in page through a URL scheme, and the
+# SDK that opens the page ends the app if the scheme it needs is not
+# registered:
+#   - phone sign-in, when Firebase Auth shows its reCAPTCHA page: the app id
+#     as a scheme, "app-" and then GOOGLE_APP_ID with each ":" turned into
+#     "-";
+#   - Google sign-in: CLIENT_ID with its dot-separated parts in reverse order,
+#     in lower case. The Google SDK works that scheme out from the client id
+#     itself (GoogleSignIn-iOS 10.1.0, GIDSignInCallbackSchemes.m:62-67),
+#     looks for it among the app's URL schemes, lower-cased too (35-46,
+#     78-83), and when it is not there raises an exception that nothing in
+#     the app can catch (GIDSignIn.m:791-801). It never reads
+#     REVERSED_CLIENT_ID, which is that same scheme written out in the file.
+#
+# So for Google sign-in this script keeps one rule (E1, #150): no run leaves
+# a file that has a CLIENT_ID in the app without that scheme registered.
+#   - With a CLIENT_ID, it registers the scheme it works out from CLIENT_ID,
+#     the way the SDK does. REVERSED_CLIENT_ID is only checked against it. If
+#     it is there and is not that scheme, the file's two keys disagree, one
+#     of them is wrong, and the build stops. If it is not there, the build
+#     goes on and says so.
+#   - With no CLIENT_ID, it registers nothing for Google and prints a
+#     warning. The sign-in screen still offers Google, and a tap on it shows
+#     the "not working right now" message while the app keeps running: the
+#     app looks for the client id before it calls the SDK (#142, PR #151).
+#     That is shown by unit tests, not on a phone. A REVERSED_CLIENT_ID with
+#     no CLIENT_ID is the same disagreement as above, and stops the build.
+#   - The Firebase console is expected to write both keys once Google sign-in
+#     is on and neither before, so a newer copy of the file is all that is
+#     needed then. Nobody has confirmed that, and nothing here relies on it.
+#
+# firebase_config_test.sh, beside this file, runs this script on made-up
+# files. Run it on a Mac after any change here: CI runs on Linux, where
+# there is no PlistBuddy, so nothing else runs it.
 set -eu
+
+# Patterns and letter case by byte, whatever locale the build runs in. In a
+# UTF-8 locale "[a-z]" also matches accented letters, which a URL scheme
+# cannot have and which the SDK would lower-case differently from tr.
+LC_ALL=C
+export LC_ALL
 
 config="${SRCROOT}/Runner/GoogleService-Info.plist"
 app="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
 info="${TARGET_BUILD_DIR}/${INFOPLIST_PATH}"
 # Marks the URL type this script adds, so it never touches another one.
 url_type="lk.suwamaga.firebase-sign-in"
+newline='
+'
 
 plist() {
   /usr/libexec/PlistBuddy -c "$1" "$2"
 }
 
+# Sets $value to the string at key $1 of the config, whole, or to nothing
+# when the key is not there. Whole means with a line break it ends in, which
+# "$(...)" alone would drop: the SDKs read the value as it is, so a scheme
+# made from a trimmed one is not the scheme they look for. Stops the build
+# when the value is not a string: the Google Sign-In plugin takes such a
+# client id for none (GoogleSignInPlugin.swift:327-333).
+read_string() {
+  value=""
+  plist "Print :$1" "$config" >/dev/null 2>&1 || return 0
+  if [ "$(/usr/bin/plutil -type "$1" "$config" 2>/dev/null || true)" != "string" ]; then
+    echo "error: ios/Runner/GoogleService-Info.plist: $1 is not a string, so this is not a config file as the Firebase console writes it. Get the file again (docs/architecture.md, One-time setup)."
+    exit 1
+  fi
+  value="$(plist "Print :$1" "$config" && printf x)"
+  value="${value%x}"
+  value="${value%"$newline"}"
+}
+
+lower_case() {
+  printf '%s' "$1" | tr 'A-Z' 'a-z'
+}
+
+keys_disagree() {
+  echo "error: ios/Runner/GoogleService-Info.plist: CLIENT_ID and REVERSED_CLIENT_ID disagree. REVERSED_CLIENT_ID has to be CLIENT_ID with its dot-separated parts in reverse order, and it is not, so one of the two is wrong and the file is not put into the app. Get the file again (docs/architecture.md, One-time setup)."
+  exit 1
+}
+
 # Take out what an earlier build put in. Xcode writes the built Info.plist
 # again only when its source changes, so a second build finds the first
 # one's URL type still there, and the config may have gone or changed since.
+# The file goes first and comes back last (below), so that a run that stops
+# part-way never leaves it in the app without its URL schemes.
+rm -f "${app}/GoogleService-Info.plist"
 index=0
 while plist "Print :CFBundleURLTypes:${index}" "$info" >/dev/null 2>&1; do
   name="$(plist "Print :CFBundleURLTypes:${index}:CFBundleURLName" "$info" 2>/dev/null || true)"
@@ -46,7 +109,6 @@ done
 if [ "$index" -eq 0 ] && plist "Print :CFBundleURLTypes" "$info" >/dev/null 2>&1; then
   plist "Delete :CFBundleURLTypes" "$info"
 fi
-rm -f "${app}/GoogleService-Info.plist"
 
 if [ ! -f "$config" ]; then
   echo "warning: no ios/Runner/GoogleService-Info.plist, so this build has no Firebase. docs/architecture.md, One-time setup, says how to get the file."
@@ -59,22 +121,54 @@ if ! app_id="$(plist "Print :GOOGLE_APP_ID" "$config" 2>/dev/null)"; then
   exit 1
 fi
 phone_scheme="app-$(printf '%s' "$app_id" | tr ':' '-')"
-google_scheme="$(plist "Print :REVERSED_CLIENT_ID" "$config" 2>/dev/null || true)"
+case "$phone_scheme" in
+  *[!A-Za-z0-9.+-]*)
+    echo "error: ios/Runner/GoogleService-Info.plist gives a URL scheme with a character a scheme cannot have. Get the file again (docs/architecture.md, One-time setup)."
+    exit 1
+    ;;
+esac
 
-for scheme in "$phone_scheme" "$google_scheme"; do
-  case "$scheme" in
+read_string CLIENT_ID
+client_id="$value"
+read_string REVERSED_CLIENT_ID
+reversed_client_id="$value"
+
+# The scheme the Google SDK will look for: CLIENT_ID split at each ".", the
+# parts in reverse order, joined with "." again, in lower case
+# (GIDSignInCallbackSchemes.m:62-67). An empty part stays an empty part, as
+# it does there. An empty CLIENT_ID counts as none, as it does for the app
+# (firebase_auth_service.dart, _hasGoogleClientId).
+google_scheme=""
+if [ -n "$client_id" ]; then
+  case "$client_id" in
     *[!A-Za-z0-9.+-]*)
-      echo "error: ios/Runner/GoogleService-Info.plist gives a URL scheme with a character a scheme cannot have. Get the file again (docs/architecture.md, One-time setup)."
+      echo "error: ios/Runner/GoogleService-Info.plist: CLIENT_ID has a character a URL scheme cannot have (a space or a line break counts), so the scheme Google sign-in looks for, which REVERSED_CLIENT_ID is meant to hold, cannot be registered. Get the file again (docs/architecture.md, One-time setup)."
       exit 1
       ;;
   esac
-done
-
-if [ -z "$google_scheme" ]; then
-  echo "warning: ios/Runner/GoogleService-Info.plist has no REVERSED_CLIENT_ID, so Google sign-in is not on for this Firebase project yet. Do not tap Google on the sign-in screen of this build: it is expected to end the app (#142). Once Google sign-in is on, get the file again (docs/architecture.md, One-time setup)."
+  rest="$client_id"
+  while :; do
+    case "$rest" in
+      *.*)
+        google_scheme=".${rest%%.*}${google_scheme}"
+        rest="${rest#*.}"
+        ;;
+      *)
+        google_scheme="${rest}${google_scheme}"
+        break
+        ;;
+    esac
+  done
+  google_scheme="$(lower_case "$google_scheme")"
 fi
 
-cp "$config" "${app}/GoogleService-Info.plist"
+# REVERSED_CLIENT_ID, when it is there, has to be that scheme. Letter case
+# aside, as the SDK compares schemes (GIDSignInCallbackSchemes.m:42, 66).
+case "$reversed_client_id" in
+  "") ;;
+  *[!A-Za-z0-9.+-]*) keys_disagree ;;
+  *) [ "$(lower_case "$reversed_client_id")" = "$google_scheme" ] || keys_disagree ;;
+esac
 
 plist "Print :CFBundleURLTypes" "$info" >/dev/null 2>&1 ||
   plist "Add :CFBundleURLTypes array" "$info"
@@ -87,3 +181,12 @@ for scheme in "$phone_scheme" "$google_scheme"; do
     plist "Add :CFBundleURLTypes:0:CFBundleURLSchemes: string ${scheme}" "$info"
   fi
 done
+
+# Last, once its schemes are registered: see "Take out" above.
+cp "$config" "${app}/GoogleService-Info.plist"
+
+if [ -z "$google_scheme" ]; then
+  echo 'warning: ios/Runner/GoogleService-Info.plist has no CLIENT_ID, so this build has no Google sign-in. Its sign-in screen still offers Google: a tap on it shows the "not working right now" message and the app keeps running (#142; shown by unit tests, not on a phone). Sign in by mobile number. Once Google sign-in is on in the Firebase console, get the file again (docs/architecture.md, One-time setup).'
+elif [ -z "$reversed_client_id" ]; then
+  echo "note: ios/Runner/GoogleService-Info.plist has a CLIENT_ID and no REVERSED_CLIENT_ID. The URL scheme Google sign-in looks for was worked out from CLIENT_ID, the way the Google SDK works it out, and is registered, so the build goes on."
+fi
