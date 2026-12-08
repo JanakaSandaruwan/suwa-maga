@@ -9,8 +9,10 @@ import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/assessment/assessment_layout.dart';
 import 'package:suwa_maga/features/assessment/assessment_models.dart';
 import 'package:suwa_maga/features/assessment/question_screen.dart';
+import 'package:suwa_maga/features/assessment/voice_input.dart';
 import 'package:suwa_maga/features/assessment/voice_recorder.dart';
 import 'package:suwa_maga/features/emergency/call_1990_button.dart';
+import 'package:suwa_maga/l10n/gen/app_localizations.dart';
 
 import 'assessment_test_support.dart';
 
@@ -608,6 +610,120 @@ void main() {
       );
       expect(tester.getRect(find.byType(TextField)).bottom, body.bottom - 20);
     });
+
+    // The recording row is the narrowest place on the screen: "Listening"
+    // over Cancel beside Done, each button half the panel. The text is drawn
+    // in the test font, one square an em wide per character, so a label can
+    // take more lines here than on a phone; language/real_font_fit_test.dart
+    // measures the two labels in the bundled fonts.
+    for (final language in [AppLanguage.si, AppLanguage.ta]) {
+      final strings = lookupAppLocalizations(Locale(language.code));
+      for (final textScale in [1.0, 2.0]) {
+        testWidgets('the recording row, "Listening" over Cancel beside Done, '
+            'fits (${language.name} at 360x640, text at ${textScale}x)', (
+          tester,
+        ) async {
+          tester.platformDispatcher.textScaleFactorTestValue = textScale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          final root = tempRoot();
+          await pumpAssessment(
+            tester,
+            QuestionView(
+              model: calls.model(days, back: true),
+              recorder: VoiceClipRecorder(
+                microphone: FakeMicrophone(bytes: [4, 2]),
+                tempRoot: root,
+              ),
+            ),
+            language: language,
+            size: phone,
+          );
+          expect(tester.takeException(), isNull);
+
+          // The microphone is under the answers and the warning sign.
+          final speak = find.byTooltip(strings.assessment_speak);
+          await tester.ensureVisible(speak);
+          await tester.pumpAndSettle();
+          await tester.tap(speak);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(leftIn(root), isNotEmpty, reason: 'recording');
+
+          scroll(tester).jumpTo(scroll(tester).maxScrollExtent);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+
+          Finder button(String label) => find.ancestor(
+            of: find.text(label),
+            matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+          );
+          final panel = tester.getRect(find.byType(VoicePanel));
+          final listening = tester.getRect(
+            find.text(strings.assessment_listening),
+          );
+          final cancel = tester.getRect(button(strings.assessment_cancel));
+          final done = tester.getRect(button(strings.assessment_done));
+
+          // Inside the panel, and the panel inside the screen's width: the
+          // line that says what Done does, then the two buttons side by
+          // side, each half the row and whole on screen.
+          expect(panel.left, greaterThanOrEqualTo(0));
+          expect(panel.right, lessThanOrEqualTo(phone.width));
+          for (final rect in [listening, cancel, done]) {
+            expect(rect.left, greaterThan(panel.left));
+            expect(rect.right, lessThan(panel.right));
+            expect(rect.bottom, lessThan(panel.bottom));
+          }
+          expect(listening.bottom, lessThanOrEqualTo(cancel.top));
+          expect(cancel.top, done.top);
+          expect(cancel.right, lessThan(done.left));
+          expect(cancel.width, moreOrLessEquals(done.width));
+          for (final rect in [cancel, done]) {
+            expect(rect.top, greaterThanOrEqualTo(0));
+            expect(rect.bottom, lessThanOrEqualTo(phone.height));
+            expect(rect.height, greaterThanOrEqualTo(48), reason: 'Q7');
+          }
+          // Each label is whole inside its button, however many lines it
+          // takes.
+          for (final label in [
+            strings.assessment_cancel,
+            strings.assessment_done,
+          ]) {
+            final text = tester.getRect(find.text(label));
+            final around = tester.getRect(button(label));
+            expect(text.left, greaterThanOrEqualTo(around.left), reason: label);
+            expect(text.right, lessThanOrEqualTo(around.right), reason: label);
+            expect(text.top, greaterThanOrEqualTo(around.top), reason: label);
+            expect(
+              text.bottom,
+              lessThanOrEqualTo(around.bottom),
+              reason: label,
+            );
+          }
+          expectTapTargets(tester);
+          expectScriptFonts(tester);
+
+          // Both buttons work at this size.
+          await tester.tap(find.text(strings.assessment_done));
+          await tester.pumpAndSettle();
+          expect(calls.spoken.single.audio, [4, 2]);
+          expect(find.byType(VoicePanel), findsNothing);
+
+          await tester.ensureVisible(speak);
+          await tester.pumpAndSettle();
+          await tester.tap(speak);
+          await tester.pumpAndSettle();
+          scroll(tester).jumpTo(scroll(tester).maxScrollExtent);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(strings.assessment_cancel));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(calls.spoken, hasLength(1), reason: 'nothing more was sent');
+          expect(find.byType(VoicePanel), findsNothing);
+          expect(leftIn(root), isEmpty);
+        });
+      }
+    }
   });
 
   testWidgets('tap targets are at least 48dp (Q7)', (tester) async {
