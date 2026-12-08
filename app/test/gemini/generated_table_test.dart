@@ -77,6 +77,29 @@ void main() {
       }
     });
 
+    test('a question as long as the limit, with no short label, gives a '
+        'label four times the limit for one: the check screen must wrap '
+        'it', () {
+      final table = validTable();
+      final text = 'Does it hurt ${'a' * (L.maxQuestionText - 14)}?';
+      questionOf(table, 0)
+        ..remove('label')
+        ..['text'] = text;
+
+      final question = parseTable(table).questions[0];
+
+      expect(text.runes, hasLength(L.maxQuestionText));
+      expect(question.label, text);
+      expect(L.maxQuestionText, 4 * L.maxQuestionLabel);
+
+      // A label that is given is held to its own limit.
+      questionOf(table, 0)['label'] = 'a' * (L.maxQuestionLabel + 1);
+      expect(
+        () => parseTable(table),
+        throwsFault(GeneratedTableFault.textTooLong, at: 'questions[0].label'),
+      );
+    });
+
     test('the Sinhala reply as recorded is rejected, first for a stray '
         'Latin "an" where Sinhala letters were lost', () {
       final reply = sinhalaReply();
@@ -217,7 +240,7 @@ void main() {
   });
 
   group('covered', () {
-    test('false is not-covered, whatever else the reply holds', () {
+    test('false is not-covered, whatever its lists hold', () {
       expect(
         () => parseTable({
           'covered': false,
@@ -235,6 +258,23 @@ void main() {
         () => parseTable(validTable()..['covered'] = false),
         throwsFault(GeneratedTableFault.notCovered),
       );
+    });
+
+    test('false beside a key the schema does not have is malformed: the '
+        'keys are checked first', () {
+      for (final covered in [false, true]) {
+        expect(
+          () => parseTable(
+            validTable()
+              ..['covered'] = covered
+              ..['extra'] = 1,
+          ),
+          throwsFault(
+            GeneratedTableFault.malformed,
+            at: 'the reply has a key the schema does not have',
+          ),
+        );
+      }
     });
 
     test('must be true or false', () {

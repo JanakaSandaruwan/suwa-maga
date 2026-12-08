@@ -341,6 +341,29 @@ void main() {
       }
     });
 
+    test('says how the app uses the table: the urgent result comes from an '
+        'answer that supports an urgent cause', () {
+      expect(
+        tablePrompt,
+        contains(
+          'How the app uses the table: an answer that supports a cause makes '
+          'that cause more likely, and the urgent result comes from an answer '
+          'that supports an urgent cause. So give each emergency cause a '
+          'question about its own danger sign, with a row in which that '
+          'answer supports it.',
+        ),
+      );
+      // It comes after the evidence rows are described, and before the rules
+      // for text.
+      expect(
+        tablePrompt.indexOf('How the app uses the table'),
+        inInclusiveRange(
+          tablePrompt.indexOf('Never put one cause in both lists of a row'),
+          tablePrompt.indexOf('Rules for every text you write'),
+        ),
+      );
+    });
+
     test('names every key of the schema', () {
       for (final key in [
         'covered',

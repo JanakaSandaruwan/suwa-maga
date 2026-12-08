@@ -18,9 +18,12 @@ abstract final class GeneratedTableLimits {
 
   static const minQuestions = 1;
 
-  /// The generated questions come after the reviewed screening questions (up
-  /// to 9 in `content/`), so 8 keeps the whole interview within the 17 and 18
-  /// the reviewed tables allow (C11).
+  /// The generated questions come after the reviewed screening questions:
+  /// 9 in the fever table and 7 in the cough table, 10 different ones between
+  /// them. The reviewed tables cap an interview at 18 and 17 questions (C11).
+  /// With 8 more, an interview is 17 after the fever table's nine and 18
+  /// after all ten, one over the cough table's cap. Which screening questions
+  /// are passed in is #161's to decide.
   static const maxQuestions = 8;
 
   /// One answer tells nothing.

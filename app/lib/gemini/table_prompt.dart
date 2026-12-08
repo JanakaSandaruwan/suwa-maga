@@ -17,6 +17,29 @@ typedef _L = GeneratedTableLimits;
 /// No clinician has read this prompt, and when it was written no call had
 /// been made with it: the two recorded replies in `test/gemini/fixtures/`
 /// came from an earlier probe, not from this text.
+///
+/// **What a table this prompt asks for does in the reviewed engine** (the
+/// review of #166, finding 1). That engine works by ruling causes out, and
+/// it ends the interview as soon as an emergency-band cause is left that no
+/// row can rule out. So a table that keeps the rule below, "Never rule out a
+/// must_not_miss cause on a common or mild finding", gives every patient the
+/// emergency card straight after the screening questions and asks none of
+/// Gemini's questions. On the recorded English table with `dvt` taken out of
+/// every `rules_out`, all 3 interviews end at `emergency` after 1 question,
+/// the screening one; with `dvt` banded `see_doctor_soon` instead, all 3 end
+/// at the floor after 1 question. Gemini's questions are asked only while
+/// every emergency cause left can still be ruled out, and all they can
+/// change is emergency to the floor: the rule-out the floor was built to
+/// contain.
+///
+/// How a generated table is evaluated is therefore #161's decision, and the
+/// plan recorded on #166 is not that engine but an evaluator of its own: it
+/// asks the generated questions in order, never lets an answer rule out an
+/// emergency or must-not-miss cause, gives the emergency band only when an
+/// answer supports an emergency cause, and otherwise gives the floor. The
+/// paragraph "How the app uses the table" is written for that evaluator. The
+/// reason given there: the recorded tables say what an answer supports, and
+/// the reviewed engine works by ruling causes out.
 const tablePrompt =
     '''
 You write one small table for a symptom check app used in Sri Lanka. A patient has typed or said what is wrong, and the app has no table from a doctor for that problem. You write the table. The app's own code then asks your questions one at a time, with your answers as buttons, and decides what to show from the answers. That is your only job. You never talk to the patient, tell them what they have, or give advice.
@@ -46,6 +69,8 @@ Fill the JSON response:
   - Put a cause in rules_out only when that answer truly excludes it. An answer that only makes a cause less likely rules nothing out.
   - Never rule out a must_not_miss cause on a common or mild finding.
   - Never put one cause in both lists of a row.
+
+How the app uses the table: an answer that supports a cause makes that cause more likely, and the urgent result comes from an answer that supports an urgent cause. So give each emergency cause a question about its own danger sign, with a row in which that answer supports it.
 
 Rules for every text you write (every label, question and warning sign):
 - Write it in the language given in Part 1, in that language's own script: Sinhala in Sinhala letters, Tamil in Tamil letters. No romanised words, and no English words inside Sinhala or Tamil text.

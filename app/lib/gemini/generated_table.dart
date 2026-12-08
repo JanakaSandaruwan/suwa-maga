@@ -72,7 +72,9 @@ final class GeneratedQuestion {
   final String text;
 
   /// The short form for the check screen. [text] itself when the reply gave
-  /// none.
+  /// none: then it may run to [GeneratedTableLimits.maxQuestionText] code
+  /// points, four times [GeneratedTableLimits.maxQuestionLabel], so the
+  /// check screen has to wrap it (#161).
   final String label;
   final List<GeneratedAnswer> answers;
 }
@@ -113,14 +115,16 @@ final class GeneratedEvidence {
 /// at the start and end of a text are taken off, so a button does not show
 /// them.
 ///
-/// The checks, in order:
+/// The checks:
 ///
 /// 1. **Shape.** The reply is a JSON object with the schema's keys and no
 ///    others, each value of the right type, each band one of the four. One
 ///    key may be absent: a question's short `label`, for which the question's
 ///    own text then stands in (the two recorded replies predate it, and the
 ///    text is words the patient has already read). `covered: false` is
-///    [GeneratedTableFault.notCovered], whatever else the reply holds.
+///    [GeneratedTableFault.notCovered], whatever its three lists hold. The
+///    reply's own keys are checked before `covered` is read, so beside a key
+///    the schema does not have it is [GeneratedTableFault.malformed].
 /// 2. **Limits** on causes, questions, answers, warning signs and evidence
 ///    rows: [GeneratedTableLimits].
 /// 3. **Ids.** Lower-case letters, digits and underscores, starting with a

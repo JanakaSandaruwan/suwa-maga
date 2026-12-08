@@ -84,8 +84,10 @@ enum GeneratedTableFault {
 ///
 /// [message] says where the fault is by position, such as
 /// `questions[1].answers[0].label`, never by quoting the reply or the
-/// patient's words, so it is safe to log. A banned term is named as the list
-/// writes it, not as the reply does.
+/// patient's words, so it is safe to log. It may name one code point of the
+/// reply with its position, as `U+B807`, and never more than one: the
+/// character that is out of place, not the words around it. A banned term is
+/// named as the list writes it, not as the reply does.
 class GeneratedTableException implements Exception {
   const GeneratedTableException(this.fault, this.message);
 
