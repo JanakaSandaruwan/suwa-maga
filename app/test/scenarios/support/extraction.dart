@@ -22,6 +22,12 @@
 /// runs it on the transcript Gemini returns); it is counted and left alone.
 /// Anything else that can't be read is an error, so no sentence drops out
 /// of the check in silence.
+///
+/// Nor does a whole file (T68, #147). `content/scenarios/extraction/` holds
+/// extraction scenario files and nothing else, so every file under it must
+/// be read and must have an `extraction:` list with at least one scenario
+/// ([extractionOnlyErrors]). No number of files or sentences is written
+/// down anywhere: a scenario added or taken out changes nothing here.
 library;
 
 import 'dart:io';
@@ -80,9 +86,14 @@ class ExtractionSentences {
 /// The `extraction:` lists of every scenario file under [folder], in path
 /// order. A file without one is left out. [label] turns a path into what
 /// messages show, e.g. relative to the repo.
+///
+/// [extractionOnly] is a folder under [folder] that holds extraction
+/// scenario files and nothing else. There a file that is left out is an
+/// error ([extractionOnlyErrors]), after the errors of the lists.
 ExtractionSentences readExtractionFolder(
   Directory folder, {
   String Function(String path)? label,
+  Directory? extractionOnly,
 }) {
   final typed = <ExtractionSentence>[];
   final errors = <String>[];
@@ -98,12 +109,71 @@ ExtractionSentences readExtractionFolder(
     files.addAll(read.files);
     spoken += read.spoken;
   }
+  if (extractionOnly != null) {
+    errors.addAll(extractionOnlyErrors(extractionOnly, label: label));
+  }
   return ExtractionSentences(
     typed: typed,
     spoken: spoken,
     errors: errors,
     files: files,
   );
+}
+
+/// What is wrong with [folder] as one that holds extraction scenario files
+/// and nothing else, each error naming the file:
+///
+/// - a file the harness does not read: its name does not end in `.yaml` or
+///   `.yml`, the rule of [scenarioFiles], which lists the files `tools/eval`
+///   reads (`scenario.dart`), so a scenario file renamed that way drops out
+///   of both;
+/// - a file with no `extraction:` list holding at least one scenario,
+///   typed or spoken: the list is gone, empty, or under a misspelt key.
+///
+/// Either way fewer sentences are run through the matcher and none of them
+/// fires, which without this is a pass. A folder that is not there, or has
+/// no file in it, is an error too: the rule would hold of nothing.
+///
+/// A file whose list reads with errors is named by those errors
+/// ([parseExtractionFile]) and not a second time here.
+List<String> extractionOnlyErrors(
+  Directory folder, {
+  String Function(String path)? label,
+}) {
+  String name(String path) => label?.call(path) ?? path;
+  final where = '${name(folder.path)}/';
+  final paths = [
+    if (folder.existsSync())
+      for (final file in folder.listSync(recursive: true).whereType<File>())
+        file.path,
+  ]..sort();
+  if (paths.isEmpty) {
+    return [
+      '$where: no file in it, so no extraction scenario was read from it',
+    ];
+  }
+  final read = {for (final file in scenarioFiles(folder)) file.path};
+  final errors = <String>[];
+  for (final path in paths) {
+    if (!read.contains(path)) {
+      errors.add(
+        '${name(path)}: not read, because its name does not end in .yaml or '
+        '.yml; every file under $where must be a scenario file',
+      );
+      continue;
+    }
+    final got = parseExtractionFile(
+      File(path).readAsStringSync(),
+      file: name(path),
+    );
+    if (got.errors.isEmpty && got.typed.isEmpty && got.spoken == 0) {
+      errors.add(
+        '${name(path)}: no "$extractionKey" list with at least one scenario; '
+        'every file under $where must have one',
+      );
+    }
+  }
+  return errors;
 }
 
 /// The `extraction:` list in one YAML document, and what in it can't be
@@ -191,12 +261,27 @@ ExtractionSentences parseExtractionFile(String yaml, {required String file}) {
 /// was typed, [rules] could fire on text at all, and no sentence fired: a
 /// check with nothing in it is never a pass.
 class ExtractionRedFlagCheck {
-  /// [rules] are usually `bundle.redFlags.rules`.
+  /// The check against [rules] alone, for the tests of the check itself:
+  /// [summary] names no content version.
   ExtractionRedFlagCheck(this.read, Iterable<RedFlagRule> rules)
-    : _rules = [...rules];
+    : _rules = [...rules],
+      contentVersion = null;
+
+  /// The check against the red-flag rules of [bundle], as the test of
+  /// `content/scenarios/` runs it over `app/assets/content.json`.
+  ExtractionRedFlagCheck.ofBundle(this.read, ContentBundle bundle)
+    : _rules = [...bundle.redFlags.rules],
+      contentVersion = bundle.contentVersion;
 
   final ExtractionSentences read;
   final List<RedFlagRule> _rules;
+
+  /// The content version of the bundle the rules came from, or null when
+  /// the check was given rules alone. [summary] names it, so the log of a
+  /// run says which rules ran: the bundle is the file on disk, and one
+  /// built before `content/redflags.yaml` last changed has the old patterns
+  /// and another version than `tools/bundle` prints now.
+  final String? contentVersion;
 
   /// One line for each sentence that fires a rule: the file, the scenario,
   /// the rule (the first to fire, the one the app would act on), the age
@@ -225,13 +310,15 @@ class ExtractionRedFlagCheck {
     ...fired,
   ];
 
-  /// How many sentences were read, from which files, and how many fire.
+  /// How many sentences were read, from which files, against how many rules
+  /// (of which content version, when there is one), and how many fire.
   String get summary => [
     '${_count(read.typed.length, 'typed extraction sentence')} read from '
         '${_count(read.files.length, 'file')} and run through the red-flag '
         'matcher, each for its own age band, against '
-        '${_count(_rules.length, 'rule')}: ${fired.length} '
-        '${fired.length == 1 ? 'fires' : 'fire'} a rule',
+        '${_count(_rules.length, 'rule')}'
+        '${contentVersion == null ? '' : ' of content version $contentVersion'}'
+        ': ${fired.length} ${fired.length == 1 ? 'fires' : 'fire'} a rule',
     if (read.spoken > 0)
       '${_count(read.spoken, 'spoken scenario')} not run (nothing is typed)',
     for (final file in read.files)

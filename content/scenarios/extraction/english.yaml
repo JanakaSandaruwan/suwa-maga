@@ -3,8 +3,9 @@
 # tools/eval sends each one to Gemini on Vertex AI with the app's request
 # builder, prompt and schema, and reports how often the model agrees. The
 # format is the doc comment at the top of tools/eval/lib/scenarios.dart.
-# The app's scenario harness (app/test/scenarios/) skips an `extraction:`
-# list.
+# The app's scenario harness (app/test/scenarios/) runs none of an
+# `extraction:` list through the app. It reads the list's typed sentences
+# for one test, that none of them fires a red-flag rule (Red flags, below).
 #
 # No scenario in this folder has been sent to Gemini yet. The first run
 # needs the Firebase project (T03, #4): from tools/eval/,
@@ -74,7 +75,15 @@
 #   the matcher, for its scenario's own age band, with the app's tests. A
 #   sentence that fires fails it, by scenario id, rule and file. So when a
 #   pattern added to redflags.yaml catches a sentence here, reword the
-#   sentence or take the scenario out.
+#   sentence or take the scenario out. The test takes its rules from the
+#   content bundle on disk (app/assets/content.json), not from
+#   redflags.yaml, so it sees a new pattern only once the bundle is
+#   rebuilt: from tools/bundle/, dart run bin/bundle.dart. The line it
+#   prints names the content version of the bundle it ran against.
+# - Files. Every file in this folder has a name ending in .yaml or .yml and
+#   an `extraction:` list with at least one scenario. The same test fails,
+#   naming the file, on one that does not (T68, #147), so a file that
+#   stops being read is not a quiet pass. Notes and drafts go elsewhere.
 # - Tags. The loader adds the script (`english`, `native`, `romanised`,
 #   `code_mixed`), `multi` for more than one expected answer, and the app
 #   language (`lang_en`, `lang_si`, `lang_ta`). These files add:

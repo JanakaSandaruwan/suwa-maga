@@ -49,7 +49,9 @@ Future<AssessmentFlow?> loadAssessmentFlow({AssetBundle? assets}) async {
     // the patient to tap or type instead.
     extractor: firebaseAnswerExtractor(content),
     profiles: createProfileStore(),
-    // Voice stays off until T03 (#4) declares the microphone permission:
-    // iOS ends an app that asks for it without NSMicrophoneUsageDescription.
+    // Voice stays off until a person decides L8 (#12): whether Gemini
+    // handles spoken Sinhala well enough. The microphone permission is
+    // declared on both platforms (T52, PR #118), so voice no longer waits
+    // for that.
   );
 }
