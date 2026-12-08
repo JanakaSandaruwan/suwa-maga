@@ -61,14 +61,82 @@ const tableWantedQuestions = 5;
 /// change is emergency to the floor: the rule-out the floor was built to
 /// contain.
 ///
-/// How a generated table is evaluated is therefore #161's decision, and the
-/// plan recorded on #166 is not that engine but an evaluator of its own: it
-/// asks the generated questions in order, never lets an answer rule out an
-/// emergency or must-not-miss cause, gives the emergency band only when an
-/// answer supports an emergency cause, and otherwise gives the floor. The
-/// paragraph "How the app uses the table" is written for that evaluator. The
-/// reason given there: the recorded tables say what an answer supports, and
+/// So a generated table is not run by that engine but by an evaluator of its
+/// own, `GeneratedTableEvaluator` in `app/lib/generated/` (#169; #161 wired
+/// it in): it asks the generated questions in table order, never lets an
+/// answer rule out an emergency or must-not-miss cause, and never ends below
+/// a floor. The reason: the recorded tables say what an answer supports, and
 /// the reviewed engine works by ruling causes out.
+///
+/// **What that evaluator does with support, since #180.** The two paragraphs
+/// from "How the app uses the table" are written for it. Each row that holds
+/// gives each cause in its `supports` one count. An emergency-band cause
+/// gives the emergency band when two of its supporting rows hold, or when
+/// one holds and no two of them could hold together: the table has one such
+/// row, or all of them are answers to one question. Every row that lists the
+/// cause in `supports` is counted for this, whatever its question is about,
+/// so a cause with one danger-sign question and a row on a general question
+/// needs both. With one row where two could hold, the band is "see a doctor
+/// today", or the floor when that is more urgent, and the cause is ranked
+/// among the possible causes, of which the card names the first three, with
+/// its warning signs on the card. Otherwise the band is the most urgent
+/// among the floor and the supported causes still possible that are not in
+/// the emergency band. Before #180 one row was enough, and the prompt said
+/// so: "the urgent result comes from an answer that supports an urgent
+/// cause".
+///
+/// Why two: the evaluator cannot tell a danger sign from an absence. In a
+/// try-out with a saved table (#180), "no" to a question about an injury
+/// supported the emergency cause, and a patient who answered no to every
+/// question got the emergency card. So #184 changed the prompt, in words
+/// only. It says the rule, and which rows are counted. For each emergency
+/// cause it asks for one of two shapes (next paragraph). And its evidence
+/// rules say that an answer which only reports that another cause's sign is
+/// absent supports no emergency cause, though it may still rule a cause out,
+/// and that this is about what an answer means, not the word on its button:
+/// a "No" that itself reports a danger sign does support the cause.
+///
+/// **The two shapes asked of an emergency cause** (the orchestrator's choice
+/// on the review of PR #185). When one danger sign alone means the person
+/// must be seen now: one question about that sign, a row in which the answer
+/// that reports it supports the cause, and that cause in `supports` in no
+/// row of another question, so that one answer gives the emergency band.
+/// When no one sign alone means that: two questions, each about a different
+/// danger sign, each with such a row. The reason given: the two-answer rule
+/// is there to stop a weak or absent sign from giving the emergency card,
+/// not to make a patient with one clear danger sign wait for a second. What
+/// each shape costs:
+///
+/// - One question: one answer gives the emergency card, as before #180. If
+///   that one row is an absence row after all, the every-answer-"No" case of
+///   #180 is open for that cause, and only the evidence rule above, which is
+///   words, speaks against it.
+/// - Two questions: a patient who reports one real danger sign and not the
+///   other gets, from that cause, "see a doctor today" with its warning
+///   signs, not the emergency card. No reviewed red-flag rule sees a tap on
+///   a generated question: only a screening question about that sign, or the
+///   patient's own typed or spoken words, could still raise it.
+///
+/// Which shape a cause gets is Gemini's call on the prompt's words, sign by
+/// sign. No clinician has set that line, and nothing checks it.
+///
+/// The questions asked for stay [tableWantedQuestions] to
+/// [GeneratedTableLimits.maxQuestions]. Two for each emergency cause that
+/// needs two are 4 of them in a table with two such causes and 6 in one with
+/// three; with three, at most 2 of the 8 are left for everything else. So
+/// the prompt says the danger-sign questions are among that number and not
+/// extra, lets one question serve two emergency causes that share a sign,
+/// and says to give every emergency cause one before any gets a second. A
+/// cause left with one question, and in `supports` on no other, gives the
+/// emergency band on one answer, as every cause did before #180.
+///
+/// The wording of #184 is the orchestrator's ask (#180, the review of PR
+/// #182 and the decisions on the review of PR #185) in an agent's words,
+/// with four sentences in the reviewer's: the three after "that support the
+/// same emergency cause", and the last of the absence rule. It has never
+/// been sent to Gemini and no clinician has read it. Nothing in Dart checks
+/// that a table keeps to it: the parser does not count the rows of a cause,
+/// and nothing can tell what an answer means.
 ///
 /// **The prompt states the rules the parser enforces**, so that a reply is
 /// not rejected for a rule Gemini was never told (the orchestrator's
@@ -82,8 +150,8 @@ const tableWantedQuestions = 5;
 /// and a full stop with no space after it.
 ///
 /// It is in two pieces since #164, so that [tablePromptFor] can add a line
-/// to the list of what Part 1 holds. Put together they are the text as it
-/// was, to the byte.
+/// to the list of what Part 1 holds. Put together, with nothing between
+/// them, they are the whole prompt.
 const tablePrompt = '$_tablePromptToPart1$_tablePromptFromPart2';
 
 /// The system instruction of a table request that carries what is already
@@ -171,11 +239,14 @@ Fill the JSON response:
 - evidence: what the answers mean, in ${_L.minEvidenceRows} to ${_L.maxEvidenceRows} rows. Each row has question (a question id), answer (the id of one of that question's answers), supports (the ids of the causes this answer makes more likely) and rules_out (the ids of the causes this answer makes impossible).
   - Put a cause in rules_out only when that answer truly excludes it. An answer that only makes a cause less likely rules nothing out.
   - Never rule out a must_not_miss cause on a common or mild finding.
+  - An answer that only says a sign of another cause is absent, such as "No" to a question about an injury, must not support an emergency cause. It may still rule a cause out, where it truly excludes that cause. This is about what an answer means, not the word on its button: an answer that itself reports a danger sign, such as "No" to "Can you stand on the leg?", does support the cause.
   - Never put one cause in both lists of a row.
   - Write at most one row for one question and answer.
   - Never put one cause twice in one list.
 
-How the app uses the table: an answer that supports a cause makes that cause more likely, and the urgent result comes from an answer that supports an urgent cause. So give each emergency cause a question about its own danger sign, with a row in which that answer supports it.
+How the app uses the table: an answer that supports a cause makes that cause more likely, and the result is as urgent as the most urgent cause an answer supports. But the emergency result needs two answers, to two different questions, that support the same emergency cause. Every row that lists an emergency cause in supports counts for this, whatever its question is about. One answer is enough only when all the rows that support that cause belong to one question. Otherwise one answer gives see_doctor_today, not emergency.
+
+So for each emergency cause, when one danger sign alone means the person must be seen now, ask one question about that sign, write a row in which the answer that reports it supports that cause, and list that cause in supports in no row of another question. When no one sign alone means that, ask two questions, each about a different danger sign of that cause, and for each write a row in which the answer that reports the sign supports that cause. These questions are among the $tableWantedQuestions to ${_L.maxQuestions} questions of the table, not extra ones. One question may ask about a danger sign that two emergency causes share, with a row that supports both. When two questions do not fit for every emergency cause that needs two, give each emergency cause one before giving any a second.
 
 Rules for every text you write (every label, question and warning sign):
 - Write it in the language given in Part 1, in that language's own script: Sinhala in Sinhala letters, Tamil in Tamil letters. No romanised words, and no English words inside Sinhala or Tamil text.
