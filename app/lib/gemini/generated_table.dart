@@ -8,6 +8,7 @@ library;
 import 'dart:convert';
 
 import '../core/contracts/common.dart';
+import '../engine/redflags/normalize.dart';
 import 'generated_table_exception.dart';
 import 'generated_table_limits.dart';
 import 'table_banned_terms.dart';
@@ -18,7 +19,8 @@ import 'table_script.dart';
 /// table cannot be handed to `generatedPresentation`.
 ///
 /// It is in one language, [language], and holds what Gemini wrote, word for
-/// word. Nobody has reviewed it: no clinician and no translator.
+/// word, but for the spaces at the ends of a text. Nobody has reviewed it: no
+/// clinician and no translator.
 final class GeneratedTable {
   GeneratedTable._({
     required this.language,
@@ -105,9 +107,11 @@ final class GeneratedEvidence {
 /// model, network, clock or randomness, so the same reply always gives the
 /// same result.
 ///
-/// A table that fails any check is rejected whole. Nothing is repaired,
-/// trimmed or dropped to make it pass: a table wrong in one place is not
-/// trusted in the others.
+/// A table that fails any check is rejected whole. Nothing is repaired or
+/// dropped to make it pass: a table wrong in one place is not trusted in the
+/// others. The parser makes one change to a reply and no other: the spaces
+/// at the start and end of a text are taken off, so a button does not show
+/// them.
 ///
 /// The checks, in order:
 ///
@@ -123,11 +127,13 @@ final class GeneratedEvidence {
 ///    letter, at most [GeneratedTableLimits.maxIdLength]. No two causes share
 ///    one, nor two questions, nor two answers of one question. Every evidence
 ///    row names a question in the table, one of that question's answers, and
-///    causes in the table, and no row both supports and rules out one cause.
+///    causes in the table, each cause once in a list. There is at most one
+///    row for a question and answer, and it does not both support and rule
+///    out one cause.
 /// 4. **Every text** (cause label, warning sign, question, short label, answer
 ///    label), in this order:
 ///    - not empty; one line, with no control character; within its length
-///      limit;
+///      limit, counted without the spaces at its ends;
 ///    - no markup: no angle bracket, asterisk, backtick, hash, square or
 ///      curly bracket, vertical bar, backslash, tilde, caret, underscore or
 ///      equals sign, and no HTML entity;
@@ -152,6 +158,11 @@ final class GeneratedEvidence {
 ///    - no term or pattern of [banned] (D3).
 ///    A warning sign is card text, so it is also scanned with
 ///    [bannedOnCard].
+/// 5. **Nothing twice.** No two causes with one label, no two questions with
+///    one text, no two answers of a question with one label and no warning
+///    sign twice in a cause, each compared as [normalizeForMatching] folds
+///    it. Two buttons a patient cannot tell apart may differ in what they
+///    rule out, and the possible-causes line needs different names (D9).
 ///
 /// What the checks do not do: they cannot tell whether the words are true,
 /// well chosen or well translated, whether a band is right, or whether an
@@ -223,6 +234,7 @@ class _Parser {
         _cause(item, 'causes[$i]'),
     ];
     _unique([for (final c in causes) c.id], 'causes');
+    _distinct([for (final c in causes) c.label], (i) => 'causes[$i].label');
 
     final questions = [
       for (final (i, item) in _list(
@@ -235,11 +247,13 @@ class _Parser {
         _question(item, 'questions[$i]'),
     ];
     _unique([for (final q in questions) q.id], 'questions');
+    _distinct([for (final q in questions) q.text], (i) => 'questions[$i].text');
 
     final causeIds = {for (final c in causes) c.id};
     final answerIds = {
       for (final q in questions) q.id: {for (final a in q.answers) a.id},
     };
+    final answered = <(String, String)>{};
     final evidence = [
       for (final (i, item) in _list(
         root,
@@ -248,7 +262,7 @@ class _Parser {
         min: _Limits.minEvidenceRows,
         max: _Limits.maxEvidenceRows,
       ).indexed)
-        _evidence(item, 'evidence[$i]', causeIds, answerIds),
+        _evidence(item, 'evidence[$i]', causeIds, answerIds, answered),
     ];
 
     return GeneratedTable._(
@@ -265,32 +279,42 @@ class _Parser {
       where,
       required: const {'id', 'label', 'band', 'must_not_miss', 'warning_signs'},
     );
-    return GeneratedCause._(
-      id: _id(cause['id'], '$where.id'),
-      label: _text(cause['label'], '$where.label', max: _Limits.maxCauseLabel),
-      band: _band(cause['band'], '$where.band'),
-      mustNotMiss: switch (cause['must_not_miss']) {
-        final bool value => value,
-        _ => throw _fail(
-          GeneratedTableFault.malformed,
-          '$where.must_not_miss is not true or false',
+    final id = _id(cause['id'], '$where.id');
+    final label = _text(
+      cause['label'],
+      '$where.label',
+      max: _Limits.maxCauseLabel,
+    );
+    final band = _band(cause['band'], '$where.band');
+    final mustNotMiss = switch (cause['must_not_miss']) {
+      final bool value => value,
+      _ => throw _fail(
+        GeneratedTableFault.malformed,
+        '$where.must_not_miss is not true or false',
+      ),
+    };
+    final warningSigns = [
+      for (final (i, sign) in _list(
+        cause,
+        'warning_signs',
+        '$where.warning_signs',
+        min: _Limits.minWarningSigns,
+        max: _Limits.maxWarningSigns,
+      ).indexed)
+        _text(
+          sign,
+          '$where.warning_signs[$i]',
+          max: _Limits.maxWarningSign,
+          card: true,
         ),
-      },
-      warningSigns: [
-        for (final (i, sign) in _list(
-          cause,
-          'warning_signs',
-          '$where.warning_signs',
-          min: _Limits.minWarningSigns,
-          max: _Limits.maxWarningSigns,
-        ).indexed)
-          _text(
-            sign,
-            '$where.warning_signs[$i]',
-            max: _Limits.maxWarningSign,
-            card: true,
-          ),
-      ],
+    ];
+    _distinct(warningSigns, (i) => '$where.warning_signs[$i]');
+    return GeneratedCause._(
+      id: id,
+      label: label,
+      band: band,
+      mustNotMiss: mustNotMiss,
+      warningSigns: warningSigns,
     );
   }
 
@@ -318,6 +342,9 @@ class _Parser {
         _answer(item, '$where.answers[$i]'),
     ];
     _unique([for (final a in answers) a.id], '$where.answers');
+    _distinct([
+      for (final a in answers) a.label,
+    ], (i) => '$where.answers[$i].label');
     return GeneratedQuestion._(
       id: id,
       text: text,
@@ -350,6 +377,7 @@ class _Parser {
     String where,
     Set<String> causeIds,
     Map<String, Set<String>> answerIds,
+    Set<(String, String)> answered,
   ) {
     final row = _object(
       json,
@@ -371,6 +399,14 @@ class _Parser {
         '$where.answer is not an answer of its question',
       );
     }
+    // The engine reads every row for an answer, so two rows could together
+    // support and rule out one cause where no single row may.
+    if (!answered.add((question, answer))) {
+      throw _fail(
+        GeneratedTableFault.duplicateEvidence,
+        '$where is a second row for one question and answer',
+      );
+    }
 
     List<String> causes(String key) {
       // No lower limit: a row may only support, or only rule out.
@@ -384,11 +420,18 @@ class _Parser {
         ).indexed)
           _reference(item, '$where.$key[$i]'),
       ];
+      final seen = <String>{};
       for (final (i, id) in ids.indexed) {
         if (!causeIds.contains(id)) {
           throw _fail(
             GeneratedTableFault.unknownReference,
             '$where.$key[$i] is not a cause in the table',
+          );
+        }
+        if (!seen.add(id)) {
+          throw _fail(
+            GeneratedTableFault.duplicateEvidence,
+            '$where.$key[$i] names a cause the list already has',
           );
         }
       }
@@ -491,6 +534,21 @@ class _Parser {
     }
   }
 
+  /// No two of [texts] read the same. They are compared as the red-flag
+  /// matcher folds text, so case, accents, punctuation and spacing do not
+  /// make two buttons, two questions or two causes different.
+  void _distinct(List<String> texts, String Function(int i) where) {
+    final seen = <String>{};
+    for (final (i, text) in texts.indexed) {
+      if (!seen.add(normalizeForMatching(text))) {
+        throw _fail(
+          GeneratedTableFault.duplicateText,
+          '${where(i)} reads the same as an earlier one',
+        );
+      }
+    }
+  }
+
   UrgencyBand _band(Object? json, String where) {
     for (final band in UrgencyBand.values) {
       if (band.json == json) return band;
@@ -501,8 +559,8 @@ class _Parser {
     );
   }
 
-  /// One text a patient could read. [card] for a warning sign, which is card
-  /// text (D3).
+  /// One text a patient could read, without the spaces at its ends. [card]
+  /// for a warning sign, which is card text (D3).
   String _text(
     Object? json,
     String where, {
@@ -521,52 +579,56 @@ class _Parser {
         '$where holds a line break or another control character',
       );
     }
-    final length = json.runes.length;
+    // The one change the parser makes to a reply. Only the space character:
+    // a line break was rejected above, and any other kind of space fails the
+    // script check below.
+    final text = _withoutOuterSpaces(json);
+    final length = text.runes.length;
     if (length > max) {
       throw _fail(
         GeneratedTableFault.textTooLong,
         '$where has $length characters; the limit is $max',
       );
     }
-    if (_markup.hasMatch(json)) {
+    if (_markup.hasMatch(text)) {
       throw _fail(GeneratedTableFault.markup, '$where holds markup');
     }
-    if (_link.hasMatch(json)) {
+    if (_link.hasMatch(text)) {
       throw _fail(
         GeneratedTableFault.link,
         '$where holds something shaped like a web address',
       );
     }
-    if (_longNumber.hasMatch(json)) {
+    if (_longNumber.hasMatch(text)) {
       throw _fail(
         GeneratedTableFault.longNumber,
         '$where holds a number of seven or more digits',
       );
     }
-    if (_dose.hasMatch(json)) {
+    if (_dose.hasMatch(text)) {
       throw _fail(
         GeneratedTableFault.dose,
         '$where holds a number with a dose unit',
       );
     }
-    final script = scriptFault(json, language);
+    final script = scriptFault(text, language);
     if (script != null) {
       throw _fail(GeneratedTableFault.wrongScript, '$where $script');
     }
-    if (!hasSomethingToRead(json, language)) {
+    if (!hasSomethingToRead(text, language)) {
       throw _fail(
         GeneratedTableFault.emptyText,
         '$where holds no letter and no digit',
       );
     }
-    final term = banned.find(json) ?? (card ? bannedOnCard?.find(json) : null);
+    final term = banned.find(text) ?? (card ? bannedOnCard?.find(text) : null);
     if (term != null) {
       throw _fail(
         GeneratedTableFault.bannedTerm,
         '$where holds the banned term or pattern "$term"',
       );
     }
-    return json;
+    return text;
   }
 
   GeneratedTableException _fail(GeneratedTableFault fault, String message) =>
@@ -574,6 +636,19 @@ class _Parser {
 }
 
 final _idPattern = RegExp(r'^[a-z][a-z0-9_]*$');
+
+/// [text] without the space characters (U+0020) at its start and end.
+String _withoutOuterSpaces(String text) {
+  var start = 0;
+  var end = text.length;
+  while (start < end && text.codeUnitAt(start) == 0x20) {
+    start++;
+  }
+  while (end > start && text.codeUnitAt(end - 1) == 0x20) {
+    end--;
+  }
+  return text.substring(start, end);
+}
 
 /// C0 and C1 control characters, and the Unicode line and paragraph
 /// separators.

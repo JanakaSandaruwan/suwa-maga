@@ -677,6 +677,84 @@ void main() {
       );
     });
 
+    test('a second row for one question and answer, which could support '
+        'and rule out one cause between them', () {
+      final table = validTable();
+      listOf(table, 'evidence')
+        ..clear()
+        ..addAll([
+          {
+            'question': 'q_first',
+            'answer': 'yes',
+            'supports': <Object?>[],
+            'rules_out': ['cause_grave'],
+          },
+          {
+            'question': 'q_first',
+            'answer': 'yes',
+            'supports': ['cause_grave'],
+            'rules_out': <Object?>[],
+          },
+        ]);
+
+      expect(
+        () => parseTable(table),
+        throwsFault(
+          GeneratedTableFault.duplicateEvidence,
+          at: 'evidence[1] is a second row for one question and answer',
+        ),
+      );
+    });
+
+    test('a second row that says the same as the first', () {
+      final table = validTable();
+      listOf(table, 'evidence').add(rowOf(table, 0));
+
+      expect(
+        () => parseTable(table),
+        throwsFault(GeneratedTableFault.duplicateEvidence, at: 'evidence[2]'),
+      );
+    });
+
+    test('but takes a row for each answer of a question, and the same '
+        'answer id under two questions', () {
+      final table = validTable();
+      listOf(table, 'evidence').addAll([
+        {
+          'question': 'q_first',
+          'answer': 'no',
+          'supports': ['cause_grave'],
+          'rules_out': <Object?>[],
+        },
+        {
+          'question': 'q_second',
+          'answer': 'no',
+          'supports': ['cause_mild'],
+          'rules_out': <Object?>[],
+        },
+      ]);
+
+      expect(parseTable(table).evidence, hasLength(4));
+    });
+
+    test('a cause twice in one list of a row', () {
+      for (final key in ['supports', 'rules_out']) {
+        final table = validTable();
+        rowOf(table, 0)
+          ..['supports'] = <Object?>[]
+          ..['rules_out'] = <Object?>[]
+          ..[key] = ['cause_mild', 'cause_mild'];
+
+        expect(
+          () => parseTable(table),
+          throwsFault(
+            GeneratedTableFault.duplicateEvidence,
+            at: 'evidence[0].$key[1] names a cause the list already has',
+          ),
+        );
+      }
+    });
+
     test('nothing in a row that only supports, or only rules out', () {
       final table = validTable();
       rowOf(table, 0)['supports'] = <Object?>[];
@@ -931,6 +1009,174 @@ void main() {
       ]) {
         expectAccepted(text);
       }
+    });
+  });
+
+  group('the spaces at the ends of a text', () {
+    test('are taken off, in every kind of field: the one change the parser '
+        'makes', () {
+      final table = validTable();
+      for (final set in textFields.values) {
+        set(table, '   Is the leg cold?  ');
+      }
+      // One text in five places is a repeat only among the questions.
+      questionOf(table, 1)['text'] = ' Is the leg  warm? ';
+      final parsed = parseTable(table);
+
+      expect(parsed.causes[0].label, 'Is the leg cold?');
+      expect(parsed.causes[1].warningSigns[0], 'Is the leg cold?');
+      expect(parsed.questions[0].text, 'Is the leg cold?');
+      expect(parsed.questions[1].label, 'Is the leg cold?');
+      expect(parsed.questions[1].answers[0].label, 'Is the leg cold?');
+      // Spaces inside a text are Gemini's words, and stay.
+      expect(parsed.questions[1].text, 'Is the leg  warm?');
+    });
+
+    test('are not counted in its length', () {
+      final table = validTable();
+      answerOf(table, 0, 0)['label'] = '  ${'a' * L.maxAnswerLabel}  ';
+
+      expect(
+        parseTable(table).questions[0].answers[0].label,
+        hasLength(L.maxAnswerLabel),
+      );
+    });
+
+    test('are the space character only: any other space still rejects the '
+        'table', () {
+      final tabbed = validTable();
+      answerOf(tabbed, 0, 0)['label'] = 'Yes\t';
+      expect(
+        () => parseTable(tabbed),
+        throwsFault(GeneratedTableFault.multilineText),
+      );
+
+      final broken = validTable();
+      answerOf(broken, 0, 0)['label'] = '\nYes';
+      expect(
+        () => parseTable(broken),
+        throwsFault(GeneratedTableFault.multilineText),
+      );
+
+      final noBreak = validTable();
+      answerOf(noBreak, 0, 0)['label'] = 'Yes\u{00A0}';
+      expect(
+        () => parseTable(noBreak),
+        throwsFault(GeneratedTableFault.wrongScript, at: 'U+00A0'),
+      );
+    });
+
+    test('change nothing else: a table with none comes out as it went '
+        'in', () {
+      final reply = jsonDecode(englishReply()) as Map<String, Object?>;
+      final table = parseTable(reply);
+
+      expect({
+        for (final (c, cause) in table.causes.indexed) ...{
+          'causes[$c].label': cause.label,
+          for (final (s, sign) in cause.warningSigns.indexed)
+            'causes[$c].warning_signs[$s]': sign,
+        },
+        for (final (q, question) in table.questions.indexed) ...{
+          'questions[$q].text': question.text,
+          for (final (a, answer) in question.answers.indexed)
+            'questions[$q].answers[$a].label': answer.label,
+        },
+      }, textsOf(reply));
+    });
+  });
+
+  group('nothing twice: rejects', () {
+    test('two answers of one question that read the same', () {
+      for (final label in ['Yes', 'yes', ' YES ', 'Yes.', 'Y\u{00E9}s']) {
+        final table = validTable();
+        answerOf(table, 0, 1)['label'] = label;
+
+        expect(
+          () => parseTable(table),
+          throwsFault(
+            GeneratedTableFault.duplicateText,
+            at:
+                'questions[0].answers[1].label reads the same as an earlier '
+                'one',
+          ),
+          reason: label,
+        );
+      }
+    });
+
+    test('two Sinhala answers that differ only in a joiner', () {
+      final table = validTable(language: AppLanguage.si);
+      answerOf(table, 0, 0)['label'] = 'ප්\u{200D}රදේශය';
+      answerOf(table, 0, 1)['label'] = 'ප්රදේශය';
+
+      expect(
+        () => parseTable(table, language: AppLanguage.si),
+        throwsFault(
+          GeneratedTableFault.duplicateText,
+          at: 'questions[0].answers[1].label',
+        ),
+      );
+    });
+
+    test('but not the same answer under two questions', () {
+      final table = parseTable(validTable());
+
+      expect(table.questions[0].answers.map((a) => a.label), ['Yes', 'No']);
+      expect(table.questions[1].answers.map((a) => a.label), ['Yes', 'No']);
+    });
+
+    test('two questions with one text', () {
+      final table = validTable();
+      questionOf(table, 1)['text'] =
+          '${(questionOf(table, 0)['text']! as String).toUpperCase()} ';
+
+      expect(
+        () => parseTable(table),
+        throwsFault(
+          GeneratedTableFault.duplicateText,
+          at: 'questions[1].text reads the same as an earlier one',
+        ),
+      );
+    });
+
+    test('two causes with one label', () {
+      final table = validTable();
+      causeOf(table, 1)['label'] = causeOf(table, 0)['label'];
+
+      expect(
+        () => parseTable(table),
+        throwsFault(
+          GeneratedTableFault.duplicateText,
+          at: 'causes[1].label reads the same as an earlier one',
+        ),
+      );
+    });
+
+    test('one warning sign twice in a cause', () {
+      final table = validTable();
+      final signs = listOf(causeOf(table, 1), 'warning_signs');
+      signs.addAll(['the leg swells', '${signs[0]}!']);
+
+      expect(
+        () => parseTable(table),
+        throwsFault(
+          GeneratedTableFault.duplicateText,
+          at: 'causes[1].warning_signs[2] reads the same as an earlier one',
+        ),
+      );
+    });
+
+    test('but not one warning sign under two causes, or a question whose '
+        'short label is its text', () {
+      final table = validTable();
+      listOf(causeOf(table, 0), 'warning_signs')[0] = listOf(
+        causeOf(table, 1),
+        'warning_signs',
+      )[0];
+      questionOf(table, 0)['label'] = questionOf(table, 0)['text'];
+
+      expect(() => parseTable(table), returnsNormally);
     });
   });
 

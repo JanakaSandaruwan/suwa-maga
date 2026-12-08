@@ -38,6 +38,14 @@ enum GeneratedTableFault {
   /// An evidence row both supports and rules out one cause.
   contradictoryEvidence,
 
+  /// A second evidence row for one question and answer, or one cause twice
+  /// in a row's list.
+  duplicateEvidence,
+
+  /// Two causes with one label, two questions with one text, two answers of
+  /// a question with one label, or one warning sign twice in a cause.
+  duplicateText,
+
   /// A text is empty or only spaces, or holds nothing to read: no letter of
   /// the language and no digit.
   emptyText,
