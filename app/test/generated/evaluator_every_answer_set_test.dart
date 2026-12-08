@@ -1,15 +1,27 @@
 // `GeneratedTableEvaluator` against its class doc, over every state of many
-// small tables (#197, points 1 to 6). `_Said` below states the rules of the
-// class doc a second time, each from its sentence in the doc and apart from
-// the evaluator's code; the tests ask that the evaluator gives the step
-// `_Said` gives, in every state: each question unanswered, answered each
-// way, or "I am not sure".
+// small tables (#197, points 1 to 6). The tests ask that the evaluator gives
+// the step `_Said` below gives, in every state: each question unanswered,
+// answered each way, or "I am not sure".
 //
-// The other test files of this folder check the rules one at a time, with
-// the expected result written out by hand. This file is the net under them:
-// it finds a state where two rules meet in a way nobody wrote a case for.
+// What `_Said` is: a second writing of the same rules, by the same agent
+// that wrote the evaluator and its class doc. It follows the class doc
+// sentence by sentence, and the class doc follows the code, so it has the
+// evaluator's parts in the evaluator's order. Two parts only are written
+// another way: `ranked`, which takes the best cause again and again where
+// the evaluator sorts, and the test in `oneRowIsEnough` of whether two rows
+// give one question two answers.
+//
+// So this catches a slip in the evaluator's code, and a later change to it
+// that the class doc does not have. It cannot catch a rule that both read
+// wrongly: the doc comment of `_Said` lists the readings the two share. The
+// guard against those is the other test files of this folder, which check
+// the rules one at a time with the expected result written out by hand
+// from a table's rows. This file is the net under them: it finds a state
+// where two rules meet in a way nobody wrote a case for.
+//
 // Made-up tables, not clinical content. The tables are made with a fixed
-// seed, so every run checks the same ones.
+// seed, so every run checks the same ones on one Dart release, and each
+// sweep asks that its tables still reach the hard cases it is there for.
 
 import 'dart:math';
 
@@ -22,9 +34,25 @@ import 'evaluator_tables.dart';
 /// What the class doc of `GeneratedTableEvaluator` says happens for [table],
 /// one patient and one set of answers.
 ///
+/// Readings it shares with the evaluator, so that a sweep cannot tell
+/// whether one is wrong. The review of PR #199 checked each against #169,
+/// #180 and #188 and found none wrong:
+///
+/// - two rows on the same answers count as two (#198; no table of a sweep
+///   has that shape);
+/// - whether two rows could hold together is decided pair by pair on their
+///   `when`, with no look at the bank, the answers held or `unsure`;
+/// - a supported emergency-band cause with too few rows counts as "see a
+///   doctor today" for the band;
+/// - a must-not-miss cause that one row supports and another speaks against
+///   is named and counts for the band;
+/// - any row that holds speaks against the causes in its `rules_out`,
+///   whether or not they apply to the patient.
+///
 /// Limits: the screening questions of [table] must have no `ask_if` (the
 /// gates are checked against the reviewed engine in
-/// `evaluator_questions_test.dart`).
+/// `evaluator_questions_test.dart`). The sweeps keep to one age band and
+/// build no row outside the bank.
 class _Said {
   _Said(
     this.table, {
@@ -252,17 +280,104 @@ class _Said {
   }
 }
 
+/// The pairs of a row's `when` as one string, the same for the same pairs in
+/// any order.
+String _pairs(Map<String, String> when) {
+  final pairs = [for (final pair in when.entries) '${pair.key}=${pair.value}']
+    ..sort();
+  return pairs.join('&');
+}
+
+/// What a sweep reached, counted so that its test can ask for each hard case
+/// it is there for. Without that, a change to [_madeUp], or a Dart release
+/// that gives other numbers for the same seed, could leave a sweep that
+/// checks many easy states, with nothing to say so.
+class _Reached {
+  /// Steps compared with [_Said].
+  int steps = 0;
+
+  // Tables, by the rows that support one of their emergency-band causes.
+
+  /// One such row in the whole table: when it holds it is enough.
+  int oneRow = 0;
+
+  /// Two or more, all of them answers to one question: one is enough.
+  int oneQuestion = 0;
+
+  /// Two or more that cannot hold together though they are not answers to
+  /// one question, which takes rows on two answers: one is enough.
+  int apartOnTwoAnswers = 0;
+
+  /// Two that could hold together: the cause needs two.
+  int together = 0;
+
+  // Outcomes, each state counted once.
+
+  /// A row that holds speaks against a must-not-miss cause outside the
+  /// emergency band, and the cause stays possible.
+  int mustNotMissKept = 0;
+
+  /// No names.
+  int noNames = 0;
+
+  /// Names, and they come from the fallback.
+  int namedByFallback = 0;
+}
+
 /// Runs the evaluator on every state of [table] for one patient, at every
-/// floor, and asks for what [_Said] says. Returns how many steps it checked
-/// and how many of them were outcomes whose names came from the fallback.
-(int, int) _checkEveryState(
+/// floor, and asks for what [_Said] says. Adds what it reached to [reached].
+void _checkEveryState(
   Presentation table, {
+  required _Reached reached,
   AgeBand ageBand = AgeBand.age18To64,
   Sex sex = Sex.female,
   String name = '',
 }) {
-  var checked = 0;
-  var fallbacks = 0;
+  // No table of a sweep lists a row twice: the class doc says two things
+  // about that shape that disagree (#198).
+  expect(
+    {for (final row in table.evidence) _pairs(row.when)},
+    hasLength(table.evidence.length),
+    reason: '$name two rows on the same answers',
+  );
+
+  // The rows of each emergency-band cause that applies to this patient. No
+  // answer rules such a cause out, so it is possible before any answer.
+  final atStart = _Said(
+    table,
+    answers: const {},
+    unsure: const {},
+    ageBand: ageBand,
+    sex: sex,
+  );
+  var oneRow = false;
+  var oneQuestion = false;
+  var apartOnTwoAnswers = false;
+  var together = false;
+  for (final d in atStart.possible) {
+    if (d.band != UrgencyBand.emergency) continue;
+    final rows = [
+      for (final row in table.evidence)
+        if (row.supports.contains(d.id)) row,
+    ];
+    if (rows.isEmpty) continue;
+    final questions = {for (final row in rows) ...row.when.keys};
+    if (rows.length == 1) {
+      oneRow = true;
+    } else if (questions.length == 1 &&
+        rows.every((row) => row.when.length == 1)) {
+      oneQuestion = true;
+    } else if (atStart.oneRowIsEnough(d)) {
+      apartOnTwoAnswers = true;
+    } else {
+      together = true;
+    }
+  }
+  if (oneRow) reached.oneRow++;
+  if (oneQuestion) reached.oneQuestion++;
+  if (apartOnTwoAnswers) reached.apartOnTwoAnswers++;
+  if (together) reached.together++;
+
   final causeIds = {for (final d in table.differentials) d.id};
   for (final (answers, unsure) in everyState(table.questions)) {
     final said = _Said(
@@ -284,7 +399,7 @@ class _Said {
           sex: sex,
         ),
       );
-      checked++;
+      reached.steps++;
       expect(describeStep(given), said.step(floor), reason: where);
 
       // What must hold whatever `_Said` says.
@@ -318,6 +433,19 @@ class _Said {
         }
       }
       final names = given.possibleCauseIds;
+      // Whether a state ends in an outcome does not depend on the floor, so
+      // each outcome is counted at one floor.
+      if (floor == UrgencyBand.values.first) {
+        if (names.isEmpty) reached.noNames++;
+        if (said.fallback && names.isNotEmpty) reached.namedByFallback++;
+        final kept = said.possible.any(
+          (d) =>
+              d.mustNotMiss &&
+              d.band != UrgencyBand.emergency &&
+              said.spokenAgainst.contains(d.id),
+        );
+        if (kept) reached.mustNotMissKept++;
+      }
       expect(names.length, isNot(1), reason: where);
       expect(names.length, lessThanOrEqualTo(3), reason: where);
       expect(names.toSet(), hasLength(names.length), reason: where);
@@ -327,7 +455,6 @@ class _Said {
         expect(names, isNotEmpty, reason: where);
       }
       if (said.fallback) {
-        if (floor == UrgencyBand.values.first) fallbacks++;
         expect(names, said.namesBefore188, reason: where);
       } else {
         // "But for that fallback, a cause no answer supports is named only
@@ -342,7 +469,6 @@ class _Said {
       }
     }
   }
-  return (checked, fallbacks);
 }
 
 /// A made-up table from [random]: 2 to 5 causes and 1 to 4 questions, up to
@@ -405,9 +531,7 @@ Presentation _madeUp(Random random, {required bool anyShape}) {
     // row twice the class doc says two things that disagree: "one answer is
     // not enough", and two rows that hold give the emergency outcome (#198).
     // So no table here has that shape, and no test says which is right.
-    final pairs = [for (final pair in when.entries) '${pair.key}=${pair.value}']
-      ..sort();
-    if (!taken.add(pairs.join('&'))) continue;
+    if (!taken.add(_pairs(when))) continue;
     final supports = some(2);
     final rulesOut = [
       for (final id in some(1))
@@ -515,8 +639,7 @@ void main() {
         ],
       );
 
-      var checked = 0;
-      var fallbacks = 0;
+      final reached = _Reached();
       for (final (name, t) in [
         ('byAbsence', byAbsence),
         ('lone', lone),
@@ -525,51 +648,75 @@ void main() {
         ('oneSex', oneSex),
       ]) {
         for (final sex in Sex.values) {
-          final (steps, fell) = _checkEveryState(t, sex: sex, name: name);
-          checked += steps;
-          fallbacks += fell;
+          _checkEveryState(t, sex: sex, name: name, reached: reached);
         }
       }
-      expect(checked, greaterThan(3000));
-      // The fallback is among what was checked.
-      expect(fallbacks, greaterThan(0));
+      expect(reached.steps, greaterThan(3000));
+      // What the five were written to reach. None has two rows on two
+      // answers for its emergency cause.
+      expect(reached.oneRow, greaterThan(0));
+      expect(reached.oneQuestion, greaterThan(0));
+      expect(reached.together, greaterThan(0));
+      expect(reached.apartOnTwoAnswers, 0);
+      expect(reached.mustNotMissKept, greaterThan(0));
+      expect(reached.noNames, greaterThan(0));
+      expect(reached.namedByFallback, greaterThan(0));
     });
 
     test('of the recorded table', () {
-      final (checked, _) = _checkEveryState(recordedTable(), name: 'recorded');
+      final reached = _Reached();
+      _checkEveryState(recordedTable(), name: 'recorded', reached: reached);
       // Four states to a question, six questions, four floors.
-      expect(checked, 4 * 4096);
+      expect(reached.steps, 4 * 4096);
+      // Its emergency cause has two rows on two questions, and answers speak
+      // against two of its must-not-miss causes.
+      expect(reached.together, 1);
+      expect(reached.mustNotMissKept, greaterThan(0));
     });
 
     test('of 300 made-up tables of the shape a converted table has', () {
       final random = Random(197);
-      var checked = 0;
-      var fallbacks = 0;
+      final reached = _Reached();
       var withEmergencyCause = 0;
       for (var n = 0; n < 300; n++) {
         final t = _madeUp(random, anyShape: false);
         if (t.differentials.any((d) => d.band == emergency)) {
           withEmergencyCause++;
         }
-        final (steps, fell) = _checkEveryState(t, name: 'table $n:');
-        checked += steps;
-        fallbacks += fell;
+        _checkEveryState(t, name: 'table $n:', reached: reached);
       }
-      expect(checked, greaterThan(50000));
+      expect(reached.steps, greaterThan(50000));
       expect(withEmergencyCause, greaterThan(150));
-      expect(fallbacks, greaterThan(0));
+      // The hard cases are among the tables and the outcomes.
+      expect(reached.oneRow, greaterThan(0));
+      expect(reached.oneQuestion, greaterThan(0));
+      expect(reached.together, greaterThan(0));
+      // A converted table has one answer to a row, so two of its rows cannot
+      // hold together only when they are answers to one question.
+      expect(reached.apartOnTwoAnswers, 0);
+      expect(reached.mustNotMissKept, greaterThan(0));
+      expect(reached.noNames, greaterThan(0));
+      expect(reached.namedByFallback, greaterThan(0));
     });
 
     test('of 300 made-up tables of shapes only a table built by hand has', () {
       final random = Random(1970);
-      var checked = 0;
+      final reached = _Reached();
       for (var n = 0; n < 300; n++) {
         final t = _madeUp(random, anyShape: true);
         final sex = n.isEven ? Sex.female : Sex.male;
-        final (steps, _) = _checkEveryState(t, sex: sex, name: 'table $n:');
-        checked += steps;
+        _checkEveryState(t, sex: sex, name: 'table $n:', reached: reached);
       }
-      expect(checked, greaterThan(50000));
+      expect(reached.steps, greaterThan(50000));
+      // The hard cases are among the tables and the outcomes, here also an
+      // emergency cause whose rows on two answers cannot hold together.
+      expect(reached.oneRow, greaterThan(0));
+      expect(reached.oneQuestion, greaterThan(0));
+      expect(reached.together, greaterThan(0));
+      expect(reached.apartOnTwoAnswers, greaterThan(0));
+      expect(reached.mustNotMissKept, greaterThan(0));
+      expect(reached.noNames, greaterThan(0));
+      expect(reached.namedByFallback, greaterThan(0));
     });
   });
 }
