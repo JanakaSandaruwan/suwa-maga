@@ -84,17 +84,39 @@ import '../core/contracts/contracts.dart';
 ///   - the order of the possible causes: most supporting rows first, then
 ///     the more urgent band, then table order (6). A row that holds counts
 ///     here for an emergency-band cause too, also when it is not enough for
-///     the emergency outcome: the cause is then named among the possible
-///     causes and its warning signs are on the card.
-///   - possible-cause ids: the first three in that order. None when fewer
-///     than two causes are possible, or when no possible cause is supported:
-///     with nothing pointing at any cause there is nothing to name (6). The
-///     line is meant as two or three different names (D9), and the ids are
-///     not checked for causes that share a label: two such causes would both
-///     be listed. This relies on `parseGeneratedTable`, which lets no table
-///     through with two causes of one label (its check 5, "Nothing twice").
-///   - warning signs: those of every possible cause, in that order, each
-///     once (7). None when every cause is ruled out; the card builder then
+///     the emergency outcome. The warning signs follow this order, and so do
+///     the supported causes among the names.
+///   - possible-cause ids, the names the card may show (6, as changed by
+///     #188). First the possible causes an answer supports, in that order.
+///     Then the possible causes that no answer supports, that are outside
+///     the emergency band, and that no row that holds lists in `rules_out`,
+///     in table order. The first three of that list: the line is two or
+///     three names, never one (D9).
+///
+///     When that list has fewer than two: with no cause supported, no
+///     names. With a cause supported, the names of before #188: the first
+///     three of all the possible causes in the order above, and none when
+///     fewer than two are possible. So nobody who had names before #188
+///     loses them.
+///
+///     So, but for that fallback, a cause no answer supports is named only
+///     when it is outside the emergency band and no answer speaks against
+///     it. An emergency-band cause, and a must-not-miss cause that a row
+///     rules out and that stays possible all the same, keep their place for
+///     the warning signs and for the questions still to ask about them.
+///
+///     Why the unsupported ones are named at all: until #188 nothing was
+///     named when no possible cause was supported, and most tables support a
+///     cause only on "yes". So every patient with none of the signs the
+///     table asks about got no names.
+///
+///     The ids are not checked for causes that share a label: two such
+///     causes would both be listed. This relies on `parseGeneratedTable`,
+///     which lets no table through with two causes of one label (its check
+///     5, "Nothing twice").
+///   - warning signs: those of every possible cause, in the order of the
+///     possible causes, each once (7). Also those of a cause that is not
+///     named. None when every cause is ruled out; the card builder then
 ///     shows the not-covered card's.
 ///   - service: [service], the one the table's causes share. No likely
 ///     test (7).
@@ -114,8 +136,33 @@ import '../core/contracts/contracts.dart';
 /// - One answer about a danger sign of an emergency cause does not give the
 ///   emergency card when the table has another row for that cause on
 ///   another question. From that answer alone the outcome is "see a doctor
-///   today", or the floor if that is more urgent, with the cause named among
-///   the possible causes and its warning signs on the card.
+///   today", or the floor if that is more urgent, with its warning signs on
+///   the card. The cause is among the names when it is one of the first
+///   three supported causes and a second cause is still possible to stand
+///   beside it.
+/// - **A name is not a finding** (#188). The names of a patient no answer
+///   points anywhere are the table's causes outside the emergency band, the
+///   first three in table order, but for any a row that holds rules out:
+///   its everyday causes, and any "see a doctor today" or must-not-miss
+///   cause the table lists among them. Nothing the patient said supports
+///   any of them, and the first can be a serious one. The order is the one
+///   Gemini happened to write the causes in: the prompt asks for no order,
+///   so which three come first is not measured. The same holds for a name
+///   that fills the list after one or two supported causes.
+/// - **An emergency-band cause no answer supports is named in one case
+///   only.** An emergency-band cause is among the names when an answer
+///   supports it, as the entry above on one answer about a danger sign says:
+///   when it is one of the first three supported causes and a second cause
+///   is still possible. With no answer that supports it, its warning signs
+///   are on the card and it is not named, where until #188 it could stand
+///   beside a supported cause. The one case is the fallback of the names
+///   above: one cause is supported and nothing else may stand beside it, so
+///   the names are the first three possible causes by rank, as before #188,
+///   and none when that cause is the only one possible. There every name
+///   after the first is an emergency-band cause no answer supports, or a
+///   must-not-miss cause no answer supports and a row that holds rules out.
+///   So the patient with fewer everyday causes left can see more serious
+///   names than the patient with more.
 /// - "I am not sure" to the question about an emergency cause supports
 ///   nothing (8). So unless another answer supports something more urgent,
 ///   the outcome is the floor, with that cause's warning signs on it. The
@@ -215,9 +262,19 @@ class _Walk {
   /// once, however often it names the cause.
   late final Map<String, int> _support = _countSupport();
 
+  /// The causes a row that holds lists in `rules_out`. One of them that is
+  /// still possible is in the emergency band or must-not-miss.
+  late final Set<String> _spokenAgainst = {
+    for (final row in table.evidence)
+      if (_holds(row.when, held)) ...row.rulesOut,
+  };
+
   /// The causes no answer has ruled out, in table order. A cause in the
   /// emergency band or marked must-not-miss is never ruled out.
-  late final List<Differential> _possible = _stillPossible();
+  late final List<Differential> _possible = [
+    for (final d in causes)
+      if (_protected(d) || !_spokenAgainst.contains(d.id)) d,
+  ];
 
   late final Set<String> _possibleIds = {for (final d in _possible) d.id};
 
@@ -316,17 +373,6 @@ class _Walk {
     return support;
   }
 
-  List<Differential> _stillPossible() {
-    final ruledOut = <String>{
-      for (final row in table.evidence)
-        if (_holds(row.when, held)) ...row.rulesOut,
-    };
-    return [
-      for (final d in causes)
-        if (_protected(d) || !ruledOut.contains(d.id)) d,
-    ];
-  }
-
   /// No answer rules out a cause in the emergency band or a must-not-miss
   /// one, whatever a row says.
   bool _protected(Differential d) =>
@@ -378,10 +424,8 @@ class _Walk {
   EngineOutcome _outcome() {
     final ranked = _ranked();
     var band = _emergency ? UrgencyBand.emergency : floor;
-    var supported = false;
     for (final d in _possible) {
       if (_supportOf(d) == 0) continue;
-      supported = true;
       band = band.moreUrgent(
         d.band == UrgencyBand.emergency ? UrgencyBand.seeDoctorToday : d.band,
       );
@@ -396,10 +440,40 @@ class _Walk {
       band: band,
       service: service,
       warningSigns: List.unmodifiable(warningSigns),
-      possibleCauseIds: !supported || ranked.length < 2
-          ? const []
-          : List.unmodifiable(ranked.take(3).map((d) => d.id)),
+      possibleCauseIds: _names(ranked),
     );
+  }
+
+  /// The causes the card may name (D9; #188): the possible causes an answer
+  /// supports, in the order of [ranked], then the possible causes that no
+  /// answer supports, that are outside the emergency band and that no row
+  /// that holds rules out, in table order. The first three.
+  ///
+  /// The names after the supported ones have nothing behind them but the
+  /// table listing them.
+  ///
+  /// When that gives fewer than two: no names when no cause is supported.
+  /// When one is, the names of before #188, the first three of [ranked] and
+  /// none when fewer than two causes are possible, so nobody who had names
+  /// then loses them. Only there is a cause named that no answer supports
+  /// and that is in the emergency band, or that a row rules out.
+  List<String> _names(List<Differential> ranked) {
+    final supported = [
+      // [ranked] has every supported cause before any unsupported one.
+      for (final d in ranked)
+        if (_supportOf(d) > 0) d.id,
+    ];
+    final names = [
+      ...supported,
+      for (final d in _possible)
+        if (_supportOf(d) == 0 &&
+            d.band != UrgencyBand.emergency &&
+            !_spokenAgainst.contains(d.id))
+          d.id,
+    ];
+    if (names.length >= 2) return List.unmodifiable(names.take(3));
+    if (supported.isEmpty || ranked.length < 2) return const [];
+    return List.unmodifiable(ranked.take(3).map((d) => d.id));
   }
 
   /// The possible causes: most supporting rows first, then the more urgent
