@@ -81,6 +81,50 @@ class NoticeBox extends StatelessWidget {
   }
 }
 
+/// Says that AI wrote what the screen shows and no doctor has checked it
+/// (#161): on a question Gemini wrote, on the check screen after such
+/// questions, on the card they end in and on the summary for the doctor. In
+/// ink beside an icon, in its own box, so it does not rely on colour (Q8);
+/// it wraps at any text size.
+class AiNotice extends StatelessWidget {
+  const AiNotice({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      border: Border.all(color: AppColors.border),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 10,
+      children: [
+        const Icon(Icons.info_outline, size: 22, color: AppColors.ink),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.ink),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// What the check screen's "Main problem" line says after questions Gemini
+/// wrote (#161), where a reviewed presentation shows its label: app text in
+/// all three languages, never the model's words and never the patient's.
+LocalizedText aiProblemLabel() => LocalizedText(
+  en: lookupAppLocalizations(const Locale('en')).assessment_ai_problem,
+  si: lookupAppLocalizations(const Locale('si')).assessment_ai_problem,
+  ta: lookupAppLocalizations(const Locale('ta')).assessment_ai_problem,
+);
+
 /// The text for an [AssessmentNotice]. With [openPrompt], the wording for
 /// the open prompt after "Something else", which has nothing to tap (C3, C6).
 String noticeText(

@@ -63,7 +63,11 @@ enum UrgencyBand {
       index <= other.index ? this : other;
 }
 
-/// Reviewed text in all three languages (L1, L5). Never written by a model.
+/// Reviewed text in all three languages (L1, L5). Never written by a model,
+/// with one exception (#161): in a presentation that is
+/// `Presentation.aiWritten`, and on the card built from it, the generated
+/// questions, answer labels, cause labels and warning signs are Gemini's
+/// words, the one language it wrote put in all three. Screens mark them.
 class LocalizedText {
   const LocalizedText({required this.en, required this.si, required this.ta});
 
