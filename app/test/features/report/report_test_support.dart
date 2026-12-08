@@ -160,7 +160,8 @@ class Opened {
 /// way the app will and records what it pops with. The app's theme, strings
 /// in [language], the language scope, and a fake opener so the 1990 button
 /// dials nothing. With [source] null the screen makes its own, as it does in
-/// the app.
+/// the app. [pictureOf] is only for a test of a picture that cannot be
+/// drawn: the app never passes it.
 Future<Opened> pumpHost(
   WidgetTester tester,
   ReportPhotoSource? source, {
@@ -168,6 +169,7 @@ Future<Opened> pumpHost(
   Size size = const Size(390, 844),
   double textScale = 1,
   UrlOpener? opener,
+  ImageProvider Function(ReportCrop crop)? pictureOf,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -186,7 +188,8 @@ Future<Opened> pumpHost(
               onPressed: () async => opened.results.add(
                 await Navigator.of(context).push<ReportCrop>(
                   MaterialPageRoute(
-                    builder: (_) => ReportPhotoScreen(source: source),
+                    builder: (_) =>
+                        ReportPhotoScreen(source: source, pictureOf: pictureOf),
                   ),
                 ),
               ),
@@ -270,6 +273,11 @@ class RememberingSource extends ReportPhotoSource {
     return bytes;
   }
 }
+
+/// A picture that cannot be drawn: these bytes are no image. Each call
+/// makes a new one, as each crop has its own bytes.
+ImageProvider brokenPicture(ReportCrop crop) =>
+    MemoryImage(Uint8List.fromList(const [1, 2, 3, 4]));
 
 /// The check step's picture once it has been decoded and drawn, which is
 /// real work in the engine: wait for it with [pumpUntil].

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,10 +42,12 @@ Future<Opened> takePhotoFrom(
 Future<Opened> takePhoto(WidgetTester tester, FakePhotoPicker picker) =>
     takePhotoFrom(tester, sourceFor(picker));
 
-/// From the frame step to the check step.
+/// From the frame step to the check step, with its picture drawn: until
+/// then "Yes, use this" is off.
 Future<void> showCrop(WidgetTester tester) async {
   await scrollToAndTap(tester, find.text(english.report_show_crop));
   await pumpUntil(tester, find.text(english.report_check_title));
+  await pumpUntil(tester, checkPictureDrawn);
 }
 
 /// The phone's own back: the gesture, or the button under the screen.
@@ -104,6 +107,7 @@ void main() {
         isNull,
       );
       await pumpUntil(tester, find.text(english.report_check_title));
+      await pumpUntil(tester, checkPictureDrawn);
 
       // What is drawn is the crop's own bytes, not the photo.
       final drawn = tester.widget<Image>(find.byType(Image)).image;
@@ -271,6 +275,119 @@ void main() {
       pixels = await checkPictureAsDrawn(tester);
       expect(pixels.at(10, 40), near(cellColour(0, 1)));
       expect(pagePosition(tester).pixels, before, reason: 'the page stayed');
+    });
+  });
+
+  // From the review of PR #170 (finding 7): "Yes, use this" was live from
+  // the first frame of the check step, before the picture was on screen.
+  group('agreeing to what will be sent', () {
+    FilledButton useButton(WidgetTester tester) => tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, english.report_use),
+    );
+
+    testWidgets('"Yes, use this" is off until the picture of what will be '
+        'sent has been drawn', (tester) async {
+      final opened = await takePhoto(
+        tester,
+        FakePhotoPicker(storage, photo: photo()),
+      );
+      await scrollToAndTap(tester, find.text(english.report_show_crop));
+      await pumpUntil(tester, find.text(english.report_check_title));
+
+      // The check step is on screen and its picture is not: turning the
+      // crop's bytes into a picture is real work, not done yet.
+      expect(checkPictureDrawn, findsNothing);
+      expect(useButton(tester).onPressed, isNull);
+      await scrollToAndTap(tester, find.text(english.report_use));
+      await tester.pump();
+      expect(opened.results, isEmpty, reason: 'nothing agreed to unseen');
+      expect(find.byType(ReportPhotoScreen), findsOneWidget);
+      // The way back is there all the while.
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.widgetWithText(OutlinedButton, english.report_change_frame),
+            )
+            .onPressed,
+        isNotNull,
+      );
+
+      await pumpUntil(tester, checkPictureDrawn);
+
+      expect(useButton(tester).onPressed, isNotNull);
+      await scrollToAndTap(tester, find.text(english.report_use));
+      await tester.pumpAndSettle();
+      expect(opened.results.single, isNotNull);
+    });
+
+    testWidgets('a picture that cannot be drawn says so and offers the way '
+        'back only', (tester) async {
+      final picker = FakePhotoPicker(storage, photo: photo());
+      final opened = await pumpHost(
+        tester,
+        sourceFor(picker),
+        pictureOf: brokenPicture,
+      );
+      await tester.tap(find.text(english.report_take_photo));
+      await pumpUntil(tester, find.byType(ReportFrameEditor));
+      await scrollToAndTap(tester, find.byTooltip(english.report_frame_down));
+      final framed = frameOnScreen(tester);
+
+      await scrollToAndTap(tester, find.text(english.report_show_crop));
+      await pumpUntil(tester, find.text(english.report_photo_failed));
+
+      expect(tester.takeException(), isNull);
+      // Nothing to see, so nothing to agree to, and nothing that says
+      // there is.
+      expect(find.text(english.report_use), findsNothing);
+      expect(find.text(english.report_check_title), findsNothing);
+      expect(find.text(english.report_check_note), findsNothing);
+      expect(find.byTooltip(english.report_check_bigger), findsNothing);
+      // The 1990 button, and on the page one button: back to the frame.
+      expect(find.byType(Call1990Button), findsOneWidget);
+      final onThePage = find.descendant(
+        of: find.byType(SingleChildScrollView),
+        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      );
+      expect(onThePage, findsOneWidget);
+      expect(
+        find.descendant(
+          of: onThePage,
+          matching: find.text(english.report_change_frame),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(english.report_change_frame));
+      await tester.pumpAndSettle();
+
+      expect(frameOnScreen(tester), framed);
+      expect(find.text(english.report_photo_failed), findsNothing);
+      expect(opened.results, isEmpty);
+
+      // The phone's own back leaves that state the same way.
+      await scrollToAndTap(tester, find.text(english.report_show_crop));
+      await pumpUntil(tester, find.text(english.report_photo_failed));
+      await systemBack(tester);
+      expect(frameOnScreen(tester), framed);
+      expect(opened.results, isEmpty);
+    });
+
+    // The way to make the picture fail is a parameter of the screen that
+    // only a test may pass. This holds the app to that: the screen's own
+    // file is the one place in lib/ that names it, so what the app draws on
+    // the check step is the crop's own bytes.
+    test('nothing in the app changes what the check step draws', () {
+      final named = [
+        for (final file
+            in Directory('lib')
+                .listSync(recursive: true)
+                .whereType<File>()
+                .where((file) => file.path.endsWith('.dart')))
+          if (file.readAsStringSync().contains('pictureOf')) file.path,
+      ];
+
+      expect(named, ['lib/features/report/report_photo_screen.dart']);
     });
   });
 

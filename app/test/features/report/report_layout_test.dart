@@ -110,6 +110,36 @@ void main() {
     }
   });
 
+  // From the review of PR #170 (finding 7): a state the check step did not
+  // have before.
+  group('the check step with a picture that cannot be drawn fits too', () {
+    for (final language in AppLanguage.values) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets('in ${language.code} at ${scale}x text', (tester) async {
+          final strings = lookupAppLocalizations(Locale(language.code));
+          final picker = FakePhotoPicker(storage, photo: wide());
+          await pumpHost(
+            tester,
+            sourceFor(picker),
+            language: language,
+            size: phone,
+            textScale: scale,
+            pictureOf: brokenPicture,
+          );
+          await scrollToAndTap(tester, find.text(strings.report_take_photo));
+          await pumpUntil(tester, find.byType(ReportFrameEditor));
+          await scrollToAndTap(tester, find.text(strings.report_show_crop));
+          await pumpUntil(tester, find.text(strings.report_photo_failed));
+
+          expect(find.text(strings.report_use), findsNothing);
+          expect(find.text(strings.report_change_frame), findsOneWidget);
+          expectOpensAtTop(tester, reason: 'the check step');
+          await expectFitsPhone(tester, reason: 'the picture not drawn');
+        });
+      }
+    }
+  });
+
   group('the photo is drawn whole, in its own shape', () {
     for (final (name, photo, shape) in [
       ('wider than tall', wide, 5 / 4),

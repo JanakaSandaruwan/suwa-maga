@@ -41,11 +41,21 @@ import 'report_photo_source.dart';
 /// screens, they cover the whole of it, and the button with it, until the
 /// patient closes them. The first step says so before either is opened.
 class ReportPhotoScreen extends StatefulWidget {
-  const ReportPhotoScreen({super.key, this.source});
+  const ReportPhotoScreen({
+    super.key,
+    this.source,
+    @visibleForTesting this.pictureOf,
+  });
 
   /// Where the photo comes from; tests pass one with a fake camera. The
   /// screen disposes it when it closes, so each screen needs its own.
   final ReportPhotoSource? source;
+
+  /// For a test of a picture that cannot be drawn, and for nothing else:
+  /// what the check step draws for a crop. The app leaves it out, and the
+  /// check step draws the crop's own bytes; a test holds the app to that.
+  @visibleForTesting
+  final ImageProvider Function(ReportCrop crop)? pictureOf;
 
   @override
   State<ReportPhotoScreen> createState() => _ReportPhotoScreenState();
@@ -82,6 +92,13 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
   /// picture. Each crop is first shown whole.
   final ReportCropZoom _zoom = ReportCropZoom();
 
+  /// Whether the picture of [_crop] is on the screen, and whether it could
+  /// not be drawn. "Yes, use this" is live only once the patient can see
+  /// what it agrees to, and is not offered at all for a picture that will
+  /// not draw.
+  bool _pictureDrawn = false;
+  bool _pictureFailed = false;
+
   @override
   void initState() {
     super.initState();
@@ -113,10 +130,28 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
     final crop = _crop;
     if (crop != null) imageCache.evict(_pictureOf(crop));
     _crop = null;
+    _pictureDrawn = false;
+    _pictureFailed = false;
   }
 
   /// The crop's own bytes as a picture: what is drawn is what would be sent.
-  static MemoryImage _pictureOf(ReportCrop crop) => MemoryImage(crop.bytes);
+  ImageProvider _pictureOf(ReportCrop crop) =>
+      widget.pictureOf?.call(crop) ?? MemoryImage(crop.bytes);
+
+  /// The check step's picture of [crop] has been drawn, or could not be.
+  /// Called while it is being built, so the screen is told after the frame
+  /// in which the picture is painted, and the button comes alive in the
+  /// next: never before the picture is there to see.
+  void _pictureIs(ReportCrop crop, {required bool drawn}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !identical(crop, _crop)) return;
+      if (_pictureDrawn == drawn && _pictureFailed == !drawn) return;
+      setState(() {
+        _pictureDrawn = drawn;
+        _pictureFailed = !drawn;
+      });
+    });
+  }
 
   Future<void> _take(PhotoFrom from) async {
     if (_busy) return;
@@ -180,14 +215,19 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
         _problem = _Problem.failed;
       } else {
         _crop = crop;
+        _pictureDrawn = false;
+        _pictureFailed = false;
         _zoom.reset();
         _step = _Step.check;
       }
     });
   }
 
-  /// Hands the crop to whoever opened the screen.
-  void _use() => Navigator.of(context).pop(_crop);
+  /// Hands the crop to whoever opened the screen: only one whose picture
+  /// the patient has had on screen.
+  void _use() {
+    if (_pictureDrawn) Navigator.of(context).pop(_crop);
+  }
 
   /// One step back, using nothing: from the check to the frame, and from the
   /// frame to the first step with the photo wiped. From the first step the
@@ -318,6 +358,19 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
   Widget _checkStep(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final crop = _crop!;
+    if (_pictureFailed) {
+      // Nothing to see, so nothing to agree to: only the way back.
+      return AssessmentBody(
+        // No heading: "This is what will be sent" would be over nothing.
+        top: [NoticeBox(text: l10n.report_photo_failed)],
+        bottom: [
+          OutlinedButton(
+            onPressed: _back,
+            child: Text(l10n.report_change_frame),
+          ),
+        ],
+      );
+    }
     return AssessmentBody(
       top: [
         _title(context, l10n.report_check_title),
@@ -332,6 +385,18 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
               fit: BoxFit.fill,
               gaplessPlayback: true,
               semanticLabel: l10n.report_check_title,
+              // [frame] is null until the picture's pixels are there; the
+              // build it is first set in is the one that paints them.
+              frameBuilder: (context, child, frame, _) {
+                if (frame != null && !_pictureDrawn) {
+                  _pictureIs(crop, drawn: true);
+                }
+                return child;
+              },
+              errorBuilder: (context, _, _) {
+                _pictureIs(crop, drawn: false);
+                return const SizedBox.expand();
+              },
             ),
           ),
         ),
@@ -343,7 +408,11 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
         _Note(icon: Icons.lock_outline, text: l10n.report_check_note),
       ],
       bottom: [
-        FilledButton(onPressed: _use, child: Text(l10n.report_use)),
+        // Not before the patient can see what it agrees to.
+        FilledButton(
+          onPressed: _pictureDrawn ? _use : null,
+          child: Text(l10n.report_use),
+        ),
         OutlinedButton(onPressed: _back, child: Text(l10n.report_change_frame)),
       ],
     );
