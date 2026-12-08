@@ -106,20 +106,28 @@ class RequestBuilder {
   ///
   /// And, only when the request has them (#164):
   /// - `known` in the context: each question already asked with the answer
-  ///   chosen, as the two texts [KnownAnswer] holds;
+  ///   chosen, as the two texts [KnownAnswer] holds: a question's text and
+  ///   the label of one of its answers, which [KnownAnswer.of] reads from
+  ///   the content types. No caller can put a text of its own there;
   /// - `test_values` in the context: each usable result as test, value and
-  ///   unit, always the test's standard unit, and the dengue NS1 result as
-  ///   test and result. These are the only numbers a request ever carries.
-  ///   A refused result is not sent;
+  ///   unit, always the standard value in the test's standard unit, and the
+  ///   dengue NS1 result as test and result. These are the only numbers a
+  ///   request ever carries. A refused result is not sent, and neither are
+  ///   the number and unit a result was read as
+  ///   ([ReportValue.numberAsRead], [ReportValue.unitAsRead]): those are for
+  ///   the confirm screen;
   /// - one more line of prompt for each of the two ([tablePromptFor]), which
   ///   says what it is for.
   ///
   /// A request with neither is what it was before #164, to the byte: the
   /// same prompt and the same three keys of context.
   ///
-  /// Nothing else, and nothing from the content bundle: [TableRequest] cannot
-  /// carry a name, phone number, email, uid, profile id, device id, year of
-  /// birth or history, and this reads nothing but its argument (X1, X2).
+  /// Nothing else. This reads nothing but its argument, and nothing from
+  /// the builder's own content bundle. [TableRequest] has no field for a
+  /// name, phone number, email, uid, profile id, device id, year of birth or
+  /// history (X1, X2). The one free text it holds is
+  /// [TableRequest.problem], the patient's own words; `known` is text of
+  /// the content types, and `testValues` has no text at all.
   ///
   /// It names [geminiTableModel] and [geminiTableThinkingLevel], not the
   /// model and level of an extraction: `gemini_model.dart` has the reason and
@@ -141,6 +149,8 @@ class RequestBuilder {
           {'question': asked.question, 'answer': asked.answer},
     ];
     final testValues = [
+      // The standard value only. What a result was read as stays on the
+      // phone, for the confirm screen.
       for (final value in request.testValues?.values ?? const <ReportValue>[])
         {
           'test': value.test.json,
