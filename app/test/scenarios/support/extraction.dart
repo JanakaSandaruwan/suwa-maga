@@ -23,11 +23,15 @@
 /// Anything else that can't be read is an error, so no sentence drops out
 /// of the check in silence.
 ///
-/// Nor does a whole file (T68, #147). `content/scenarios/extraction/` holds
-/// extraction scenario files and nothing else, so every file under it must
-/// be read and must have an `extraction:` list with at least one scenario
+/// A file under `content/scenarios/extraction/` that is not read, or has no
+/// `extraction:` list with a scenario, is an error naming it (T68, #147):
+/// that folder holds extraction scenario files and nothing else
 /// ([extractionOnlyErrors]). No number of files or sentences is written
-/// down anywhere: a scenario added or taken out changes nothing here.
+/// down anywhere, so a set made smaller another way still passes: a file
+/// deleted or moved out of the folder, scenarios taken out of a list that
+/// keeps one, a typed scenario made spoken. Those show in the diff and in
+/// the counts of [ExtractionRedFlagCheck.summary], and no test fails on
+/// them.
 library;
 
 import 'dart:io';
@@ -136,6 +140,20 @@ ExtractionSentences readExtractionFolder(
 ///
 /// A file whose list reads with errors is named by those errors
 /// ([parseExtractionFile]) and not a second time here.
+///
+/// The rule is for every file under [folder], at any depth, whatever the
+/// file is. The audio clip of a spoken scenario is refused there like any
+/// other file that is not a scenario file, so a clip goes outside the
+/// folder and the scenario names it by a relative path
+/// (`audio: ../clips/fever_si.m4a`), which `tools/eval` reads relative to
+/// the scenario file. Passing over the clips that scenarios name would
+/// change the rule, and is for the task that adds the first clip.
+///
+/// What the rule does not see is a file that is no longer under [folder],
+/// deleted or moved out: nothing is left to name. Nor does it see scenarios
+/// taken out of a list that keeps one, or a typed scenario made spoken.
+/// Each of those leaves fewer typed sentences and still passes; the diff
+/// and the counts in the summary show it.
 List<String> extractionOnlyErrors(
   Directory folder, {
   String Function(String path)? label,

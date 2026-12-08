@@ -11,10 +11,13 @@
 // - No content/scenarios/: skipped, saying so.
 // - content/scenarios/ there: every `extraction:` list must read, whatever
 //   else. And every file under content/scenarios/extraction/ must be read
-//   and have an `extraction:` list with at least one scenario (T68, #147).
-//   A file renamed so that nothing reads it, or one whose list is gone,
-//   fails both tests below by name, so a set that shrinks without reaching
-//   zero is not a pass. No number of files or sentences is written here.
+//   and have an `extraction:` list with at least one scenario (T68, #147):
+//   a file there that nothing reads, or one whose list is gone, fails both
+//   tests below by name. No number of files or sentences is written here,
+//   so a smaller set still passes when a file is deleted or moved out of
+//   that folder, when scenarios are taken out of a list that keeps one, or
+//   when a typed scenario is made spoken. The diff, and the count for each
+//   file in the printed line, show those.
 // - No app/assets/content.json: nobody has built the bundle here, so there
 //   are no rules to run the sentences against and that test is skipped,
 //   saying how to build it. CI builds it before the app's tests.
@@ -318,9 +321,12 @@ extraction:
           'elsewhere needs neither', () {
         final scenarios = _scenarios({
           'extraction/a_typed.yaml': _typed,
+          // Its clip is outside the folder, as the rule asks: under it, a
+          // clip is one more file that is not a scenario file.
           'extraction/b_spoken.yml': _one(
-            '    audio: clip.m4a\n    age_band: under_5',
+            '    audio: ../clips/clip.m4a\n    age_band: under_5',
           ),
+          'clips/clip.m4a': 'a clip, for the test\n',
           // It would fire rf_breathing_hard: it is not read at all.
           'extraction/c_renamed.yaml.off': _one(
             '    text: "I cannot breathe"\n    age_band: 18_to_64',

@@ -79,11 +79,19 @@
 #   content bundle on disk (app/assets/content.json), not from
 #   redflags.yaml, so it sees a new pattern only once the bundle is
 #   rebuilt: from tools/bundle/, dart run bin/bundle.dart. The line it
-#   prints names the content version of the bundle it ran against.
-# - Files. Every file in this folder has a name ending in .yaml or .yml and
-#   an `extraction:` list with at least one scenario. The same test fails,
-#   naming the file, on one that does not (T68, #147), so a file that
-#   stops being read is not a quiet pass. Notes and drafts go elsewhere.
+#   prints names the content version of the bundle it ran against. With
+#   no bundle on disk that test is skipped, saying so; the Files rule
+#   below is checked all the same.
+# - Files. Every file under this folder, at any depth, has a name ending
+#   in .yaml or .yml and an `extraction:` list with at least one scenario.
+#   The same test file fails, naming the file, on one that does not (T68,
+#   #147). Notes and drafts go elsewhere, and so does the clip of a spoken
+#   scenario: keep it outside this folder and name it by a relative path
+#   (audio: ../clips/fever_si.m4a), which tools/eval reads relative to
+#   the scenario file. The rule cannot see a file that is no longer here:
+#   one deleted or moved out still passes, on fewer sentences, and so does
+#   a list that loses scenarios and keeps one. The diff, and the count for
+#   each file in the line the test prints, show those.
 # - Tags. The loader adds the script (`english`, `native`, `romanised`,
 #   `code_mixed`), `multi` for more than one expected answer, and the app
 #   language (`lang_en`, `lang_si`, `lang_ta`). These files add:
