@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -12,6 +13,7 @@ import 'package:suwa_maga/app/theme.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/emergency/call_1990_button.dart';
 import 'package:suwa_maga/features/emergency/url_opener.dart';
+import 'package:suwa_maga/features/report/report_crop_view.dart';
 import 'package:suwa_maga/features/report/report_frame_editor.dart';
 import 'package:suwa_maga/features/report/report_photo_screen.dart';
 import 'package:suwa_maga/features/report/report_photo_source.dart';
@@ -19,6 +21,7 @@ import 'package:suwa_maga/l10n/gen/app_localizations.dart';
 import 'package:suwa_maga/report/report_crop.dart';
 import 'package:suwa_maga/report/report_frame.dart';
 
+import '../../report/made_up_photo.dart';
 import '../emergency/harness.dart' show FakeUrlOpener;
 
 export '../../report/made_up_photo.dart';
@@ -266,6 +269,31 @@ class RememberingSource extends ReportPhotoSource {
     if (bytes != null) handed.add(bytes);
     return bytes;
   }
+}
+
+/// The check step's picture once it has been decoded and drawn, which is
+/// real work in the engine: wait for it with [pumpUntil].
+final Finder checkPictureDrawn = find.descendant(
+  of: find.byType(ReportCropView),
+  matching: find.byWidgetPredicate((w) => w is RawImage && w.image != null),
+);
+
+/// The box of the check step's picture as it is drawn, pixel by pixel, one
+/// pixel to each dp: what the patient sees of the crop, at whatever size
+/// they have made it.
+Future<Pixels> checkPictureAsDrawn(WidgetTester tester) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.descendant(
+      of: find.byType(ReportCropView),
+      matching: find.byType(RepaintBoundary),
+    ),
+  );
+  return (await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    final png = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+    image.dispose();
+    return Pixels.of(png.buffer.asUint8List());
+  }))!;
 }
 
 /// The frame the editor on screen has.

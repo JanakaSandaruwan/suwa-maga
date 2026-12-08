@@ -10,6 +10,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../report/report_crop.dart';
 import '../../report/report_frame.dart';
 import '../assessment/assessment_layout.dart';
+import 'report_crop_view.dart';
 import 'report_frame_editor.dart';
 import 'report_photo_source.dart';
 
@@ -32,7 +33,7 @@ import 'report_photo_source.dart';
 /// ([ReportPhotoSource]), and its bytes are wiped when the patient picks
 /// another, goes back, or the screen closes. The crop is made by
 /// [cropReportPhoto] and by nothing else, and the check step draws those
-/// same bytes, not the photo.
+/// same bytes, not the photo, in a picture the patient can enlarge to read.
 ///
 /// The 1990 button is in the app bar on every step (E1); nothing here waits
 /// for a network or a model. The one time it cannot be reached is while the
@@ -77,6 +78,10 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
   /// What the check step shows, and what "Yes, use this" hands back.
   ReportCrop? _crop;
 
+  /// How much bigger than its box the patient has made the check step's
+  /// picture. Each crop is first shown whole.
+  final ReportCropZoom _zoom = ReportCropZoom();
+
   @override
   void initState() {
     super.initState();
@@ -88,6 +93,7 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
   void dispose() {
     _source.dispose();
     _dropPhoto();
+    _zoom.dispose();
     super.dispose();
   }
 
@@ -174,6 +180,7 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
         _problem = _Problem.failed;
       } else {
         _crop = crop;
+        _zoom.reset();
         _step = _Step.check;
       }
     });
@@ -313,13 +320,23 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
         _title(context, l10n.report_check_title),
         _PictureBox(
           aspectRatio: crop.width / crop.height,
-          child: Image(
-            image: _pictureOf(crop),
-            fit: BoxFit.fill,
-            gaplessPlayback: true,
-            semanticLabel: l10n.report_check_title,
+          // The patient can make it bigger, to read whether a name is in
+          // it. Bigger or not, it is the crop's own bytes that are drawn.
+          child: ReportCropView(
+            zoom: _zoom,
+            child: Image(
+              image: _pictureOf(crop),
+              fit: BoxFit.fill,
+              gaplessPlayback: true,
+              semanticLabel: l10n.report_check_title,
+            ),
           ),
         ),
+        Text(
+          l10n.report_check_zoom_hint,
+          style: const TextStyle(color: AppColors.muted),
+        ),
+        ReportCropZoomButtons(zoom: _zoom),
         _Note(icon: Icons.lock_outline, text: l10n.report_check_note),
       ],
       bottom: [

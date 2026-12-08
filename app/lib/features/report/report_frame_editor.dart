@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../report/report_frame.dart';
+import 'report_tap_button.dart';
 
 /// The photo with the patient's frame over it. A finger on a corner or an
 /// edge moves that corner or edge; a finger inside the frame moves the whole
@@ -262,18 +263,11 @@ class ReportFrameButtons extends StatelessWidget {
       color: AppColors.muted,
     );
     Widget step(String tooltip, ReportFrame next, Widget icon) => Expanded(
-      child: IconButton.outlined(
+      child: ReportTapButton(
         onPressed: onChanged == null || next == frame
             ? null
             : () => onChanged!(next),
         tooltip: tooltip,
-        style: IconButton.styleFrom(
-          minimumSize: const Size(minTapTarget, minTapTarget),
-          backgroundColor: AppColors.card,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
         icon: icon,
       ),
     );

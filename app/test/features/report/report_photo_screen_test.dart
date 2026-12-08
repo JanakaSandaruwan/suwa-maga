@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/emergency/call_1990_button.dart';
 import 'package:suwa_maga/features/language/language_button.dart';
+import 'package:suwa_maga/features/report/report_crop_view.dart';
 import 'package:suwa_maga/features/report/report_frame_editor.dart';
 import 'package:suwa_maga/features/report/report_photo_screen.dart';
 import 'package:suwa_maga/features/report/report_photo_source.dart';
@@ -57,6 +58,19 @@ Rect photoBox(WidgetTester tester) =>
     tester.getRect(find.byType(ReportFrameEditor));
 
 bool wiped(Uint8List bytes) => bytes.every((byte) => byte == 0);
+
+/// Whether the check step's "smaller" button is on: it is only while the
+/// picture is drawn bigger than its box.
+bool smallerIsOn(WidgetTester tester) =>
+    tester
+        .widget<IconButton>(
+          find.ancestor(
+            of: find.byTooltip(english.report_check_smaller),
+            matching: find.byType(IconButton),
+          ),
+        )
+        .onPressed !=
+    null;
 
 void main() {
   late FakePhone storage;
@@ -155,6 +169,108 @@ void main() {
       final pixels = (await tester.runAsync(() => Pixels.of(crop.bytes)))!;
       expect(pixels.at(20, 50), near(cellColour(0, 1)));
       expect(pixels.at(380, 210), near(cellColour(3, 3)));
+    });
+  });
+
+  group('the picture of what will be sent, made bigger to read', () {
+    // The crop here is 400 by 200: the middle four fifths of the photo's
+    // width, so half of the first and last of its five columns of cells
+    // with the three between them, and its two middle rows. On a screen
+    // 390dp wide its box is 350dp by 175dp.
+    Future<Opened> toTheCheckStep(WidgetTester tester) async {
+      final opened = await takePhoto(
+        tester,
+        FakePhotoPicker(storage, photo: photo()),
+      );
+      await showCrop(tester);
+      await pumpUntil(tester, checkPictureDrawn);
+      expect(tester.getSize(find.byType(ReportCropView)), const Size(350, 175));
+      return opened;
+    }
+
+    /// The bytes the check step's picture is drawn from.
+    Uint8List bytesDrawn(WidgetTester tester) {
+      final picture = tester.widget<Image>(find.byType(Image)).image;
+      return (picture as MemoryImage).bytes;
+    }
+
+    testWidgets('the check step says how, in words, and has a button each '
+        'way', (tester) async {
+      await toTheCheckStep(tester);
+
+      expect(find.text(english.report_check_zoom_hint), findsOneWidget);
+      expect(find.byTooltip(english.report_check_bigger), findsOneWidget);
+      expect(find.byTooltip(english.report_check_smaller), findsOneWidget);
+      // Whole to begin with: the first and the last cell are in the box.
+      final pixels = await checkPictureAsDrawn(tester);
+      expect((pixels.width, pixels.height), (350, 175));
+      expect(pixels.at(10, 10), near(cellColour(0, 1)));
+      expect(pixels.at(340, 165), near(cellColour(4, 2)));
+    });
+
+    testWidgets('the button makes it twice as big, and what is drawn is '
+        'still the crop\'s own bytes, which are what is handed back', (
+      tester,
+    ) async {
+      final opened = await toTheCheckStep(tester);
+      final before = bytesDrawn(tester);
+
+      await scrollToAndTap(tester, find.byTooltip(english.report_check_bigger));
+      await tester.pump();
+
+      // Twice as big about its middle: the box holds the middle half of
+      // the crop each way, so its corners are in the second and the fourth
+      // column of the photo's cells, not the first and the last.
+      final pixels = await checkPictureAsDrawn(tester);
+      expect(pixels.at(10, 10), near(cellColour(1, 1)));
+      expect(pixels.at(340, 165), near(cellColour(3, 2)));
+      expect(find.byType(RawImage), findsOneWidget, reason: 'the crop only');
+      expect(identical(bytesDrawn(tester), before), isTrue);
+
+      await scrollToAndTap(tester, find.text(english.report_use));
+      await tester.pumpAndSettle();
+      // Enlarging changed how it was looked at, and nothing of the crop.
+      final crop = opened.results.single!;
+      expect(identical(crop.bytes, before), isTrue);
+      expect((crop.width, crop.height), (400, 200));
+    });
+
+    testWidgets('two fingers pulled apart on it make it bigger, and a '
+        'finger then drags it to see the rest', (tester) async {
+      await toTheCheckStep(tester);
+      await tester.ensureVisible(find.byType(ReportCropView));
+      await tester.pump();
+      final box = tester.getRect(find.byType(ReportCropView));
+      final before = pagePosition(tester).pixels;
+
+      final one = await tester.startGesture(pointIn(box, 0.4, 0.5), pointer: 7);
+      final two = await tester.startGesture(pointIn(box, 0.6, 0.5), pointer: 8);
+      await tester.pump();
+      for (var step = 1; step <= 8; step++) {
+        await one.moveTo(pointIn(box, 0.4 - 0.025 * step, 0.5));
+        await two.moveTo(pointIn(box, 0.6 + 0.025 * step, 0.5));
+        await tester.pump();
+      }
+      await one.up();
+      await two.up();
+      await tester.pump();
+
+      // From a fifth of the box apart to three fifths: three times as big,
+      // so the box holds the middle third of the crop. Its left end is in
+      // the photo's second column of cells and its middle in the third; 40dp
+      // down the box is in the upper of the crop's two rows.
+      var pixels = await checkPictureAsDrawn(tester);
+      expect(pixels.at(10, 40), near(cellColour(1, 1)));
+      expect(pixels.at(175, 40), near(cellColour(2, 1)));
+      expect(smallerIsOn(tester), isTrue);
+
+      // Dragged to the right as far as it goes: the crop's left edge, which
+      // is in the photo's first column, comes to the left end of the box.
+      await tester.dragFrom(pointIn(box, 0.3, 0.5), Offset(box.width, 0));
+      await tester.pump();
+      pixels = await checkPictureAsDrawn(tester);
+      expect(pixels.at(10, 40), near(cellColour(0, 1)));
+      expect(pagePosition(tester).pixels, before, reason: 'the page stayed');
     });
   });
 
@@ -348,6 +464,25 @@ void main() {
       await scrollToAndTap(tester, find.text(english.report_use));
       await tester.pumpAndSettle();
       expect(opened.results.single!.width, 375);
+    });
+
+    testWidgets('a new crop is first shown whole, however big the last '
+        'one was made', (tester) async {
+      await takePhoto(tester, FakePhotoPicker(storage, photo: photo()));
+      await showCrop(tester);
+      await scrollToAndTap(tester, find.byTooltip(english.report_check_bigger));
+      await scrollToAndTap(tester, find.byTooltip(english.report_check_bigger));
+      await tester.pump();
+      expect(smallerIsOn(tester), isTrue);
+
+      await scrollToAndTap(tester, find.text(english.report_change_frame));
+      await tester.pumpAndSettle();
+      await showCrop(tester);
+
+      expect(smallerIsOn(tester), isFalse, reason: 'the whole picture');
+      await pumpUntil(tester, checkPictureDrawn);
+      final pixels = await checkPictureAsDrawn(tester);
+      expect(pixels.at(10, 10), near(cellColour(0, 1)));
     });
 
     testWidgets('"Use another photo" lets go of this one and starts the '
