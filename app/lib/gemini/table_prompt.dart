@@ -102,12 +102,23 @@ String tablePromptFor({required bool known, required bool testValues}) =>
     : tablePrompt;
 
 /// What the prompt says about `known`, the questions already asked: they are
-/// facts about this patient, and none is asked again.
+/// facts about this patient, none is asked again, and none removes a cause
+/// from the table.
 ///
-/// The orchestrator's ask (#164); the words are an agent's. No call has been
-/// made with this text, and no clinician has read it.
+/// The last part is the guard the `test_values` line has, here for the
+/// review of #181 (finding 3). The evaluator of a generated table never lets
+/// an answer rule out an emergency or must-not-miss cause, but that rule
+/// only reaches answers to the questions the table asks. An answer Gemini
+/// was given before it wrote the table is beyond it: a cause Gemini leaves
+/// out for that answer is never asked about. So the prompt is the only
+/// place this can be said, and nothing in Dart checks that a table keeps
+/// to it.
+///
+/// The orchestrator's ask (#164, and #181 for the guard); the words are an
+/// agent's. No call has been made with this text, and no clinician has read
+/// it.
 const tableKnownPrompt = '''
-- known: questions the app has already asked this patient, each with the answer they chose. Take each as a fact about this patient, and write the table for a patient who gave those answers. Do not ask any of them again, in the same words or in other words.
+- known: questions the app has already asked this patient, each with the answer they chose. Take each as a fact about this patient, and write the table for a patient who gave those answers. Do not ask any of them again, in the same words or in other words. Never treat one of these answers as ruling a cause out: do not leave out a cause because of an answer already given, and above all not a dangerous cause. The table must still hold every serious cause of the problem.
 ''';
 
 /// What the prompt says about `test_values`, the patient's test results:
