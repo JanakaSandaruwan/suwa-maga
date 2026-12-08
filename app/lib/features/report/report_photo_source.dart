@@ -175,8 +175,8 @@ class PluginFolder {
 /// did not come back, and [take] throws.
 class ReportPhotoSource {
   /// [folders] defaults to where the plugin writes on this phone. The plugin
-  /// is created on the first use, so building a screen touches no platform
-  /// code.
+  /// is made on the first use, [take] or [deleteStale]: making a source, or
+  /// disposing one that was never used, asks the phone for nothing.
   ReportPhotoSource({this._picker, this._folders});
 
   PhotoPicker? _picker;

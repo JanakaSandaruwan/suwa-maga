@@ -304,10 +304,37 @@ void main() {
       expect(storage.left, isEmpty);
     });
 
-    test('building one touches no platform code until it is used', () {
-      // The plugin is created on the first use, so a screen can be built and
-      // disposed in a test, or on a phone with no camera at all.
+    // From the review of PR #170 (finding 8): this test had no expectation
+    // and could not fail. It now listens to every message the app sends the
+    // phone, and shows the listening works by the message the first use
+    // sends.
+    test('making one, and disposing it unused, asks the phone for nothing; '
+        'the first use does', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final channels = <String>[];
+      messenger.allMessagesHandler = (channel, handler, message) async {
+        channels.add(channel);
+        return null;
+      };
+      addTearDown(() => messenger.allMessagesHandler = null);
+
       ReportPhotoSource().dispose();
+      await pumpEventQueue();
+
+      expect(channels, isEmpty);
+
+      // With no source of its own to stand in, a used one goes to the
+      // plugin, which is not there on the computer a test runs on: the call
+      // is heard, and fails.
+      await expectLater(
+        ReportPhotoSource().take(PhotoFrom.library),
+        throwsA(isA<MissingPluginException>()),
+      );
+
+      expect(channels, isNotEmpty);
+      expect(channels, everyElement(contains('image_picker')));
     });
   });
 
