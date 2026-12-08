@@ -9,14 +9,21 @@
 //
 // The names are read from `content/pathways/*.yaml` themselves, not from a
 // built bundle, so the test runs wherever the repo is checked out. For each
-// pathway it draws the three widest: every cause's label and every other
-// common cause is a candidate, a cause in the emergency band among them,
-// though no card shows that one. A card shows three names at most, each
-// from one pathway, so no card's line is longer than these.
+// pathway it draws every name: every cause's label and every other common
+// cause, a cause in the emergency band among them, though no card shows
+// that one. A card shows three names at most, each from one pathway, so the
+// three widest are drawn together first, and no card's line is longer than
+// that one. The rest follow, two or three to a card, so that every name is
+// drawn and a long word in a short name is seen too.
 //
 // The button's label is written to wrap (#148). In Tamil it is wider than
 // the button at normal text size, and in any language at double size; the
 // label takes a second line and the button grows. Nothing is cut.
+//
+// At double size a word can be wider than a line of this phone. The line
+// then breaks inside the word; every glyph is still drawn. The texts where
+// that happens today are listed in [breaksInsideAWordAtDoubleSize], and the
+// test fails on any other.
 import 'dart:io';
 
 import 'package:flutter/rendering.dart';
@@ -87,13 +94,49 @@ double _width(String text) {
   return painter.width;
 }
 
-/// The three names of [pathway] that are widest in [language], widest
-/// first.
-List<LocalizedText> widestThree(PathwayNames pathway, AppLanguage language) {
+/// Every name of [pathway] in cardfuls, two or three names in each as a card
+/// carries them: the three widest in [language] first, then the rest,
+/// widest first. A name left over alone goes with the one before it, since
+/// a card never shows one name.
+List<List<LocalizedText>> inCardfuls(
+  PathwayNames pathway,
+  AppLanguage language,
+) {
   final names = [...pathway.names]
     ..sort((a, b) => _width(b.of(language)).compareTo(_width(a.of(language))));
-  return names.take(3).toList();
+  final cardfuls = [
+    for (var i = 0; i < names.length; i += 3)
+      names.sublist(i, i + 3 < names.length ? i + 3 : names.length),
+  ];
+  if (cardfuls.length > 1 && cardfuls.last.length == 1) {
+    cardfuls.last.insert(0, cardfuls[cardfuls.length - 2].last);
+  }
+  return cardfuls;
 }
+
+/// The texts in which, at double text size on a phone 360dp wide, a word is
+/// wider than a line, so the line breaks inside the word. Each is an ARB key
+/// or a name as its pathway file writes it in that language. Every glyph of
+/// them is still drawn, which the test checks; the break is not where a
+/// reader would put it.
+///
+/// The test fails on a text that breaks inside a word and is not listed, and
+/// on one listed that no longer does. So a new name with a word this long
+/// is seen when it is written, and a shorter wording from a native speaker
+/// (#50) takes its text off this list.
+const breaksInsideAWordAtDoubleSize = <AppLanguage, Set<String>>{
+  // Leptospirosis (rat fever), in fever.yaml.
+  AppLanguage.si: {'මී උණ (ලෙප්ටොස්පයිරෝසිස්)'},
+  AppLanguage.ta: {
+    'outcome_possible_causes_disclaimer',
+    // Leptospirosis (rat fever), in fever.yaml.
+    'எலிக்காய்ச்சல் (லெப்டோஸ்பைரோசிஸ்)',
+    // A viral fever, such as flu: fever.yaml's other common cause.
+    'இன்ஃபுளுவென்சா (flu) போன்ற வைரஸ் காய்ச்சல்',
+    // A cold or flu, in cough_breathing.yaml.
+    'சளி அல்லது இன்ஃபுளுவென்சா (flu)',
+  },
+};
 
 /// The lines [paragraph] is drawn on, each as the box around its glyphs.
 /// The space a line breaks at is left out: it hangs past the end of the
@@ -221,6 +264,26 @@ void main() {
     }
   });
 
+  // A name that was reworded, or taken out of its pathway, must come off the
+  // list: an entry nothing draws would excuse nothing and hide that.
+  test('every text listed as breaking inside a word at double size is one '
+      'this test draws', () {
+    for (final language in [AppLanguage.si, AppLanguage.ta]) {
+      final texts = {
+        'outcome_possible_causes_show',
+        'outcome_possible_causes_hide',
+        'outcome_possible_causes_disclaimer',
+        for (final pathway in pathways)
+          for (final name in pathway.names) name.of(language),
+      };
+      expect(
+        breaksInsideAWordAtDoubleSize[language]!.difference(texts),
+        isEmpty,
+        reason: language.name,
+      );
+    }
+  });
+
   for (final language in [AppLanguage.si, AppLanguage.ta]) {
     final strings = lookupAppLocalizations(Locale(language.code));
     for (final textScale in [1.0, 2.0]) {
@@ -229,80 +292,92 @@ void main() {
             '${pathway.id}, ${language.name} at 360x640, text at '
             '${textScale}x';
 
-        testWidgets('the button and the open line with the three widest '
-            'names are drawn whole ($setting)', (tester) async {
-          final names = widestThree(pathway, language);
-          await pumpScreen(
-            tester,
-            OutcomeScreen(card: outcomeCard(possibleCauses: names)),
-            language: language,
-            size: phone,
-            textScale: textScale,
-          );
-          expect(tester.takeException(), isNull, reason: setting);
-
-          final line = find.byType(PossibleCausesLine);
-          expect(line, findsOneWidget, reason: setting);
-          final button = find.descendant(
-            of: line,
-            matching: find.byWidgetPredicate((w) => w is OutlinedButton),
-          );
-
+        testWidgets('the button and the open line are drawn whole with every '
+            'name the pathway defines, the three widest together first '
+            '($setting)', (tester) async {
+          // Every text drawn, by ARB key or by the name itself.
           final drawn = <String, Drawn>{};
 
-          // Closed: the tap alone, and no name.
-          final show = find.text(strings.outcome_possible_causes_show);
-          drawn['the closed button'] = await expectDrawnWhole(
-            tester,
-            show,
-            within: button,
-            reason: '$setting, the closed button',
-          );
-          for (final name in names) {
-            expect(find.text(name.of(language)), findsNothing);
-          }
-
-          await tester.tap(show);
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull, reason: setting);
-
-          // Open: the button's other label, every name, and the disclaimer
-          // with them.
-          drawn['the open button'] = await expectDrawnWhole(
-            tester,
-            find.text(strings.outcome_possible_causes_hide),
-            within: button,
-            reason: '$setting, the open button',
-          );
-          final panel = find
-              .ancestor(
-                of: find.text(strings.outcome_possible_causes_disclaimer),
-                matching: find.byType(Container),
-              )
-              .first;
-          for (final name in names) {
-            drawn['"${name.of(language)}"'] = await expectDrawnWhole(
+          for (final names in inCardfuls(pathway, language)) {
+            final where = '$setting, with ${names.map((n) => n.en).toList()}';
+            // A card of its own each time: the line starts closed.
+            await tester.pumpWidget(const SizedBox.shrink());
+            await pumpScreen(
               tester,
-              find.text(name.of(language)),
-              within: panel,
-              reason: '$setting, "${name.en}"',
+              OutcomeScreen(card: outcomeCard(possibleCauses: names)),
+              language: language,
+              size: phone,
+              textScale: textScale,
             );
-          }
-          drawn['the disclaimer'] = await expectDrawnWhole(
-            tester,
-            find.text(strings.outcome_possible_causes_disclaimer),
-            within: panel,
-            reason: '$setting, the disclaimer',
-          );
-          // The whole line is no wider than the phone.
-          final whole = tester.getRect(line);
-          expect(whole.left, greaterThanOrEqualTo(0), reason: setting);
-          expect(whole.right, lessThanOrEqualTo(phone.width), reason: setting);
+            expect(tester.takeException(), isNull, reason: where);
 
-          final brokenInsideAWord = [
+            final line = find.byType(PossibleCausesLine);
+            expect(line, findsOneWidget, reason: where);
+            final button = find.descendant(
+              of: line,
+              matching: find.byWidgetPredicate((w) => w is OutlinedButton),
+            );
+
+            // Closed: the tap alone, and no name.
+            final show = find.text(strings.outcome_possible_causes_show);
+            drawn['outcome_possible_causes_show'] = await expectDrawnWhole(
+              tester,
+              show,
+              within: button,
+              reason: '$where, the closed button',
+            );
+            for (final name in names) {
+              expect(find.text(name.of(language)), findsNothing);
+            }
+
+            await tester.tap(show);
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull, reason: where);
+
+            // Open: the button's other label, every name, and the
+            // disclaimer with them.
+            drawn['outcome_possible_causes_hide'] = await expectDrawnWhole(
+              tester,
+              find.text(strings.outcome_possible_causes_hide),
+              within: button,
+              reason: '$where, the open button',
+            );
+            final panel = find
+                .ancestor(
+                  of: find.text(strings.outcome_possible_causes_disclaimer),
+                  matching: find.byType(Container),
+                )
+                .first;
+            for (final name in names) {
+              drawn[name.of(language)] = await expectDrawnWhole(
+                tester,
+                find.text(name.of(language)),
+                within: panel,
+                reason: '$where, "${name.en}"',
+              );
+            }
+            drawn['outcome_possible_causes_disclaimer'] =
+                await expectDrawnWhole(
+                  tester,
+                  find.text(strings.outcome_possible_causes_disclaimer),
+                  within: panel,
+                  reason: '$where, the disclaimer',
+                );
+            // The whole line is no wider than the phone.
+            final whole = tester.getRect(line);
+            expect(whole.left, greaterThanOrEqualTo(0), reason: where);
+            expect(whole.right, lessThanOrEqualTo(phone.width), reason: where);
+          }
+
+          // Every name of the pathway was drawn.
+          for (final name in pathway.names) {
+            expect(drawn, contains(name.of(language)), reason: setting);
+          }
+
+          final brokenInsideAWord = {
             for (final MapEntry(key: what, value: text) in drawn.entries)
               if (text.breaksInsideAWord) what,
-          ];
+          };
           if (textScale == 1.0) {
             // At normal text size every line breaks between words.
             expect(brokenInsideAWord, isEmpty, reason: setting);
@@ -315,18 +390,28 @@ void main() {
             // every one-line label to its place.
             final expected = language == AppLanguage.ta ? 2 : 1;
             expect(
-              drawn['the closed button']!.lines,
+              drawn['outcome_possible_causes_show']!.lines,
               expected,
               reason: setting,
             );
-            expect(drawn['the open button']!.lines, expected, reason: setting);
-          } else if (brokenInsideAWord.isNotEmpty) {
-            // At double size a word can be wider than a line of this phone.
-            // The line then breaks inside the word, and every glyph is
-            // still drawn. Printed, not failed.
-            debugPrint(
-              '$setting: a word is wider than a line, and breaks inside the '
-              'word, in ${brokenInsideAWord.join(', ')}',
+            expect(
+              drawn['outcome_possible_causes_hide']!.lines,
+              expected,
+              reason: setting,
+            );
+          } else {
+            // At double size: exactly the texts listed, of those drawn
+            // here. A new one fails, and so does one listed that now breaks
+            // between words.
+            expect(
+              brokenInsideAWord,
+              {
+                for (final text in breaksInsideAWordAtDoubleSize[language]!)
+                  if (drawn.containsKey(text)) text,
+              },
+              reason:
+                  '$setting: the texts where a word is wider than a line and '
+                  'the line breaks inside it',
             );
           }
         });
