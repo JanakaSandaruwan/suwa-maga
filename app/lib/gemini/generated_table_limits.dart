@@ -71,4 +71,10 @@ abstract final class GeneratedTableLimits {
   /// #166. It rejects every lower-case Latin word, so "X-ray" too.
   static const minAbbreviation = 2;
   static const maxAbbreviation = 5;
+
+  /// The most digits a text may hold in a row, a single space, hyphen or en
+  /// dash between two digits counted in the row. One more rejects the table:
+  /// it is a phone number, which no directory row gave (D5), or a number no
+  /// table needs. "1990", "38°C" and "100-120" are within it.
+  static const maxDigitsInARow = 6;
 }

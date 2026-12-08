@@ -1022,6 +1022,28 @@ void main() {
       }
     });
 
+    test('the most digits in a row is the limit, which the prompt states '
+        'too', () {
+      expect(L.maxDigitsInARow, 6);
+      expectAccepted('Is it ${'7' * L.maxDigitsInARow}?');
+      expectRejectedEverywhere(
+        'Is it ${'7' * (L.maxDigitsInARow + 1)}?',
+        GeneratedTableFault.longNumber,
+      );
+
+      final table = validTable();
+      answerOf(table, 0, 0)['label'] = 'Yes 1234567';
+      expect(
+        () => parseTable(table),
+        throwsFault(
+          GeneratedTableFault.longNumber,
+          at:
+              'questions[0].answers[0].label holds more than '
+              '${L.maxDigitsInARow} digits in a row',
+        ),
+      );
+    });
+
     test('but takes a number that is no dose', () {
       for (final text in [
         'Are there 2 cupboards and 3 glassy marks?',

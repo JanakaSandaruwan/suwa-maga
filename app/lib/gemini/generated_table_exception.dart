@@ -65,7 +65,8 @@ enum GeneratedTableFault {
   /// A text holds a number with a dose unit.
   dose,
 
-  /// A text holds seven or more digits in a row: a phone number, or another
+  /// A text holds more digits in a row than
+  /// `GeneratedTableLimits.maxDigitsInARow`: a phone number, or another
   /// number no table needs.
   longNumber,
 

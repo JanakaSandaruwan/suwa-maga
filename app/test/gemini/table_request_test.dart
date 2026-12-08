@@ -364,6 +364,111 @@ void main() {
       );
     });
 
+    // The orchestrator's decision on #166: a reply must not be rejected for a
+    // rule Gemini was never told. One test for each such rule, so taking a
+    // sentence out of the prompt fails here. The parser's side of each rule
+    // is tested in generated_table_test.dart.
+    group('states each rule the parser enforces on a reply:', () {
+      final rules = {
+        'Sinhala and Tamil words are written in that script':
+            'In Sinhala and Tamil, write every word in that script.',
+        'Latin letters only as a capital abbreviation, with the parser\'s '
+                'two numbers':
+            'The only Latin letters allowed are an abbreviation of '
+            '${L.minAbbreviation} to ${L.maxAbbreviation} capital letters or '
+            'digits, such as "ECG", standing as a word of its own.',
+        'no lower-case Latin word': 'Never write a lower-case Latin word.',
+        'an abbreviation is not joined to a word and is not the whole text':
+            'Never join an abbreviation to a Sinhala or Tamil word, and never '
+            'make one the whole text.',
+        'at most one evidence row for one question and answer':
+            '  - Write at most one row for one question and answer.',
+        'no cause twice in one list':
+            '  - Never put one cause twice in one list.',
+        'no two causes that read the same': 'no two causes with the same label',
+        'no two questions that read the same':
+            'no two questions with the same text',
+        'no two answers of a question that read the same':
+            'no two answers of one question with the same label',
+        'no warning sign twice in a cause':
+            'no warning sign twice in one cause',
+        'what reads the same':
+            'Texts that differ only in capital letters, punctuation or spacing '
+            'count as the same.',
+        'no phone number or other long number, with the parser\'s number':
+            'Never write a phone number, or any number with more than '
+            '${L.maxDigitsInARow} digits.',
+        'no amount with a unit of medicine, food or drink':
+            'Never write an amount with a unit of medicine, food or drink, '
+            'such as "500 mg" or "2 cups".',
+      };
+      for (final MapEntry(key: rule, value: sentence) in rules.entries) {
+        test(rule, () => expect(tablePrompt, contains(sentence)));
+      }
+
+      test('with the numbers as they are today', () {
+        expect(
+          tablePrompt,
+          contains('an abbreviation of 2 to 5 capital letters or digits'),
+        );
+        expect(tablePrompt, contains('any number with more than 6 digits.'));
+      });
+
+      test('and the parser does reject what the two examples show', () {
+        for (final amount in ['500 mg', '2 cups']) {
+          expect(tablePrompt, contains('"$amount"'));
+          final table = validTable();
+          questionOf(table, 0)['text'] = 'Did you take $amount today?';
+          expect(
+            () => parseTable(table),
+            throwsFault(GeneratedTableFault.dose, at: 'questions[0].text'),
+            reason: amount,
+          );
+        }
+        // And takes the abbreviation the prompt gives as allowed.
+        expect(tablePrompt, contains('such as "ECG"'));
+        final table = validTable(language: AppLanguage.si);
+        questionOf(table, 0)['text'] = 'ඔබ ECG පරීක්ෂා කළාද?';
+        expect(
+          () => parseTable(table, language: AppLanguage.si),
+          returnsNormally,
+        );
+      });
+
+      test('the evidence rules stand with the other evidence rules, and the '
+          'text rules with the other text rules', () {
+        int at(String sentence) => tablePrompt.indexOf(sentence);
+        final textRules = at('Rules for every text you write');
+        final idRules = at('Rules for every id');
+
+        for (final sentence in [
+          'Write at most one row for one question and answer.',
+          'Never put one cause twice in one list.',
+        ]) {
+          expect(
+            at(sentence),
+            inInclusiveRange(
+              at('Never put one cause in both lists of a row'),
+              at('How the app uses the table'),
+            ),
+            reason: sentence,
+          );
+        }
+        for (final sentence in [
+          'In Sinhala and Tamil, write every word in that script.',
+          'Never write an amount with a unit',
+          'Never write a phone number',
+          'Write nothing twice',
+        ]) {
+          expect(
+            at(sentence),
+            inInclusiveRange(textRules, idRules),
+            reason: sentence,
+          );
+        }
+      });
+    });
+
     test('names every key of the schema', () {
       for (final key in [
         'covered',

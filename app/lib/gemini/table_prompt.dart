@@ -40,6 +40,17 @@ typedef _L = GeneratedTableLimits;
 /// paragraph "How the app uses the table" is written for that evaluator. The
 /// reason given there: the recorded tables say what an answer supports, and
 /// the reviewed engine works by ruling causes out.
+///
+/// **The prompt states the rules the parser enforces**, so that a reply is
+/// not rejected for a rule Gemini was never told (the orchestrator's
+/// decision on #166, after the fix round): Latin letters in Sinhala and
+/// Tamil only as a capital abbreviation, one evidence row for a question and
+/// answer, no cause twice in a list, nothing that reads the same twice, no
+/// long number, and no amount with a unit. A test checks that each is there.
+/// Two things the parser rejects are still not spelt out, only covered by
+/// "markup" and "links": a symbol outside the plain punctuation it allows
+/// (an angle bracket, an equals sign, a hash, a square bracket and others),
+/// and a full stop with no space after it.
 const tablePrompt =
     '''
 You write one small table for a symptom check app used in Sri Lanka. A patient has typed or said what is wrong, and the app has no table from a doctor for that problem. You write the table. The app's own code then asks your questions one at a time, with your answers as buttons, and decides what to show from the answers. That is your only job. You never talk to the patient, tell them what they have, or give advice.
@@ -69,16 +80,22 @@ Fill the JSON response:
   - Put a cause in rules_out only when that answer truly excludes it. An answer that only makes a cause less likely rules nothing out.
   - Never rule out a must_not_miss cause on a common or mild finding.
   - Never put one cause in both lists of a row.
+  - Write at most one row for one question and answer.
+  - Never put one cause twice in one list.
 
 How the app uses the table: an answer that supports a cause makes that cause more likely, and the urgent result comes from an answer that supports an urgent cause. So give each emergency cause a question about its own danger sign, with a row in which that answer supports it.
 
 Rules for every text you write (every label, question and warning sign):
 - Write it in the language given in Part 1, in that language's own script: Sinhala in Sinhala letters, Tamil in Tamil letters. No romanised words, and no English words inside Sinhala or Tamil text.
+- In Sinhala and Tamil, write every word in that script. The only Latin letters allowed are an abbreviation of ${_L.minAbbreviation} to ${_L.maxAbbreviation} capital letters or digits, such as "ECG", standing as a word of its own. Never write a lower-case Latin word. Never join an abbreviation to a Sinhala or Tamil word, and never make one the whole text.
 - Use plain everyday words, at about a grade 5 reading level.
 - One line: no line breaks, lists, markup, links or emoji.
 - Never name a medicine, a dose, a food, a drink or a treatment, and give no advice of any kind.
+- Never write an amount with a unit of medicine, food or drink, such as "500 mg" or "2 cups".
+- Never write a phone number, or any number with more than ${_L.maxDigitsInARow} digits.
 - Never tell the patient what they have, and give no likelihood or percentage.
 - Keep within these lengths, counted in characters: cause label ${_L.maxCauseLabel}, warning sign ${_L.maxWarningSign}, question ${_L.maxQuestionText}, question label ${_L.maxQuestionLabel}, answer label ${_L.maxAnswerLabel}.
+- Write nothing twice: no two causes with the same label, no two questions with the same text, no two answers of one question with the same label, and no warning sign twice in one cause. Texts that differ only in capital letters, punctuation or spacing count as the same.
 
 Rules for every id: lower-case English letters, digits and underscores only, starting with a letter, at most ${_L.maxIdLength} characters. No two causes share an id, no two questions share an id, and no two answers of one question share an id.
 
