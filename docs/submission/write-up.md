@@ -1,23 +1,23 @@
 # Suwa Maga: submission write-up (draft, in the submission template's shape)
 
-> **A draft for a person to edit, not the submission.** Written on 8 Dec 2026 from `main` at commit `2863cdd`, and brought up to `fac76a6` the same day. A third pass that day put it in the shape of the submission template on the hackathon's challenge page, and brought it up to `main` at commit `d740773`. That pass read the challenge page on 8 Dec 2026, ran the checks again on `d740773`, and read the four pull requests merged since `fac76a6`: #129 and #132 (wording in documents, string descriptions and one test's name), #138 (two sentences in the review rules) and #133 (186 extraction scenarios for the Gemini eval). Those four changed `AGENTS.md`, `docs/architecture.md`, `docs/review-checklist.md`, the descriptions in `app/lib/l10n/app_en.arb`, one test's name, six new files under `content/scenarios/extraction/` and these four drafts (`git diff --name-only fac76a6 d740773` lists those files and nothing else). A claim that rests on anything else stands as it was checked on `2863cdd` or `fac76a6`. Each claim was checked against the code, the content, a test, a record on GitHub or the challenge page, and says where to look. A sentence that depends on work not finished on `d740773`, or that no check proves, ends with `[confirm before submitting]`. The last section lists them all. Before this goes into the form, check each one again, correct the sentence, and only then delete the marker.
+> **A draft for a person to edit, not the submission.** Written on 8 Dec 2026 from `main` at commit `2863cdd`, and brought up to `fac76a6` the same day. A third pass that day put it in the shape of the submission template on the hackathon's challenge page, and brought it up to `main` at commit `d740773`. That pass read the challenge page on 8 Dec 2026, ran the checks again on `d740773`, and read the four pull requests merged since `fac76a6`: #129 and #132 (wording in documents, string descriptions and one test's name), #138 (two sentences in the review rules) and #133 (186 extraction scenarios for the Gemini eval). Those four changed `AGENTS.md`, `docs/architecture.md`, `docs/review-checklist.md`, the descriptions in `app/lib/l10n/app_en.arb`, one test's name, six new files under `content/scenarios/extraction/` and these four drafts (`git diff --name-only fac76a6 d740773` lists those files and nothing else). A claim that rests on anything else stands as it was checked on `2863cdd` or `fac76a6`. A fourth pass, after the one agent review of that pass's pull request (#139), made each field text plain text inside the form's limit, and read again the records that had moved since: the comments on #4, #136 and #22, PR #140, and `gemini_model.dart` on `main`, which was still at `d740773`. It read them between 08:44 and 09:05 UTC on 8 Dec 2026, and they were still moving then. Each claim was checked against the code, the content, a test, a record on GitHub or the challenge page, and says where to look. A sentence that depends on work not finished on `d740773`, or that no check proves, ends with `[confirm before submitting]`. The last section lists them all. Before this goes into the form, check each one again, correct the sentence, and only then delete the marker.
 
-**How to read the references.** File paths are in this repo. Ids such as C5 or E3 are requirements in `docs/requirements-and-ux.md`. M1 is the hackathon submission and M2 is what comes after it. `#4` is an issue or pull request in the GitHub repo. "The challenge page" is https://hack.devfest.lk/challenge/, as read on 8 Dec 2026.
+**How to read the references.** File paths are in this repo. Ids such as C5 or E3 are requirements in `docs/requirements-and-ux.md`. M1 is the hackathon submission and M2 is what comes after it. `#4` is an issue or pull request in the GitHub repo. "The challenge page" is https://hack.devfest.lk/challenge/, as read on 8 Dec 2026. "The page's script" is the script file that page loads, which holds the form's definition; it was read the same day.
 
-**How this file is laid out.** The sections and fields below are the template's, with its names and in its order (the challenge page, "What you submit"). Under each section heading is the criterion the page says that section is scored on. Each field has two parts:
+**How this file is laid out.** The sections and fields below are the template's, with its names and in its order (the challenge page, "What you submit"). Under each section heading is the criterion the page says that section is scored on. Under each field heading is the kind of field and its limit, as the page's script gives them. Each field has two parts:
 
-- **For the field:** text to paste into the form.
-- **Behind it:** what that text rests on, and where to check it. Paste it too if the form has room.
+- **For the field:** what goes into the form. For a text field it is plain text with no Markdown in it, so it can be pasted as it stands. Only the markers are deleted, each after its sentence has been checked.
+- **Behind it:** what that text rests on, and where to check it. The form has no room for it. It is for the person who checks the field, and for any question a judge asks.
 
-The challenge page gives no length limit for any field; the form in the portal may have one. If a field is short, cut detail and keep the plain statements: what no clinician has reviewed, what no native speaker has read, and what has never been run. `[confirm before submitting]`
+**The lengths.** Each text field has a limit in characters. Every field text below is inside its limit, counted without the markers; the table under "What the challenge page asks for" gives each count. A corrected sentence changes the count, so count again after any edit. If a text has to be cut further, cut detail and keep the plain statements: what no clinician has reviewed, what no native speaker has read, and what has never been run. `[confirm before submitting]`
 
 ## What the challenge page asks for
 
-Read on 8 Dec 2026: https://hack.devfest.lk/challenge/, and the landing page https://hack.devfest.lk for the time zone. This is a summary in this draft's words. Only the names of the tracks, criteria, sections and fields are the page's own. Read the page itself before submitting, because it can change. `[confirm before submitting]`
+Read on 8 Dec 2026: https://hack.devfest.lk/challenge/, and the landing page https://hack.devfest.lk for the time zone. The form's kinds and limits are from the page's script, read the same day (the table below). This is a summary in this draft's words. Only the names of the tracks, criteria, sections, fields and list options are the page's own. Read the page itself before submitting, because it can change. `[confirm before submitting]`
 
 **What every project needs.**
 
-- A working prototype with "at least one Google AI product at its core". The page's examples include the Gemini API, Google AI Studio, Vertex AI, Gemma and ADK. Here the product is Gemini on Vertex AI, through Firebase AI Logic. The call is built, and there is no record of it being made ("Google AI products used", below). `[confirm before submitting]`
+- A working prototype with "at least one Google AI product at its core". The page's examples include the Gemini API, Google AI Studio, Vertex AI, Gemma and ADK. Here the product is Gemini on Vertex AI, through Firebase AI Logic. The call is built, and no record shows the app or the eval tool making it ("Google AI products used", below). `[confirm before submitting]`
 - A demo video of 3 minutes or less that shows it working.
 - The code in a public repository. This repo is private today ("Code repository", below).
 - Hosting is not required. The page calls a live link a bonus; it is not one of the two bonus-point questions.
@@ -42,7 +42,33 @@ Two sections are not scored: "Bonus points" and "How you built it". The page say
 
 **Bonus points.** There are two, worth +5 each. They are added on top of the judging score, and only once judges have checked the proof. Each is a yes-or-no question in the template with proof attached ("Bonus points", below).
 
-**What the page does not give.** A length limit for any field. Where the video is hosted, or how it is handed in. What counts as proof that the Gemini credits were claimed. Whether the architecture diagram is an image. These are in the portal's form, behind the team's login, which this draft could not read (checklist step 1). `[confirm before submitting]`
+**What the form asks for, field by field.** The page as a browser draws it lists the field names and no more. The script the page loads holds the form's definition: for each field its kind and a line of help, and for a text field the fewest and the most characters. It was read on 8 Dec 2026, at 08:50 UTC, with a plain request for the public page's own script; nothing was sent. This is the public page's script, not the form in the portal. The portal is behind the team's login, and this draft could not read it. A person confirms each line of this table there (checklist step 1). `[confirm before submitting]`
+
+| Field | Kind | Limit, in characters | This draft's text |
+| --- | --- | --- | --- |
+| Project name | Text | 3 to 80 | 9 |
+| One-line pitch | Text | 10 to 140 | 135 |
+| Track | One of the four tracks | | Left to the team |
+| The problem and who it affects | Text | 50 to 1500 | 724 |
+| Impact in your track | Text | 30 to 1000 | 927 for Government Digitalisation, 985 for Language and Local Knowledge |
+| What you built | Text | 50 to 2000 | 1849 |
+| Google AI products used | A tick list of 14 products; at least one | | Left to a person |
+| How you use Google AI | Text | 50 to 1500 | 1472 |
+| Architecture | Text | 30 to 1500 | 1389 |
+| Other tools and services | A tick list of 8; optional | | Left to a person |
+| Architecture diagram | A file, optional: PNG, JPG or PDF, up to 5 MB | | Not made |
+| What makes it different | Text | 30 to 1000 | 958 |
+| Demo video | A link, required. The video is on YouTube or Google Drive, and anyone with the link can view it | | Not recorded |
+| Code repository | A link, required. A public repository whose README says how to run it | | The link. The repo is private, and its README has no run steps (#141) |
+| Live link | A link, optional | | None |
+| What works today | Text | 20 to 1000 | 985 |
+| Risks and safeguards | Text | 30 to 1000 | 989 |
+| What's next | Text, optional | up to 1000 | 968 |
+| Did your team claim the Gemini credits from Google? | Yes or no. A yes needs a file as proof: a screenshot or PDF that shows the credits on the account (PNG, JPG or PDF, up to 5 MB). An optional note | | Left to a person |
+| Did your team use Google Antigravity to build it? | Yes or no. A yes needs a file as proof: a screenshot of the project open in Antigravity (the same kinds of file). An optional note | | Left to a person |
+| AI tools used to build it | Text, required | 1 to 1000 | 951 |
+
+Each count is of the text between "For the field" and "Behind it", without the markers, with a line break counted as one character. Each text also fits if the form counts a line break as two. By the same script, a link must start with `https://`, the form can be saved as a draft before it is submitted, and it does not submit with a required part missing, with a yes that has no proof, or with fewer team members than the hackathon's minimum.
 
 The repo's own notes agreed with the page on the 25% weight, the public repo, the 3-minute video and the two bonuses. One line was out of date: it told agents to claim the daily Gemini credits "until 7 Dec". That window is over, and `AGENTS.md` now says so.
 
@@ -52,15 +78,23 @@ The repo's own notes agreed with the page on the 25% weight, the public repo, th
 
 ### Project name
 
+*Text, 3 to 80 characters.*
+
 **For the field:** Suwa Maga
 
 ### One-line pitch
 
-**For the field:** Suwa Maga is a prototype phone app for Sri Lanka, in Sinhala, Tamil and English, that asks someone who feels unwell a few questions and says how soon to be seen and where to go, never which illness; no clinician has reviewed its advice yet.
+*Text, 10 to 140 characters. The form's help asks for one sentence a judge could repeat: who it is for and what it does.*
 
-**Behind it.** Each part of the line is in "What you built". Two cautions. The line says "in Sinhala, Tamil and English": all of the Sinhala and Tamil is an AI agent's draft that no native speaker has read ("What you built", Read this first), so do not shorten the line into one that reads as a finished, checked product. And the line does not mention Gemini, because no record shows the Gemini call being made; if that changes, a person can add it. `[confirm before submitting]`
+**For the field:**
+
+Prototype app, not clinically reviewed: asks an unwell person in Sri Lanka how they feel, and says how soon to be seen and where to go.
+
+**Behind it.** The line is cut to fit the form's 140 characters. Each part of it is in "What you built". What the limit left out is there too: that the app is in Sinhala, Tamil and English, and that it never names an illness as its conclusion. If a longer line is wanted somewhere with no limit, this one says all of it: "Suwa Maga is a prototype phone app for Sri Lanka, in Sinhala, Tamil and English, that asks someone who feels unwell how they feel and says how soon to be seen and where to go, never which illness; no clinician has reviewed its advice yet, and its Sinhala and Tamil are an AI agent's unchecked drafts." Three cautions. Do not shorten either line into one that reads as a finished, checked product: "not clinically reviewed" stays. The short line names no language, so it needs no word on the drafts; a line that names Sinhala or Tamil must say they are unchecked drafts ("What you built", Read this first). And neither line mentions Gemini, because no record shows the app calling it; if that changes, a person can add it. `[confirm before submitting]`
 
 ### Track
+
+*One of the page's four tracks, picked from a list. The form's help says judges may move a submission if another track fits better.*
 
 **For the field:** `[confirm before submitting]` The team chooses the track. This draft does not. The page asks for one submission, in the track that fits best, and says judges may move it.
 
@@ -71,7 +105,7 @@ The repo's own notes agreed with the page on the 25% weight, the public repo, th
 | The track, on the page | Making public services easier to find, understand and use, for citizens and for the people who run them | Sinhala and Tamil AI, translation, and keeping Sri Lanka's local knowledge and history |
 | What judges look for, on the page | That it saves citizens time, trips or confusion. That it works for everyone, Sinhala and Tamil speakers and people who are not at ease with technology included. That a public office could realistically adopt it. That it handles personal data carefully. | Sinhala or Tamil that is accurate and natural, code-mixed Singlish or Tanglish included where it fits. Respect for cultural context. How the team checked the quality of the language output. |
 | How the app fits | It helps someone decide how soon to be seen and where to go. The places it lists are hospitals in one district, with names and grades taken from a Ministry of Health circular. It is in three languages, with a button for every answer, and its emergency parts need no network. The name and the year of birth stay on the phone, and a test checks that no name, number or id is in a request to the model. | Gemini's one job in the app is to read an answer typed in Sinhala, Tamil, English, romanised Sinhala or Tamil, or a mix, onto fixed answer choices. The content, the app's own strings and the test scenarios are in the three languages, and the scenarios include romanised and code-mixed sentences. |
-| What weakens the fit | Every directory row is an example, not real clinic details. No record shows any contact with a public office, so nothing here shows one could adopt it. No trip or time saved has been measured, and the app has not been tried with patients. | This track is judged on the quality of the Sinhala and Tamil and on how it was checked. Here all of it is an AI agent's draft that no native speaker has read, and L5 and L6 are not met. The only checks were AI agents': one translated the safety strings back into English, and another did the same for the Sinhala, Tamil, romanised and code-mixed sentences written for the Gemini eval. There is no figure for how well Gemini reads any of it, because no call has been made. |
+| What weakens the fit | Every directory row is an example, not real clinic details. No record shows any contact with a public office, so nothing here shows one could adopt it. No trip or time saved has been measured, and the app has not been tried with patients. | This track is judged on the quality of the Sinhala and Tamil and on how it was checked. Here all of it is an AI agent's draft that no native speaker has read, and L5 and L6 are not met. The only checks were AI agents': one translated the safety strings back into English, and another did the same for the Sinhala, Tamil, romanised and code-mixed sentences written for the Gemini eval. There is no figure for how well Gemini reads any of it, because none of those sentences has been sent to it. |
 
 "Impact in your track", below, has text for each of the two. Use the one for the track the team picks and delete the other. `[confirm before submitting]`
 
@@ -81,28 +115,38 @@ The repo's own notes agreed with the page on the 25% weight, the public repo, th
 
 ### The problem and who it affects
 
-**For the field:** Someone in Sri Lanka who feels unwell has to decide how soon to be seen and where to go. Suwa Maga is for that person, on their own phone, in Sinhala, Tamil or English. This first version has one user: an adult checking their own symptoms. It covers two kinds of problem, fever, and cough or difficult breathing, and it lists hospitals in one district, Anuradhapura. In rural Sri Lanka the person holding the phone is often a son, a daughter or a midwife, not the patient. That path is designed and not built. The repo holds no record of the problem being measured, or of the app being tried with patients. `[confirm before submitting]`
+*Text, 50 to 1500 characters. The form's help asks what the problem is, for whom, and why it matters, and asks for any evidence: people spoken to, numbers, the team's own experience.*
+
+**For the field:**
+
+Someone in Sri Lanka who feels unwell has to decide how soon to be seen and where to go. Suwa Maga is for that person, on their own phone, in Sinhala, Tamil or English; the Sinhala and Tamil are an AI agent's unchecked drafts. This first version has one user: an adult checking their own symptoms. It covers two kinds of problem, fever, and cough or difficult breathing, and it lists hospitals in one district, Anuradhapura. The project's requirements assume that in rural Sri Lanka the person holding the phone is often a son, a daughter or a midwife, not the patient; they name no source. That path is designed and not built. The repo holds no record of the problem being measured, or of the app being tried with patients. `[confirm before submitting]`
 
 **Behind it.**
 
-- **Who it is for.** M1 has one user: an adult checking their own symptoms on their own phone (`docs/requirements-and-ux.md`, "Who uses it, and in what state"). The same document says that in rural Sri Lanka the person holding the phone is often a son, a daughter or a midwife. That path is designed for M2 and is not built.
-- **The state that user is in,** from the same table: unwell, often anxious, sometimes in a queue. That is why the app asks few questions, with large buttons and no jargon.
+- **Who it is for.** M1 has one user: an adult checking their own symptoms on their own phone (`docs/requirements-and-ux.md`, "Who uses it, and in what state"). The same document says that in rural Sri Lanka the person holding the phone is often a son, a daughter or a midwife. It names no source for that, so the field text gives it as what the requirements assume, not as a fact. That path is designed for M2 and is not built.
+- **The state that user is in,** from the same table: unwell, often anxious, sometimes in a queue. That is why the requirements ask for few questions, large buttons and no jargon. "Few" is the requirement's aim, not a count: the demo path is 12 question screens (`demo-script.md`, shot 3), and the two tables cap at 18 and 17 ("Architecture", Behind it).
 - **What M1 covers.** Two kinds of problem: fever, and cough or difficult breathing (C9). One district in the directory: Anuradhapura (F4).
+- **The languages.** The field text says "in Sinhala, Tamil or English" and, in the same sentence, that the Sinhala and Tamil are an AI agent's unchecked drafts ("What you built", Read this first, point 2).
+- **Evidence.** The form asks for it. The repo holds none: no record of anyone spoken to, no measurement, and no trial with patients. The field text says so. If the team has evidence of its own, a person adds it. `[confirm before submitting]`
 - **Figures.** `docs/requirements-and-ux.md` gives three: computer literacy in North Central Province is 24.2%, 17.8% of people aged 60 to 69 use the internet, and about 40% of the country is offline. The document names no source for any of them, and none is in the repo. This draft did not look for one elsewhere. Do not put a figure in the form without its source. `[confirm before submitting]`
 
 ### Impact in your track
 
-**For the field:** `[confirm before submitting]` Use the text for the track the team picks.
+*Text, 30 to 1000 characters. The form's help asks what changes for those people if this works, how that would be measured, and for the measure the track cares about.*
 
-*If the track is Government Digitalisation:*
+`[confirm before submitting]` Two texts follow, one for each of the two tracks that fit. Use the one for the track the team picks, and delete the other.
 
-Nothing here has been measured, and the app has not been tried with patients. What the app is built to change is the trip. Before a person travels, it says how soon to be seen and at which kind of service, what to bring, and which signs mean the emergency unit now. It is built for the people this track names: it is in Sinhala and Tamil as well as English, every question has buttons so nobody has to type, and the emergency card, the 1990 button, the health tips and the hospital directory need no network. It keeps the name and the year of birth on the phone. Three things stand between this prototype and use by a public office. No clinician has reviewed the content. The Sinhala and Tamil are an AI agent's drafts that no native speaker has read. Every hospital listing is an example. No record shows any contact with a public office.
+**For the field, if the track is Government Digitalisation:**
 
-*If the track is Language and Local Knowledge:*
+Nothing here has been measured, and the app has not been tried with patients. What the app is built to change is the trip. Before a person travels, it says how soon to be seen and at which kind of service, what to bring, and which signs mean the emergency unit now. It is built for the people this track names: it is in Sinhala and Tamil as well as English, every question has buttons so nobody has to type, and the emergency card, the 1990 button, the health tips and the hospital directory need no network. It keeps the name and the year of birth on the phone. At least these stand between this prototype and use by a public office. No clinician has reviewed the content. The Sinhala and Tamil are an AI agent's drafts that no native speaker has read. Every hospital listing is an example. No record shows any contact with a public office. No record shows the app running on a phone, a sign-in, or a Gemini call from the app. `[confirm before submitting]`
 
-No person has measured the quality of the language. All of the Sinhala and Tamil, in the app's own strings and in its content, is an AI agent's draft that no native speaker has read. The project's own requirements for a human translation of the safety strings (L5) and a native-speaker clinician's review (L6) are M1 requirements, and neither is met. What the app is built to do in this track is let a person answer in the words they would use: in Sinhala or Tamil script, in romanised Sinhala or Tamil, or mixed with English. Gemini reads that onto fixed answer choices, and danger signs typed in any of those forms are matched by code. The quality was checked so far only by AI agents. One translated the 37 safety strings back into English and found no wrong meaning. Another read the 128 Sinhala, Tamil, romanised and code-mixed sentences written for the Gemini eval back into English. Neither is a native speaker's reading. 612 test scenarios pass with a stand-in for the model, 425 of them typed in Sinhala or Tamil script, romanised or code-mixed. That shows the app's patterns and tables behave as drafted, not that the language is right. There is no figure for how well Gemini reads these answers: 186 sentences are written to measure it, and none has been sent, because no call to Gemini has been made.
+**For the field, if the track is Language and Local Knowledge:**
 
-**Behind it.** The page asks for impact measured the way the track cares about. There is no measurement to give for either track, and the text says so. What each sentence rests on: the three statements about what is unreviewed are in "What you built", Read this first; the network claim, the 612 scenarios and what they do not show are in "What works today"; the 37 safety strings are in Read this first, point 2; the 186 sentences are in "How you use Google AI", Not measured. The 425 is the sum of the `native`, `romanised` and `code_mixed` counts in the `content/scenarios:` line (248, 167 and 10).
+No person has measured the quality of the language. All of the Sinhala and Tamil, in the app's own strings and in its content, is an AI agent's draft that no native speaker has read. The project's own requirements for a human translation of the safety strings (L5) and a native-speaker clinician's review (L6) are M1 requirements, and neither is met. The app is built to let a person answer in the words they would use: in Sinhala or Tamil script, in romanised Sinhala or Tamil, or mixed with English. Gemini's job is to read that onto fixed answer choices, and danger signs typed in any of those forms are matched by code. So far only AI agents have checked the language, by translating the safety strings and the Gemini eval's sentences back into English. That is not a native speaker's reading. There is no figure for how well Gemini reads these answers: 186 sentences are written to measure it, and none has been sent. No record shows the app calling Gemini, or running on a phone. `[confirm before submitting]`
+
+**Behind it.** The page asks for impact measured the way the track cares about. There is no measurement to give for either track, and each text says so. What each sentence rests on: the three statements about what is unreviewed are in "What you built", Read this first. The network claim is tested on a laptop, and nothing has been tried on a phone ("What works today"). The first text says "at least these" because its list is not the whole list: "What's next" has the rest.
+
+What the limit cut from the second text, kept here in full. The quality was checked so far only by AI agents. One translated the 37 safety strings back into English and found no wrong meaning ("What you built", Read this first, point 2). Another read the 128 Sinhala, Tamil, romanised and code-mixed sentences written for the Gemini eval back into English ("How you use Google AI", Not measured). Neither is a native speaker's reading. 612 test scenarios pass with a stand-in for the model, 425 of them typed in Sinhala or Tamil script, romanised or code-mixed. That shows the app's patterns and tables behave as drafted, not that the language is right. The 425 is the sum of the `native`, `romanised` and `code_mixed` counts in the `content/scenarios:` line (248, 167 and 10); the 612 scenarios and what they do not show are in "What works today". The 186 sentences written to measure Gemini's reading are in "How you use Google AI", Not measured. None has been sent, and no record shows the app or the eval tool calling Gemini. `[confirm before submitting]`
 
 ## Solution and Google AI
 
@@ -110,24 +154,23 @@ No person has measured the quality of the language. All of the Sinhala and Tamil
 
 ### What you built
 
+*Text, 50 to 2000 characters. The form's help asks what it does and how someone uses it, as a walk through the main flow.*
+
 **For the field:**
 
 Suwa Maga is a phone app: one Flutter codebase for Android and iPhone.
 
-- It opens with a question, "How do you feel today?", not an empty chat box.
-- It asks one question at a time, with buttons for the answers. An answer can also be typed. Typed words are checked for danger signs by code. Turning them into an answer is Gemini's one job, and that call is not connected yet.
-- Before any result it shows what it understood, and the patient can fix it.
-- It ends on a card that says how urgent it is, where to go, what to bring, which test a doctor is likely to ask for, and which signs mean "go to the emergency unit now".
-- It never names an illness as its conclusion, and never gives a medicine, a dose, or diet or fluid advice.
-- A 1990 ambulance button is on every screen.
-- It covers fever, and cough or difficult breathing, and lists hospitals in Anuradhapura district.
+It opens with a question, "How do you feel today?", not an empty chat box. It asks one question at a time, with buttons for the answers. An answer can also be typed. Typed words are checked for danger signs by code. Turning them into an answer is Gemini's one job, and the app is not connected to that call yet. Before any result the app shows what it understood, and the patient can fix it. It ends on a card that says how urgent it is, where to go, what to bring, which test a doctor is likely to ask for, and which signs mean "go to the emergency unit now". It never names an illness as its conclusion, and never gives a medicine, a dose, or diet or fluid advice. A 1990 ambulance button is on every screen. It covers fever, and cough or difficult breathing, and lists hospitals in Anuradhapura district.
 
-It is a prototype, and four things are true of all of it:
+It is a prototype, and four things are true of all of it.
 
-1. **The clinical content is not clinically reviewed.** An AI coding agent drafted it from public sources, which each file cites. No clinician has reviewed any of it.
-2. **All of the Sinhala and Tamil was written by an AI agent, and no native speaker has read any of it.** That covers the questions and answers, and the app's own buttons, headings and notices, the emergency card among them. The project's own requirements for a human translation of the safety strings (L5) and a native-speaker clinician's review (L6) are M1 requirements, and neither is met. `[confirm before submitting]`
-3. **Every hospital listing is an example.** The hospital names are real. The clinic days, hours and services are placeholders.
-4. **The Gemini call is built and tested with a stand-in, and no record shows it being made.** No record shows a sign-in, an Android build, or the app running on a phone. `[confirm before submitting]`
+(1) The clinical content is not clinically reviewed. An AI coding agent drafted it from public sources, which each file cites. No clinician has reviewed any of it.
+
+(2) All of the Sinhala and Tamil was written by an AI agent, and no native speaker has read any of it. That covers the questions and answers, and the app's own buttons, headings and notices, the emergency card among them. The project's own requirements for a human translation of the safety strings (L5) and a native-speaker clinician's review (L6) are M1 requirements, and neither is met. `[confirm before submitting]`
+
+(3) Every hospital listing is an example. The hospital names are real. The clinic days, hours and services are placeholders.
+
+(4) The Gemini call is built and tested with a stand-in, and no record shows the app or the eval tool making it. No record shows a sign-in, an Android build, or the app running on a phone. `[confirm before submitting]`
 
 It must not be used by real patients.
 
@@ -157,34 +200,45 @@ Where each line of the description is in the repo:
 
    Who decided: the choice to let an agent draft these strings was made on 8 Dec 2026 by the agent session that was orchestrating the build, as its recommended option, after it asked a person and had no answer. It is recorded on #50 and on PR #126 so that a person can reverse it; reverting PR #126 brings back the English copies. `[confirm before submitting]`
 3. **Every directory row is an example.** All 10 rows in `content/directory/anuradhapura.csv` are marked `synthetic`. The hospital names and grades are real, from a Ministry of Health circular. The clinic days, hours, services and what to bring are placeholders, because no public source gives them (PR #81). The app labels each row "Example listing: these details are not real" (F3; `directory_synthetic` in `app/lib/l10n/app_en.arb`).
-4. **The Google AI call is built, and there is no record of it being made.** Firebase is not set up, so on this commit the app cannot call Gemini, and it skips sign-in (#4). The code also names a model that Google's lifecycle page lists as retired, as #136 records ("Google AI products used"). No record shows the app running on a phone or an emulator (#20). "What works today" and "How you use Google AI" give the detail. `[confirm before submitting]`
+4. **The Google AI call is built, and no record shows the app or the eval tool making it.** On this commit the app cannot call Gemini, and it skips sign-in: `app/lib/app/bootstrap.dart` does nothing yet, so Firebase is not started, and the repo holds no Firebase config (#4). The code also names a model that is retired: #136 records what Google's lifecycle page says, and #4 records a test call to that model that returned 404 ("Google AI products used"). On 8 Dec 2026 an agent session, at a person's request, began the Firebase setup on the cloud side and made three one-line test calls straight to Vertex AI, with no patient text. The comments on #4 record both. Neither is the app calling Gemini. No record shows the app running on a phone or an emulator (#20). "What works today" and "How you use Google AI" give the detail. `[confirm before submitting]`
 
 It must not be used by real patients. A clinician signs off all clinical content before that (T7, M2).
 
 ### Google AI products used
 
-**For the field:** Gemini, on Vertex AI, called from the app through Firebase AI Logic. The call is built and unit-tested, and there is no record of it being made: no Firebase project is set up, and no record shows a call to Gemini from the app or from the eval tool. The model the code names, `gemini-2.5-flash`, is one that Google's model lifecycle page lists as retired, and the change to its replacement is not made yet. `[confirm before submitting]`
+*A tick list, not a text field: 14 products, and at least one must be ticked. The form's help asks for every Google AI product the prototype actually uses.*
+
+**For the field:** `[confirm before submitting]` A person ticks the boxes. Two options on the list match what the app is built to use: "Vertex AI" and "Firebase AI Logic (Genkit)". Ticking a box says the prototype actually uses that product. On `main` the call through both is built and unit-tested, and the app is not connected to it: no record shows the app or the eval tool calling Gemini. Whether to tick them on that footing is a person's call. It is the same call as the one in the checklist, "The decision that shapes the rest". The form needs at least one box.
 
 **Behind it.**
 
-- **State today.** The Gemini call is built and unit-tested, and there is no record of it being made: no PR, log or issue records a call from the app or from the eval tool. The app as it stands cannot make one. `app/lib/app/bootstrap.dart` does nothing yet, so Firebase is not started, and the repo holds no Firebase project config (#4). PR #38, which added the call, says the model, the location and the request format have not been checked against a live project. `[confirm before submitting]`
-- **The model.** `app/lib/gemini/gemini_model.dart` names `gemini-2.5-flash` in the Vertex AI location `asia-south1`, at temperature 0 with no thinking budget. #136 (T62, open and claimed) records that Google's model lifecycle page, read on 8 Dec 2026, lists that model with a retirement date of 20 October 2026, and names `gemini-3.8-flash` or `gemini-3.5-flash-lite` as its replacements. If that is right, the first call from this code fails on the model's name. A comment on #136 records that a person chose `gemini-3.5-flash-lite` on 8 Dec 2026. The quotation in it is an agent session's, and the repo holds no other record of it. The change is not made. By the coding agent's reading of Google's pages (a second comment on #136), pay-as-you-go use of that model is not listed for `asia-south1`, and where a patient's words are processed is left to a person. The same comment says the replacement ignores a custom temperature and takes a thinking level in place of a thinking budget, so those two settings change with the model. No pull request is open for #136. This draft did not read Google's pages itself, and no call has confirmed any of it. Before submitting, read `gemini_model.dart` and #136 again and write here what they say then. `[confirm before submitting]`
+- **The list.** Its 14 options, as the page's script gives them: Gemini API, Google AI Studio, Vertex AI, Gemma, Agent Development Kit (ADK), Vertex AI Agent Engine, Gemini Live API, Imagen, Veo, Vertex AI Search, Document AI, Speech-to-Text / Text-to-Speech, Cloud Translation, Firebase AI Logic (Genkit). None is called "Gemini" alone. "Gemini API" is the nearest by name. The app is built to reach Gemini through Vertex AI and never through the Gemini Developer API (the route, below), so whether that option describes it is a person's reading. Confirm the list in the portal (checklist step 1). `[confirm before submitting]`
+- **A tick list holds no caveat.** The text the earlier draft had for this field said that the call is built and unit-tested, and that no record shows it being made. A tick list has no room for that. The same statement is now in the field texts of "How you use Google AI" and "What works today".
+- **State today, in the repo.** The Gemini call is built and unit-tested, and no PR, log or issue records a call from the app or from the eval tool. The app as it stands cannot make one. `app/lib/app/bootstrap.dart` does nothing yet, so Firebase is not started, and the repo holds no Firebase config (#4). PR #38, which added the call, says the model, the location and the request format have not been checked against a live project. `[confirm before submitting]`
+- **What #4 records since, on the cloud side.** Five comments on #4, made between 08:27 and 08:46 UTC on 8 Dec 2026, are agent sessions' accounts: four of work one session did on the cloud side at a person's request or yes, and one of a person's decision. This draft read the comments, not a console or a log. They record as done: a Google Cloud project with billing on and a budget alert; Firebase added to it; the Android and iOS apps registered; phone sign-in turned on, with test numbers; and App Check debug tokens registered, with enforcement off. They record as not done: Google sign-in, the Android fingerprints, the restriction of the API keys, the Cloud Build trigger, and a call through Firebase AI Logic itself. They also record a person's decision, relayed from one session to another, that no API key is committed: the Firebase config files are supplied on each machine and git-ignored. None of this is in the repo, and none of it connects the app. `[confirm before submitting]`
+- **Three test calls.** The same comments record three calls made straight to Vertex AI on 8 Dec 2026, each with a one-line prompt and no patient text. The replacement model, `gemini-3.5-flash-lite`, answered at the location `global` and at `asia-south1`. The model the code names, `gemini-2.5-flash`, returned 404 at `global`. That session made them itself: they are not calls from the app or from `tools/eval`, and they did not go through Firebase AI Logic. They show that the replacement answers and that the old model does not. They show nothing about how well Gemini reads an answer. The comment says the call at `asia-south1` does not show where the text was processed. `[confirm before submitting]`
+- **The model.** On `main` at `d740773`, `app/lib/gemini/gemini_model.dart` names `gemini-2.5-flash` in the Vertex AI location `asia-south1`, at temperature 0 with no thinking budget. #136 (T62, open and claimed) records that Google's model lifecycle page, read on 8 Dec 2026, lists that model with a retirement date of 20 October 2026, and names `gemini-3.8-flash` or `gemini-3.5-flash-lite` as its replacements. So a call from this code fails on the model's name, and the test call on #4 agrees. PR #140 was opened for #136 on 8 Dec 2026 and was not merged when this was written. It changes the code to `gemini-3.5-flash-lite` at the location `global`, sends no temperature, and sets the lowest thinking level in place of a thinking budget. Two comments on #136 record that a person chose the model, and then the location. Each quotation is an agent session's. The one for the location reached the orchestrator relayed by another session, and the repo holds no other record of either. With `global`, Google gives no guarantee of where a patient's words are processed ("Risks and safeguards", Privacy). PR #140 changes the request builder, which is on the "Needs a person" list. This draft did not read Google's pages itself; the review of PR #139 read the lifecycle page's row and records the same dates. Before submitting, read `gemini_model.dart`, #136 and PR #140 again, and write here what they say then. `[confirm before submitting]`
 - **The route.** Firebase AI Logic with the Vertex AI backend, never the Gemini Developer API (`app/lib/gemini/firebase_gemini_transport.dart`; test "lib/gemini/ uses the Vertex AI backend, never the Gemini Developer API"). The reason given in `docs/architecture.md` is health-data privacy: Vertex AI prompts are not used to train Google's models.
 
 ### How you use Google AI
+
+*Text, 50 to 1500 characters. The form's help asks what each product does in the solution and why it was chosen, and how the team checked that the results are good.*
 
 **For the field:**
 
 Gemini has one job. When a patient types an answer, or speaks one, Gemini maps it onto question ids and answer ids the app already knows. One sentence can fill several answers. That is all it does.
 
-- **It returns ids only, through structured output.** The response schema is built for each request from the question bank. It makes each question an enum of that question's own answer ids, so the model cannot return a question or an answer that does not exist. The app then checks every pair against the bank again and drops any that is not in it.
-- **It never decides anything about safety, and never writes a word the patient reads.** Judging a danger sign, picking the next question, and deciding the urgency and the place to go are plain Dart code over content in the repo.
-- **Danger signs are checked before it is called.** Typed text is matched for danger signs by code first. A hit goes to the emergency card, and the model is never called.
-- **Little goes to it.** The answer, the app language, an age band, the sex and the question bank. A test checks that no name, phone number, email, user id or year of birth is in a request, and a header filter drops the sign-in token the SDK would attach.
+It returns ids only, through structured output. The response schema is built for each request from the question bank, and makes each question an enum of that question's own answer ids. The app checks every pair against the bank again and drops any that is not in it.
 
-This describes the code. No record shows the call being made, so there is no figure for how well Gemini reads Sinhala, Tamil, romanised or code-mixed answers. 186 test sentences are written to measure that, and none has been sent. Voice is off. `[confirm before submitting]`
+It never decides anything about safety, and never writes a word the patient reads. Danger signs, the next question, the urgency and the place to go are decided by plain Dart code over content in the repo. Typed text is matched for danger signs by code before any call. A hit goes to the emergency card, and the model is never called.
+
+Little goes to it: the answer, the app language, an age band, the sex, the id of the question on screen and the question bank. Unit tests check that no name, phone number, email, user id or year of birth is in a request.
+
+The route is Gemini on Vertex AI, through Firebase AI Logic. This describes the code. The app is not connected to the call, and no record shows the app or the eval tool making it. The model the code names is retired, and the change to its replacement is not merged. So there is no figure for how well Gemini reads Sinhala, Tamil, romanised or code-mixed answers: 186 test sentences are written to measure that, and none has been sent. Voice is off. `[confirm before submitting]`
 
 **Behind it.**
+
+**What the limit left out, kept here.** The closed schema means the model cannot return a question or an answer that does not exist (the response schema, below). A header filter drops the sign-in token the SDK would attach (`app/lib/gemini/header_filter.dart`). The form asks how the results were checked: nothing has checked them yet, and the field text says so. The model, the open change to its replacement, and the three test calls of 8 Dec are under "Google AI products used".
 
 **The one job.** One sentence can fill several answers (C5). The repo's own case is the test scenario `fever_typed_en_several_answers_soon` (`content/scenarios/fever/typed.yaml`). Its sentence is "The fever started this morning. My breathing is fine, there is no bleeding, I am not throwing up, and I passed urine an hour ago." The scenario expects it to fill five answers, for the questions `fever_days`, `breathing_hard`, `bleeding`, `vomits_or_cannot_drink` and `urine_last`. In the test a stand-in returns those five. No record shows what Gemini returns for that sentence. `[confirm before submitting]`
 
@@ -212,7 +266,7 @@ This describes the code. No record shows the call being made, so there is no fig
 - **The scenarios for it are on `main` since PR #133** (T56, merged at `d740773`): 186 typed-answer scenarios in six files under `content/scenarios/extraction/`. 58 are in English, 27 each in Sinhala script, Tamil script, romanised Sinhala and romanised Tamil, and 20 are code-mixed. Each is a sentence a patient might type and the answers a careful reader fills from that sentence alone. Eighteen of them say the same thing in each of the five single-language files, so that a first run can compare the languages like with like.
 - **An AI agent wrote every sentence and every expected answer.** No clinician and no native speaker has read one. A comment at the top of `tools/eval/lib/scenarios.dart` still calls the expectations "the answers a clinician expects Gemini to fill"; no clinician wrote or read any (#137, proposed, asks for that line to be corrected). The expectations carry no cited source: the review rule that asked for one beside each scenario's `expect` was narrowed for extraction scenarios by PR #138. That was an agent session's choice, and no person was asked (#135; the rule says so in place).
 - **None of the 186 has been sent to Gemini.** PR #133 says no call was made. Its own checks echo the expectations back through a stand-in, which shows only that they are well formed. Its author and its reviewer each ran every sentence through the app's red-flag matcher, with scripts kept outside the repo: none fires, so each would reach the model. No test in the repo keeps that so (#137).
-- **The first run is a step on #4** (the comment there from T56). It is 186 paid calls, one per scenario, and it needs the model change in #136 first. `[confirm before submitting]`
+- **The first run is a step on #4** (the comment there from T56). It is 186 paid calls, one per scenario, and it needs the model change first (#136; PR #140, open when this was written). `[confirm before submitting]`
 
 **For "use of Google AI and technical depth", what a judge can check in the code:**
 
@@ -224,15 +278,23 @@ This describes the code. No record shows the call being made, so there is no fig
 
 ### Architecture
 
+*Text, 30 to 1500 characters. The form's help asks how the parts fit together: interface, back end, data and AI.*
+
 **For the field:**
 
-- **The app** is Flutter, one codebase for Android and iPhone.
-- **Clinical content is data, not code.** Each kind of problem has a table: possible causes, a bank of questions with fixed answers, and rows saying which answers support a cause or rule it out. The red flags, the tips and the hospital directory are data in the repo too.
-- **A build step checks the content** and refuses to build when a string is missing in one of the three languages, a cause has no urgency, service, likely test or warning sign, or card text contains a term from the project's list of banned wording: illness names as a conclusion, medicines, doses, and diet or fluid advice.
-- **All safety logic is plain Dart** with no clock, no randomness and no network: the red-flag matcher, the engine that picks the next question, and the card builder. The same answers always give the same questions and the same card.
-- **Gemini sits to one side.** It is called only for a typed or spoken answer, after the red-flag check on typed text, and returns ids only.
-- **There is no backend of our own and no database.** The language and the profile are stored on the phone.
-- **Offline:** the emergency card, the 1990 button, the tips, the directory and an assessment answered with buttons need no network. Only a typed or spoken answer needs it, and, once sign-in works, the first sign-in. `[confirm before submitting]`
+The app is Flutter, one codebase for Android and iPhone.
+
+Clinical content is data, not code. Each kind of problem has a table: possible causes, a bank of questions with fixed answers, and rows saying which answers support a cause or rule it out. The red flags, the tips and the hospital directory are data in the repo too.
+
+A build step checks the content and refuses to build when a string is missing in one of the three languages, a cause has no urgency, service, likely test or warning sign, or card text contains a term from the project's list of banned wording: illness names as a conclusion, medicines, doses, and diet or fluid advice.
+
+All safety logic is plain Dart with no clock, no randomness and no network: the red-flag matcher, the engine that picks the next question, and the card builder. The same answers always give the same questions and the same card.
+
+Gemini sits to one side. It is called only for a typed or spoken answer, after the red-flag check on typed text, and returns ids only. It is built and not connected: no record shows the app calling it. `[confirm before submitting]`
+
+There is no backend of our own and no database. The language and the profile are stored on the phone.
+
+Offline: the emergency card, the 1990 button, the tips, the directory and an assessment answered with buttons need no network. Only a typed or spoken answer needs it, and, once sign-in works, the first sign-in. `[confirm before submitting]`
 
 **Behind it.**
 
@@ -247,28 +309,35 @@ The full design is in `docs/architecture.md`.
 
 ### Other tools and services
 
-**For the field:**
+*A tick list, not a text field, and optional: 8 options. The form's help asks for the rest of the stack.*
+
+**For the field:** `[confirm before submitting]` A person ticks the boxes. The options are Firebase, Cloud Run, BigQuery, Next.js / React, Flutter, Python, Node.js and Runs locally. "Flutter" matches the app as it is. "Firebase" matches the design: sign-in and App Check are built for it, and the app is not connected to it yet. "Runs locally" may fit an app with no backend, whose button-only parts need no network; that is a person's reading. Nothing in the repo uses the other five.
+
+**Behind it.** A tick list cannot hold the list the earlier draft had for this field. It is kept here, for the person who ticks the boxes, and for any question about the stack:
 
 - **Flutter and Dart**, for the app, the content checker and the eval tool.
-- **Firebase Auth**, for sign-in by phone number or Google account, and **Firebase App Check**, to keep the Gemini route for the app alone. Both are in the design. Neither is set up. `[confirm before submitting]`
+- **Firebase Auth**, for sign-in by phone number or Google account, and **Firebase App Check**, to keep the Gemini route for the app alone. Both are in the design. The app is connected to neither. `[confirm before submitting]`
 - **Cloud Build**, to run the checks on every push. The build file is written. No trigger is connected, and no record shows a run. `[confirm before submitting]`
 - **GitHub**, for the code, the task issues and the reviews.
 - **Flutter packages** the app uses: `go_router` for navigation, `shared_preferences` for the profile on the phone, `url_launcher` for the 1990 dial, `record` for the microphone (voice is off), `google_sign_in`, and `http`.
 - **Fonts:** Noto Sans Sinhala and Noto Sans Tamil, bundled in the app.
 - The AI tools used to build it are under "How you built it".
 
-**Behind it.**
+Where to check:
 
-- **Google services the design uses:** Firebase Auth for sign-in, Firebase App Check to keep the Gemini route for the app alone, Firebase AI Logic, and Gemini on Vertex AI (`docs/architecture.md`). No record shows any of them set up: there is no Firebase project config in the repo, and `firebase_app_check` is a dependency that no code calls (#4). `[confirm before submitting]`
+- **Google services the design uses:** Firebase Auth for sign-in, Firebase App Check to keep the Gemini route for the app alone, Firebase AI Logic, and Gemini on Vertex AI (`docs/architecture.md`). In the repo none of them is connected: there is no Firebase config, and `firebase_app_check` is a dependency that no code calls (#4). On the cloud side the comments on #4 record a start: phone sign-in on, App Check debug tokens registered, Google sign-in and enforcement not on ("Google AI products used", What #4 records since). `[confirm before submitting]`
 - **Cloud Build:** `cloudbuild.yaml` is written, and connecting the trigger to the repo is an open item on #4. `[confirm before submitting]`
 - **The packages** are the `dependencies` in `app/pubspec.yaml`, each imported somewhere under `app/lib/`. The fonts are in the same file.
+- **The other five options.** The repo has no Python, JavaScript or TypeScript file, and nothing in it uses Cloud Run or BigQuery (`git ls-files`, 8 Dec 2026).
 
 ### Architecture diagram
 
-**For the field:** `[confirm before submitting]` The page does not say whether this field takes an image, a link or text; the form in the portal will. A person supplies the diagram in the form it asks for. Two sources are in the repo:
+*A file, not text, and optional: PNG, JPG or PDF, up to 5 MB.*
 
-- The text diagram below. It shows what runs today, apart from the Gemini step, which is built and not connected.
-- Two diagrams in `docs/architecture.md`, "Components" and "Deployment", written in Mermaid, which GitHub draws on the file's page. Both show Firebase Auth, App Check, Firebase AI Logic and Gemini as parts of the running system, and "Deployment" also shows Cloud Build and Firebase App Distribution. None of those is set up. If one of them goes into the form, mark those parts "designed, not set up", or say so in the caption.
+**For the field:** `[confirm before submitting]` Not made. A person makes the picture and uploads it, or leaves the field empty. Two sources are in the repo:
+
+- The text diagram below. It shows what runs today, apart from the Gemini step, which is built and not connected. It is text, so it has to be drawn or captured as a picture first.
+- Two diagrams in `docs/architecture.md`, "Components" and "Deployment", written in Mermaid, which GitHub draws on the file's page. Both show Firebase Auth, App Check, Firebase AI Logic and Gemini as parts of the running system, and "Deployment" also shows Cloud Build and Firebase App Distribution. The app is connected to none of them ("Google AI products used", State today). If one of them goes into the form, mark those parts "designed, not connected" in the picture itself: a file has no caption.
 
 ```text
 content/  (YAML and CSV, in the repo)
@@ -294,39 +363,59 @@ A typed answer -> red-flag matcher on the text -> Gemini: ids only -> bank check
 
 ### What makes it different
 
+*Text, 30 to 1000 characters. The form's help asks what exists today for this problem, and what this solution does that those do not.*
+
 **For the field:**
 
 The approach is the new part: the model reads, and never writes or decides.
 
-- **The model cannot talk to the patient.** In a chat assistant the model writes the reply. Here Gemini returns only ids from a fixed list, and every word on screen comes from content in the repo. So the app cannot show invented advice, and "never names an illness" holds by design, not by a prompt.
-- **The clinical reasoning is a table, not a prompt.** For each kind of problem there is a table of possible causes, a question bank, and rows saying which answers support a cause or rule it out. Plain code picks each next question from it. The table is data that a clinician could read and correct, though none has yet, and the same answers always give the same questions and the same card.
-- **Danger signs do not wait for AI or for a network.** They are matched by code on the typed words, in Sinhala, Tamil, English and romanised text, before any model call. The emergency card and the 1990 button work with no network.
-- **The build refuses unsafe wording.** A check stops card text that contains a term from a list of banned wording: illness names as a conclusion, medicines, doses, and diet or fluid advice. A list catches only the terms on it.
-- **It starts with a question and buttons, not an empty chat box,** for someone who is unwell and may not type easily.
+The model cannot talk to the patient. In a chat assistant the model writes the reply. Here Gemini is built to return only ids from a fixed list, and every word on screen comes from content in the repo. So "never names an illness as its conclusion" holds by design, not by a prompt.
 
-This compares the design with a chat-style assistant in general. This draft did not survey existing apps, so it makes no claim about any named product. The tables and patterns are an AI agent's drafts that no clinician has reviewed, and the Sinhala and Tamil patterns are drafts no native speaker has read. What is new here is the design, not proven clinical content. `[confirm before submitting]`
+The clinical reasoning is a table, not a prompt. Plain code picks each next question from it, so the same answers always give the same card. A clinician could read and correct the table, though none has yet.
+
+Danger signs do not wait for AI or a network: code matches them on the typed words before any model call. The emergency card and the 1990 button work with no network in tests on a laptop.
+
+This compares the design with a chat-style assistant in general; no existing app was surveyed. The content is not clinically reviewed, and no record shows the app running on a phone or calling Gemini. `[confirm before submitting]`
 
 **Behind it.** The idea is stated in `docs/architecture.md`, "The idea". The closed schema is `app/lib/gemini/response_schema.dart`. The tables are `content/pathways/`, and the engine that reads them is `app/lib/engine/differential/table_differential_engine.dart`. The red-flag check before any call is `_onTyped` in `app/lib/flow/assessment_flow.dart`. The wording check is the bundler's scan against `content/banned-terms.yaml`; a list catches only the terms on it. The opening question and the buttons are UX principles 3 and 4 in `docs/requirements-and-ux.md`. "Risks and safeguards" says where each of these falls short.
+
+The form asks what exists today for this problem. This draft did not survey existing apps, so it makes no claim about any named product. The field text says only that the comparison is with a chat-style assistant in general. If the team knows the existing tools, a person adds that. `[confirm before submitting]`
+
+What the limit cut from the field text, kept here:
+
+- Because Gemini returns only ids from a fixed list, the app cannot show invented advice.
+- **The table.** For each kind of problem there is a table of possible causes, a question bank, and rows saying which answers support a cause or rule it out. The same answers always give the same questions as well as the same card.
+- **Danger signs** are matched in Sinhala, Tamil, English and romanised text. The Sinhala and Tamil patterns are drafts no native speaker has read.
+- **The build refuses unsafe wording.** A check stops card text that contains a term from a list of banned wording: illness names as a conclusion, medicines, doses, and diet or fluid advice. A list catches only the terms on it.
+- **It starts with a question and buttons, not an empty chat box,** for someone who is unwell and may not type easily.
+- The tables and patterns are an AI agent's drafts that no clinician has reviewed. What is new here is the design, not proven clinical content.
+- The claim is "never names an illness as its conclusion", and no wider one. Five of the 11 health tips name an illness in their own text, as general information (`demo-script.md`, shot 7).
 
 ## Working prototype
 
 *Scored on: Working prototype, 15%. The page asks to show it working, says it does not need to be hosted, and says a demo video of the real prototype is enough. The criterion asks whether the prototype works end to end, as the demo video shows it.*
 
-With Firebase not set up, a video of `main` cannot show the Gemini call or a sign-in (`demo-script.md`, recording A). A person decides whether to submit on that footing (checklist, "The decision that shapes the rest"). `[confirm before submitting]`
+With the app not connected to Firebase, a video of `main` cannot show the Gemini call or a sign-in (`demo-script.md`, recording A). A person decides whether to submit on that footing (checklist, "The decision that shapes the rest"). `[confirm before submitting]`
 
 ### Demo video
 
-**For the field:** `[confirm before submitting]` The link to the video. It is not recorded yet. A person records it from `demo-script.md` and puts the link here.
+*A link, required. By the page's script: 3 minutes or less, showing the real prototype in use, on YouTube or Google Drive, and viewable by anyone with the link.*
 
-**Behind it.** The page asks for a video of 3 minutes or less that shows the real prototype working. It does not say where to host the video or how to hand it in; the portal's form will (checklist steps 1 and 11). No record shows the app running on a phone, so every shot is untried (#20).
+**For the field:** `[confirm before submitting]` The link to the video. It is not recorded yet. A person records it from `demo-script.md`, puts it on YouTube or Google Drive so that anyone with the link can view it, and puts the link here.
+
+**Behind it.** The page asks for a video of 3 minutes or less that shows the real prototype working. Where the video goes is from the page's script, not from the page as drawn: confirm it in the portal (checklist steps 1 and 11). Open the link in a browser that is not signed in before submitting. No record shows the app running on a phone, so every shot is untried (#20).
 
 ### Code repository
 
+*A link, required. By the page's script: a public repository with a README that says how to run it.*
+
 **For the field:** https://github.com/JanakaSandaruwan/suwa-maga `[confirm before submitting]`
 
-**Behind it.** The repo is private today (`gh repo view`, 8 Dec 2026). The page asks for the code in a public repository. Making it public is a person's step, after reading what becomes visible (checklist step 14). Then check that the link opens in a browser that is not signed in (#22).
+**Behind it.** The repo is private today (`gh repo view`, 8 Dec 2026). The page asks for the code in a public repository. Making it public is a person's step, after reading what becomes visible (checklist step 14). Then check that the link opens in a browser that is not signed in (#22). The form's help also asks for a README that says how to run the project. `README.md` lists the documents and has no run steps. #141 (proposed) asks for them. It waits for #4, because the steps depend on how the Firebase config reaches a machine, now that it is not committed. `[confirm before submitting]`
 
 ### Live link
+
+*A link, optional. By the page's script: a link judges can try, to be kept running until 3 Jan if one is given.*
 
 **For the field:** `[confirm before submitting]` None today. Leave the field empty unless a person publishes a build and has tried it.
 
@@ -334,19 +423,33 @@ With Firebase not set up, a video of `main` cannot show the Gemini call or a sig
 
 ### What works today
 
+*Text, 20 to 1000 characters. The form's help asks what works end to end and what is still mocked or missing, and says that honesty here counts in the team's favour.*
+
 **For the field:**
 
-"Works" below means: the code is on `main`, and automated tests pass on a laptop. **Nobody has recorded running the app on a phone or an emulator yet.** No record shows an Android build, a sign-in or a call to Gemini. `[confirm before submitting]`
+"Works" means the code is on main and automated tests pass on a laptop. Nobody has recorded running the app on a phone or an emulator. No record shows an Android build, a sign-in, or a Gemini call from the app or from the eval tool. `[confirm before submitting]`
+
+Works in those tests, with no network: choosing a language, the profile, an assessment answered with buttons (fever; cough or difficult breathing), the danger-sign check, the check screen, the outcome card, the emergency card and the 1990 button, health tips and the hospital directory.
+
+Does not work yet: sign-in, and typed answers read by Gemini. That call is built and unit-tested with a stand-in, and the app is not connected to it. Voice is off.
+
+The clinical content is not clinically reviewed. The Sinhala and Tamil are an AI agent's drafts that no native speaker has read; L5 and L6 are M1 requirements, and neither is met. `[confirm before submitting]` Every hospital listing is an example.
+
+1630 tests pass, with a stand-in playing Gemini. They are not accuracy figures. `[confirm before submitting]`
+
+**Behind it.**
+
+**The state of each part.** The field text is cut from this table, which a plain text field cannot hold. "Works" means: the code is on `main`, and automated tests pass on a laptop. **Nobody has recorded running the app on a phone or an emulator yet.** No record shows an Android build, a sign-in, or a call to Gemini from the app or from the eval tool. `[confirm before submitting]`
 
 | Part | State at `d740773` |
 | --- | --- |
 | Choosing a language: three buttons, each in its own script; saved; changeable from every screen | Works. With Sinhala or Tamil chosen, the app's own strings show in that language, as agent drafts no native speaker has read. `[confirm before submitting]` |
 | Profile: name, year of birth, sex, and a pregnancy question where relevant; stored on the phone; can be changed | Works. |
-| Sign-in by phone number or Google account | **Does not work yet.** The code and its tests exist, but Firebase is not set up, so the app skips sign-in: first open goes language, profile, home. `[confirm before submitting]` |
+| Sign-in by phone number or Google account | **Does not work yet.** The code and its tests exist, but the app does not start Firebase, so it skips sign-in: first open goes language, profile, home. #4 records phone sign-in turned on in the cloud project on 8 Dec 2026, and says no sign-in has run on any device. `[confirm before submitting]` |
 | Assessment answered with buttons, for fever and for cough or difficult breathing | Works, with no network and no model call. |
 | Red flags: 15 rules, checked on every answer, and on typed text before any model call | Works. The check on typed text needs no network. |
-| Typed answers read by Gemini | **Does not work yet.** The request builder, schema, parser and transport are written and unit-tested. With Firebase not started every call fails, and the screen asks the patient to tap a choice or type again. The model the code names is listed as retired (#136). `[confirm before submitting]` |
-| Spoken answers | **Off.** No record shows spoken Sinhala tested. Voice needs the Gemini call, so it also waits for the Firebase setup. `[confirm before submitting]` |
+| Typed answers read by Gemini | **Does not work yet.** The request builder, schema, parser and transport are written and unit-tested. With Firebase not started every call fails, and the screen asks the patient to tap a choice or type again. The model the code names is retired (#136; a test call recorded on #4 returned 404), and PR #140, open, changes it. `[confirm before submitting]` |
+| Spoken answers | **Off.** No record shows spoken Sinhala tested. Voice needs the Gemini call, so it also waits for the Firebase setup and the model change. `[confirm before submitting]` |
 | "This is what I understood": every answer played back before any result, and fixable | Works. |
 | Outcome card, and "Show this to the doctor" | Works. |
 | Possible-causes line | Built, and switched off, because no clinician has signed it off. |
@@ -358,8 +461,6 @@ With Firebase not set up, a video of `main` cannot show the Gemini call or a sig
 | Past assessments | Not kept at all. |
 
 **How it was tested.** On a laptop, at commit `d740773`: 1630 automated tests pass. Among them, 612 scenarios each run one patient through the real app and the real content, and every one ends on the urgency it expects; all 373 that expect the emergency card reach it. These are not accuracy figures. A stand-in plays Gemini in every run. An AI agent, not a clinician, set the expected results. The typed sentences in Sinhala and Tamil are an AI agent's drafts. And a laptop is not a phone. `[confirm before submitting]`
-
-**Behind it.**
 
 **Where to check each row of the table.**
 
@@ -457,7 +558,7 @@ Every scenario run is also checked for the rules listed at the top of `app/test/
 | Reading level checked in three languages | Not done (#21). `[confirm before submitting]` |
 | Emergency card and 1990 work with the network off | In tests only (#20). `[confirm before submitting]` |
 | Synthetic directory rows labelled in the interface | Yes: test "a synthetic row carries a visible label; a real one does not (F3)" in `app/test/features/directory/directory_screen_test.dart`. |
-| No outgoing model request carries a name, number or profile id, verified by inspecting it | By unit test. No real request has been captured, and no record shows one sent (#4). `[confirm before submitting]` |
+| No outgoing model request carries a name, number or profile id, verified by inspecting it | By unit test. No real request from the app has been captured, and no record shows the app sending one (#4). `[confirm before submitting]` |
 | AI tool list complete | Draft in `ai-tools.md`, with open questions for a person. `[confirm before submitting]` |
 | Repo opens logged out; demo runs without a retake; template read by someone else | Not done (#22). `[confirm before submitting]` |
 | The submission says plainly that the content is an unreviewed prototype and that its Sinhala and Tamil are agent drafts | In these drafts: "What you built" here, and `demo-script.md`. The submission itself is not written (#22). `[confirm before submitting]` |
@@ -468,44 +569,31 @@ Every scenario run is also checked for the rules listed at the top of `app/test/
 
 ### Risks and safeguards
 
+*Text, 30 to 1000 characters. The form's help asks what could go wrong (privacy, safety, bias, wrong answers), what is done about it, and for the limitations by name.*
+
 **For the field:**
 
-**Safeguards in the design**
+Safeguards. The model returns only ids from a fixed list: it cannot put words on the screen, and it decides nothing about safety. Code matches danger signs on typed words before any call. By the code and its unit tests, a request holds no name, phone number, email, user id or year of birth, unless the patient types one into an answer, and the sign-in token the SDK would attach is dropped. No real request has been captured. `[confirm before submitting]`
 
-- **The model cannot put words on the screen.** It returns ids from a fixed list. A wrong id gives a wrong answer on the check screen, which the patient can fix. It cannot give invented advice.
-- **The model decides nothing about safety.** Danger signs, the next question, the urgency and the place to go are plain code over content in the repo.
-- **Emergencies do not wait for the model or the network.** Typed text is matched for danger signs before any call. The emergency card and the 1990 button are built from content inside the app.
-- **No illness is named as a conclusion,** and no medicine, dose, or diet or fluid advice is given. A build check and the scenario tests scan every card against a list of banned terms. A list catches only the terms on it.
-- **The app says what it is:** an AI assistant, not a doctor, and a test version whose advice a doctor has not checked.
-- **Privacy.** The profile is stored on the phone. With a typed answer go the answer itself, the app language, an age band, the sex and the question bank. The name, phone number, email, user id and year of birth are never sent, and the sign-in token the SDK would attach is dropped.
-
-**Known risks and limits**
-
-- **The clinical content is not clinically reviewed.** An AI agent drafted it from cited public sources, and no clinician has read it. It must not be used by real patients.
-- **The Sinhala and Tamil a patient reads were written by an AI, the safety strings included,** and no native speaker has read them. A wrong word there could mislead a patient. The project's own requirements for a human translation (L5) and a native-speaker clinician's review (L6) are M1 requirements, and neither is met. `[confirm before submitting]`
-- **The danger-sign check reads words, not meaning.** "No chest pain" matches "chest pain" and gives the emergency card. It can also miss a sign typed in words that no pattern covers.
-- **A baby's age, typed, is read badly at the edges.** Some older babies are sent to the emergency unit, and some wordings for a baby under 2 months are missed. `[confirm before submitting]`
-- **Bias is not measured.** There is no figure for how well Gemini reads Sinhala, Tamil, romanised or code-mixed answers against English ones, so nobody can say the app serves each language equally. Sentences are written to compare them like with like, and none has been sent. `[confirm before submitting]`
-- **What a patient types goes to the model as typed.** If they type their name or number into an answer, the app does not remove it.
-- **Where a patient's words would be processed is not settled.** The model the code names is listed as retired, and its replacement may not be offered on the same terms in the location the code names. `[confirm before submitting]`
-- **On iPhone, the phone's own backup includes the stored profile,** and no line in the app tells the patient that a typed or spoken answer goes to Google's Gemini service. `[confirm before submitting]`
-- **Nothing has been tried on a phone or with patients.** No record shows a Gemini call, a sign-in, an Android build or a run on a phone. `[confirm before submitting]`
+Limits. The clinical content is not clinically reviewed, and must not be used by real patients. The Sinhala and Tamil, safety strings included, are an AI agent's drafts that no native speaker has read; L5 and L6 are M1 requirements, and neither is met. `[confirm before submitting]` The danger-sign check reads words, not meaning, and can miss a sign. Bias is not measured. `[confirm before submitting]` With the location chosen for the model, Google gives no guarantee of where a patient's words are processed. `[confirm before submitting]` No record shows a Gemini call from the app or the eval tool, a sign-in, an Android build or a run on a phone. `[confirm before submitting]`
 
 **Behind it.**
+
+The field text is cut to the form's 1000 characters. Everything the earlier, longer text for this field said is in the four parts below: what the design does, privacy, bias, and the known limits.
 
 #### What the design does
 
 - **The model cannot put words on the screen.** It returns ids from a fixed list. A wrong id gives a wrong answer on the check screen, which the patient can fix (C7). It cannot give invented advice.
 - **The model does not decide anything about safety.** Red flags, the next question, the urgency and the place to go are plain code over content in the repo ("How you use Google AI").
 - **Emergencies do not wait for the model or the network.** Typed text is matched for red flags before any call. The emergency card and the 1990 button are built from content inside the app (E1 to E3).
-- **No illness is named as a conclusion.** The bundler scans card text against `content/banned-terms.yaml`, and the scenario tests scan every card again (D3). The possible-causes line, the one place a cause's name could appear, is off (D9).
+- **No illness is named as a conclusion.** The bundler scans card text against `content/banned-terms.yaml`, and the scenario tests scan every card again (D3). No medicine, dose, or diet or fluid advice is given either: the same list holds those terms. A list catches only the terms on it. The possible-causes line, the one place a cause's name could appear, is off (D9).
 - **The app says what it is.** The home screen says "Suwa Maga is an AI assistant. It does not diagnose and it is not a doctor." The check screen says "I will not name an illness." The outcome card says a doctor has not checked the advice (`app/lib/l10n/app_en.arb`). With Sinhala or Tamil chosen, each of these lines is an AI agent's draft that no native speaker has read ("What you built", Read this first). `[confirm before submitting]`
 - **Where a source leaves room, the content takes the more urgent option.** Each such choice is marked in the file (`content/pathways/fever.yaml`, header).
 - **Sources are shown.** Each tip shows its source and its published date (H2). Each directory row shows when it was last updated and that it is an example (F2, F3).
 
 #### Privacy
 
-**What may reach the model, and what never does (X1, X2).** No record shows a request sent yet, so this describes the code. `[confirm before submitting]`
+**What may reach the model, and what never does (X1, X2).** This describes the code and its unit tests. No record shows the app sending a request, and no real request has been captured. `[confirm before submitting]`
 
 | Sent | Never sent |
 | --- | --- |
@@ -520,7 +608,7 @@ Every scenario run is also checked for the rules listed at the top of `app/test/
 - The Firebase SDK attaches the signed-in user's ID token to each call. A header allowlist drops it, with any header not on the list (`app/lib/gemini/header_filter.dart`; test "without the filter, firebase_ai would send the patient's ID token").
 - **A limit.** The typed answer goes as the patient wrote it. If they type their name or their number into it, that reaches the model. The app does not remove it.
 
-**Where the text is processed.** The code names the Vertex AI location `asia-south1` (Mumbai), for a model that Google's lifecycle page lists as retired ("Google AI products used"). For the replacement, the reading of Google's pages recorded on #136 is that pay-as-you-go use is listed only for `global`, `us` and `eu`, and that `global` gives no promise of where the text is processed. Which location to use is a person's decision, and it is not made (#136). Until it is, this write-up cannot say where a patient's words would be processed. `[confirm before submitting]`
+**Where the text is processed.** With the location chosen for the model, Google gives no guarantee of where a patient's words are processed. A comment of 8 Dec 2026 on #136 records that a person chose `global`, Google's global endpoint, over the `eu` that the orchestrator session had recommended. The quotation was relayed: the session that put the question passed the answer on, and the repo holds no other record of it. The same comment gives what follows from the choice, as the orchestrator's reading: with `global`, a patient's words may be processed in any Google Cloud location. PR #140, open when this was written, makes `global` the code's location and says the same, from Google's data residency page. So a typed answer, and a voice clip once voice is on, may be processed anywhere Google runs the service. Nothing in the submission may say or imply that a patient's words stay in one country or region. On `main` at `d740773` the code still names the retired model at the regional location `asia-south1`. No call from the app was ever made there. By the reading on #136, Google's model page does not list the replacement for pay-as-you-go use there. One test call there, recorded on #4, got an answer, and that comment says the call does not show where the text was processed. What reaches the model does not change with the location (the table above). This draft did not read Google's pages on locations or data residency: what it says of them rests on #136 and PR #140. PR #140 says its author read no page about storage, retention or training, and this draft makes no claim about them. `[confirm before submitting]`
 
 **The profile is stored on the phone (P4, X3).** The name, year of birth, sex and pregnancy answer are kept in the app's own storage on the phone (`shared_preferences`, `app/lib/storage/stores.dart`). No code sends the name, the year of birth or the pregnancy answer anywhere. The sex, and the age band worked out from the year of birth, go to Gemini with each typed answer, and with each spoken one once voice is on (the table above; `_context` in `app/lib/gemini/request_builder.dart`, filled from the profile in `app/lib/flow/patient.dart`). The app's own line promises only this much: "Your name and year of birth stay on this phone." (`profile_stays_on_phone` in `app/lib/l10n/app_en.arb`).
 
@@ -529,7 +617,7 @@ The phone's own backup is the other way the stored profile can leave the phone:
 - **Android.** Android's automatic backup copies an app's data to the user's Google Drive unless the app turns it off. Since PR #118 the app turns it off: `android:allowBackup="false"`, with rules that keep every storage area out of cloud backup and out of a transfer to a new phone (`app/android/app/src/main/AndroidManifest.xml`, `app/android/app/src/main/res/xml/data_extraction_rules.xml`; test "the manifest has the microphone, the tel query and backup off" in `app/test/platform/platform_settings_test.dart`). No Android build has been made with these settings, so the Android build tools have not checked them (PR #118, "Not done, and not verified"). `[confirm before submitting]`
 - **iPhone.** iOS has no per-app switch to keep this kind of storage (`NSUserDefaults`) out of a device backup. So the profile is part of the user's own iCloud or computer backup of the phone (comment of 5 Dec on #4, from T12). Nothing on `main` changes this; #122 (proposed) tracks it.
 
-**Sign-in.** Once sign-in works, Google's servers hold a sign-in record in the team's Firebase project: the phone number, or the Google account's email, name and photo address. The app's own code reads only the user id and never the email (A2; `app/lib/auth/firebase_auth_service.dart`). M1 has no way to delete that record (A8 is M2). On the phone, the sign-in SDKs keep the signed-in account, email included, in their own storage until sign-out (`docs/architecture.md`, Privacy). `[confirm before submitting]`
+**Sign-in.** Once sign-in works, Google's servers hold a sign-in record in the team's Firebase project: the phone number, or the Google account's email, name and photo address. The app's own code reads only the user id and never the email (A2; `app/lib/auth/firebase_auth_service.dart`). M1 has no way to delete that record (A8 is M2). #4 records phone sign-in turned on in the cloud project on 8 Dec 2026, with test numbers, and says no sign-in has run on any device, so no such record exists yet. On the phone, the sign-in SDKs keep the signed-in account, email included, in their own storage until sign-out (`docs/architecture.md`, Privacy). `[confirm before submitting]`
 
 **What is kept during an assessment.** The answers, and what the patient typed, are held in memory until the card shows or the patient goes back to the first screen. Nothing is saved or logged (`app/lib/flow/assessment_flow.dart`, class comment).
 
@@ -539,10 +627,11 @@ The phone's own backup is the other way the stored profile can leave the phone:
 
 #### Bias
 
-Nothing here measures it. The one place a language model acts is reading an answer, and a model can read one language or one way of writing better than another. The extraction scenarios of PR #133 are built to show that: eighteen sentences say the same thing in English, Sinhala script, Tamil script, romanised Sinhala and romanised Tamil, with the same expected answers. None has been sent ("How you use Google AI", Not measured). The red-flag patterns do not behave the same in each language either. Known limits, below, gives cases where a baby's age typed in Sinhala fires differently from the same age typed in English or Tamil, and #50 lists wordings known to be missing, for a native speaker to judge. `[confirm before submitting]`
+Nothing here measures it. There is no figure for how well Gemini reads Sinhala, Tamil, romanised or code-mixed answers against English ones, so nobody can say the app serves each language equally. The one place a language model acts is reading an answer, and a model can read one language or one way of writing better than another. The extraction scenarios of PR #133 are built to show that: eighteen sentences say the same thing in English, Sinhala script, Tamil script, romanised Sinhala and romanised Tamil, with the same expected answers. None has been sent ("How you use Google AI", Not measured). The red-flag patterns do not behave the same in each language either. Known limits, below, gives cases where a baby's age typed in Sinhala fires differently from the same age typed in English or Tamil, and #50 lists wordings known to be missing, for a native speaker to judge. `[confirm before submitting]`
 
 #### Known limits
 
+- **The clinical content is not clinically reviewed.** An AI agent drafted it from cited public sources, and no clinician has read it. It must not be used by real patients ("What you built", Read this first, point 1).
 - **The red-flag matcher reads words, not meaning.** "No chest pain" matches "chest pain" and gives the emergency card (`content/redflags.yaml`, header). This errs towards the emergency unit.
 - **It can also miss.** A sign typed in words that no pattern covers is not caught by the typed-text check. It is then caught only if the screening questions are answered that way, or the model maps the words to an answer. Wordings known to be missing, and patterns known to fire on an ordinary sentence, are listed for a native speaker (#50).
 - **A baby's age, typed: what the fix cost, and what it still gets wrong.** One red flag is a baby under 2 months old (`rf_young_baby` in `content/redflags.yaml`). Before PR #125, 102 of its patterns carried no number (`weeks old`, and the like in each language), so "my baby is 12 weeks old" gave the emergency card. Now each of those wordings carries its number, 1 to 8 weeks and 1 to 59 days, as a digit and as a word. The matcher has no way to say "a number up to 8", so every number is its own pattern.
@@ -557,34 +646,42 @@ Nothing here measures it. The one place a language model acts is reading an answ
 - **The model could fill an answer the patient never saw asked.** The safeguard is the check screen, which plays back every answer, including those the model filled (C7).
 - **The age band comes from the year of birth alone,** so at the edges the app takes the band that escalates earlier (`app/lib/flow/patient.dart`).
 - **Pregnancy does not change the red flags** in M1 (R6 is M2).
-- **Nothing here has been tried with patients.**
+- **Nothing here has been tried on a phone or with patients.** No record shows a Gemini call from the app or from the eval tool, a sign-in, an Android build or a run on a phone. `[confirm before submitting]`
 
 ### What's next
 
+*Text, optional, up to 1000 characters. The form's help asks what would be built next, and how this could reach more people.*
+
 **For the field:**
 
-In this order:
+(1) Connect the app to Gemini: finish the Firebase setup, move to the replacement model, and capture one real request to check nothing identifying is in it.
 
-1. **Connect the Google side and make the first Gemini call.** Set up the Firebase project, settle the model and where a patient's words are processed, and capture one real request to check that nothing identifying is in it.
-2. **Measure how well Gemini reads answers,** with the 186 sentences written for it, and compare English, Sinhala, Tamil, romanised and code-mixed. Test spoken Sinhala, and decide whether voice ships in Sinhala.
-3. **Run the app on real Android phones and an iPhone:** offline, Sinhala and Tamil on screen, sign-in, the 1990 dial.
-4. **Have people translate and check the Sinhala and Tamil,** safety strings first, and have a native-speaker clinician review them, with the reading level. That is what L5 and L6 ask.
-5. **Have a clinician review and sign off the clinical content.** Nothing goes to a real patient before that.
-6. **Replace the example hospital listings with real, checked details** for one district.
-7. **Then build what is designed and not built:** a profile for a family member, so a son, a daughter or a midwife can use the app for someone else; use with no account; clinic alerts; more kinds of problem; deleting an account.
+(2) Measure how well Gemini reads answers in each language and script, with the 186 sentences written for it. Test spoken Sinhala, and decide whether voice ships in Sinhala.
 
-The order is this draft's suggestion. The team sets its own. `[confirm before submitting]`
+(3) Run the app on real Android phones and an iPhone: offline, Sinhala and Tamil on screen, sign-in, the 1990 dial.
+
+(4) Have people translate and check the Sinhala and Tamil, safety strings first, and have a native-speaker clinician review them, with the reading level. That is what L5 and L6 ask.
+
+(5) Have a clinician review and sign off the clinical content. Nothing goes to a real patient before that.
+
+(6) Replace the example hospital listings with real, checked details for one district.
+
+(7) Then build what is designed: a family member's profile, use with no account, clinic alerts, more kinds of problem, deleting an account. `[confirm before submitting]`
 
 **Behind it.**
 
-Issue and PR states are as GitHub gave them on 8 Dec 2026, with `main` at `d740773`. They move, so check each again. `[confirm before submitting]`
+The order is this draft's suggestion. The team sets its own. `[confirm before submitting]`
 
-Closed since this draft was first written, each by a merged PR: #112 (PR #118, the platform settings that need no Firebase project), #114 (PR #119, a baby under 2 months with a fever, by buttons), #115 (PR #125, T55: the young-baby patterns) and #124 (PR #126, T57: the app's Sinhala and Tamil strings as agent drafts). Closed since the pass at `fac76a6`: #128 (PR #129, T58: that pass), #131 (PR #132, T59: lines that still said the app strings were human-translated), #135 (PR #138, T60: an extraction scenario's `expect` needs no source) and #117 (PR #133, T56: the extraction scenarios). #120, a comment in the red-flag file that PR #125 corrected, is closed too. No pull request is open, other than the one for this pass (for #134, T61), which changes documents only.
+What the limit cut from the steps, kept here. Step 1 means: finish the Firebase setup in #4, merge the change to the replacement model and its location (#136, PR #140), and capture one real request from the app. Step 2 compares English, Sinhala, Tamil, romanised and code-mixed answers. In step 7, a profile for a family member is so that a son, a daughter or a midwife can use the app for someone else.
+
+Issue and PR states are as GitHub gave them at 08:44 UTC on 8 Dec 2026, with `main` at `d740773`. #4 had a new comment two minutes later, which is read in too. They were moving as this was written, so check each again. `[confirm before submitting]`
+
+Closed since this draft was first written, each by a merged PR: #112 (PR #118, the platform settings that need no Firebase project), #114 (PR #119, a baby under 2 months with a fever, by buttons), #115 (PR #125, T55: the young-baby patterns) and #124 (PR #126, T57: the app's Sinhala and Tamil strings as agent drafts). Closed since the pass at `fac76a6`: #128 (PR #129, T58: that pass), #131 (PR #132, T59: lines that still said the app strings were human-translated), #135 (PR #138, T60: an extraction scenario's `expect` needs no source) and #117 (PR #133, T56: the extraction scenarios). #120, a comment in the red-flag file that PR #125 corrected, is closed too. Two pull requests are open. #139 is the one for this pass (for #134, T61), and changes documents only. #140 (for #136, T62) changes the Gemini model, its location and its settings.
 
 | Not done | Tracked in | What it blocks |
 | --- | --- | --- |
-| Firebase project, `flutterfire configure`, starting Firebase and App Check in `bootstrap.dart`, the first Android build, the Cloud Build trigger | #4 (T03), open; needs a person with billing access | Sign-in, every Gemini call, voice, CI |
-| The Gemini model: the code names `gemini-2.5-flash`, which Google's lifecycle page lists as retired, as #136 records. The replacement, its settings, and where a patient's words are processed | #136 (T62), open and claimed. It waits on a person's choice of Vertex AI location. No pull request is open for it. `[confirm before submitting]` | Every Gemini call, the eval run, the spoken Sinhala test |
+| The Firebase setup. On the cloud side the comments on #4 record, on 8 Dec 2026: a project with billing on, Firebase added, the two apps registered, phone sign-in on, and App Check debug tokens. They record as not done: Google sign-in, the Android fingerprints, the restriction of the API keys, and the Cloud Build trigger. In the repo nothing is done yet: how the config reaches each machine (it is not committed), starting Firebase and App Check in `bootstrap.dart`, and the first Android build. `[confirm before submitting]` | #4 (T03), open. The console steps need a person, or a person's yes | Sign-in, every Gemini call from the app, voice, CI |
+| The Gemini model. `main` names `gemini-2.5-flash`, which is retired (#136; a test call recorded on #4 returned 404). The replacement is `gemini-3.5-flash-lite` at the location `global`, with its settings | #136 (T62), open and claimed. PR #140 is open for it and not merged. It changes the request builder, so it is on the "Needs a person" list. `[confirm before submitting]` | Every Gemini call, the eval run, the spoken Sinhala test |
 | iPhone backups include the on-phone profile; no line in the app says a typed or spoken answer goes to Gemini | #122 (proposed) | P4 and X3 on iPhone |
 | The emergency-band card for a baby under 2 months with a fever comes 2 to 5 questions after the age answer | #123 (proposed) | |
 | The first run of the eval against Gemini. Its 186 scenarios are merged (PR #133); none has been sent | #4 (the comment there from T56); needs #136 | Any figure for how well Gemini reads an answer |
@@ -600,7 +697,8 @@ Closed since this draft was first written, each by a merged PR: #112 (PR #118, t
 | A number range in the red-flag pattern syntax, to replace the 9,674 listed patterns and to bound a bare Sinhala digit; the cost of those patterns measured on a phone | #127 (proposed) for the range. The measurement has no issue of its own: a comment on #20 adds it to the device pass, and the result goes on #127 | |
 | A stricter test that no copy of a recording is kept | #116 (proposed) | |
 | A Gemini script that drafts a table from guideline text | #25 (proposed, optional) | |
-| The video, the proof for any bonus that is claimed, making the repo public, the form | #22 (T21), open and labelled `blocked` | The submission |
+| A README that says how to run the project, which the form's repository field asks for | #141 (proposed); after #4 | The "Code repository" field |
+| The video, the proof for any bonus that is claimed, making the repo public, the form. Before the repo is public: a scan of every commit of every branch for a key, the API key restriction and App Check enforcement on, and a decision on the cloud project ids that the comments on #4 name | #22 (T21), open and labelled `blocked`; its comment of 8 Dec 2026 | The submission |
 
 Designed and not built, by decision: the proxy and anonymous paths, clinic alerts, more than two kinds of problem, and deleting an account (`docs/requirements-and-ux.md`, M2 rows; `docs/m2-clinic-alerts.md`).
 
@@ -612,15 +710,19 @@ Both answers are claims about what people did. This draft fills in neither.
 
 ### Did your team claim the Gemini credits from Google?
 
+*Yes or no. By the page's script, a yes needs a file as proof: a screenshot or PDF that shows the credits on the account (PNG, JPG or PDF, up to 5 MB). There is room for an optional note, for example on which account or project the credits are.*
+
 **For the field:** `[confirm before submitting]` Yes or no: a person answers. If yes, attach the proof.
 
 **Behind it.**
 
-- **What the page says.** Eligible teams could claim 12-hour Gemini credits, once a day from 1 to 7 Dec, from a link on the team's dashboard (teams of 2 or more). Teams that claimed them earn the bonus. In the submission the team answers yes and attaches proof. The page does not say what the proof is; the portal's form may (checklist step 1).
+- **What the page says.** Eligible teams could claim 12-hour Gemini credits, once a day from 1 to 7 Dec, from a link on the team's dashboard (teams of 2 or more). Teams that claimed them earn the bonus. In the submission the team answers yes and attaches proof. The page as drawn does not say what the proof is. Its script does: a screenshot or PDF that shows the credits on the account. Confirm that in the portal (checklist step 1).
 - **The window is over.** If nobody on the team claimed the credits between 1 and 7 Dec, the answer is no. Nothing can be done about it now.
-- **What the repo shows.** No record of a claim, and no record of any Gemini call. That is not evidence either way: a claim is made on the dashboard, not in the repo.
+- **What the repo shows.** No record of a claim made from 1 to 7 Dec. A comment of 8 Dec 2026 on #4 mentions an earlier cloud project that had a 12-hour event credit, and says that project is not used. That is not proof of a claim made in the window: it does not say who claimed what, or when. The three test calls recorded on #4 were made on 8 Dec, after the window, on another project. A claim is made on the dashboard, not in the repo, so the answer stays a person's. `[confirm before submitting]`
 
 ### Did your team use Google Antigravity to build it?
+
+*Yes or no. By the page's script, a yes needs a file as proof: a screenshot of the project open in Antigravity (PNG, JPG or PDF, up to 5 MB). There is room for an optional note on how it was used.*
 
 **For the field:** `[confirm before submitting]` Yes or no: a person answers. If yes, attach a screenshot of the project in Antigravity.
 
@@ -636,38 +738,44 @@ Both answers are claims about what people did. This draft fills in neither.
 
 ### AI tools used to build it
 
+*Text, required, 1 to 1000 characters. The form's help asks which AI tools helped build this, and how.*
+
 **For the field:**
 
-The project's records name one AI tool: **Claude Code (Anthropic), with the Claude Opus 5.5 model.** It wrote the app's code and tests, the content checker and the eval tool. It drafted the clinical content from cited public sources, with its Sinhala and Tamil. It drafted the Sinhala and Tamil of the app's own screens. It wrote the test scenarios, and edited the project documents. In a separate session that had not written the change, it reviewed every merged pull request except the first.
+The project's records name one AI tool: Claude Code (Anthropic), with the Claude Opus 5.5 model. It wrote the app's code and tests, the content checker and the eval tool. It drafted the clinical content from cited public sources, with its Sinhala and Tamil, and the Sinhala and Tamil of the app's own screens. It wrote the test scenarios, and edited the project documents. In a separate session that had not written the change, it reviewed every merged pull request except the first.
 
-The records show a person taking decisions that the project's rules keep for a person, such as the decision that the content ships as an unreviewed prototype. They also show some decisions taken by an agent session in a person's place, recorded so that a person can reverse them. No clinician and no native-speaker translator has worked on the project yet.
+The records show a person taking decisions that the project's rules keep for a person. They also show some decisions taken by an agent session in a person's place, recorded so that a person can reverse them. No clinician and no native-speaker translator has worked on the project yet.
 
-The records have gaps: the first commit and the first pull request name no tool. `[confirm before submitting]`
+The records have gaps. The first commit and the first pull request name no tool. 22 of the 54 pull-request sections say "Opus" with no version; their review comments name Opus 5.5. `[confirm before submitting]`
 
-**Behind it.** The full list is `ai-tools.md`: every merged pull request, what its own "AI tools used" section says, and the questions only a person can answer (checklist step 9). It also says what is not a build tool: Gemini is the Google AI product inside the app, and no record shows anyone calling it while building. If Antigravity or any other tool was used, it goes on the list before the form says so. `[confirm before submitting]`
+**Behind it.** The full list is `ai-tools.md`: every merged pull request, what its own "AI tools used" section says, and the questions only a person can answer (checklist step 9). Three things the field text rests on. The model: 32 of the 54 sections name Opus 5.5, and the other 22 say "Opus" with no version; a person confirms those 22 before the form names one model for all the work (`ai-tools.md`, The model). A person's decisions: for example the decision that the content ships as an unreviewed prototype (#76). An agent session's decisions in a person's place: `ai-tools.md` lists them, and checklist step 13 has a person confirm or reverse each.
+
+`ai-tools.md` also says what is not a build tool. Gemini is the Google AI product inside the app. #4 records three one-line test calls to it on 8 Dec 2026, made to see whether the models answer; no record shows anyone using it to build anything. The cloud and Firebase console work that #4 records was done by an agent session whose tool the comments do not name, and `docs/ai-tools/` has no row for it: `ai-tools.md` lists that as a gap for a person to close. If Antigravity or any other tool was used, it goes on the list before the form says so. `[confirm before submitting]`
 
 ## Every `[confirm before submitting]` in this file
 
 1. All the Sinhala and Tamil, in the app's own strings and in the content, is an AI agent's draft that no native speaker or clinician has read. L5 and L6 are M1 requirements that are not met. An agent session, not a person, decided that an agent would draft the app's strings, after a person was asked and had not answered (#50, #21, PR #126). Five values changed after the one review, three of which tell a patient when to act.
 2. Nobody has recorded running the app on a phone or an emulator, and no PR records an Android build. So Sinhala and Tamil on a real screen, offline use, dialling 1990 and the on-device acceptance tests are unchecked (#20, #4).
-3. Firebase is not set up: sign-in does not work, and no Google service is configured (#4). A diagram that goes into the form must not show those services as running.
-4. There is no record of Gemini being called, from the app or the eval tool; typed answers are not read; no real request has been captured (#4).
-5. Whether to submit with the Gemini call built and not connected is a person's decision. A video of `main` cannot show the call or a sign-in (checklist, "The decision that shapes the rest").
-6. The model the code names, `gemini-2.5-flash`, is listed as retired, as #136 records. The replacement was a person's choice by an agent session's quotation; the change waits on a person's choice of Vertex AI location; and this draft did not read Google's pages itself. Read `gemini_model.dart` and #136 again before submitting.
+3. The app is not connected to Firebase: it does not start Firebase, and sign-in does not work in it. On the cloud side the comments on #4 record a start on 8 Dec 2026, as an agent session's account: a project with billing, Firebase, the two apps, phone sign-in and App Check debug tokens. Google sign-in, the Android fingerprints, the key restriction and the Cloud Build trigger are open there, and #4 was still moving when this was written. A diagram that goes into the form must not show those services as running.
+4. There is no record of Gemini being called from the app or from the eval tool; typed answers are not read; no real request from the app has been captured (#4). #4 records three one-line test calls made straight to Vertex AI on 8 Dec 2026, with no patient text.
+5. Whether to submit with the Gemini call built and not connected is a person's decision, and so is which boxes to tick under "Google AI products used". A video of `main` cannot show the call or a sign-in (checklist, "The decision that shapes the rest").
+6. On `main` the code names `gemini-2.5-flash` at `asia-south1`. #136 records that model as retired, and #4 records a test call to it that returned 404. PR #140, open when this was written, changes the code to `gemini-3.5-flash-lite` at `global`. Both choices are a person's by an agent session's quotation, the location's a relayed one. This draft did not read Google's pages itself. Read `gemini_model.dart`, #136 and PR #140 again before submitting.
 7. There is no figure for Gemini's reading of answers, and none for bias between languages. The 186 extraction scenarios are merged (PR #133) and none has been sent; the first run waits for #4 and #136. An AI agent wrote their sentences and expected answers, and no native speaker or clinician has read them (#137, #135).
 8. Voice is off; no record shows spoken Sinhala tested; the stricter test for kept recordings is open (#12, #4, #116).
 9. Android backup is turned off in the manifest, and no Android build has been made with it (PR #118, #4). An iPhone backup includes the profile, and no line in the app says where a typed or spoken answer goes (#122).
-10. Where a patient's words would be processed is not settled (#136), and the sign-in record on Google's servers exists once sign-in works (#4).
+10. With the location chosen for the model, `global`, Google gives no guarantee of where a patient's words are processed (#136, PR #140). The sign-in record on Google's servers exists once sign-in works (#4).
 11. The young-baby patterns from PR #125: their cost on a phone is not measured, they still fire for some older babies and miss some young ones, the count of the sentences they still miss is the PR author's and nobody reviewed it, and the two choices between errors were an agent session's, not a person's or a clinician's, with no record that a person was asked ("Risks and safeguards", Known limits; #20, #127, #50).
 12. The test numbers are from `d740773`; run them again if `main` has moved (checklist step 12).
 13. No record shows the checks running in Cloud Build (#4).
 14. The reading-level check is not done (#21).
-15. The AI tool list has open questions for a person (see `ai-tools.md`).
-16. The repo is private; the video and the form are not done; the "Demo video" and "Live link" fields have no link (#22).
+15. The AI tool list has open questions for a person (see `ai-tools.md`): among them the 22 pull-request sections that name no model version, and the tool behind the cloud and Firebase console work that #4 records.
+16. The repo is private, and its README has no run steps (#141); the video and the form are not done; the "Demo video" and "Live link" fields have no link (#22).
 17. The track is the team's choice. "Impact in your track" has two versions, and one must be deleted. Neither has a measurement behind it.
-18. The two bonus answers, and the proof for each, are a person's to give. The window for the Gemini credits closed on 7 Dec.
-19. The challenge page was read on 8 Dec 2026 and can change. The portal's form was not read: field lengths, where the video goes, what proof is accepted, and the form of the architecture diagram are unknown. The team's registration (2 to 4 people) is the team's to confirm.
-20. The repo holds no record of the problem being measured or of the app being tried with patients, and the figures about computer literacy, internet use and people offline have no source in the repo.
+18. The two bonus answers, and the proof for each, are a person's to give. The window for the Gemini credits closed on 7 Dec. A mention on #4 of an earlier project's event credit is not proof of a claim.
+19. The challenge page was read on 8 Dec 2026 and can change. The form's kinds and limits are from the page's script, not from the form in the portal, which was not read. Confirm each there: the limits, where the video goes, what proof is accepted, and the file for the architecture diagram. The team's registration (2 to 4 people) is the team's to confirm.
+20. The repo holds no record of the problem being measured or of the app being tried with patients, and the figures about computer literacy, internet use and people offline have no source in the repo. The line about who holds the phone in rural Sri Lanka is the requirements' assumption, with no source.
 21. "What makes it different" compares the design with a chat-style assistant in general; no existing app was surveyed.
 22. Every issue and PR state in "What's next", the order of the next steps there, and the offline line in "Architecture" (the first sign-in will need the network), are a snapshot of 8 Dec 2026 at `d740773`.
 23. PR #125, PR #126, PR #129 and PR #132 were each merged after an agent review that said "Needs a person: yes", on a standing instruction that only an agent's quotation records ("What you built", Read this first; checklist step 13).
+24. Every field text is counted against the limit in the page's script. A corrected sentence changes the count: count again after any edit, and confirm the limits in the portal first.
+25. The Firebase config files are not committed, by a person's decision that #4 records as relayed. Before the repo is public, a person decides whether the cloud project ids named in the comments on #4 stay there (checklist step 14; #22).
