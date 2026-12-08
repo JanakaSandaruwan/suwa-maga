@@ -148,7 +148,11 @@
 /// needs `version`, `prompt` and `response_schema`.
 ///
 /// **`banned-terms.yaml`**: the terms card text must not contain (D3); its
-/// header says what is scanned for what.
+/// header says what is scanned for what. Its five lists are also copied into
+/// the bundle's `banned_terms`, terms and patterns as written, so the app can
+/// scan a Gemini-written table with the same lists before it shows a word of
+/// it (#161, #167): `app/lib/main.dart` (`tableGeneratorFor`) says which list
+/// scans which of its texts.
 library;
 
 export 'src/banned_terms.dart' show BannedKind, BannedTerms, Scan;
