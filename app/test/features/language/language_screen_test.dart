@@ -123,7 +123,7 @@ void main() {
     List<(AppLanguage, String)> headings(Map<AppLanguage, String> titles) =>
         LanguageScreen.headings((language) => titles[language]!);
 
-    test('is shown once while Sinhala and Tamil are English copies', () {
+    test('is shown once when Sinhala and Tamil titles equal the English', () {
       expect(headings({si: 'Choose', ta: 'Choose', en: 'Choose'}), [
         (en, 'Choose'),
       ]);

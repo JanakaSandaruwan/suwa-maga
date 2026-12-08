@@ -227,7 +227,7 @@ Scope: a working prototype, on video, by 10 December.
 - The urgency bands are where a designer reaches for red, amber and green, and a meaningful share of users will not distinguish them
 - Each band needs a word and a shape, not just a colour
 
-* L5 stays M1 and open (#76): the si and ta in the clinical content are agent drafts, marked at the top of each file for a native speaker (#50), until a person checks them; until then, the submission says so
+* L5 stays M1 and open (#76): the si and ta in the clinical content are agent drafts, marked at the top of each file for a native speaker (#50), until a person checks them; until then, the submission says so. The app strings in `app/lib/l10n/` are agent drafts too, marked in `@@x-status` at the top of `app_si.arb` and `app_ta.arb` (#124)
 * L6 is unchanged by #76: it stays M1 and open, and meeting it or changing it is a person's call
 * Nothing in the safety or language sections moves to M2
 

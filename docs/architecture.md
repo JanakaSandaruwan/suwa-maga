@@ -327,7 +327,7 @@ The outcome card can show which causes a doctor may check for. It presents them 
 - At most three names: must-not-miss causes first, then by points, then file order. No percentages and no "most likely".
 - It sits below the urgency line, where to go, what to bring and the warning signs (D2), behind a **See possible causes** tap, because phones are shared.
 - Never on the emergency card, an outcome card in the emergency band, or the not-covered card, and never in the summary for the doctor (D7), which stays symptoms only.
-- The disclaimer always shows with it. It is an app string, human-translated like every safety string (L5): "These are possibilities a doctor may check for. This is not a diagnosis. Only a doctor can tell what is causing this."
+- The disclaimer always shows with it. It is an app string: "These are possibilities a doctor may check for. This is not a diagnosis. Only a doctor can tell what is causing this." L5 asks that it be human-translated like every safety string; in the M1 prototype its Sinhala and Tamil are agent drafts awaiting a native speaker ([#50](https://github.com/JanakaSandaruwan/suwa-maga/issues/50)), so L5 is not met.
 - `show_possible_causes` in each presentation file switches it. It stays `false` until a clinician signs the line off against the 2024 guidelines, and the demo works either way. No clinician signs content off for the M1 prototype, so it is `false` in every presentation.
 
 The engine picks which causes qualify (two or more remain, at most three, in that order), and names none when the cap weighs the not-covered card (step 7 of the engine). The card builder drops them unless the presentation's switch is on, and also keeps the line off an emergency-band card and to two or three distinct labels. The outcome screen checks the same limits again before it renders (two or three distinct labels, never on the not-covered or emergency-band card), as defence in depth, because a single name on screen would read as a diagnosis (D3). If a limit changes, change both, the card builder's and the screen's (`possibleCausesToShow` in `app/lib/features/outcome/possible_causes_line.dart`); each has its own tests.
@@ -382,7 +382,7 @@ content/
 
 Every error names the file and the place in it. CI runs the bundler in full, so a content file that isn't there fails the build, and the app's tests then run over the bundle it wrote. `--allow-incomplete` is a local option for working on partial content: a file that isn't there yet is a notice and nothing is written, but every file that is there is checked in full. Neither CI nor an app build uses the flag. The input format of every file is the library doc at the top of `tools/bundle/lib/bundle.dart`.
 
-App screen strings that never change live in Flutter's `.arb` files, human-translated (L5).
+App screen strings that never change live in Flutter's `.arb` files. L5 asks for a human translation of the safety strings among them. In the M1 prototype the Sinhala and Tamil there are agent drafts. `@@x-status` at the top of `app/lib/l10n/app_si.arb` and `app_ta.arb` says so, and a test pins that mark (`app/test/features/language/translations_test.dart`). They stay drafts until a native speaker checks them ([#50](https://github.com/JanakaSandaruwan/suwa-maga/issues/50)), so L5 is not met.
 
 The bundle ships inside the app, so everything in the left column below works from the first launch with no network (Q3, E2). Updating content without a new app release is M2.
 

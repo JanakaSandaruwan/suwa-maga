@@ -1,8 +1,11 @@
-/// Lists the Sinhala and Tamil app strings still waiting for a human
-/// translation (L1, L5), for the person who hands them to a translator.
+/// Lists the Sinhala and Tamil app strings that are still exact copies of
+/// the English (L1), for the person or agent who has to write them.
 ///
-/// Until a translator's text replaces it, a value in `app_si.arb` or
-/// `app_ta.arb` is an exact copy of the English. From `app/`:
+/// Since T57 (#124) every value in `app_si.arb` and `app_ta.arb` is an agent
+/// draft, marked in each file's `@@x-status`, so the listing is only its
+/// header line. The drafts still wait for a native speaker (L5, L6, #50):
+/// this script cannot tell a checked value from a draft. A key added later
+/// with an English copy shows up here until it is drafted. From `app/`:
 ///
 ///     dart run test/features/language/translations.dart       # si and ta
 ///     dart run test/features/language/translations.dart ta    # Tamil only
@@ -99,5 +102,5 @@ void main(List<String> args) {
   }
   stdout.writeln(listing(locales));
   final count = locales.expand(untranslated).length;
-  stderr.writeln('$count strings still need a human translation.');
+  stderr.writeln('$count strings are still English copies.');
 }
