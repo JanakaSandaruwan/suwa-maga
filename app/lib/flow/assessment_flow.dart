@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../app/routes.dart';
 import '../core/contracts/contracts.dart';
+import '../engine/card/reviewed_table_signs.dart' show withReviewedTableSigns;
 import '../features/assessment/assessment_layout.dart'
     show aiProblemLabel, languageOf;
 import '../features/assessment/assessment_models.dart';
@@ -138,20 +139,58 @@ import 'patient.dart';
 /// 4. Otherwise the interview runs through the same loop as any other, with
 ///    the table's own evaluator as its engine ([GeneratedTree]): every
 ///    reviewed screening question, then Gemini's. The red-flag rules run on
-///    every answer as always. A question Gemini wrote is answered by tapping
-///    only, and no request to the model ever lists one, so none of Gemini's
-///    words goes back to it.
+///    the answer set as always. A question Gemini wrote is answered by
+///    tapping only, and no request to the model ever lists one, so none of
+///    Gemini's words goes back to it.
 /// 5. After the check screen, an outcome in the emergency band is the
 ///    emergency card, which holds reviewed words only. Any other is the
 ///    card builder's card for a Gemini-written table.
 ///
 /// A reading that failed is not a reading that named no problem: the open
 /// prompt's two tries and the not-covered card after them are unchanged.
-/// A choice tapped on home still runs its reviewed table.
+///
+/// **A problem that has a reviewed table (#176).** Only with a
+/// [TableGenerator] and a danger check, which `main.dart` makes together
+/// behind the same switch; without both, a choice tapped on home, or words
+/// read as one, runs its reviewed table whole, as above. With both, the
+/// reviewed table keeps two jobs and Gemini writes the rest.
+///
+/// 1. **The danger check first.** The reviewed engine on a copy of the
+///    table in which only the emergency band is left to settle
+///    (`dangerCheckTable`): the table's screening questions, then only the
+///    questions that can rule an emergency cause out. The red-flag rules run
+///    on every answer, as on any reviewed question.
+/// 2. **An emergency there is today's.** When the danger check's outcome is
+///    in the emergency band, the reviewed engine takes the answers and goes
+///    on from the reviewed table: its questions where the card is not yet
+///    settled, the check screen, and the card the table gives today.
+/// 3. **Otherwise one tree request,** holding the patient's own words from
+///    the open prompt, or the reviewed label of the problem they tapped; the
+///    language, the age band and the sex; and every reviewed question that
+///    has an answer, with that answer, as reviewed text (X1, X2). The
+///    waiting screen shows meanwhile, as in 2 above.
+/// 4. **Then Gemini's questions,** answered by tapping only and marked. The
+///    reviewed questions are not asked again and their answers are kept:
+///    the check screen plays them back with the rest and each can be fixed
+///    there. After every answer and every fix the red-flag rules and the
+///    danger check run again on the reviewed answers, so a fix can still
+///    lead to a reviewed question or to today's emergency card.
+/// 5. **The card** is the card after a Gemini-written table, never below
+///    "see a doctor today", with the reviewed table's warning signs, whole
+///    and first, where a problem with no table has the not-covered card's.
+/// 6. **A tree that fails goes on from the hard-coded table,** with every
+///    answer kept and none asked again, and the interview stays there: the
+///    failures of 3 above, and a table the evaluator refuses. Never the
+///    not-covered card and never an error. Leaving the waiting screen is not
+///    a failure.
+///
+/// The red-flag rules name reviewed question ids only. They fire on an
+/// answer to a reviewed question and on typed or spoken words, never on a
+/// tap on a question Gemini wrote.
 class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// Callers name the private parameters without the underscore:
   /// `content:`, `redFlags:`, `engine:`, `cards:`, `extractor:`, `profiles:`,
-  /// `tables:`.
+  /// `tables:`, `dangerCheck:`.
   AssessmentFlow({
     required this._content,
     required this._redFlags,
@@ -160,6 +199,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     required this._extractor,
     this._profiles,
     this._tables,
+    this._dangerCheck,
     this.voice = false,
     this.timeout = defaultTimeout,
     int Function()? year,
@@ -181,10 +221,18 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// into `main.dart`; meanwhile every patient is [Patient.fallback].
   final ProfileStore? _profiles;
 
-  /// Writes a table for a problem no reviewed table covers (#161). Null
-  /// unless `main.dart` made one: such a problem then gets the not-covered
-  /// card, and no table request is ever built.
+  /// Writes a table for a problem no reviewed table covers (#161), and with
+  /// [_dangerCheck] for one that has a reviewed table (#176). Null unless
+  /// `main.dart` made one: then a problem with no table gets the not-covered
+  /// card, a reviewed table runs whole, and no table request is ever built.
   final TableGenerator? _tables;
+
+  /// The danger check of the reviewed tables (#176): the reviewed engine
+  /// over `dangerCheckContent`, which asks a table's screening questions and
+  /// then only what can settle the emergency band. Null unless `main.dart`
+  /// made one, which it does only with [_tables]. Without both, a reviewed
+  /// table runs whole on [_engine], as it always has.
+  final DifferentialEngine? _dangerCheck;
 
   /// Whether the home and question screens offer the speak button.
   final bool voice;
@@ -441,6 +489,25 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// what was typed or said first), then the engine: the next question, the
   /// check screen, or with [confirmed] the card. [from] is the question just
   /// answered, so that asking it again is shown as a re-ask (C6).
+  ///
+  /// Which engine (#161, #176), for the presentation of [state]:
+  ///
+  /// - a reviewed table, with no table generator or no danger check, or once
+  ///   this interview goes on from the hard-coded table: the reviewed engine,
+  ///   as always;
+  /// - a reviewed table otherwise, and the questions Gemini wrote after one:
+  ///   that table's danger check first. A question it asks is asked. An
+  ///   outcome in the emergency band hands the answers to the reviewed
+  ///   engine on the reviewed table, which gives today's questions, check
+  ///   screen and card. Otherwise Gemini's questions follow: the tree is
+  ///   asked for ([_afterDangerCheck]), or, once it is there, its evaluator
+  ///   picks the next one;
+  /// - a table Gemini wrote for a problem with no reviewed table: its
+  ///   evaluator.
+  ///
+  /// Nothing is kept between calls but the tree itself, so a fix, Back or a
+  /// new age band runs the danger check again on the answers as they now
+  /// are.
   void _advance(
     BuildContext context,
     _Interview interview,
@@ -452,22 +519,100 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     final rule = _redFlagIn(interview, state.answers);
     if (rule != null) return _emergency(context, _cards.emergency(rule));
 
-    // #161: a Gemini-written table has an evaluator of its own. Every other
-    // presentation runs on the reviewed engine.
-    final tree = interview.tree;
+    // #176: the danger check of the reviewed table, before any question
+    // Gemini wrote for it and again after each of them.
+    final written = interview.writtenAs(presentation);
+    final afterIt = written != null;
+    final reviewed = written != null
+        ? written.reviewed
+        : _dangerCheckedFirst(interview, presentation);
+    final dangerCheck = _dangerCheck;
+    List<LocalizedText>? reviewedSigns;
+    if (reviewed != null && dangerCheck != null) {
+      final danger = dangerCheck.next(_input(interview, state, reviewed));
+      switch (danger) {
+        case AskQuestion():
+          return _take(context, interview, state, danger, from: from);
+        case EngineOutcome(band: UrgencyBand.emergency):
+          // Today's emergency card: the reviewed engine on the reviewed
+          // table, with every answer to it kept. It may ask on where the
+          // card is not settled yet, plays the answers back, and builds the
+          // card, all as with no generator. Answers to questions Gemini
+          // wrote are not that table's, and stay behind.
+          final kept = state.onto(reviewed);
+          return _take(
+            context,
+            interview,
+            kept,
+            _engine.next(_input(interview, kept, reviewed)),
+            from: from,
+            confirmed: confirmed,
+          );
+        case EngineOutcome(:final warningSigns):
+          reviewedSigns = warningSigns;
+        case NotCovered():
+          // No cause of the table applies to this patient: not an
+          // emergency, and the table has no warning signs to give.
+          reviewedSigns = const [];
+      }
+      if (!afterIt) {
+        unawaited(_afterDangerCheck(context, interview, state, from: from));
+        return;
+      }
+    }
+
+    // #161, #176: a Gemini-written table has an evaluator of its own. Every
+    // other presentation runs on the reviewed engine.
+    final tree = written != null ? written.tree : interview.tree;
     final engine = tree != null && identical(tree.presentation, presentation)
         ? tree.engine
         : _engine;
-    final next = engine.next(
-      EngineInput(
-        presentationId: presentation.id,
-        answers: state.answers,
-        ageBand: interview.patient.ageBand,
-        sex: interview.patient.sex,
-        questionsShown: state.shown,
-        unsure: state.unsure,
-      ),
+    _take(
+      context,
+      interview,
+      state,
+      engine.next(_input(interview, state, presentation)),
+      from: from,
+      confirmed: confirmed,
+      reviewedSigns: reviewedSigns,
     );
+  }
+
+  /// What an engine reads for [state], as the table [presentation].
+  ///
+  /// The screens counted are those of reviewed questions: the question cap
+  /// is a reviewed table's, set for its own questions, and a question Gemini
+  /// wrote must not use it up. The evaluator of a Gemini-written table has
+  /// no cap and does not read the count.
+  EngineInput _input(
+    _Interview interview,
+    _State state,
+    Presentation presentation,
+  ) => EngineInput(
+    presentationId: presentation.id,
+    answers: state.answers,
+    ageBand: interview.patient.ageBand,
+    sex: interview.patient.sex,
+    questionsShown: state.shown - state.generatedShown,
+    unsure: state.unsure,
+  );
+
+  /// Acts on [next], an engine's step for [state]: the question's screen,
+  /// the check screen, or with [confirmed] the card.
+  ///
+  /// [reviewedSigns] are the warning signs of the reviewed table whose
+  /// danger check ran before the questions Gemini wrote (#176), as that
+  /// check's outcome gives them; null on every other path.
+  void _take(
+    BuildContext context,
+    _Interview interview,
+    _State state,
+    EngineStep next, {
+    String? from,
+    bool confirmed = false,
+    List<LocalizedText>? reviewedSigns,
+  }) {
+    final presentation = state.presentation!;
     switch (next) {
       case AskQuestion(:final questionId):
         final question =
@@ -491,13 +636,22 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
         _emergency(context, _cards.emergency(null));
       case EngineOutcome() when confirmed:
         _finish();
+        final card = _cards.outcome(
+          presentation: presentation,
+          result: next,
+          answers: state.answers,
+        );
         OutcomeScreen.open(
           context,
-          _cards.outcome(
-            presentation: presentation,
-            result: next,
-            answers: state.answers,
-          ),
+          // #176: the reviewed table's warning signs, whole and first, where
+          // a problem with no table has the not-covered card's.
+          reviewedSigns == null
+              ? card
+              : withReviewedTableSigns(
+                  card,
+                  reviewed: reviewedSigns,
+                  written: next.warningSigns,
+                ),
         );
       case NotCovered() when confirmed:
         _finish();
@@ -515,6 +669,154 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
           replace: interview.top is _Check,
         );
     }
+  }
+
+  /// [presentation] when it is a reviewed table whose danger check runs
+  /// before questions Gemini writes for it (#176); null when it runs whole
+  /// on the reviewed engine instead. That is: with no table generator or no
+  /// danger check (the switch is off); once this interview goes on from the
+  /// hard-coded table, after a tree that failed; and for a presentation that
+  /// is not one of the bundle's.
+  Presentation? _dangerCheckedFirst(
+    _Interview interview,
+    Presentation presentation,
+  ) {
+    if (_tables == null || _dangerCheck == null || interview.hardCoded) {
+      return null;
+    }
+    return identical(_content.presentation(presentation.id), presentation)
+        ? presentation
+        : null;
+  }
+
+  /// The danger check of the reviewed table of [state] found no emergency
+  /// (#176): Gemini's questions come next. Uses the tree already written for
+  /// this interview if it was written for the same request; otherwise asks
+  /// for one, with the waiting screen up meanwhile.
+  ///
+  /// **What the request holds** (X1, X2), and nothing else:
+  ///
+  /// - the problem: the words the patient typed or said on the open prompt
+  ///   in this interview, if any ([_Interview.opening]); otherwise the
+  ///   reviewed label of the problem they tapped, in the app's language;
+  /// - the language, the age band and the sex;
+  /// - what is already known: every question of the reviewed table that has
+  ///   an answer, with that answer, each as the reviewed text the patient
+  ///   read ([KnownAnswer.of]). So also an answer a reading filled from
+  ///   their words, which went there as one of the question's own choices.
+  ///   A question answered "I am not sure" is left out. Nothing typed or
+  ///   said as an answer is in it ([_Interview.said]).
+  ///
+  /// E3 holds as in [_writeTable]: the words went through the matcher when
+  /// they were typed or their transcript came back, and the answers in
+  /// [_advance], just before this.
+  ///
+  /// **Any failure goes on from the hard-coded table**, as today, with every
+  /// answer kept and none asked again: offline, Firebase not started, a
+  /// failed or late call, `covered: false`, a table the safety check
+  /// rejects, one that cannot be converted or that the evaluator refuses, or
+  /// a reply that comes after the patient changed the app's language. Never
+  /// the not-covered card, and no error is shown. The interview then stays
+  /// on the hard-coded table: no second wait. Leaving the waiting screen is
+  /// not a failure: the reply is dropped, and the next answer asks again.
+  Future<void> _afterDangerCheck(
+    BuildContext context,
+    _Interview interview,
+    _State state, {
+    String? from,
+  }) async {
+    final tables = _tables;
+    final reviewed = state.presentation!;
+    if (tables == null) return;
+    final language = languageOf(context);
+    final request = TableRequest(
+      problem: interview.opening.isEmpty
+          ? reviewed.label.of(language)
+          : interview.opening.join('\n'),
+      language: language,
+      ageBand: interview.patient.ageBand,
+      sex: interview.patient.sex,
+      known: [
+        for (final question in reviewed.questions)
+          if (state.answers[question.id] case final id?)
+            if (question.answer(id) case final answer?)
+              KnownAnswer.of(question, answer, language),
+      ],
+    );
+
+    // Back to a reviewed question and the same answer again: the same
+    // questions as before, with no second wait and no second call.
+    for (final had in interview.written) {
+      if (identical(had.reviewed, reviewed) &&
+          _sameRequest(had.request, request)) {
+        return _advance(
+          context,
+          interview,
+          state.onto(had.tree.presentation),
+          from: from,
+        );
+      }
+    }
+
+    // As in [_writeTable]: the router's navigator outlives the screen
+    // [context] belongs to.
+    final navigator = GoRouter.of(context).routerDelegate.navigatorKey;
+    final wait = _Wait();
+    _push(context, interview, wait);
+
+    GeneratedTree? tree;
+    try {
+      final table = await tables.generate(request);
+      tree = GeneratedTree.afterDangerCheck(
+        table,
+        content: _content,
+        reviewed: reviewed,
+      );
+    } catch (_) {
+      // All alike to the patient, and nothing is logged: an error may hold
+      // their words.
+      tree = null;
+    }
+
+    // The patient left the waiting screen, or the interview ended: drop the
+    // reply. Not a failure: their next answer asks again.
+    if (!identical(_interview, interview) || !identical(interview.top, wait)) {
+      return;
+    }
+    final here = navigator.currentContext;
+    if (here == null || !here.mounted) return;
+    // The waiting screen stays on top until the next screen takes its place
+    // ([_push]), so that screen is shown from the one that is up.
+    //
+    // A table in a language the app is no longer in is a failure like the
+    // rest.
+    if (tree == null || languageOf(here) != request.language) {
+      interview.hardCoded = true;
+      return _advance(here, interview, state, from: from);
+    }
+    interview.written.add(_Written(reviewed, request, tree));
+    _advance(here, interview, state.onto(tree.presentation), from: from);
+  }
+
+  /// Whether [a] and [b] ask for the same table: every field a request of
+  /// [_afterDangerCheck] carries.
+  static bool _sameRequest(TableRequest a, TableRequest b) {
+    if (a.problem != b.problem ||
+        a.language != b.language ||
+        a.ageBand != b.ageBand ||
+        a.sex != b.sex ||
+        a.known.length != b.known.length ||
+        a.testValues != null ||
+        b.testValues != null) {
+      return false;
+    }
+    for (final (i, known) in a.known.indexed) {
+      final other = b.known[i];
+      if (known.question != other.question || known.answer != other.answer) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /// Uses a reading of the answer to [step], a question from the table.
@@ -843,7 +1145,17 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     bool replace = false,
   }) {
     final from = interview.top;
-    if (replace) interview.steps.removeLast();
+    if (from is _Wait) {
+      // #176: the waiting screen is not a step to come back to. Whatever
+      // follows takes its place and is shown from it, the screen that is
+      // up. A check screen that follows one replaces it, as after a fix.
+      interview.steps.removeLast();
+      if (step is _Check && interview.top is _Check) {
+        interview.steps.removeLast();
+      }
+    } else if (replace) {
+      interview.steps.removeLast();
+    }
     interview.steps.add(step);
     _show(context, interview, step, from: from);
   }
@@ -985,9 +1297,11 @@ class _Interview {
   /// The texts in [said] that were typed or said on the open prompt (on
   /// home, or after "Something else"), oldest first: the patient's own words
   /// for their problem. A text typed or said as the answer to a question
-  /// from a table is never here. With a table generator (#161) these words,
-  /// and no others, are the problem a Gemini-written table is asked for.
-  /// Kept and cleared as [said] is; Back does not drop them.
+  /// from a table is never here. With a table generator (#161, #176) these
+  /// words, and no others of the patient's, are the problem a Gemini-written
+  /// table is asked for; when there are none, because they tapped a choice
+  /// on home, the problem is that choice's reviewed label. Kept and cleared
+  /// as [said] is; Back does not drop them.
   final List<String> opening = [];
 
   /// Whether [said] is matched again, with the current patient, before the
@@ -998,9 +1312,42 @@ class _Interview {
   /// (#161). Its evaluator runs its presentation and no other.
   GeneratedTree? tree;
 
+  /// The trees Gemini wrote in this interview after a reviewed table's
+  /// danger check (#176), each with the request it was written for. Kept so
+  /// that Back and the same answers give the same questions again, and so
+  /// that a screen still on the way back finds the tree its question came
+  /// from. A different request asks for a new tree, which is added.
+  final List<_Written> written = [];
+
+  /// The tree whose presentation is [presentation], or null.
+  _Written? writtenAs(Presentation presentation) {
+    for (final tree in written) {
+      if (identical(tree.tree.presentation, presentation)) return tree;
+    }
+    return null;
+  }
+
+  /// Whether this interview goes on from the hard-coded table (#176): set
+  /// when a tree asked for after the danger check failed, and never unset.
+  /// From then on a reviewed table runs whole on the reviewed engine, as
+  /// with no generator, and no tree is asked for again.
+  bool hardCoded = false;
+
   final List<_Step> steps = [];
 
   _Step? get top => steps.lastOrNull;
+}
+
+/// The tree Gemini wrote after the danger check of [reviewed] (#176), and
+/// the [request] it was written for.
+class _Written {
+  const _Written(this.reviewed, this.request, this.tree);
+
+  final Presentation reviewed;
+  final TableRequest request;
+
+  /// Its presentation holds [reviewed]'s questions, then Gemini's.
+  final GeneratedTree tree;
 }
 
 /// The answers at one point of the interview: what the engine reads and the
@@ -1014,6 +1361,7 @@ class _State {
     this.unclear = const {},
     this.asked = const {},
     this.shown = 0,
+    this.generatedShown = 0,
   });
 
   /// Null on the open prompt, before the problem is known.
@@ -1035,12 +1383,18 @@ class _State {
   /// Question screens shown, re-asks included (C11).
   final int shown;
 
+  /// Of [shown], the screens of questions Gemini wrote (#161, #176). They
+  /// number the screens like any other, and are not counted against a
+  /// reviewed table's question cap.
+  final int generatedShown;
+
   _State _copy({
     Map<String, String>? answers,
     Set<String>? unsure,
     Set<String>? unclear,
     Set<String>? asked,
     int? shown,
+    int? generatedShown,
   }) => _State(
     presentation: presentation,
     answers: Map.unmodifiable(answers ?? this.answers),
@@ -1048,7 +1402,31 @@ class _State {
     unclear: Set.unmodifiable(unclear ?? this.unclear),
     asked: Set.unmodifiable(asked ?? this.asked),
     shown: shown ?? this.shown,
+    generatedShown: generatedShown ?? this.generatedShown,
   );
+
+  /// This state as one of the table [table] (#176): what was answered,
+  /// unsure, unclear and asked among [table]'s questions, and the screens
+  /// counted as they are. From a reviewed table to the questions Gemini
+  /// wrote after it, whose presentation holds every reviewed question,
+  /// nothing is left behind; the other way, the answers to Gemini's
+  /// questions are.
+  _State onto(Presentation table) {
+    if (identical(table, presentation)) return this;
+    bool has(String id) => table.question(id) != null;
+    return _State(
+      presentation: table,
+      answers: Map.unmodifiable({
+        for (final MapEntry(key: id, value: answer) in answers.entries)
+          if (table.question(id)?.answer(answer) != null) id: answer,
+      }),
+      unsure: Set.unmodifiable(unsure.where(has)),
+      unclear: Set.unmodifiable(unclear.where(has)),
+      asked: Set.unmodifiable(asked.where(has)),
+      shown: shown,
+      generatedShown: generatedShown,
+    );
+  }
 
   /// New answers. The latest word on a question wins, so an answer takes it
   /// out of [unsure].
@@ -1066,7 +1444,13 @@ class _State {
       unclear.contains(id) ? notSure(id) : _copy(unclear: {...unclear, id});
 
   /// [id] gets a screen of its own: one more shown (C11).
-  _State showing(String id) => _copy(asked: {...asked, id}, shown: shown + 1);
+  _State showing(String id) => _copy(
+    asked: {...asked, id},
+    shown: shown + 1,
+    generatedShown: id.startsWith(generatedIdPrefix)
+        ? generatedShown + 1
+        : generatedShown,
+  );
 }
 
 sealed class _Step {

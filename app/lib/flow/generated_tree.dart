@@ -3,9 +3,11 @@ import '../gemini/generated_presentation.dart';
 import '../gemini/generated_table.dart';
 import '../generated/generated_table_evaluator.dart';
 
-/// A Gemini-written table made ready for one interview (#161): the
-/// presentation the screens and the card builder read, and the engine that
-/// runs it.
+/// A Gemini-written table made ready for one interview: the presentation the
+/// screens and the card builder read, and the engine that runs Gemini's
+/// questions. For a problem with no reviewed table (#161) it is made by
+/// [GeneratedTree.from]; for one that has a reviewed table, after that
+/// table's danger check (#176), by [GeneratedTree.afterDangerCheck].
 ///
 /// Nothing here calls a model. The table has already passed every check of
 /// `parseGeneratedTable`; this turns it into the contract's types.
@@ -70,10 +72,76 @@ class GeneratedTree {
     );
   }
 
-  /// The converted table: the reviewed screening questions, then Gemini's.
+  /// Converts [table], written for a problem that has the reviewed table
+  /// [reviewed], after that table's danger check has run (#176).
+  ///
+  /// - **No screening round.** The danger check has asked [reviewed]'s
+  ///   screening questions, so the evaluator is given Gemini's questions and
+  ///   no others, and asks none of the reviewed ones again.
+  /// - **The answers are carried.** [presentation] is what the screens and
+  ///   the card builder read: every question of [reviewed] as it is, then
+  ///   Gemini's. So the check screen plays back the reviewed answers with
+  ///   the rest, each can be fixed there, the doctor summary lists them, and
+  ///   a reviewed question the danger check asks after a fix is in the bank.
+  ///   A question is Gemini's when its id starts with `generatedIdPrefix`,
+  ///   which no reviewed id does.
+  /// - **Floor:** "see a doctor today", or the not-covered card's band if
+  ///   that is more urgent. The danger check has given every emergency
+  ///   [reviewed] can give, and no cause of a reviewed table outside the
+  ///   emergency band is more urgent than this, so no outcome is less urgent
+  ///   than [reviewed]'s would have been.
+  /// - **Service, the marks and the possible causes:** as in
+  ///   [GeneratedTree.from].
+  /// - **The label and the hint** are [reviewed]'s: the patient chose that
+  ///   problem, or their words were read as it.
+  ///
+  /// [engine] runs Gemini's questions only. It reads an [EngineInput] made
+  /// for [presentation], whose id is the converted table's own, and takes
+  /// from it only the answers to its own questions. The danger check and the
+  /// red-flag rules stay the flow's to run, on every answer, before it.
+  ///
+  /// Throws [ArgumentError] as [GeneratedTree.from] does. The flow then goes
+  /// on from [reviewed].
+  factory GeneratedTree.afterDangerCheck(
+    GeneratedTable table, {
+    required ContentBundle content,
+    required Presentation reviewed,
+  }) {
+    final notCovered = content.notCovered;
+    final written = generatedPresentation(
+      table,
+      floor: UrgencyBand.selfCare,
+      service: notCovered.service,
+      screening: const [],
+      label: reviewed.label,
+      hint: reviewed.hint,
+    );
+    return GeneratedTree._(
+      Presentation(
+        id: written.id,
+        reviewedBy: written.reviewedBy,
+        label: written.label,
+        hint: written.hint,
+        questionCap: reviewed.questionCap + written.questions.length,
+        differentials: written.differentials,
+        questions: [...reviewed.questions, ...written.questions],
+        evidence: written.evidence,
+        otherCommonCauses: written.otherCommonCauses,
+        showPossibleCauses: true,
+        aiWritten: true,
+      ),
+      GeneratedTableEvaluator(
+        written,
+        floor: UrgencyBand.seeDoctorToday.moreUrgent(notCovered.band),
+      ),
+    );
+  }
+
+  /// What the screens and the card builder read: the reviewed questions
+  /// asked before Gemini's, then Gemini's.
   final Presentation presentation;
 
-  /// Runs [presentation], and only it.
+  /// Runs the questions Gemini wrote, and no other table.
   final DifferentialEngine engine;
 }
 
@@ -95,7 +163,9 @@ class GeneratedTree {
 /// out, and so is one that waits on it, since neither could ever be asked.
 ///
 /// Empty when the bundle has no presentation. The red-flag rules do not
-/// depend on this list: they run on every answer, whatever was asked.
+/// depend on this list, and they are no net for what it leaves out: they run
+/// on the answers to reviewed questions and on typed or spoken words, never
+/// on a tap on a question Gemini wrote, whose id no rule names.
 List<Question> reviewedScreening(ContentBundle content) {
   final byId = <String, Question>{};
   for (final presentation in content.presentations) {

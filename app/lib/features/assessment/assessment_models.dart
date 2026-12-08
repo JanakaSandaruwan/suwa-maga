@@ -85,9 +85,10 @@ class QuestionModel {
     this.aiWritten = false,
   }) : preparing = false;
 
-  /// The waiting screen (#161): Gemini is writing questions for a problem no
-  /// reviewed table covers. There is nothing to answer. [onBack] leaves, and
-  /// the flow then drops the reply when it comes.
+  /// The waiting screen: Gemini is writing questions, for a problem no
+  /// reviewed table covers (#161) or after the danger check of the reviewed
+  /// table a problem has (#176). There is nothing to answer. [onBack]
+  /// leaves, and the flow then drops the reply when it comes.
   const QuestionModel.preparing({
     required void Function(BuildContext context) this.onBack,
   }) : question = null,
