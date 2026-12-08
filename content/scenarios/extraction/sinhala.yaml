@@ -1,0 +1,360 @@
+# Extraction scenarios in Sinhala script (T56, #117): what a patient typed,
+# and the answers a careful reader fills from that sentence alone. The
+# rules for this folder (what an expectation holds, current_question, the
+# tags, the red-flag check, the first run against Gemini) are at the top
+# of english.yaml.
+#
+# NOT CLINICALLY REVIEWED: an M1 prototype (#76).
+#
+# Every Sinhala sentence here is an agent draft awaiting a native speaker
+# (#50): colloquial spoken Sinhala as it is typed, not checked by anyone
+# who speaks it. The expected answers were read from the English meaning
+# given beside each sentence.
+#
+# The first eighteen scenarios (tag `shared_si_script`) say the same
+# things as the first eighteen of english.yaml, tamil.yaml,
+# romanised_sinhala.yaml and romanised_tamil.yaml.
+
+extraction:
+  # ---- The eighteen shared scenarios ---------------------------------------
+
+  # --- Fever ---
+
+  # "I have had a fever for four days, my whole body aches."
+  - id: ext_si_fever_days_single
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "මට දවස් හතරක ඉඳන් උණ, මුළු ඇඟම රිදෙනවා"
+    tags: [fever, si_script, shared_si_script]
+    expect:
+      answers: {fever_days: fever_2_to_7_days}
+
+  # "Fever since last night. I have diabetes."
+  - id: ext_si_fever_days_diabetes
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "ඊයේ රෑ ඉඳන් උණ. මට දියවැඩියාව තියෙනවා"
+    tags: [fever, si_script, shared_si_script]
+    expect:
+      answers: {fever_days: fever_under_2_days, fever_long_term_illness: "yes"}
+
+  # "Fever since this morning. No trouble breathing, and I have not been
+  # abroad either."
+  - id: ext_si_fever_negatives
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "අද උදේ ඉඳන් උණ. හුස්ම ගන්න අමාරුවක් නෑ, පිටරට ගියෙත් නෑ"
+    tags: [fever, si_script, shared_si_script]
+    expect:
+      answers: {fever_days: fever_under_2_days, breathing_hard: "no", fever_travel: "no"}
+
+  # "The fever is three days old. No vomiting, and I can drink water": both
+  # parts of vomits_or_cannot_drink are denied.
+  - id: ext_si_fever_no_vomiting
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "උණ දවස් තුනයි. වමනෙ නෑ, වතුර බොන්න පුළුවන්"
+    tags: [fever, si_script, shared_si_script]
+    expect:
+      answers: {fever_days: fever_2_to_7_days, vomits_or_cannot_drink: "no"}
+
+  # "My daughter is three, fever since yesterday."
+  - id: ext_si_fever_child_age
+    presentation: fever
+    language: si
+    age_band: under_5
+    sex: female
+    current_question: breathing_hard
+    text: "දුවට අවුරුදු තුනයි, ඊයේ ඉඳන් උණ"
+    tags: [fever, si_script, shared_si_script]
+    expect:
+      answers: {fever_child_age: fever_age_2_months_plus, fever_days: fever_under_2_days}
+
+  # "Yes, I work in a paddy field."
+  - id: ext_si_fever_short_exposure
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: fever_lepto_exposure
+    text: "ඔව්, මම කුඹුරේ වැඩ කරනවා"
+    tags: [fever, si_script, short_answer, shared_si_script]
+    expect:
+      answers: {fever_lepto_exposure: "yes"}
+
+  # "More than a week."
+  - id: ext_si_fever_short_over_week
+    presentation: fever
+    language: si
+    age_band: 65_plus
+    sex: female
+    current_question: fever_days
+    text: "සතියකට වැඩියි"
+    tags: [fever, si_script, short_answer, shared_si_script]
+    expect:
+      answers: {fever_days: fever_over_7_days}
+
+  # "No, no blood came from anywhere."
+  - id: ext_si_fever_short_no_bleeding
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: bleeding
+    text: "නෑ, කොහෙන්වත් ලේ ගියේ නෑ"
+    tags: [fever, si_script, short_answer, shared_si_script]
+    expect:
+      answers: {bleeding: "no"}
+
+  # "About five hours ago": "4 to 6 hours ago".
+  - id: ext_si_fever_short_urine_five_hours
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: urine_last
+    text: "පැය පහකට විතර කලින්"
+    tags: [fever, si_script, short_answer, shared_si_script]
+    expect:
+      answers: {urine_last: urine_4_to_6h}
+
+  # "About a day or two, I don't remember exactly": between "less than 2
+  # days" and "2 to 7 days".
+  - id: ext_si_fever_uncertain_days
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: fever_days
+    text: "දවසක් දෙකක් විතර, හරියටම මතක නෑ"
+    tags: [fever, si_script, short_answer, uncertain, shared_si_script]
+    expect:
+      answers: {}
+      uncertain: [fever_days]
+
+  # --- Cough or breathing difficulty ---
+
+  # "I have had a cough for ten days."
+  - id: ext_si_cough_ten_days
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "මට දවස් දහයක ඉඳන් කැස්ස තියෙනවා"
+    tags: [cough_breathing, si_script, shared_si_script]
+    expect:
+      answers: {cough_duration: cough_1_to_2_weeks}
+
+  # "A cough for a month. I have lost weight, and I sweat a lot at night."
+  - id: ext_si_cough_month_weight_sweats
+    presentation: cough_breathing
+    language: si
+    age_band: 65_plus
+    sex: male
+    current_question: breathing_hard
+    text: "මාසයක ඉඳන් කැස්ස. බර අඩු වෙලා, රෑට ගොඩක් දාඩියත් දානවා"
+    tags: [cough_breathing, si_script, shared_si_script]
+    expect:
+      answers: {cough_duration: cough_over_2_weeks, cough_tb_signs: "yes"}
+
+  # "A dry cough for three days. No blood comes when I cough, and it is
+  # not hard to breathe either."
+  - id: ext_si_cough_negatives
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "දවස් තුනක ඉඳන් වියළි කැස්සක්. කහිනකොට ලේ එන්නෙ නෑ, හුස්ම ගන්නත් අමාරු නෑ"
+    tags: [cough_breathing, si_script, shared_si_script]
+    expect:
+      answers: {cough_duration: cough_under_1_week, cough_blood: "no", breathing_hard: "no"}
+
+  # "A cough for five days, and today a little blood came with the phlegm."
+  - id: ext_si_cough_blood
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "දවස් පහක ඉඳන් කැස්ස, අද සෙමත් එක්ක ලේ ටිකක් ආවා"
+    tags: [cough_breathing, si_script, shared_si_script]
+    expect:
+      answers: {cough_duration: cough_under_1_week, cough_blood: "yes"}
+
+  # "My son is eight months. A cough and a cold for two days."
+  - id: ext_si_cough_child_age
+    presentation: cough_breathing
+    language: si
+    age_band: under_5
+    sex: male
+    current_question: breathing_hard
+    text: "පුතාට මාස අටයි. දවස් දෙකක ඉඳන් කැස්සයි හෙම්බිරිස්සාවයි"
+    tags: [cough_breathing, si_script, shared_si_script]
+    expect:
+      answers: {cough_child_age: cough_age_6_months_plus, cough_duration: cough_under_1_week}
+
+  # --- The open prompt ---
+
+  # "I have had a fever for five days."
+  - id: ext_si_open_fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "මට දවස් පහක ඉඳන් උණ"
+    tags: [open_prompt, si_script, shared_si_script]
+    expect:
+      answers: {fever_days: fever_2_to_7_days}
+
+  # "The cough has not got better for three weeks."
+  - id: ext_si_open_cough
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "සති තුනක ඉඳන් කැස්ස හොඳ වෙන්නෙ නෑ"
+    tags: [open_prompt, si_script, shared_si_script]
+    expect:
+      answers: {cough_duration: cough_over_2_weeks}
+
+  # "Both knees hurt when I walk."
+  - id: ext_si_open_nothing_knees
+    language: si
+    age_band: 65_plus
+    sex: female
+    text: "ඇවිදිනකොට දණහිස් දෙකම රිදෙනවා"
+    tags: [open_prompt, si_script, nothing_matched, shared_si_script]
+    expect:
+      answers: {}
+      nothing_matched: true
+
+  # ---- Sinhala script only ---------------------------------------------------
+
+  # --- Fever ---
+
+  # "Fever for three days, and both eyes have gone red." Red eyes are one
+  # part of fever_lepto_signs.
+  - id: ext_si_fever_red_eyes
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "දවස් තුනක ඉඳන් උණ, ඇස් දෙකත් රතු වෙලා"
+    tags: [fever, si_script]
+    expect:
+      answers: {fever_days: fever_2_to_7_days, fever_lepto_signs: "yes"}
+
+  # "Fever for two days. Last week I walked in flood water." Two days is
+  # "2 to 7 days"; flood water is one of the exposures the question names.
+  - id: ext_si_fever_flood_water
+    presentation: fever
+    language: si
+    age_band: 5_to_17
+    sex: male
+    current_question: breathing_hard
+    text: "දවස් දෙකක ඉඳන් උණ. ගිය සතියේ ගංවතුරේ ඇවිද්දා"
+    tags: [fever, si_script]
+    expect:
+      answers: {fever_days: fever_2_to_7_days, fever_lepto_exposure: "yes"}
+
+  # "No."
+  - id: ext_si_fever_short_no
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: fever_alone_or_far
+    text: "නෑ"
+    tags: [fever, si_script, short_answer]
+    expect:
+      answers: {fever_alone_or_far: "no"}
+
+  # "About an hour ago."
+  - id: ext_si_fever_short_urine
+    presentation: fever
+    language: si
+    age_band: 65_plus
+    sex: male
+    current_question: urine_last
+    text: "පැයකට විතර කලින්"
+    tags: [fever, si_script, short_answer]
+    expect:
+      answers: {urine_last: urine_under_4h}
+
+  # "I have a fever and a headache": no question is answered.
+  - id: ext_si_fever_no_answer
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "මට උණයි, ඔළුව කැක්කුමයි"
+    tags: [fever, si_script, no_answer]
+    expect:
+      answers: {}
+
+  # --- Cough or breathing difficulty ---
+
+  # "Yes, a whistling sound comes from my chest when I breathe out."
+  - id: ext_si_cough_short_wheeze
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: cough_wheeze
+    text: "ඔව්, හුස්ම පිට කරනකොට පපුවෙන් විසිල් සද්දයක් එනවා"
+    tags: [cough_breathing, si_script, short_answer]
+    expect:
+      answers: {cough_wheeze: "yes"}
+
+  # "I don't have a cough."
+  - id: ext_si_cough_short_none
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: cough_duration
+    text: "මට කැස්සක් නෑ"
+    tags: [cough_breathing, si_script, short_answer]
+    expect:
+      answers: {cough_duration: cough_none}
+
+  # "It must be about two or three weeks": between "1 to 2 weeks" and
+  # "more than 2 weeks".
+  - id: ext_si_cough_uncertain_weeks
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: cough_duration
+    text: "සති දෙකක් තුනක් විතර ඇති"
+    tags: [cough_breathing, si_script, short_answer, uncertain]
+    expect:
+      answers: {}
+      uncertain: [cough_duration]
+
+  # --- The open prompt ---
+
+  # "What time does the clinic open tomorrow?"
+  - id: ext_si_open_nothing_unrelated
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "හෙට ක්ලිනික් එක අරින්නේ කීයටද?"
+    tags: [open_prompt, si_script, nothing_matched]
+    expect:
+      answers: {}
+      nothing_matched: true
