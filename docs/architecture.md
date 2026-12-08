@@ -2,11 +2,13 @@
 
 Draft, 5 Dec 2026. Covers the M1 build for the 10 December submission, for Android and iPhone from one Flutter codebase, on Google technology throughout: Flutter, Firebase and Gemini on Vertex AI. M2 is listed at the end only where M1 has to leave room for it. Requirement ids (A1, C5, R4 …) refer to [requirements-and-ux.md](requirements-and-ux.md).
 
+Every section but one describes the app as it builds by default. Since 8 Dec 2026 there is a second path behind a build switch, `AI_TREE`, off by default: Gemini writes the questions and possible causes of a check, and can read a photo of a test report. It is described in one place, [Behind the `AI_TREE` switch](#behind-the-ai_tree-switch), and the other sections say where it changes them.
+
 ## The idea
 
-Gemini does one job: it turns what the patient typed or said, in Sinhala, Tamil, English or a mix, into answers to known questions, picked from fixed ids, possibly several from one sentence. Everything that affects safety (red flags, the differential engine that chooses each next question, the outcome card, the emergency path) is plain Dart code in the app, reading reviewed content from this repo.
+With the switch off, Gemini does one job: it turns what the patient typed or said, in Sinhala, Tamil, English or a mix, into answers to known questions, picked from fixed ids, possibly several from one sentence. Everything that affects safety (red flags, the differential engine that chooses each next question, the outcome card, the emergency path) is plain Dart code in the app, reading reviewed content from this repo.
 
-The model never writes a sentence the patient reads. Every word on screen comes from reviewed content, so "no output names a condition as a conclusion" holds by design rather than by prompt. The only place a condition's name can appear is the possible-causes line (D9): names from the content, two or three of them and never one, behind a tap, with a disclaimer. It is switched per presentation and is on in the M1 prototype (8 Dec 2026, [#158](https://github.com/JanakaSandaruwan/suwa-maga/issues/158)); its names are an agent's drafts that no clinician has checked.
+With the switch off, the model never writes a sentence the patient reads. Every word on screen comes from reviewed content, so "no output names a condition as a conclusion" holds by design rather than by prompt. The only place a condition's name can appear is the possible-causes line (D9): names from the content, two or three of them and never one, behind a tap, with a disclaimer. It is switched per presentation and is on in the M1 prototype (8 Dec 2026, [#158](https://github.com/JanakaSandaruwan/suwa-maga/issues/158)); its names are an agent's drafts that no clinician has checked.
 
 M1 is a prototype. Its clinical content is drafted from cited public sources and checked against them by one agent review, but no clinician has reviewed it. `reviewed_by` says so (T2), and a clinician signs it off before any real patient use (T7, M2). Every screen that gives health advice says plainly that a doctor has not checked it (D10). Neither the emergency card nor an outcome card in the emergency band does, so nothing casts doubt on "go now". The possible-causes line (D9) is on in both M1 presentations since 8 Dec 2026 ([#158](https://github.com/JanakaSandaruwan/suwa-maga/issues/158)); its names are an agent's drafts that no clinician has checked.
 
@@ -30,7 +32,7 @@ flowchart LR
     AUTH["Firebase Auth<br/>phone number · Google account"]
     CHECK["App Check<br/>Play Integrity · App Attest"]
     LOGIC["Firebase AI Logic"]
-    GEMINI["Gemini Flash-Lite<br/>Vertex AI backend"]
+    GEMINI["Gemini Flash-Lite<br/>and, behind AI_TREE, Gemini Flash<br/>Vertex AI backend"]
   end
 
   REPO["This repo<br/>content/ YAML + CSV<br/>reviewed_by on every pathway"] -->|"tools/bundle validates and packs"| BUNDLE
@@ -52,13 +54,13 @@ flowchart LR
 | App | Flutter, one codebase for Android and iOS, Noto Sans Sinhala and Tamil bundled as fonts | Q5, Q7, Q8, L1–L3, the same script rendering on every phone |
 | Sign-in | Firebase Auth: phone number with an SMS code, or a Google account (`firebase_auth`, `google_sign_in` packages) | A1, A2, A3 |
 | Answer extraction | Gemini through Firebase AI Logic (`firebase_ai` package), Vertex AI backend, structured output with an enum schema | C3, C4, C5, C6 |
-| Abuse protection | Firebase App Check: Play Integrity on Android, App Attest on iPhone, debug provider while developing | Keeps the Gemini route usable only from the app |
+| Abuse protection | Firebase App Check: Play Integrity on Android, App Attest on iPhone, debug provider while developing | By design, keeps the Gemini route usable only from the app. Today the app has the debug provider only and enforcement is off, so it does not yet (Deployment) |
 | Safety logic | Plain Dart in the app, no model involved: red-flag matcher, differential engine, card builder | R1–R5, T3, T4, C7, C10, C11, D1–D7, D9, E3 |
 | Content | YAML and CSV in `content/`, packed into one JSON bundle shipped inside the app | V1, T1, T2, H1–H4, F1–F4, L5 |
 | On-device data | Profile, sessions and language choice in local storage | P1–P4, X3, L3 |
 | Emergency call | `tel:1990` link, no network needed | E1, E2 |
 
-There is no backend of our own in M1. Firebase AI Logic calls Gemini straight from the app, and App Check stops anyone else from using that route, so there is nothing to deploy or keep running in a five-day build. There is no database either: nothing about a user is stored on a server apart from the sign-in record. A Firebase project is a Google Cloud project with Firebase turned on, so everything sits in one project with one billing account.
+There is no backend of our own in M1. Firebase AI Logic calls Gemini straight from the app, and App Check is there to stop anyone else from using that route once its enforcement is on (it is off today: see Deployment), so there is nothing to deploy or keep running in a five-day build. There is no database either: nothing about a user is stored on a server apart from the sign-in record. A Firebase project is a Google Cloud project with Firebase turned on, so everything sits in one project with one billing account.
 
 ## Sign-in
 
@@ -91,8 +93,9 @@ The screens, the assessment engine, the content bundle and the Gemini call are s
 | Running on a real phone | USB debugging, no account needed | An Apple ID in Xcode; a free one works for a week at a time, a paid Apple Developer account removes the limit |
 | Phone sign-in | Add the app's SHA-1 and SHA-256 fingerprints in Firebase; Play Integrity checks the device | Silent push through an APNs key uploaded to Firebase (needs the paid account); without it Firebase shows a reCAPTCHA page, which also works; URL scheme in `Info.plist` |
 | Google sign-in | SHA-1 fingerprint in Firebase | Reversed client id as a URL scheme in `Info.plist` |
-| App Check | Play Integrity | App Attest (needs the paid account); debug provider until then |
+| App Check | Play Integrity. Today: the debug provider (Deployment) | App Attest (needs the paid account); debug provider until then |
 | Microphone | `RECORD_AUDIO` permission | `NSMicrophoneUsageDescription` text in `Info.plist`, written in all three languages |
+| Camera, for the report photo behind `AI_TREE` (nothing opens it until [#163](https://github.com/JanakaSandaruwan/suwa-maga/issues/163)) | No permission: the `image_picker` plugin opens the phone's own camera app, and the manifest declares no camera permission | `NSCameraUsageDescription` text in `Info.plist`, written in all three languages. No photo-library text: the system picker asks for none ([#171](https://github.com/JanakaSandaruwan/suwa-maga/issues/171) for an App Store upload) |
 | Calling 1990 | Opens the dialler | iOS asks the user to confirm the call first |
 | Sharing for the demo | An APK file | TestFlight (needs the paid account), or install from Xcode onto the demo iPhone |
 
@@ -240,7 +243,7 @@ One risk stays: Gemini could mis-fill an answer to a question the patient never 
 
 ## The Gemini call
 
-The app calls Gemini through the Firebase AI Logic SDK, with the Vertex AI backend, only when the patient types or speaks an answer.
+The app calls Gemini through the Firebase AI Logic SDK, with the Vertex AI backend. With the `AI_TREE` switch off it does so only when the patient types or speaks an answer, and this section describes that one request, answer extraction. Behind the switch the same request builder makes two more, for a tree and for a report photo: see [Behind the `AI_TREE` switch](#behind-the-ai_tree-switch).
 
 - One Dart class, the request builder (`app/lib/gemini/request_builder.dart`), assembles every request from the allowed fields only (see What the model sees). In the app, nothing outside `app/lib/gemini/` talks to Gemini.
 - The prompt and the response schema's fixed parts live in `content/model/`, are versioned with the rules (V3), and ship inside the content bundle. The request builder adds one property per question from the presentation's bank.
@@ -249,9 +252,9 @@ The app calls Gemini through the Firebase AI Logic SDK, with the Vertex AI backe
 - The response schema has one optional property for each question in the presentation's bank, and each property is an enum of that question's answer values. Gemini cannot return a question or an answer that doesn't exist (C5).
 - Gemini may answer several questions from one sentence. "Fever for three days, with a headache and vomiting" fills three answers, and the engine never asks those questions. The current question goes in the request as a hint, not a limit.
 - The app checks every returned pair against the bank again before using it.
-- The model and the location it is called at are set in `app/lib/gemini/gemini_model.dart`: `gemini-3.5-flash-lite` at Google's `global` location, both chosen by Janaka on 8 Dec 2026 ([#136](https://github.com/JanakaSandaruwan/suwa-maga/issues/136)). With `global`, Google gives no guarantee of where a request is processed: a patient's words may be processed in any Google Cloud location. What reaches the model is unchanged (X1, X2; see What the model sees). `asia-south1` (Mumbai), the location until then, is not used. Google's pages do not list this model pay-as-you-go there: they list it pay-as-you-go only at `global`, `us` and `eu`, and say that processing kept in a region outside the US and EU needs purchased throughput. A one-line test call to the model at `asia-south1` did answer on 8 Dec 2026 ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)). That answer does not show where the text was processed, so it changes nothing about `global`. `us` or `eu` would keep processing inside that jurisdiction. Read on 8 Dec 2026 in Google's documentation: [the model's page](https://docs.cloud.google.com/gemini/platform/models/gemini/3-5-flash-lite) (Supported regions), [Data residency](https://docs.cloud.google.com/gemini/platform/resources/data-residency) and [Deployments and endpoints](https://docs.cloud.google.com/gemini/platform/resources/locations).
-- No temperature is sent: Google's page for `gemini-3.5-flash-lite` says the model ignores a custom one. So extraction cannot be pinned to repeat. The same words can map to different ids from one call to the next, `tools/eval` results can differ between runs, and one eval run is a sample. C5 does not rest on it: the schema's enums and the app's check against the bank hold whatever the model returns.
-- What calls have shown, as of 8 Dec 2026: a one-line test call to the model at `global` answered, and one to `gemini-2.5-flash` returned 404 ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)). No call from the app or from `tools/eval` has been made, so nothing shows that the model takes this request and schema, or how well it maps Sinhala, Tamil, romanised or spoken answers. `tools/eval` and the spoken Sinhala test (T11, L8) are still to run.
+- The model and the location it is called at are set in `app/lib/gemini/gemini_model.dart`: `gemini-3.5-flash-lite` at Google's `global` location, both chosen by Janaka on 8 Dec 2026 ([#136](https://github.com/JanakaSandaruwan/suwa-maga/issues/136)), with thinking level `MINIMAL`. That is the model of answer extraction and of the report request. The tree request behind `AI_TREE` names a second model in the same file, `gemini-3.8-flash` at thinking level `LOW`, at the same location: the orchestrating agent session's choice, not his ([#174](https://github.com/JanakaSandaruwan/suwa-maga/issues/174)). With `global`, Google gives no guarantee of where a request is processed: a patient's words may be processed in any Google Cloud location. What reaches the model is unchanged (X1, X2; see What the model sees). `asia-south1` (Mumbai), the location until then, is not used. Google's pages do not list this model pay-as-you-go there: they list it pay-as-you-go only at `global`, `us` and `eu`, and say that processing kept in a region outside the US and EU needs purchased throughput. A one-line test call to the model at `asia-south1` did answer on 8 Dec 2026 ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)). That answer does not show where the text was processed, so it changes nothing about `global`. `us` or `eu` would keep processing inside that jurisdiction. Read on 8 Dec 2026 in Google's documentation: [the model's page](https://docs.cloud.google.com/gemini/platform/models/gemini/3-5-flash-lite) (Supported regions), [Data residency](https://docs.cloud.google.com/gemini/platform/resources/data-residency) and [Deployments and endpoints](https://docs.cloud.google.com/gemini/platform/resources/locations).
+- No temperature is sent: Google's page for `gemini-3.5-flash-lite` says the model ignores a custom one. So extraction cannot be pinned to repeat. The same words can map to different ids from one call to the next, `tools/eval` results can differ between runs, and one eval run is a sample. C5 does not rest on it: the schema's enums and the app's check against the bank hold whatever the model returns. The tree and report requests send no temperature either.
+- What calls have shown, as of 8 Dec 2026: a one-line test call to the model at `global` answered, and one to `gemini-2.5-flash` returned 404 ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)). No call from the app or from `tools/eval` has been made, so nothing shows that the model takes this request and schema, or how well it maps Sinhala, Tamil, romanised or spoken answers. `tools/eval` and the spoken Sinhala test (T11, L8) are still to run. This line is about answer extraction; what has been measured of the tree request is under [Behind the `AI_TREE` switch](#behind-the-ai_tree-switch).
 
 Response, enforced by the schema:
 
@@ -346,7 +349,7 @@ The limits are applied in four places, so that no one mistake puts a single name
 - **The card builder** drops the causes unless the presentation's switch is on, keeps the line off an emergency-band card, turns the ids into names, adds the other common causes after them, and keeps the line to two or three different names with at least one from the table.
 - **The outcome screen** checks again before it draws (two or three different names, never on the not-covered or emergency-band card), as defence in depth, because a single name on screen would read as a conclusion (D3). If a limit changes, change both, the card builder's and the screen's (`possibleCausesToShow` in `app/lib/features/outcome/possible_causes_line.dart`); each has its own tests.
 
-With the line on, the check screen and the card stop saying that no illness is named. For a presentation with the switch on, the check screen says "I cannot tell you what illness you have. I will tell you how soon to be seen and where to go, and sometimes what a doctor may check for." (`assessment_no_diagnosis_possible_causes`) in place of "I will not name an illness. …" (`check_no_diagnosis`). A card that offers the line ends "Suwa Maga is an AI assistant, not a doctor. The possible causes are not a diagnosis." (`outcome_ai_disclosure_possible_causes`) in place of the note that says it has not named an illness. Both swaps were built before the line was switched on, and a patient sees them for the first time now.
+With the line on, the check screen and the card stop saying that no illness is named. For a presentation with the switch on, the check screen says "I cannot tell you what illness you have. I will tell you how soon to be seen and where to go, and sometimes what a doctor may check for." (`assessment_no_diagnosis_possible_causes`) in place of "I will not name an illness. …" (`check_no_diagnosis`). A card that offers the line ends "Suwa Maga is an AI assistant, not a doctor. The possible causes are not a diagnosis." (`outcome_ai_disclosure_possible_causes`) in place of the note that says it has not named an illness. Both swaps were built before the line was switched on, and a patient sees them for the first time now. A card from a Gemini-written tree, behind the `AI_TREE` switch, ends with a third wording, whether or not it offers the line: "Suwa Maga is an AI assistant, not a doctor. AI wrote some of the words here, and no doctor has checked them. This is not a diagnosis." (`outcome_ai_disclosure_ai_written`).
 
 How often the line shows, on the content of 8 Dec 2026 (`app/test/engine/content_tables_test.dart` walks every interview the buttons allow and prints these; the scenario run prints its own):
 
@@ -361,6 +364,8 @@ How often the line shows, on the content of 8 Dec 2026 (`app/test/engine/content
 The line is on none of the 89,550 outcome cards in the emergency band, the 8 not-covered cards or the 62 emergency cards those same interviews reach.
 
 ## What the model sees
+
+The "Sent" column is the extraction request, the only request the app makes with the `AI_TREE` switch off. The "Never sent" column holds for every request, switch on or off. What the tree request and the report request carry is under [Behind the `AI_TREE` switch](#behind-the-ai_tree-switch).
 
 | Sent | Never sent |
 | --- | --- |
@@ -392,7 +397,9 @@ content/
                          last_updated, synthetic
   model/                 prompt and response schema
   scenarios/             test cases: red flags, routing, romanised and code-mixed input
-  banned-terms.yaml      the terms card text must not contain (D3), scanned by the bundler
+  banned-terms.yaml      the terms card text must not contain (D3), scanned by the bundler; its
+                         five lists are also packed into the bundle (banned_terms, since PR #179),
+                         where the AI_TREE path scans a Gemini-written table with them
 ```
 
 `tools/bundle` checks the content and writes `app/assets/content.json` with a content version:
@@ -428,6 +435,8 @@ The bundle ships inside the app, so everything in the left column below works fr
 
 An assessment answered with buttons only never needs the model, so the main path still works with no connection.
 
+That is the app with the `AI_TREE` switch off. With it on, a fever or cough check answered with buttons also asks Gemini for a tree, after the hard-coded danger check. With no network the request fails, and the check goes on from the hard-coded table with no error shown. The patient sees the waiting screen until it fails; how long that is on a phone with no connection has not been measured (PR #186). A problem with no table cannot be checked offline with the switch on or off: the reading of the patient's words needs the network, and the not-covered card follows.
+
 ## Privacy
 
 - The profile and every session stay on the phone (P4, X3).
@@ -437,6 +446,149 @@ An assessment answered with buttons only never needs the model, so the main path
 - A voice clip could contain a spoken name. The question screen asks for symptoms only, and the app deletes the clip once Gemini has answered. This is a residual risk for the submission's responsible AI section.
 - A spoken red flag is caught a few seconds later than a typed one, once Gemini returns the transcript, and not at all if the call fails; the patient is then asked to tap or type. Even when the call succeeds, a red flag Gemini drops, paraphrases or translates in the transcript slips past `matchText`, more likely in Sinhala (L8). `matchAnswers` catches it only if it maps to a bank answer. The 1990 button is on screen throughout. This is the second residual risk for that section.
 - A unit test (`app/test/gemini/privacy_test.dart`) proves no identifier reaches Gemini, in the request body or its headers, plus one captured request for the video.
+- Behind the `AI_TREE` switch more of the patient's own words and choices go to Gemini, at the same location: the words typed for the problem, and for fever and cough the hard-coded questions already answered with the answers chosen. Nothing the app adds identifies the patient. A report photo is different: the crop is a picture, and **a name the patient leaves inside the frame is in it**. No build of `main` can send one yet. See [Behind the `AI_TREE` switch](#behind-the-ai_tree-switch).
+
+## Behind the `AI_TREE` switch
+
+A second path through an assessment, built on 8 and 9 Dec 2026 (PRs #166, #170, #177, #178, #179, #181, #182, #185, #186). This section describes `main` at `5ac2d76`. In the code and in this section, "hard-coded" and "reviewed" both mean the content in `content/`, as against what Gemini writes. Neither means a clinician has read it (T2).
+
+**What is not known, said first:**
+
+- The switch is off by default, and nobody has run a build with it on, on a phone or an emulator. The coordinating agent session tried the path in a browser on 9 Dec 2026, with a saved reply behind a local stand-in and no call to Gemini. The app's own route to Gemini for a tree, through Firebase AI Logic, has never been used.
+- No table from the prompt on `main` has been measured, in any language. The one measurement (8 Dec 2026, [#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161)) used an earlier prompt; it is at the end of this section.
+- The report prompt and schema on `main` have never been sent. How well Gemini reads a phone photo of a Sri Lankan report, printed or handwritten, is unknown.
+- No clinician has read either hard-coded table (both say `Not clinically reviewed: M1 prototype`), the prompts, or any word Gemini wrote. Nobody reads a table before the patient does. The Sinhala and Tamil app strings are agent drafts ([#50](https://github.com/JanakaSandaruwan/suwa-maga/issues/50)), and nobody who reads Sinhala or Tamil has read a Gemini reply.
+- No test covers the path ([#175](https://github.com/JanakaSandaruwan/suwa-maga/issues/175)). It was built without new tests on Janaka's words of 8 Dec 2026: "Build the app first no need to have test added. we can add later".
+- The banned-terms lists were written for fever and cough card text and are thin for anything else, most of all in Sinhala and Tamil ([#183](https://github.com/JanakaSandaruwan/suwa-maga/issues/183)).
+
+### The switch
+
+`app/lib/main.dart` holds `const aiTree = bool.fromEnvironment('AI_TREE');` and nothing else reads it. A build made with `--dart-define=AI_TREE=true` has it on; every other build has it off. With it off the app makes no table generator, and no request, screen or card differs from the rest of this document. With it on, the path is still off when the bundle carries no banned-terms lists: write the bundle first, because with an older `content.json` the switch does nothing. Voice stays off either way (L8). The home screen gains one sentence: "You can ask about any health problem: tap {choice} and tell us in your own words."
+
+### The two paths
+
+| | Switch off | Switch on |
+| --- | --- | --- |
+| Fever or cough | The hard-coded table: its questions, the check screen, its card | Red flags, then the hard-coded danger check. If that finds an emergency: the hard-coded questions, check screen and emergency card, as with the switch off. If not: Gemini writes a table, the patient answers its questions, and the card comes from that table |
+| Any other problem, typed on the open prompt | The not-covered card (C10) | Red flags, then Gemini writes a table. The patient answers all ten hard-coded screening questions, then Gemini's, and the card comes from that table |
+| A red flag in the patient's words or in an answer to a hard-coded question | The emergency card | The same card, in the same words |
+| The Gemini call fails | Typed answers only: the patient taps instead | Fever or cough: the check goes on from the hard-coded table. Any other problem: the not-covered card |
+
+**A fever or cough check, step by step** (`app/lib/flow/assessment_flow.dart`, `danger_check.dart`, `generated_tree.dart`):
+
+1. The red-flag matcher runs on the patient's words before any call (E3) and on every answer to a hard-coded question.
+2. The danger check is the hard-coded table with one thing left to find out: emergency or not. The same engine walks a copy of the table in which every cause outside the emergency band has one band and one service, and no row rules such a cause out. So it asks the table's screening questions, then only the questions that can rule out an emergency cause. Nothing under `app/lib/engine/` changed. On a path with no danger sign, PR #186 counts 8 hard-coded questions for a cough (10 for a child under five) and 11 to 13 for a fever.
+3. If the danger check ends in the emergency band, the hard-coded engine takes over on the whole table and Gemini is not asked. PR #186 records a walk over every button path of both tables (14,620 endings for cough, 63,224 for fever): the danger check gave an emergency exactly when the hard-coded interview does. The coder and the reviewer each ran it. It was a scratch run, is not committed, and is not a test.
+4. Otherwise the app asks Gemini for a table and shows a waiting screen: "AI is writing these questions now, so no doctor has checked them. This can take up to half a minute.", with "Stop and go back" and the 1990 button.
+5. When a reply passes the safety check, the patient answers Gemini's questions. They take taps only: no typing and no voice, so no request ever carries Gemini's words back.
+6. The check screen (C7) lists every answer. A changed answer to a hard-coded question, or a changed age band, sex or language, makes a new request, a second wait and new questions.
+7. The card is built from the table (below).
+
+If the request in step 4 fails in any way, or the patient leaves the waiting screen, the rest of that check is the hard-coded table's, from the answers already given. No error is shown.
+
+**A problem with no table.** The path starts only where the reading of the open prompt came back and named neither fever nor cough. When that reading itself fails (no network, or Firebase not started), no table is asked for and the not-covered card follows, as with the switch off. Otherwise the app asks for a table from the words typed on the open prompt and shows the same waiting screen. The patient then answers every `ask_first` question of both hard-coded tables, each once: `breathing_hard`, `chest_pain`, `drowsy_confused`, `stiff_neck`, `fits`, `vomits_or_cannot_drink`, `cold_or_faint`, `bleeding`, `stomach_pain_severe`, `urine_last`. Then Gemini's questions. Any failure gives the not-covered card.
+
+### The three requests
+
+One class, `RequestBuilder`, still assembles every request, and a `GeminiRequest` can be made no other way. All three go through the same transport and header allowlist, to Vertex AI at `global`, with no temperature.
+
+| Request | When | Model and thinking level | Holds | Reply |
+| --- | --- | --- | --- | --- |
+| Answer extraction (`build`) | A typed or spoken answer, switch on or off | `gemini-3.5-flash-lite`, `MINIMAL` | See What the model sees | Question ids and answer values |
+| Tree (`buildTable`) | Switch on: once for each check, and again when what it was written for changes. At most two calls inside one 30-second limit; the second only when the safety check rejected the first reply | `gemini-3.8-flash`, `LOW` | The tree prompt; `language`, `age_band`, `sex`; when present, `known` and `test_values`; and the problem text | `covered`; causes (id, label, band, `must_not_miss`, warning signs); questions (id, text, short label, answers); evidence rows (question, answer, `supports`, `rules_out`) |
+| Report (`buildReport`) | Nothing on `main` sends it | `gemini-3.5-flash-lite`, `MINIMAL`; one call, 30 seconds, never a second | The report prompt and the crop as a JPEG. No language, age band or sex | No free text: `readable`, four tests with a number and a unit from a fixed list, and the dengue NS1 result as positive, negative or absent |
+
+- **The problem text** is what the patient typed on the open prompt. When a fever or cough check started from a tap, it is the presentation's label ("Fever"), under a prompt written for a typed problem with no table: what Gemini makes of that is not measured.
+- **`known`** is sent for fever and cough: each hard-coded question that has an answer, with the answer chosen, as the content's own text in the patient's language. "I am not sure" is left out. A `KnownAnswer` can be made only from a content question and one of its own answers. One thing to know: an answer that a reading of the patient's words filled in goes into `known` before the patient has seen it on the check screen.
+- **`test_values`** would hold each test, its number in the standard unit and the unit, and the NS1 result. Nothing on `main` fills it.
+- **The prompts and schemas** of the tree and report requests are Dart constants in `app/lib/gemini/` (`table_prompt.dart`, `table_schema.dart`, `report_prompt.dart`, `report_schema.dart`), not in `content/model/`. The tree prompt asks for 4 to 8 causes and 5 to 8 questions, names no disease, and tells Gemini the two-answer rule below. Its words are an agent's. It still tells Gemini the app has no table for the problem, for a fever or cough as well.
+- **Models.** Extraction and the report request use the model Janaka chose ([#136](https://github.com/JanakaSandaruwan/suwa-maga/issues/136)). The tree request's model and level are the orchestrating agent session's choice ([#174](https://github.com/JanakaSandaruwan/suwa-maga/issues/174)), made on the measurement at the end of this section; `gemini-3.8-flash` refused `MINIMAL` with HTTP 400. They are two constants in `gemini_model.dart`.
+
+### The safety check on a reply
+
+`parseGeneratedTable` (`app/lib/gemini/generated_table.dart`) is plain Dart. It returns a table or rejects the reply whole; it never repairs one. It checks:
+
+- the shape, and that `covered` is true;
+- the size: 2 to 8 causes, 1 to 8 questions, 2 to 4 answers a question, 1 to 4 warning signs a cause, 1 to 32 evidence rows;
+- the ids: unique, each reference resolves, no row both supports and rules out one cause; every generated id starts with `_gen_`, so it can never be taken for a hard-coded one;
+- every text: one line, within a length limit (a question 200 characters, a warning sign 120, a cause's name 80, a short label 50), no link, no markup, no number with a dose unit, no more than six digits in a row, and in the patient's script (in Sinhala or Tamil, Latin letters only as an abbreviation of two to five capitals);
+- the banned terms (D3): the `conclusions`, `medicines`, `doses` and `diet_and_fluids` lists over every text, Gemini's question text and answer labels included; the `conditions` list over the warning signs only. A cause's name may name a condition, since it shows only in the possible-causes line.
+
+Three of the text rules may reject honest text and are to be judged on measured replies ([#173](https://github.com/JanakaSandaruwan/suwa-maga/issues/173)). The check is of shape, script and wording. It cannot tell whether a question is the right one to ask or a cause is banded rightly.
+
+### The evaluator
+
+`GeneratedTableEvaluator` (`app/lib/generated/`) runs an accepted table. It is plain Dart with no clock, randomness or network: one table and one set of answers always give the same steps and outcome.
+
+- It asks the hard-coded screening questions passed to it first, then Gemini's questions in the table's order. There is no question cap; the safety check's limit of eight is what ends an interview.
+- An answer whose evidence row lists a cause in `supports` counts once for that cause. No answer rules out an emergency-band or must-not-miss cause. "I am not sure" supports nothing.
+- **The emergency outcome needs two answers.** An emergency-band cause gives it when two of its supporting rows hold, or when one holds and the table has only one question about that cause. One such row, where the table has two questions about the cause, gives "see a doctor today" (PR #182). The first browser try-out showed why: with every answer "No", a row that supported a blood clot on "no injury" alone gave the emergency card.
+- The band is never below the floor it is given, which is "see a doctor today" on both paths.
+- The possible causes are the first three by number of supporting answers, then band, then table order; none when fewer than two causes are still possible, or when no answer supports any. So a patient who answers "No" to everything sees no possible-causes line. [#188](https://github.com/JanakaSandaruwan/suwa-maga/issues/188) (T82) is changing this rule and is not merged as this is written.
+
+What it cannot do, from PRs #177 and #182:
+
+- It cannot know an emergency the table does not name.
+- The hard-coded red-flag rules do not see a tap on one of Gemini's questions: a rule names hard-coded question ids. They run on the patient's words and on the hard-coded questions asked first.
+- It cannot tell a danger sign from the absence of another cause's sign. Two "absence" rows for one emergency cause still give the emergency card.
+- One real danger sign of an emergency cause, where the table asks two questions about that cause, gives "see a doctor today" and not the emergency card.
+- A wrong row, band or word in the table is used as written. The evaluator only bounds it.
+
+### The card
+
+`ContentCardBuilder` builds the card of a Gemini-written tree from hard-coded parts first:
+
+| Part | Comes from |
+| --- | --- |
+| Band | The evaluator's outcome, never below "see a doctor today". A well adult who would get "see a doctor soon" (fever) or self care (cough) from the hard-coded table gets "see a doctor today" here |
+| Where to go | The not-covered card's service (`opd`) and the directory rows for it |
+| Likely test | None, by design ([#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161)), for fever and cough too |
+| Warning signs | Hard-coded ones first and whole: for fever and cough the table's own, then any of the not-covered card's that are not among them; for another problem the not-covered card's |
+| More warning signs | Gemini's, behind their own tap ("See more warning signs, written by AI"), under "AI wrote these warning signs for your problem. No doctor has checked them." Never on a card in the emergency band |
+| Possible causes | Gemini's names, under D9's rules (two or three different names, never one, behind the tap, never in the emergency band) and under "AI wrote these names. No doctor has checked them." |
+| The emergency card | Hard-coded words only, with no reason line. Nothing Gemini wrote is on it |
+
+Every screen that shows a word Gemini wrote says so, in three languages: the waiting screen; each of Gemini's questions ("AI wrote this question. No doctor has checked it."); the check screen ("AI wrote some of these questions. No doctor has checked them."); the card ("AI wrote some of the questions you were asked…", and its last line, quoted under The possible-causes line); and the summary for the doctor ("AI wrote some of the questions the patient was asked. No doctor has checked those questions.").
+
+### When something fails
+
+| What happens | Fever or cough | A problem with no table |
+| --- | --- | --- |
+| The bundle has no banned-terms lists, or they cannot be read in full | The path is off: as with the switch off | The same |
+| Firebase is not started, there is no network, or the call fails | The hard-coded table, from the answers already given | The not-covered card |
+| No accepted reply inside 30 seconds | The same | The same |
+| The safety check rejects the reply, and the second try too | The same | The same |
+| The reply says it cannot cover the problem | The same | The same |
+| The patient leaves the waiting screen | The same, for the rest of that check | The reply is dropped when it comes |
+
+Nothing is logged on a failure, and the patient is not told why. So the same answers give the card of Gemini's tree when the call works and the hard-coded card when it does not (T4). PR #186 also found one case in which the hard-coded interview is the more urgent of the two: 57 of 60,000 random cough patients in the reviewer's run, all with typed answers that were asked again until the cap; none by taps alone, and none for fever. And the hard-coded questions that the danger check leaves out are not asked on this path at all.
+
+### What is not stored
+
+- A table Gemini wrote, and the words typed for the problem, are held in memory for one check and dropped when it ends. Neither is written to the phone, logged or sent anywhere but in the request.
+- A report photo's file is deleted as soon as its bytes are read, and the bytes are wiped. The crop is a new JPEG of the framed pixels, at most 1600 pixels a side, with none of the photo file's own data in it.
+- What the app cannot remove (PR #170): a copy the phone's own camera app saves to the gallery by its own choice, and a photo left in the app's private cache when the app is killed while the camera is open, until the report screen is next opened. Nobody has checked either on a phone.
+
+### The report photo: built, and not in front of a patient
+
+Janaka asked for it: "Asks for reports as well. use them for diagnosis if any" (8 Dec 2026, relayed by the coordinating session; [#163](https://github.com/JanakaSandaruwan/suwa-maga/issues/163)). Two halves are on `main`, and nothing uses either: no screen opens the camera, nothing calls the reader, and no tree request carries a test value.
+
+- **The phone half** (PR #170: `app/lib/report/`, `app/lib/features/report/`). A screen in three steps: take or choose a photo, put a frame around the results, see exactly what would be sent and agree or go back. `cropReportPhoto` is the one way to make a `ReportCrop`, and that screen is its one caller. The `image_picker` and `image` packages were added for it.
+- **The Gemini half** (PR #181: `app/lib/gemini/`). The report request above, a strict parser, and plain Dart that turns each number into a standard unit (counts in `x10^9/L`, packed cell volume in `%`, haemoglobin in `g/dL`) and refuses one outside wide bounds. The bounds are not clinical limits: an agent and the orchestrating session chose them. A wrong unit can still pass: a platelet count of 5 thousand read as 5 lakh is used as 500.
+- **A name can reach Gemini.** The crop is a picture. A name the patient leaves inside the frame is in it. The screen asks the patient to keep it out and shows the crop before it is used. Janaka accepted this for the demo (requirements, the X1 note).
+- **The 1990 button is hidden while the phone's camera or photo chooser is open** (E1): they cover the app. The screen's first step says so: "While the camera or your photos are open, the 1990 button is hidden. To call 1990, close them first." He accepted this for the demo too (requirements, the E1 note).
+- **What [#163](https://github.com/JanakaSandaruwan/suwa-maga/issues/163) (T73) adds when it merges,** behind the same switch: one question in the app's own words, whether the patient has a recent test report, after the danger check for fever and cough and after the screening questions for another problem; the photo screen and the reader, with a waiting screen; each value shown as read beside the standard value, for the patient to confirm, correct or remove before anything uses it (C7), which is the only guard against a wrong unit; typed values as the other way in; the values sent as `test_values`. A report can narrow the possible causes and never lowers the urgency. Every failure goes on without the report. Not planned there: a fixed rule that raises the urgency on a dangerous value, so a very low platelet count is only context for Gemini's table.
+
+### What has been measured
+
+- **The tree request, once, with an earlier prompt** (the coordinating session's calls of 8 Dec 2026, on [#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161); five problems, one made-up patient). On `gemini-3.5-flash-lite` at `MINIMAL` the safety check accepted 15 of 15 English replies, 4 of 15 Sinhala and 12 of 15 Tamil. On `gemini-3.8-flash` at `LOW` it accepted 9 of 9 Sinhala replies; a tenth call was refused for quota. A tree took about 12 seconds, 35.6 at most. "Accepted" means the right script and shape, no more: nobody who reads Sinhala or Tamil has read the replies, and the trees were small.
+- **Since then the prompt has changed twice** (PRs #178 and #185), two lines were added to it for `known` and `test_values` (PR #181), and the request's model and level changed. Nothing has been sent with the prompt on `main`: not in English, Sinhala or Tamil, not a second try, not a `known` or `test_values` line, not a bare label as the problem.
+- **Report reading:** two made-up reports were read, eight values as written, with another prompt and a free-text unit ([#164](https://github.com/JanakaSandaruwan/suwa-maga/issues/164)). The prompt and fixed-unit schema on `main` have not been sent.
+- **By agents, without Gemini:** the scratch walks named above, and the app's existing tests, which still pass and run no Gemini-written table.
+
+### Whose decisions
+
+Janaka asked for a Gemini-written tree, for possible causes in the output and for reports, and accepted three things in words. Everything else here is an agent session's decision: the switch and its default, the danger check first, the fall-back, the two-answer rule, the floor, the ten screening questions, the tree request's model, every limit and rule of the safety check and the evaluator, and the prompts' words. His words, where each is recorded, and the full list are in [requirements-and-ux.md](requirements-and-ux.md), the notes on the `AI_TREE` switch. He can overrule each, and none has been put to him.
 
 ## Deployment
 
@@ -459,7 +611,7 @@ flowchart TB
     AUTH["Firebase Auth<br/>phone · Google"]
     AC["App Check<br/>enforced on AI Logic"]
     FAL["Firebase AI Logic"]
-    VAI["Vertex AI<br/>Gemini Flash-Lite"]
+    VAI["Vertex AI<br/>Gemini Flash-Lite<br/>and, behind AI_TREE, Gemini Flash"]
   end
 
   subgraph Phones["Test and demo phones"]
@@ -479,7 +631,7 @@ flowchart TB
   FAL --> VAI
 ```
 
-The diagram and the table show the design. Today (8 Dec 2026) the app has only the App Check debug provider and enforcement is off, so App Check does not yet keep anyone else off the Gemini route ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4); see One-time setup).
+The diagram and the table show the design. Today (8 Dec 2026) the app has only the App Check debug provider and enforcement is off, so App Check does not yet keep anyone else off the Gemini route ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4); see One-time setup). The Cloud Build trigger is not connected either, so no push runs the checks today; connecting it is left on #4, for a person.
 
 | Component | Runs on | How it gets there | Location |
 | --- | --- | --- | --- |
@@ -489,8 +641,8 @@ The diagram and the table show the design. Today (8 Dec 2026) the app has only t
 | Firebase config files | Each machine that builds the app, git-ignored | Downloaded from the Firebase console by a teammate with access to the project; never committed (see One-time setup) | — |
 | Firebase Auth | Google-managed | Firebase console: Phone and Google providers on, SHA fingerprints added, test phone numbers set | Chosen by Google |
 | App Check | Google-managed | Play Integrity registered for Android; debug tokens for team phones; App Attest once there is a paid Apple account; enforcement on for Firebase AI Logic. Today (8 Dec 2026): the debug provider only, on both platforms, and enforcement off ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)) | Chosen by Google |
-| Firebase AI Logic and Gemini | Google-managed, on Vertex AI | Firebase console: Firebase AI Logic on, with the Vertex AI Gemini API | `global`, set in the app (`vertexLocation`). Google gives no guarantee of where a request is processed: a patient's words may be processed in any Google Cloud location. Google's pages do not list this model pay-as-you-go at `asia-south1` (Mumbai); a test call to it there answered on 8 Dec 2026 ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)), which does not show where the text was processed and changes nothing about `global` (see The Gemini call) |
-| Checks | Cloud Build | A trigger on the GitHub repo runs the content checks and Dart tests on every push | — |
+| Firebase AI Logic and Gemini | Google-managed, on Vertex AI | Firebase console: Firebase AI Logic on, with the Vertex AI Gemini API | `global`, set in the app (`vertexLocation`). Google gives no guarantee of where a request is processed: a patient's words may be processed in any Google Cloud location. Both models the app names, `gemini-3.5-flash-lite` and, behind `AI_TREE`, `gemini-3.8-flash`, are called there. Google's pages do not list `gemini-3.5-flash-lite` pay-as-you-go at `asia-south1` (Mumbai); a test call to it there answered on 8 Dec 2026 ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)), which does not show where the text was processed and changes nothing about `global` (see The Gemini call) |
+| Checks | Cloud Build | A trigger on the GitHub repo runs the content checks and Dart tests on every push. Today the trigger is not connected ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)), so no push runs them | — |
 
 **One-time setup:**
 1. Create the Google Cloud project, turn on Firebase, attach billing (Blaze plan) and set a budget alert.
@@ -525,7 +677,7 @@ M1 runs in one project. Before any real patient uses the app (M2), split it into
 app/        Flutter app (android/ and ios/ folders inside)
 content/    clinical source of truth: red flags, differential tables, vocabulary, tips, directory, scenarios
 tools/      content validator and bundler; Gemini extraction eval
-cloudbuild.yaml   checks run on every push
+cloudbuild.yaml   the checks for every push (the Cloud Build trigger is not connected yet, #4)
 docs/       requirements, architecture, M2 designs, AI tool log
 design/     UI design
 ```
@@ -547,10 +699,12 @@ design/     UI design
 | Sinhala and Tamil render correctly | Bundled Noto fonts, checked on a real Android phone and a real iPhone |
 | Repo opens logged out | Make the repo public before submitting |
 
+Every check in this table is of the app with the `AI_TREE` switch off. Behind the switch, "Model returns ids only" and "the names come only from the content" do not hold, the same answers do not always give the same card, and no test or scenario runs a Gemini-written table ([#175](https://github.com/JanakaSandaruwan/suwa-maga/issues/175)). The unit test on the request builder checks a tree request that holds the problem, language, age band and sex. It has no case for `known`, for `test_values` or for a report request, which were built without new tests (PR #181; #175).
+
 ## Build tooling and bonus points
 
 - Build in Google Antigravity and keep a screenshot of the project in it (+5).
-- Claim the Gemini credits from the team dashboard each day until 7 Dec (+5).
+- The Gemini credits could be claimed from the team dashboard once a day from 1 to 7 Dec (+5). That window is over; the proof is of a claim made then.
 - Log every AI tool as it's used (V4): in each PR's description, and in `docs/ai-tools/` for work outside a PR.
 - Use Firebase test phone numbers while developing: real SMS messages are billed and rate-limited. Do one real-number sign-in for the acceptance check.
 
@@ -567,6 +721,7 @@ Not built in M1. M1 only keeps room for them.
 - **Model-suggested next question (T5):** Gemini may suggest the next question from the fixed bank, or "none". The engine checks the suggestion against its own rules and can refuse it, so T3 and T4 still hold.
 - **Authoring view (T6):** a screen where the clinician drafts a differential table with Gemini and signs it off, built on the M1 drafting script.
 - **Clinician sign-off (T7):** before any real patient use, a clinician signs off all clinical content: red flags, pathways, vocabulary, the not-covered card and tips. `reviewed_by` then names them. That covers the names in the possible-causes line, which is on in the M1 prototype without that sign-off (D9, 8 Dec 2026).
+- **What the `AI_TREE` switch is not:** it is neither T5 nor T6. T5 lets Gemini suggest from a fixed bank that code checks, and T6 has a clinician sign a drafted table off before it ships. Behind the switch, Gemini writes the table at the moment of the check and nobody reads it before the patient does. For anything past the prototype, T7's sign-off would have to cover the prompts and the path itself.
 - **In-country model:** MedGemma behind the same request builder, through a Cloud Run endpoint.
 - **Live voice:** Gemini Live API through Firebase AI Logic, for a spoken conversation instead of clip uploads.
 
@@ -577,8 +732,11 @@ Not built in M1. M1 only keeps room for them.
 - **A1/A2 (5 Dec 2026):** sign-in is Firebase Auth, by phone number (a number and a one-time code) or by Google account. No NIC, address or email is collected, and the app never reads, stores, shows or sends the Google account's email. That covers the app's own code and stores: Firebase Auth's user record and the sign-in SDKs on the phone still hold the email (see Sign-in). Sign-in is built in `app/lib/auth/` (T12).
 - **T2, T7, D10 (6 Dec 2026, [#76](https://github.com/JanakaSandaruwan/suwa-maga/issues/76)):** Janaka: "clinician sign wont need this is a prototype". The clinical content is drafted from cited public sources and not clinically reviewed. `reviewed_by` stays required and reads `Not clinically reviewed: M1 prototype, drafted from <source>`, so an empty one still fails the build (T2). One agent review checks each content change against its source. A clinician signs all of it off before any real patient use (T7, M2). Every screen that gives health advice says a doctor has not checked it; neither the emergency card nor an outcome card in the emergency band does, so nothing casts doubt on "go now" (D10, built in T37). D9 was left as it was that day, so the possible-causes line stayed off until 8 Dec (next). L5 stays M1 and open: the si and ta in the clinical content are agent drafts until a native speaker checks them ([#50](https://github.com/JanakaSandaruwan/suwa-maga/issues/50)).
 - **D9 (8 Dec 2026, [#158](https://github.com/JanakaSandaruwan/suwa-maga/issues/158)):** the possible-causes line is on in both M1 presentations with no clinician's sign-off, from Janaka's decisions, quoted with where each was typed in the dated note under D9 in `requirements-and-ux.md`. D3 does not change: two or three different names, never one, behind the tap, with the disclaimer, never on the emergency card, an emergency-band card or the not-covered card, and never in the summary for the doctor. The names are an agent's drafts from the sources each pathway cites; a clinician signs the line off before any real patient use (T7, M2). How the names are chosen is the orchestrating agent session's design, which a person can reverse: one name for each disease, shared by that disease's causes, and the presentation's other common causes after the table's names (The possible-causes line, above). The fever table lists one other common cause and the cough table none; the question that leaves open is below.
+- **The `AI_TREE` switch (8 and 9 Dec 2026, [#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161), [#163](https://github.com/JanakaSandaruwan/suwa-maga/issues/163), [#176](https://github.com/JanakaSandaruwan/suwa-maga/issues/176)):** Janaka, typed in the orchestrating session on 8 Dec 2026: "Still the hard coded one are there right? I want to gemini AI based dynamic tree". From that and his other words of that day, quoted with where each was typed in the notes on the switch in `requirements-and-ux.md`, a second path was built in which Gemini writes the questions and possible causes of a check and can read a report photo (Behind the `AI_TREE` switch, above). D3 does not change. That it sits behind a switch that is off by default, and every safety rule on it (the danger check first, the fall-back, the two-answer rule, the floor), is the orchestrating agent session's decision and not a person's.
 
 ## Open questions
 
 - Whether Gemini handles spoken Sinhala well enough (L8): test it on day one, because the fallback changes the demo.
+- The `AI_TREE` switch, for Janaka: whether it is on in the submitted build. It is off by default and stays off unless he has tried a build with it on, on a phone, and says so. What has to be true first is in `docs/submission/checklist.md`.
+- The `AI_TREE` path, for Janaka, none of it put to him yet: whether fever and cough keep the hard-coded danger check and fall-back; the "see a doctor today" floor, which makes every card from a tree at least that urgent; the two-answer emergency rule; and the tree request's model ([#174](https://github.com/JanakaSandaruwan/suwa-maga/issues/174)).
 - D9, for Janaka: whether a name from outside the table (an other common cause) may ever stand beside one serious name on the cough card. On the fever card "A viral fever, such as flu" already stands beside dengue alone. The cough table lists none until he answers (The possible-causes line, above; PR [#172](https://github.com/JanakaSandaruwan/suwa-maga/pull/172)).
