@@ -1,0 +1,53 @@
+# Fixture sentences for ../../extraction_red_flags_test.dart: test text, not
+# clinical content, in the `extraction:` format of
+# tools/eval/lib/scenarios.dart. Nothing sends them to a model. The test runs
+# them against the red-flag rules of the fixture bundle
+# (../../support/fixture_content.dart).
+#
+# No sentence in an `extraction:` list of this folder fires one of those
+# rules. The assessment scenario below types one that does (rf_breathing_hard,
+# "cannot breathe"), as a red-flag scenario is meant to. The check reads only
+# the `extraction:` list, so that sentence is not counted.
+
+assessment:
+  - id: fx_assessment_cannot_breathe
+    language: en
+    age_band: 18_to_64
+    sex: male
+    text: "Since this morning I cannot breathe properly"
+    expect:
+      band: emergency
+      red_flag: rf_breathing_hard
+
+extraction:
+  - id: fx_clear_fever_days
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "I have had a fever for three days and my body aches"
+    expect:
+      answers: {fever_days: 2_to_4_days, body_ache: "yes"}
+
+  - id: fx_clear_romanised
+    presentation: fever
+    language: si
+    age_band: 65_plus
+    sex: male
+    current_question: fever_days
+    text: "una dawas dekak"
+    expect:
+      answers: {fever_days: 2_to_4_days}
+
+  # Spoken: nothing is typed, so there is nothing to run through the matcher
+  # before the call. The check counts it and reads no clip (there is none).
+  - id: fx_clear_spoken
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    audio: clips/fever_si.m4a
+    mime_type: audio/mp4
+    expect:
+      answers: {fever_days: 2_to_4_days}

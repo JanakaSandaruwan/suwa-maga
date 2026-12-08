@@ -1,5 +1,8 @@
-/// Extraction scenarios: what a patient typed or said, and the answers a
-/// clinician expects Gemini to fill.
+/// Extraction scenarios: what a patient typed or said, and the answers the
+/// scenario's author expects Gemini to fill. No clinician wrote or has read
+/// those expectations. The ones in `content/scenarios/extraction/` are an AI
+/// agent's (T56, #117): the answers a careful reader fills from the sentence
+/// alone, as the top of `english.yaml` there sets out.
 ///
 /// The tool reads every `*.yaml` file under the scenarios folder
 /// (`content/scenarios/` by default) and takes the `extraction` list from

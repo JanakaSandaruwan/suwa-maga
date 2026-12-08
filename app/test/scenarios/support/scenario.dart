@@ -8,7 +8,9 @@
 ///
 /// - `extraction`: what a patient typed or said and the answers Gemini should
 ///   fill. `tools/eval` owns that format (`tools/eval/lib/scenarios.dart`)
-///   and checks it against the real model; this harness skips it.
+///   and checks it against the real model. This harness runs none of it
+///   through the app; `extraction.dart` reads its typed sentences for one
+///   check, that none of them fires a red-flag rule (E3).
 /// - `assessment`: the format below. `tools/eval` skips it, so both lists
 ///   can sit in one file, and the shared fields mean the same in both.
 ///
@@ -101,7 +103,8 @@ import 'package:yaml/yaml.dart';
 /// The key of this harness's list in a scenario file.
 const assessmentKey = 'assessment';
 
-/// `tools/eval`'s list, which this harness leaves to it.
+/// `tools/eval`'s list. This harness runs none of it through the app;
+/// `extraction.dart` reads its typed sentences.
 const extractionKey = 'extraction';
 
 /// `expect.red_flag` when no rule may fire.
