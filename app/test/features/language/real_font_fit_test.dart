@@ -1,14 +1,14 @@
-// Every app-bar title and every one-line button label, measured in the
-// bundled Sinhala and Tamil fonts, in the place the app gives it on a phone
-// 360dp wide (L1, Q5).
+// Every app-bar title, every one-line button label and every one-line label
+// or hint of a text field, measured in the bundled Sinhala and Tamil fonts,
+// in the place the app gives it on a phone 360dp wide (L1, Q5).
 //
 // The other layout tests draw text in Flutter's test font, where every
 // character is a square one em wide, so a width there is not a phone's. And
 // two ways of not fitting throw no error for them to catch: an app-bar title
-// too long for its place is cut with an ellipsis, and a button label too long
-// for one line wraps to a second, which in the recording row leaves Cancel
-// taller than Done beside it. So this test loads the real fonts, opens each
-// screen as the app draws it, and measures.
+// or a field's label or hint too long for its place is cut with an ellipsis,
+// and a button label too long for one line wraps to a second, which in the
+// recording row leaves Cancel taller than Done beside it. So this test loads
+// the real fonts, opens each screen as the app draws it, and measures.
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -48,8 +48,8 @@ import 'translations.dart' as translations;
 const titles = {'common_app_name', 'profile_title'};
 
 /// The one-line button labels: every app string that labels a button, apart
-/// from [wrappingChoices]. Keys with the same text in a language are measured
-/// together, wherever either is drawn.
+/// from [wrappingChoices] and [appBarActions]. Keys with the same text in a
+/// language are measured together, wherever either is drawn.
 const labels = {
   'assessment_cancel',
   'assessment_done',
@@ -62,7 +62,6 @@ const labels = {
   'check_change',
   'check_confirm',
   'common_back',
-  'common_call_1990',
   'common_call_1990_now',
   'directory_open_in_maps',
   'emergency_back_to_app',
@@ -97,6 +96,32 @@ const wrappingChoices = {
   'question_not_sure',
 };
 
+/// The one button label with no room of its own to compare with: the short
+/// 1990 button in the app bar. An app bar lets its actions take the width
+/// they ask for, so this label is allowed any width and a comparison with
+/// that could never fail. What bounds the actions is the bar: if they
+/// outgrew it, their row would overflow, and [Walk.measure] expects no such
+/// error on any screen. So the walk checks that this label is drawn, in an
+/// app bar, and compares nothing. Every label in [labels] must have a limit.
+const appBarActions = {'common_call_1990'};
+
+/// The app strings a text field shows on one line, as its label or its hint.
+/// Like a title, one too long for its field is cut with "…" and throws
+/// nothing.
+const fieldTexts = {
+  'auth_code_label',
+  'auth_number_hint',
+  'auth_number_label',
+  'profile_birth_year_hint',
+  'profile_row_birth_year',
+  'profile_row_name',
+};
+
+/// The hint of the question screen's answer field. The field grows to four
+/// lines and its hint wraps with it, so it is not a one-line text and is
+/// not measured.
+const wrappingHints = {'question_type_answer'};
+
 /// One-line labels that are wider than their place today and are reported
 /// (#148), not reworded: no shorter wording keeps "see" or "hide", "possible"
 /// and "causes" together, and the line they open is where a hedge must not
@@ -124,7 +149,7 @@ class Measured {
   /// The screen, and the step of it.
   final String place;
 
-  /// The keys in [titles] or [labels] with this text.
+  /// The keys in [titles], [labels] or [fieldTexts] with this text.
   final Set<String> keys;
   final String text;
 
@@ -141,8 +166,8 @@ class Measured {
       'one line; $place gives it ${room.toStringAsFixed(1)}dp';
 }
 
-/// Opens every screen in one language and measures the titles and labels it
-/// finds on the way.
+/// Opens every screen in one language and measures the titles, button labels
+/// and field texts it finds on the way.
 class Walk {
   Walk(this.tester, this.language)
     : strings = lookupAppLocalizations(Locale(language.code)) {
@@ -163,13 +188,17 @@ class Walk {
 
   final titlesMeasured = <Measured>[];
   final labelsMeasured = <Measured>[];
+  final fieldsMeasured = <Measured>[];
 
-  /// App strings found on a button that are in neither [labels] nor
-  /// [wrappingChoices].
+  /// The [appBarActions] found, each in an app bar.
+  final appBarActionsSeen = <String>{};
+
+  /// App strings found on a button or in a field that no list above names.
   final unlisted = <String>{};
 
-  /// Measures the app-bar title and every one-line button label on screen,
-  /// and expects nothing to have overflowed in getting there.
+  /// Measures the app-bar title, every one-line button label and every
+  /// one-line field text on screen, and expects nothing to have overflowed
+  /// in getting there.
   void measure(String place) {
     expect(tester.takeException(), isNull, reason: place);
 
@@ -195,12 +224,62 @@ class Walk {
       final keys = _keys(element);
       if (keys.isEmpty) continue;
       if (keys.intersection(wrappingChoices).isNotEmpty) continue;
+      final inBar = keys.intersection(appBarActions);
+      if (inBar.isNotEmpty) {
+        final measured = _measured(place, inBar, element);
+        expect(
+          element.findAncestorWidgetOfExactType<AppBar>(),
+          isNotNull,
+          reason: '${measured.line}: outside an app bar, so one of labels',
+        );
+        expect(
+          measured.room,
+          double.infinity,
+          reason: '${measured.line}: it has a limit now, so one of labels',
+        );
+        appBarActionsSeen.addAll(inBar);
+        continue;
+      }
       final known = keys.intersection(labels);
       if (known.isEmpty) {
         unlisted.addAll(keys);
-      } else {
-        labelsMeasured.add(_measured(place, known, element));
+        continue;
       }
+      final measured = _measured(place, known, element);
+      expect(
+        measured.room.isFinite,
+        isTrue,
+        reason: '${measured.line}: no limit, so nothing to compare with',
+      );
+      labelsMeasured.add(measured);
+    }
+
+    final inFields = find.descendant(
+      of: find.byType(InputDecorator),
+      matching: find.byType(RichText),
+    );
+    for (final element in inFields.evaluate()) {
+      // Not an app string: an icon. What was typed is not drawn as a text.
+      final keys = _keys(element);
+      if (keys.isEmpty) continue;
+      final paragraph = element.renderObject! as RenderParagraph;
+      // A label has no line limit and is cut at its first line; a hint has
+      // the field's own line limit.
+      final oneLine =
+          paragraph.maxLines == 1 ||
+          (paragraph.maxLines == null &&
+              paragraph.overflow == TextOverflow.ellipsis);
+      if (keys.intersection(wrappingHints).isNotEmpty) {
+        expect(oneLine, isFalse, reason: '$place: $keys is on one line now');
+        continue;
+      }
+      final known = keys.intersection(fieldTexts);
+      if (known.isEmpty) {
+        unlisted.addAll(keys);
+        continue;
+      }
+      expect(oneLine, isTrue, reason: '$place: $known wraps now');
+      fieldsMeasured.add(_measured('$place, the field', known, element));
     }
   }
 
@@ -209,7 +288,10 @@ class Walk {
 
   /// What the text at [element] needs and has. The room is the most width
   /// its parent allows it: what is left of the app bar beside the back arrow
-  /// and the buttons, or of a button inside its padding and icon.
+  /// and the buttons, of a button inside its padding and icon, or of a field
+  /// inside its border. A field's label is laid out at full size and drawn
+  /// at three quarters once it floats above the field, with a limit a third
+  /// larger to match, so the comparison is the same either way.
   Measured _measured(String place, Set<String> keys, Element element) {
     final paragraph = element.renderObject! as RenderParagraph;
     return Measured(
@@ -486,11 +568,24 @@ void main() {
       _width('ක', fontSize: em),
       isNot(moreOrLessEquals(_width('க', fontSize: em))),
     );
+    // A letter no loaded font has is drawn as an empty box, 0.6em wide:
+    // under the limit above, and the same for every letter. Real letters
+    // differ, a narrow one from a wide one, in Sinhala, Tamil and Latin.
+    // The Latin ones come from Noto Sans Sinhala (see loadBundledFonts).
+    for (final (narrow, wide) in [('ර', 'ණ'), ('ர', 'ண'), ('i', 'W')]) {
+      expect(
+        _width(wide, fontSize: em),
+        greaterThan(_width(narrow, fontSize: em)),
+        reason: '"$narrow" and "$wide" are drawn as empty boxes',
+      );
+    }
   });
 
   for (final language in [AppLanguage.si, AppLanguage.ta]) {
-    testWidgets('every app-bar title and one-line button label fits its place '
-        'at 360dp in the bundled fonts (${language.name})', (tester) async {
+    testWidgets('every app-bar title, one-line button label and field text '
+        'fits its place at 360dp in the bundled fonts (${language.name})', (
+      tester,
+    ) async {
       final walk = Walk(tester, language);
       await walk.languageScreen();
       await walk.signIn();
@@ -501,15 +596,14 @@ void main() {
       await walk.outcome();
       await walk.emergencyDirectoryAndTips();
 
-      // Every title and label this test lists was drawn and measured, and
-      // no button showed an app string it does not list.
+      // Every title, label and field text this test lists was drawn and
+      // measured, and no button or field showed an app string it does not
+      // list.
       expect({for (final m in walk.titlesMeasured) ...m.keys}, titles);
       expect({for (final m in walk.labelsMeasured) ...m.keys}, labels);
-      expect(
-        walk.unlisted,
-        isEmpty,
-        reason: 'not in labels or wrappingChoices',
-      );
+      expect({for (final m in walk.fieldsMeasured) ...m.keys}, fieldTexts);
+      expect(walk.appBarActionsSeen, appBarActions);
+      expect(walk.unlisted, isEmpty, reason: 'in none of this test\'s lists');
 
       final reported = reportedTooWide[language] ?? const <String>{};
       bool isReported(Measured m) => m.keys.any(reported.contains);
@@ -521,6 +615,14 @@ void main() {
         ],
         isEmpty,
         reason: 'an app-bar title wider than its place is cut with "…"',
+      );
+      expect(
+        {
+          for (final m in walk.fieldsMeasured)
+            if (m.tooWide) m.line,
+        },
+        isEmpty,
+        reason: 'a label or hint wider than its field is cut with "…"',
       );
       expect(
         {

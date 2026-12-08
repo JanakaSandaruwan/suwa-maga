@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suwa_maga/app/app.dart';
@@ -208,8 +209,8 @@ Rect _onScreen(Element element) {
 
 /// Expects the step on screen to fit a [phone] (Q5, Q7): nothing overflows
 /// from the top of its list to the end, every text, button and field is
-/// inside the phone's width, and every button and field is at least 48dp
-/// tall. Leaves the list at its top.
+/// inside the phone's width, every text is as tall as its lines need, and
+/// every button and field is at least 48dp tall. Leaves the list at its top.
 Future<void> expectFitsPhone(WidgetTester tester, {String? reason}) async {
   void check() {
     expect(tester.takeException(), isNull, reason: reason);
@@ -218,6 +219,18 @@ Future<void> expectFitsPhone(WidgetTester tester, {String? reason}) async {
       final text = (element.widget as RichText).text.toPlainText();
       expect(rect.left, greaterThanOrEqualTo(0), reason: text);
       expect(rect.right, lessThanOrEqualTo(phone.width), reason: text);
+      // A text in a place too short for it, such as a button with a fixed
+      // height, throws nothing and stays inside that place: it is cut off
+      // at the bottom. So it must also be as tall as its lines need at the
+      // width it has.
+      final paragraph = element.renderObject! as RenderParagraph;
+      expect(
+        paragraph.size.height,
+        greaterThanOrEqualTo(
+          paragraph.getMaxIntrinsicHeight(paragraph.size.width),
+        ),
+        reason: '"$text" is cut short: the height it has, and needs',
+      );
     }
     final targets = find.byWidgetPredicate(
       (w) => w is ButtonStyleButton || w is TextField,

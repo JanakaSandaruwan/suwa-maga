@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -698,6 +699,22 @@ void main() {
               text.bottom,
               lessThanOrEqualTo(around.bottom),
               reason: label,
+            );
+            // A label's box is never larger than its button allows, so one
+            // cut off at the bottom is still inside the button. It must
+            // also be as tall as its lines need at the width it has.
+            final paragraph = tester.renderObject<RenderParagraph>(
+              find.descendant(
+                of: find.text(label),
+                matching: find.byType(RichText),
+              ),
+            );
+            expect(
+              paragraph.size.height,
+              greaterThanOrEqualTo(
+                paragraph.getMaxIntrinsicHeight(paragraph.size.width),
+              ),
+              reason: '"$label" is cut short: the height it has, and needs',
             );
           }
           expectTapTargets(tester);

@@ -14,9 +14,9 @@ List<String> bundledFiles(String family) {
   ];
 }
 
-/// The bundled font whose Latin letters, digits and space stand in for the
+/// The bundled font whose digits, punctuation and space stand in for the
 /// phone's own font in a test: see [loadBundledFonts].
-const latinStandIn = 'NotoSansTamil';
+const phoneFontStandIn = 'NotoSansTamil';
 
 /// Loads the bundled Sinhala and Tamil fonts into the test's text engine, so
 /// a test file that calls this draws and measures text with the glyphs a
@@ -26,20 +26,32 @@ const latinStandIn = 'NotoSansTamil';
 ///
 /// The app asks for the phone's own font first and falls back to the bundled
 /// ones for Sinhala and Tamil (`scriptFonts` in the theme). On Android that
-/// first font is Roboto, which a test does not have, so Latin letters, digits
+/// first font is Roboto, which a test does not have, so digits, punctuation
 /// and spaces would stay one-em squares, and a label with two spaces in it
 /// would measure about 20dp wider than a phone draws it. So the files of
-/// [latinStandIn] are loaded again under the first font's name: Noto Sans
-/// Tamil carries Noto Sans' Latin letters, digits and space, a little wider
-/// than Roboto's. Measured widths are therefore the phone's Sinhala and Tamil
-/// glyphs exactly, and a close upper bound on the rest.
+/// [phoneFontStandIn] are loaded again under the first font's name.
+///
+/// What then draws the characters that are not Sinhala or Tamil:
+///
+/// - Digits, punctuation and the space come from the Noto Sans Tamil files.
+///   Their space is 0.26em, close to Roboto's.
+/// - Latin letters come from Noto Sans Sinhala. The Tamil files have none (A
+///   to Z and a to z are missing from all three), so a letter falls through
+///   to the theme's first fallback, which has them. Noto Sans Sinhala is not
+///   the stand-in itself because its space is 0.39em, half as wide again.
+///
+/// Measured widths are therefore the phone's Sinhala and Tamil glyphs
+/// exactly, and a close upper bound on the rest: on the app's titles and
+/// button labels, 0 to 5dp wider than with the Flutter SDK's own Roboto and
+/// never narrower (compared by hand for #130, and again in the review of
+/// #149; neither comparison is a test).
 Future<void> loadBundledFonts() async {
   for (final family in scriptFonts) {
     await _load(family, bundledFiles(family));
   }
   await _load(
     buildTheme().textTheme.bodyMedium!.fontFamily!,
-    bundledFiles(latinStandIn),
+    bundledFiles(phoneFontStandIn),
   );
 }
 
