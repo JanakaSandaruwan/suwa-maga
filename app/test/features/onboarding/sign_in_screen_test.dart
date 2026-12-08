@@ -12,6 +12,7 @@ import 'package:suwa_maga/features/emergency/call_1990_button.dart';
 import 'package:suwa_maga/features/emergency/url_opener.dart';
 import 'package:suwa_maga/features/onboarding/profile_screen.dart';
 import 'package:suwa_maga/features/onboarding/sign_in_screen.dart';
+import 'package:suwa_maga/l10n/gen/app_localizations.dart';
 
 import '../../fakes/fakes.dart';
 import 'onboarding_test_support.dart';
@@ -335,6 +336,134 @@ void main() {
         Locale(language.code),
       );
       expect(tester.takeException(), isNull);
+    }
+  });
+
+  // The Sinhala and Tamil strings run longer than the English (L1). Both
+  // steps of sign-in and every message they can show, on a small phone (Q5),
+  // at normal and at double text size. The text is drawn in the test font,
+  // one square an em wide per character, so the lines here are longer than a
+  // phone's; language/real_font_fit_test.dart measures the button labels in
+  // the bundled fonts.
+  group('layout in Sinhala and Tamil (L1, Q5)', () {
+    for (final language in [AppLanguage.si, AppLanguage.ta]) {
+      final strings = lookupAppLocalizations(Locale(language.code));
+      for (final textScale in [1.0, 2.0]) {
+        final setting = '${language.name} at 360x640, text at ${textScale}x';
+
+        Future<ScriptedAuthService> openSignInOnPhone(
+          WidgetTester tester,
+        ) async {
+          usePhone(tester, textScale: textScale);
+          final auth = ScriptedAuthService();
+          await launch(
+            tester,
+            onboarding: fakeOnboarding(auth: auth),
+            languages: InMemoryLanguageStore(language),
+          );
+          expect(find.byType(SignInScreen), findsOneWidget);
+          // E1: the full-width 1990 button, above both steps.
+          expect(find.text(strings.common_call_1990_now), findsOneWidget);
+          return auth;
+        }
+
+        testWidgets('the number step, each message it can show and the wait '
+            'fit ($setting)', (tester) async {
+          final auth = await openSignInOnPhone(tester);
+
+          // The number, the SMS button, "or", and the Google button.
+          for (final text in [
+            strings.auth_title,
+            strings.auth_purpose,
+            strings.auth_number_label,
+            strings.auth_send_code,
+            strings.auth_or,
+            strings.auth_google,
+          ]) {
+            await scrollTo(tester, find.text(text));
+          }
+          await expectFitsPhone(tester, reason: 'number');
+
+          // What is not a mobile number is never sent.
+          await scrollToAndType(tester, '011 234 5678');
+          await scrollToAndTap(tester, strings.auth_send_code);
+          await scrollTo(tester, find.text(strings.auth_error_number));
+          await expectFitsPhone(tester, reason: 'not a mobile number');
+          expect(auth.numbers, isEmpty);
+
+          // What the screen says when the code cannot be sent.
+          await scrollToAndType(tester, '0771234567');
+          auth.failOn = 'number';
+          for (final (failure, message) in [
+            (AuthFailure.tooManyAttempts, strings.auth_error_too_many),
+            (AuthFailure.network, strings.auth_error_network),
+            (AuthFailure.unavailable, strings.auth_error_unavailable),
+          ]) {
+            auth.failure = AuthException(failure);
+            await scrollToAndTap(tester, strings.auth_send_code);
+            await scrollTo(tester, find.text(message));
+            await expectFitsPhone(tester, reason: failure.name);
+          }
+
+          // While the code is on its way.
+          auth
+            ..failure = null
+            ..gate = Completer<void>();
+          await scrollTo(tester, find.text(strings.auth_send_code));
+          await tester.tap(find.text(strings.auth_send_code));
+          await tester.pump();
+          await scrollTo(
+            tester,
+            find.text(strings.onboarding_wait),
+            settle: false,
+          );
+          await expectFitsPhone(tester, reason: 'waiting');
+          auth.gate!.complete();
+          await tester.pumpAndSettle();
+          await scrollTo(tester, find.text(strings.auth_code_title));
+        });
+
+        testWidgets('the code step and each message it can show fit '
+            '($setting)', (tester) async {
+          final auth = await openSignInOnPhone(tester);
+          await scrollToAndType(tester, '077 123 4567');
+          await scrollToAndTap(tester, strings.auth_send_code);
+
+          // The number the code went to, the code, Sign in, and the two
+          // ways back.
+          for (final text in [
+            strings.auth_code_title,
+            strings.auth_code_sent('+94 77 123 4567'),
+            strings.auth_code_label,
+            strings.auth_confirm,
+            strings.auth_resend,
+            strings.auth_change_number,
+          ]) {
+            await scrollTo(tester, find.text(text));
+          }
+          await expectFitsPhone(tester, reason: 'code');
+
+          // What the screen says when the code is wrong or too old.
+          await scrollToAndType(tester, '111111');
+          auth.failOn = 'code';
+          for (final (failure, message) in [
+            (AuthFailure.wrongCode, strings.auth_error_wrong_code),
+            (AuthFailure.codeExpired, strings.auth_error_code_expired),
+          ]) {
+            auth.failure = AuthException(failure);
+            await scrollToAndTap(tester, strings.auth_confirm);
+            await scrollTo(tester, find.text(message));
+            await expectFitsPhone(tester, reason: failure.name);
+          }
+          expect(find.byType(SignInScreen), findsOneWidget);
+
+          // The buttons still work at this size: the right code signs in.
+          auth.failure = null;
+          await scrollToAndType(tester, '123456');
+          await scrollToAndTap(tester, strings.auth_confirm);
+          expect(find.byType(ProfileScreen), findsOneWidget);
+        });
+      }
     }
   });
 }
