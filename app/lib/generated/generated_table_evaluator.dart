@@ -4,7 +4,9 @@ import '../core/contracts/contracts.dart';
 /// only on an answer that supports a cause, and never ends below a floor.
 ///
 /// It is given the table once, as the [Presentation] `generatedPresentation`
-/// makes, and the floor band. Nothing uses it yet: the wiring is #161.
+/// makes, and the floor band. `GeneratedTree`, in
+/// `app/lib/flow/generated_tree.dart` (#161), builds it, with the
+/// not-covered card's band as the floor.
 ///
 /// **Why the reviewed engine does not run these tables** (the review of
 /// #166, finding 1). `TableDifferentialEngine` works by ruling causes out and
