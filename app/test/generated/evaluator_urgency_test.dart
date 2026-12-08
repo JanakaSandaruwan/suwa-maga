@@ -141,6 +141,128 @@ void main() {
       );
     });
 
+    test('two rows on two answers could hold together when they give no '
+        'question two answers, and cannot when they do', () {
+      // The contract allows a row on two answers. The parser lets no such
+      // table through today: a converted table has one pair to a row, so no
+      // patient can reach this. Both rows give "breathless" the same answer,
+      // so one set of answers makes both hold, and the cause needs both.
+      final together = table(
+        causes: [cause('clot', emergency), cause('strain', care)],
+        questions: [question('breathless'), question('swollen')],
+        evidence: [
+          row('breathless', 'yes', supports: ['clot']),
+          rowWhen({'breathless': 'yes', 'swollen': 'yes'}, supports: ['clot']),
+        ],
+      );
+      // One row holds: the other is still asked about, and "no" leaves
+      // "see a doctor today".
+      expect(asked(step(together, answers: {'breathless': 'yes'})), 'swollen');
+      expect(
+        outcome(together, answers: {'breathless': 'yes', 'swollen': 'no'}).band,
+        today,
+      );
+      expect(
+        outcome(
+          together,
+          answers: {'breathless': 'yes', 'swollen': 'yes'},
+        ).band,
+        emergency,
+      );
+
+      // These two give "breathless" two answers, so they cannot hold
+      // together, and the one that holds is enough.
+      final apart = table(
+        causes: [cause('clot', emergency), cause('strain', care)],
+        questions: [question('breathless'), question('swollen')],
+        evidence: [
+          rowWhen({'breathless': 'yes', 'swollen': 'yes'}, supports: ['clot']),
+          rowWhen({'breathless': 'no', 'swollen': 'yes'}, supports: ['clot']),
+        ],
+      );
+      for (final breathless in ['yes', 'no']) {
+        expect(
+          outcome(
+            apart,
+            answers: {'breathless': breathless, 'swollen': 'yes'},
+          ).band,
+          emergency,
+          reason: 'breathless $breathless',
+        );
+        expect(
+          outcome(
+            apart,
+            answers: {'breathless': breathless, 'swollen': 'no'},
+          ).band,
+          care,
+          reason: 'breathless $breathless',
+        );
+      }
+    });
+
+    test('only an emergency-band cause gives it: two rows that hold for a '
+        'cause in a band below do not, must-not-miss or not', () {
+      // The emergency cause has no row. Each other cause, one in each band
+      // below emergency, has two rows on two questions. The "today" one is
+      // must-not-miss.
+      final below = table(
+        causes: [
+          cause('clot', emergency),
+          cause('infection', today, mustNotMiss: true),
+          cause('nerve', soon),
+          cause('strain', care),
+        ],
+        questions: [
+          question('fever'),
+          question('hot_skin'),
+          question('tingling'),
+          question('numb'),
+          question('fall'),
+          question('sore_to_press'),
+        ],
+        evidence: [
+          row('fever', 'yes', supports: ['infection']),
+          row('hot_skin', 'yes', supports: ['infection']),
+          row('tingling', 'yes', supports: ['nerve']),
+          row('numb', 'yes', supports: ['nerve']),
+          row('fall', 'yes', supports: ['strain']),
+          row('sore_to_press', 'yes', supports: ['strain']),
+        ],
+      );
+      Map<String, String> yesTo(Set<String> yes) => {
+        for (final q in below.questions)
+          q.id: yes.contains(q.id) ? 'yes' : 'no',
+      };
+      for (final (first, second, band) in [
+        ('fever', 'hot_skin', today),
+        ('tingling', 'numb', soon),
+        ('fall', 'sore_to_press', care),
+      ]) {
+        // Both rows of the cause hold: the outcome is the cause's own band.
+        expect(
+          outcome(below, answers: yesTo({first, second})).band,
+          band,
+          reason: 'yes to $first and $second',
+        );
+        // And the interview does not stop on them: with nothing else
+        // answered, a question of the table is still asked.
+        expect(
+          step(below, answers: {first: 'yes', second: 'yes'}),
+          isA<AskQuestion>(),
+          reason: 'yes to $first and $second',
+        );
+      }
+      // Every row of the table holds, two for each cause below emergency.
+      for (final floor in [today, soon, care]) {
+        final all = {for (final q in below.questions) q.id};
+        expect(
+          outcome(below, floor: floor, answers: yesTo(all)).band,
+          today,
+          reason: 'floor ${floor.json}',
+        );
+      }
+    });
+
     test('one row each for two emergency causes does not give it', () {
       final twoCauses = table(
         causes: [cause('clot', emergency), cause('bleed', emergency)],
