@@ -290,6 +290,8 @@ void main() {
       "import 'package:suwa_maga/core/contracts/content_bundle.dart';",
       "import 'package:suwa_maga/gemini/generated_table.dart';",
       "import 'package:suwa_maga/gemini/generated_table_exception.dart';",
+      "import 'package:suwa_maga/gemini/report_reading.dart';",
+      "import 'package:suwa_maga/gemini/report_values.dart';",
       "import 'package:suwa_maga/gemini/request_builder.dart';",
       "import 'package:suwa_maga/gemini/table_banned_terms.dart';",
       "import 'package:suwa_maga/gemini/table_request.dart';",

@@ -51,6 +51,30 @@
 ///
 /// It ends with 0 when every reply is accepted, 1 when one is rejected or
 /// cannot be read, and 64 when the arguments are wrong.
+///
+/// Two more commands are for the report request (#164), the one that reads
+/// test results from the framed part of a report photo:
+///
+///     dart run test/gemini/table_probe.dart check-report reply.json more.json
+///     flutter test test/gemini/report_probe.dart \
+///         --dart-define=image=/path/to/made-up-report.jpg \
+///         --dart-define=out=/path/to/request.json
+///
+/// `check-report` takes files that each hold one reply to a report request,
+/// as Gemini returned it. For each it prints one line: the file, then
+/// `accepted` or `rejected`, then what the app's own parser and conversion
+/// make of it. For every test in the reply that is the number and unit as
+/// Gemini read them and the standard number and unit the app would use, or
+/// `refused` and why; a rejected reply has the fault first. It ends like
+/// `check`: 0, 1 or 64. `accepted` means what it means in the app: the
+/// reader would return these values.
+///
+/// `report` cannot run here. A report request is built from the app's crop
+/// type and nothing else, the crop function is the only thing that makes
+/// one, and it draws with the Flutter engine, which `dart run` does not
+/// have. So the command is the second line above: `report_probe.dart`, run
+/// by `flutter test`, which has the engine. Given an image, `report` here
+/// prints that line for it and ends with 69.
 library;
 
 import 'dart:convert';
@@ -60,6 +84,8 @@ import 'package:suwa_maga/core/contracts/common.dart';
 import 'package:suwa_maga/core/contracts/content_bundle.dart';
 import 'package:suwa_maga/gemini/generated_table.dart';
 import 'package:suwa_maga/gemini/generated_table_exception.dart';
+import 'package:suwa_maga/gemini/report_reading.dart';
+import 'package:suwa_maga/gemini/report_values.dart';
 import 'package:suwa_maga/gemini/request_builder.dart';
 import 'package:suwa_maga/gemini/table_banned_terms.dart';
 import 'package:suwa_maga/gemini/table_request.dart';
@@ -80,12 +106,30 @@ Usage, from app/:
   dart run test/gemini/table_probe.dart schema
   dart run test/gemini/table_probe.dart request <en|si|ta> [--age-band=<band>] [--sex=<sex>] <the patient's words>...
   dart run test/gemini/table_probe.dart check <en|si|ta> [--banned=<lists>] [--banned-on-card=<lists>] <reply.json>...
+  dart run test/gemini/table_probe.dart check-report <reply.json>...
+  ${reportCommandFor('<image.jpg>')} [--dart-define=out=<request.json>]
 
 request prints the whole request the app would send for that patient, and
 sends nothing. Its two options stand before the patient's words.
 <band> is one of ${AgeBand.values.map((b) => b.json).join(', ')}; ${defaultAgeBand.json} when not given.
 <sex> is one of ${Sex.values.map((s) => s.json).join(', ')}; ${defaultSex.json} when not given.
-<lists> names lists of content/banned-terms.yaml, with commas between them.''';
+<lists> names lists of content/banned-terms.yaml, with commas between them.
+check-report prints what the app makes of each saved reply to a report
+request: the standard values, or the fault.
+The last line is the report command: it prints the report request the app
+would send for that image, and sends nothing. It is run by flutter test, not
+dart run, because the app's crop function needs the Flutter engine. Use a
+made-up image only.''';
+
+/// The `report` command for [image], as it has to be typed from `app/`:
+/// `report_probe.dart` has it. With [out], the request goes to that file.
+String reportCommandFor(String image, {String? out}) =>
+    'flutter test test/gemini/report_probe.dart --dart-define=image=$image'
+    '${out == null ? '' : ' --dart-define=out=$out'}';
+
+/// The builder the app uses, over a bundle with nothing in it: neither a
+/// table request nor a report request reads anything from the bundle.
+RequestBuilder requestBuilder() => RequestBuilder(_noContent);
 
 /// A bundle with nothing in it. A table request reads nothing from the
 /// bundle; the builder only needs one to exist.
@@ -109,7 +153,7 @@ GeminiRequest tableRequest({
   AgeBand ageBand = AgeBand.age18To64,
   Sex sex = Sex.female,
   String problem = 'leg pain',
-}) => RequestBuilder(_noContent).buildTable(
+}) => requestBuilder().buildTable(
   TableRequest(
     problem: problem,
     language: language,
@@ -217,10 +261,77 @@ int run(
         err: err,
         bannedPath: bannedPath,
       );
+    case ['check-report', ...final files]
+        when files.isNotEmpty && !files.any((file) => file.startsWith('--')):
+      return _checkReport(files, out: out);
+    case ['report', final image] when !image.startsWith('--'):
+      final path = File(image).absolute.path;
+      err.writeln(
+        'report makes the crop with the app\'s own crop function, which '
+        'needs the Flutter engine, and dart run has none. From app/, run:\n'
+        '  ${reportCommandFor(path, out: '$path.request.json')}',
+      );
+      return 69;
     default:
       err.writeln(usage);
       return 64;
   }
+}
+
+/// What the app makes of [raw], one reply to a report request: `accepted` or
+/// `rejected`, then for a rejected reply the fault, then what was read, with
+/// tabs between. The second value is whether it was accepted, which is
+/// whether the app's reader would return values for it.
+///
+/// What was read is one entry for each test in the reply: the number and
+/// unit as Gemini gave them, then `=` and the standard number and unit, or
+/// `refused` and why; and the NS1 result last. A reply the parser rejects
+/// has the parser's message there instead, which never quotes the reply.
+(String, bool) reportVerdict(String raw) {
+  final ReportReading reading;
+  try {
+    reading = parseReportReading(raw);
+  } on ReportReadingException catch (e) {
+    return ('rejected\t${e.fault.name}\t${e.message}', false);
+  }
+  final values = reading.standard();
+  final read = [
+    for (final MapEntry(key: test, value: asRead)
+        in reading.measurements.entries)
+      '${test.json} ${asRead.value} ${asRead.unit.symbol} '
+          '${switch (values.of(test)) {
+            final value? => '= ${value.written} ${value.unit.symbol}',
+            null => 'refused ${values.refused[test]!.name}',
+          }}',
+    '${DengueNs1.test} ${reading.ns1?.json ?? DengueNs1.absent}',
+  ].join('; ');
+  try {
+    // The app's own verdict, not one worked out again here.
+    reportValuesOf(raw);
+  } on ReportReadingException catch (e) {
+    return ('rejected\t${e.fault.name}\t$read', false);
+  }
+  return ('accepted\t$read', true);
+}
+
+/// `check-report`: one line on [out] for each file, as [reportVerdict] gives
+/// it. Returns 0 when every reply is accepted, and 1 otherwise.
+int _checkReport(List<String> files, {required StringSink out}) {
+  var allAccepted = true;
+  for (final file in files) {
+    final String raw;
+    try {
+      raw = File(file).readAsStringSync();
+    } on FileSystemException {
+      out.writeln('$file\tnot read');
+      allAccepted = false;
+      continue;
+    }
+    final (line, accepted) = reportVerdict(raw);
+    out.writeln('$file\t$line');
+    allAccepted = allAccepted && accepted;
+  }
+  return allAccepted ? 0 : 1;
 }
 
 /// `request`: on [out] the body of the call for one patient, as the builder
