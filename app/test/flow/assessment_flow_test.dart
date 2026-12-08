@@ -881,9 +881,16 @@ void main() {
       // builder or the prompt. It is handed its generator and never makes
       // one. Only the allowed import itself is taken out of its line: what
       // else the line holds, such as a second import, is still checked.
+      //
+      // #163: two more, for a test report. The report reader's interface is
+      // declared in gemini_report_reader.dart, and the values it gives back,
+      // which a table request carries, in report_values.dart. The flow is
+      // handed its reader and never makes one, and builds no report request:
+      // it passes the crop to the reader.
       final tableTypes = RegExp(
         r"^import '\.\./gemini/(gemini_table_generator|generated_presentation|"
-        r"generated_table|table_request)\.dart'",
+        r"generated_table|table_request|gemini_report_reader|report_values)"
+        r"\.dart'",
       );
       for (final file in Directory('lib/flow').listSync().whereType<File>()) {
         final imports = file
@@ -902,6 +909,11 @@ void main() {
         expect(
           file.readAsStringSync(),
           isNot(contains('GeminiTableGenerator')),
+          reason: file.path,
+        );
+        expect(
+          file.readAsStringSync(),
+          isNot(contains('GeminiReportReader')),
           reason: file.path,
         );
       }

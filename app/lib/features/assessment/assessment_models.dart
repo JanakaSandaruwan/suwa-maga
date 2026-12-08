@@ -15,6 +15,7 @@ library;
 import 'package:flutter/widgets.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../report/report_step.dart';
 
 /// A reviewed message the flow can show above a screen's inputs. An enum, so
 /// no model text can reach the screen this way.
@@ -83,7 +84,8 @@ class QuestionModel {
     this.busy = false,
     this.notice,
     this.aiWritten = false,
-  }) : preparing = false;
+  }) : preparing = false,
+       report = null;
 
   /// The waiting screen: Gemini is writing questions, for a problem no
   /// reviewed table covers (#161) or after the danger check of the reviewed
@@ -101,7 +103,26 @@ class QuestionModel {
        busy = false,
        notice = null,
        aiWritten = false,
-       preparing = true;
+       preparing = true,
+       report = null;
+
+  /// A screen of the test report (#163): the report question, the wait
+  /// while a photo is read, or the values for the patient to confirm. Not a
+  /// question from any table: there is nothing here to answer but [report]'s
+  /// own choices, and [report] carries Back.
+  const QuestionModel.report(ReportStep this.report)
+    : question = null,
+      number = 0,
+      onAnswer = _noAnswer,
+      onNotSure = _noQuestion,
+      onTyped = _noText,
+      onWarningSign = _noSign,
+      onSpoken = null,
+      onBack = null,
+      busy = false,
+      notice = null,
+      aiWritten = false,
+      preparing = false;
 
   static void _noAnswer(BuildContext _, String _, String _) {}
   static void _noQuestion(BuildContext _, String _) {}
@@ -111,6 +132,10 @@ class QuestionModel {
   /// True on the waiting screen and nowhere else: see
   /// [QuestionModel.preparing].
   final bool preparing;
+
+  /// The screen of the test report to show (#163), and null on every other
+  /// screen: see [QuestionModel.report].
+  final ReportStep? report;
 
   /// True when Gemini wrote [question] and its answers (#161). The screen
   /// says that AI wrote the question and no doctor has checked it, and offers

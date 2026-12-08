@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
@@ -9,14 +11,19 @@ import 'engine/card/content_card_builder.dart';
 import 'engine/differential/table_differential_engine.dart';
 import 'engine/redflags/content_red_flag_matcher.dart';
 import 'features/assessment/assessment_scope.dart';
+import 'features/report/report_photo_source.dart';
 import 'flow/assessment_flow.dart';
 import 'flow/danger_check.dart';
 import 'gemini/firebase_gemini_transport.dart';
+import 'gemini/gemini_report_reader.dart';
 import 'gemini/gemini_table_generator.dart';
 import 'gemini/generated_table.dart';
 import 'gemini/generated_table_exception.dart';
+import 'gemini/report_reading.dart';
+import 'gemini/report_values.dart';
 import 'gemini/table_banned_terms.dart';
 import 'gemini/table_request.dart';
+import 'report/report_crop.dart';
 import 'storage/stores.dart';
 
 /// The switch for the Gemini-written tree (#161, #176), read here and nowhere
@@ -28,7 +35,9 @@ import 'storage/stores.dart';
 /// possible causes that Gemini writes on the spot and no doctor has checked:
 /// a problem with no table after every reviewed screening question (see
 /// [tableGeneratorFor]), fever and cough after their own table's danger
-/// check (see [dangerCheckFor]).
+/// check (see [dangerCheckFor]). On, the patient is also asked for a recent
+/// test report before those questions, and can photograph it or type its
+/// values (#163, see [reportReaderFor]).
 const aiTree = bool.fromEnvironment('AI_TREE');
 
 Future<void> main() async {
@@ -37,6 +46,13 @@ Future<void> main() async {
   final app = await SuwaMagaApp.load(languageStore: createLanguageStore());
   final flow = await loadAssessmentFlow();
   runApp(flow == null ? app : AssessmentScope(driver: flow, child: app));
+  // #163: a report photo is on the phone only as the file the camera plugin
+  // writes, which the photo screen deletes as soon as it is read. If the
+  // phone closed the app while the camera was open, that file is still
+  // there: it goes now, at the next start, and not only when the photo
+  // screen is next opened (X3). Never throws. Only with the switch on: with
+  // it off no photo is ever taken, and nothing at launch changes.
+  if (aiTree) unawaited(ReportPhotoSource().deleteStale());
 }
 
 /// The assessment over the content bundle shipped inside the app, so the
@@ -71,6 +87,7 @@ Future<AssessmentFlow?> loadAssessmentFlow({AssetBundle? assets}) async {
     profiles: createProfileStore(),
     tables: tables,
     dangerCheck: dangerCheckFor(content, tables),
+    reports: reportReaderFor(content, tables),
     // Voice stays off until a person decides L8 (#12): whether Gemini
     // handles spoken Sinhala well enough. The microphone permission is
     // declared on both platforms (T52, PR #118), so voice no longer waits
@@ -160,6 +177,31 @@ DifferentialEngine? dangerCheckFor(
     ? null
     : TableDifferentialEngine(dangerCheckContent(content));
 
+/// The app's one reader of report photos (#163), or null, which leaves
+/// every check without a report question. Null exactly when [tables] is, so
+/// with the switch off: a report's values go into the request for a
+/// Gemini-written tree and nowhere else, and with no generator there is no
+/// such request to put them in.
+///
+/// Whether Firebase has started is asked at each read, as for a table
+/// ([ReadsWhenFirebaseStarted]). The transport touches Firebase only when it
+/// sends.
+///
+/// [started] is for tests; the app does not pass it.
+ReportReader? reportReaderFor(
+  ContentBundle content,
+  TableGenerator? tables, {
+  bool Function() started = firebaseStarted,
+}) => tables == null
+    ? null
+    : ReadsWhenFirebaseStarted(
+        GeminiReportReader(
+          content: content,
+          transport: FirebaseGeminiTransport(),
+        ),
+        started: started,
+      );
+
 TableBannedTerms _terms(List<BannedTermList> lists) => TableBannedTerms(
   terms: [for (final list in lists) ...list.terms],
   patterns: [for (final list in lists) ...list.patterns],
@@ -190,5 +232,32 @@ class WhenFirebaseStarted implements TableGenerator {
       );
     }
     return _tables.generate(request);
+  }
+}
+
+/// A report reader that asks whether Firebase has started each time a photo
+/// is to be read (#163), and passes the crop on only when it has.
+///
+/// While [started] says no, [read] fails at once with
+/// [ReportReadingFault.callFailed], without reaching the reader, the
+/// transport or the Firebase SDK, and the crop goes nowhere: to the flow a
+/// failure like any other, and the patient types the values or goes on
+/// without them.
+class ReadsWhenFirebaseStarted implements ReportReader {
+  /// Callers name the private parameter without the underscore: `started:`.
+  const ReadsWhenFirebaseStarted(this._reader, {required this._started});
+
+  final ReportReader _reader;
+  final bool Function() _started;
+
+  @override
+  Future<ReportValues> read(ReportCrop crop) async {
+    if (!_started()) {
+      throw const ReportReadingException(
+        ReportReadingFault.callFailed,
+        'Firebase has not started',
+      );
+    }
+    return _reader.read(crop);
   }
 }
