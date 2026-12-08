@@ -698,6 +698,20 @@ void main() {
       expect(pixels.at(10, 10), near(cellColour(0, 1)));
     });
 
+    // From the review of PR #170 (finding 9): in Sinhala and Tamil this
+    // button said "Take another photo". It takes none: it goes back to the
+    // step where the patient takes one or chooses one.
+    for (final language in [AppLanguage.si, AppLanguage.ta]) {
+      test('"Use another photo" does not say "take" in ${language.code}', () {
+        final strings = lookupAppLocalizations(Locale(language.code));
+        // Both languages put the verb last.
+        final take = strings.report_take_photo.split(' ').last;
+
+        expect(strings.report_another_photo.split(' '), isNot(contains(take)));
+        expect(strings.report_another_photo, isNot(strings.report_take_photo));
+      });
+    }
+
     testWidgets('"Use another photo" lets go of this one and starts the '
         'frame afresh on the next', (tester) async {
       final picker = FakePhotoPicker(storage, photo: photo());
