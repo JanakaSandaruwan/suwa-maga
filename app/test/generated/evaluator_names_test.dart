@@ -252,6 +252,34 @@ void main() {
       expect(names(lone, {'fall'}), ['strain', 'clot', 'bleed']);
     });
 
+    test('the fallback gives two names when exactly two causes are '
+        'possible', () {
+      // Two names is the least the line may show (D9): "none when fewer than
+      // two are possible", so two are enough. The strain is supported. The
+      // clot is the only other cause, in the emergency band and supported by
+      // no answer, so by the rule of #188 it may not stand beside the strain
+      // and that list has one name. The fallback gives the names of before
+      // #188: both possible causes by rank, the supported one first though
+      // the table lists it second.
+      final pair = table(
+        causes: [cause('clot', emergency), cause('strain', care)],
+        questions: [
+          question('fall'),
+          question('breathless'),
+          question('swollen'),
+        ],
+        evidence: [
+          row('fall', 'yes', supports: ['strain']),
+          row('breathless', 'yes', supports: ['clot']),
+          row('swollen', 'yes', supports: ['clot']),
+        ],
+      );
+      expect(names(pair, {'fall'}), ['strain', 'clot']);
+      // With nothing supported the fallback does not run: the strain alone
+      // is one name, so none.
+      expect(names(pair, {}), isEmpty);
+    });
+
     test('the fallback gives none when the supported cause is the only one '
         'possible', () {
       final alone = table(
