@@ -365,7 +365,7 @@ The line is on none of the 89,550 outcome cards in the emergency band, the 8 not
 
 ## What the model sees
 
-The "Sent" column is the extraction request, the only request the app makes with the `AI_TREE` switch off. The "Never sent" column holds for every request, switch on or off. What the tree request and the report request carry is under [Behind the `AI_TREE` switch](#behind-the-ai_tree-switch).
+The "Sent" column is the extraction request, the only request the app makes with the `AI_TREE` switch off. The app puts nothing from the "Never sent" column into any request, switch on or off. Two things in a request are the patient's own, and the app cannot vouch for what is in them: the words typed for an answer or for the problem, and, behind the switch, the crop of a report photo, which can carry a name the patient leaves inside the frame. What the tree request and the report request carry is under [Behind the `AI_TREE` switch](#behind-the-ai_tree-switch).
 
 | Sent | Never sent |
 | --- | --- |
@@ -454,11 +454,11 @@ A second path through an assessment, built on 8 and 9 Dec 2026 (PRs #166, #170, 
 
 **What is not known, said first:**
 
-- The switch is off by default, and nobody has run a build with it on, on a phone or an emulator. The coordinating agent session tried the path in a browser on 9 Dec 2026, with a saved reply behind a local stand-in and no call to Gemini. The app's own route to Gemini for a tree, through Firebase AI Logic, has never been used.
+- The switch is off by default, and nobody has run a build with it on, on a phone, an emulator or a simulator. PRs #179 and #186 each record an iPhone simulator build with it on, which was not launched, and there is no record of an Android build. The coordinating agent session tried the path twice in a browser on 9 Dec 2026, each time with a saved reply behind a local stand-in and no call to Gemini: PR #179's branch at `a1f982d` ([#180](https://github.com/JanakaSandaruwan/suwa-maga/issues/180)), then `main` at `5ac2d76` ([#188](https://github.com/JanakaSandaruwan/suwa-maga/issues/188)). The app's own route to Gemini for a tree, through Firebase AI Logic, has never been used.
 - No table from the prompt on `main` has been measured, in any language. The one measurement (8 Dec 2026, [#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161)) used an earlier prompt; it is at the end of this section.
 - The report prompt and schema on `main` have never been sent. How well Gemini reads a phone photo of a Sri Lankan report, printed or handwritten, is unknown.
 - No clinician has read either hard-coded table (both say `Not clinically reviewed: M1 prototype`), the prompts, or any word Gemini wrote. Nobody reads a table before the patient does. The Sinhala and Tamil app strings are agent drafts ([#50](https://github.com/JanakaSandaruwan/suwa-maga/issues/50)), and nobody who reads Sinhala or Tamil has read a Gemini reply.
-- No test covers the path ([#175](https://github.com/JanakaSandaruwan/suwa-maga/issues/175)). It was built without new tests on Janaka's words of 8 Dec 2026: "Build the app first no need to have test added. we can add later".
+- Tests cover part of the path and not the rest: nothing tests the evaluator, the danger check, the flow with a tree, the card and screens of a tree, or the report request ([#175](https://github.com/JanakaSandaruwan/suwa-maga/issues/175)). [What tests cover on this path](#what-tests-cover-on-this-path) has both lists. Those parts were built without new tests on Janaka's words of 8 Dec 2026: "Build the app first no need to have test added. we can add later".
 - The banned-terms lists were written for fever and cough card text and are thin for anything else, most of all in Sinhala and Tamil ([#183](https://github.com/JanakaSandaruwan/suwa-maga/issues/183)).
 
 ### The switch
@@ -470,14 +470,14 @@ A second path through an assessment, built on 8 and 9 Dec 2026 (PRs #166, #170, 
 | | Switch off | Switch on |
 | --- | --- | --- |
 | Fever or cough | The hard-coded table: its questions, the check screen, its card | Red flags, then the hard-coded danger check. If that finds an emergency: the hard-coded questions, check screen and emergency card, as with the switch off. If not: Gemini writes a table, the patient answers its questions, and the card comes from that table |
-| Any other problem, typed on the open prompt | The not-covered card (C10) | Red flags, then Gemini writes a table. The patient answers all ten hard-coded screening questions, then Gemini's, and the card comes from that table |
+| Any other problem, typed on the open prompt | The not-covered card (C10) | Red flags, then Gemini writes a table. The patient answers the ten hard-coded screening questions, apart from any their opening words already answered, then Gemini's, and the card comes from that table |
 | A red flag in the patient's words or in an answer to a hard-coded question | The emergency card | The same card, in the same words |
 | The Gemini call fails | Typed answers only: the patient taps instead | Fever or cough: the check goes on from the hard-coded table. Any other problem: the not-covered card |
 
 **A fever or cough check, step by step** (`app/lib/flow/assessment_flow.dart`, `danger_check.dart`, `generated_tree.dart`):
 
 1. The red-flag matcher runs on the patient's words before any call (E3) and on every answer to a hard-coded question.
-2. The danger check is the hard-coded table with one thing left to find out: emergency or not. The same engine walks a copy of the table in which every cause outside the emergency band has one band and one service, and no row rules such a cause out. So it asks the table's screening questions, then only the questions that can rule out an emergency cause. Nothing under `app/lib/engine/` changed. On a path with no danger sign, PR #186 counts 8 hard-coded questions for a cough (10 for a child under five) and 11 to 13 for a fever.
+2. The danger check is the hard-coded table with one thing left to find out: emergency or not. The same engine walks a copy of the table in which every cause outside the emergency band has one band and one service, and no row rules such a cause out. So it asks the table's screening questions, then only the questions that can rule out an emergency cause. Nothing under `app/lib/engine/differential/` or `app/lib/engine/redflags/` changed for this path. The card builder in `app/lib/engine/card/` did (PRs #179 and #186: `content_card_builder.dart`, and the new `reviewed_table_signs.dart`). On a path with no danger sign, PR #186 counts 8 hard-coded questions for a cough (10 for a child under five) and 11 to 13 for a fever.
 3. If the danger check ends in the emergency band, the hard-coded engine takes over on the whole table and Gemini is not asked. PR #186 records a walk over every button path of both tables (14,620 endings for cough, 63,224 for fever): the danger check gave an emergency exactly when the hard-coded interview does. The coder and the reviewer each ran it. It was a scratch run, is not committed, and is not a test.
 4. Otherwise the app asks Gemini for a table and shows a waiting screen: "AI is writing these questions now, so no doctor has checked them. This can take up to half a minute.", with "Stop and go back" and the 1990 button.
 5. When a reply passes the safety check, the patient answers Gemini's questions. They take taps only: no typing and no voice, so no request ever carries Gemini's words back.
@@ -486,7 +486,7 @@ A second path through an assessment, built on 8 and 9 Dec 2026 (PRs #166, #170, 
 
 If the request in step 4 fails in any way, or the patient leaves the waiting screen, the rest of that check is the hard-coded table's, from the answers already given. No error is shown.
 
-**A problem with no table.** The path starts only where the reading of the open prompt came back and named neither fever nor cough. When that reading itself fails (no network, or Firebase not started), no table is asked for and the not-covered card follows, as with the switch off. Otherwise the app asks for a table from the words typed on the open prompt and shows the same waiting screen. The patient then answers every `ask_first` question of both hard-coded tables, each once: `breathing_hard`, `chest_pain`, `drowsy_confused`, `stiff_neck`, `fits`, `vomits_or_cannot_drink`, `cold_or_faint`, `bleeding`, `stomach_pain_severe`, `urine_last`. Then Gemini's questions. Any failure gives the not-covered card.
+**A problem with no table.** The path starts only where the reading of the open prompt came back and named neither fever nor cough. When that reading itself fails (no network, or Firebase not started), no table is asked for and the not-covered card follows, as with the switch off. Otherwise the app asks for a table from the words typed on the open prompt and shows the same waiting screen. The patient then answers every `ask_first` question of both hard-coded tables, each once: `breathing_hard`, `chest_pain`, `drowsy_confused`, `stiff_neck`, `fits`, `vomits_or_cannot_drink`, `cold_or_faint`, `bleeding`, `stomach_pain_severe`, `urine_last`. One that the reading of their opening words already answered is kept and not asked again. Then Gemini's questions. Any failure gives the not-covered card.
 
 ### The three requests
 
@@ -502,7 +502,7 @@ One class, `RequestBuilder`, still assembles every request, and a `GeminiRequest
 - **`known`** is sent for fever and cough: each hard-coded question that has an answer, with the answer chosen, as the content's own text in the patient's language. "I am not sure" is left out. A `KnownAnswer` can be made only from a content question and one of its own answers. One thing to know: an answer that a reading of the patient's words filled in goes into `known` before the patient has seen it on the check screen.
 - **`test_values`** would hold each test, its number in the standard unit and the unit, and the NS1 result. Nothing on `main` fills it.
 - **The prompts and schemas** of the tree and report requests are Dart constants in `app/lib/gemini/` (`table_prompt.dart`, `table_schema.dart`, `report_prompt.dart`, `report_schema.dart`), not in `content/model/`. The tree prompt asks for 4 to 8 causes and 5 to 8 questions, names no disease, and tells Gemini the two-answer rule below. Its words are an agent's. It still tells Gemini the app has no table for the problem, for a fever or cough as well.
-- **Models.** Extraction and the report request use the model Janaka chose ([#136](https://github.com/JanakaSandaruwan/suwa-maga/issues/136)). The tree request's model and level are the orchestrating agent session's choice ([#174](https://github.com/JanakaSandaruwan/suwa-maga/issues/174)), made on the measurement at the end of this section; `gemini-3.8-flash` refused `MINIMAL` with HTTP 400. They are two constants in `gemini_model.dart`.
+- **Models.** Extraction and the report request use the model Janaka chose ([#136](https://github.com/JanakaSandaruwan/suwa-maga/issues/136)). His choice was of the model and its location; `MINIMAL` is that model's default thinking level and its lowest, not something he chose. The tree request's model and level are the orchestrating agent session's choice ([#174](https://github.com/JanakaSandaruwan/suwa-maga/issues/174)), made on the measurement at the end of this section; `gemini-3.8-flash` refused `MINIMAL` with HTTP 400. They are two constants in `gemini_model.dart`.
 
 ### The safety check on a reply
 
@@ -510,21 +510,23 @@ One class, `RequestBuilder`, still assembles every request, and a `GeminiRequest
 
 - the shape, and that `covered` is true;
 - the size: 2 to 8 causes, 1 to 8 questions, 2 to 4 answers a question, 1 to 4 warning signs a cause, 1 to 32 evidence rows;
-- the ids: unique, each reference resolves, no row both supports and rules out one cause; every generated id starts with `_gen_`, so it can never be taken for a hard-coded one;
+- the ids: unique, each reference resolves, no row both supports and rules out one cause;
 - every text: one line, within a length limit (a question 200 characters, a warning sign 120, a cause's name 80, a short label 50), no link, no markup, no number with a dose unit, no more than six digits in a row, and in the patient's script (in Sinhala or Tamil, Latin letters only as an abbreviation of two to five capitals);
 - the banned terms (D3): the `conclusions`, `medicines`, `doses` and `diet_and_fluids` lists over every text, Gemini's question text and answer labels included; the `conditions` list over the warning signs only. A cause's name may name a condition, since it shows only in the possible-causes line.
 
 Three of the text rules may reject honest text and are to be judged on measured replies ([#173](https://github.com/JanakaSandaruwan/suwa-maga/issues/173)). The check is of shape, script and wording. It cannot tell whether a question is the right one to ask or a cause is banded rightly.
 
+An accepted table is then converted into the app's own table type (`generatedPresentation`, `app/lib/gemini/generated_presentation.dart`). The conversion, not the check, puts `_gen_` in front of every cause, question and answer id, so one can never be taken for a hard-coded id: the bundler accepts no id that starts with `_`. It also gives the table a `reviewed_by` that claims no review: "Not reviewed: written by Gemini for one patient and checked only by code. No clinician and no translator has read it."
+
 ### The evaluator
 
 `GeneratedTableEvaluator` (`app/lib/generated/`) runs an accepted table. It is plain Dart with no clock, randomness or network: one table and one set of answers always give the same steps and outcome.
 
-- It asks the hard-coded screening questions passed to it first, then Gemini's questions in the table's order. There is no question cap; the safety check's limit of eight is what ends an interview.
+- It asks the hard-coded screening questions passed to it first, each one that has no answer yet, then Gemini's questions in the table's order. There is no question cap; the safety check's limit of eight is what ends an interview.
 - An answer whose evidence row lists a cause in `supports` counts once for that cause. No answer rules out an emergency-band or must-not-miss cause. "I am not sure" supports nothing.
 - **The emergency outcome needs two answers.** An emergency-band cause gives it when two of its supporting rows hold, or when one holds and the table has only one question about that cause. One such row, where the table has two questions about the cause, gives "see a doctor today" (PR #182). The first browser try-out showed why: with every answer "No", a row that supported a blood clot on "no injury" alone gave the emergency card.
 - The band is never below the floor it is given, which is "see a doctor today" on both paths.
-- The possible causes are the first three by number of supporting answers, then band, then table order; none when fewer than two causes are still possible, or when no answer supports any. So a patient who answers "No" to everything sees no possible-causes line. [#188](https://github.com/JanakaSandaruwan/suwa-maga/issues/188) (T82) is changing this rule and is not merged as this is written.
+- The possible causes are the first three by number of supporting answers, then band, then table order; none when fewer than two causes are still possible, or when no answer supports any. So a patient who answers "No" to everything sees no possible-causes line with most tables: those in which no "No" supports a cause. In the first try-out's table one did. [#188](https://github.com/JanakaSandaruwan/suwa-maga/issues/188) (T82) is changing this rule and is not merged as this is written.
 
 What it cannot do, from PRs #177 and #182:
 
@@ -579,16 +581,48 @@ Janaka asked for it: "Asks for reports as well. use them for diagnosis if any" (
 - **The 1990 button is hidden while the phone's camera or photo chooser is open** (E1): they cover the app. The screen's first step says so: "While the camera or your photos are open, the 1990 button is hidden. To call 1990, close them first." He accepted this for the demo too (requirements, the E1 note).
 - **What [#163](https://github.com/JanakaSandaruwan/suwa-maga/issues/163) (T73) adds when it merges,** behind the same switch: one question in the app's own words, whether the patient has a recent test report, after the danger check for fever and cough and after the screening questions for another problem; the photo screen and the reader, with a waiting screen; each value shown as read beside the standard value, for the patient to confirm, correct or remove before anything uses it (C7), which is the only guard against a wrong unit; typed values as the other way in; the values sent as `test_values`. A report can narrow the possible causes and never lowers the urgency. Every failure goes on without the report. Not planned there: a fixed rule that raises the urgency on a dangerous value, so a very low platelet count is only context for Gemini's table.
 
+### What tests cover on this path
+
+Checked against `app/test/` on `main` at `5ac2d76`. Each of these tests uses a stand-in for Gemini or a recorded reply. None calls it.
+
+Covered, by tests that came with PRs #166, #170, #178, #181 and #185:
+
+- **The safety check on a reply:** `generated_table_test.dart`, `table_script_test.dart` and `table_banned_terms_test.dart`, in `app/test/gemini/`.
+- **The conversion:** `generated_presentation_test.dart`. Beside it, `generated_table_engine_test.dart` walks a converted table with the hard-coded differential engine, which is not the evaluator this path uses.
+- **The tree request and the generator:** `table_request_test.dart` (the request, the schema, and that the prompt states the parser's limits), `gemini_table_generator_test.dart` (one call, the time limit, each failure, and the second call after a rejected reply, all over a stand-in transport) and `privacy_test.dart` (a tree request that holds the problem, language, age band and sex, and its headers).
+- **The probe script** kept beside those tests (`table_probe_test.dart`), with two recorded replies for leg pain: an English one the check accepts and a Sinhala one it rejects.
+- **The report photo's phone half:** `app/test/report/` and `app/test/features/report/`: the frame, the crop, the steps of the screen, the photo's file and the platform settings.
+- **One rule about imports** (`app/test/flow/assessment_flow_test.dart`): a file in `app/lib/flow/` may import four files of `app/lib/gemini/` and no other, and never names `GeminiTableGenerator`.
+
+Covered by no test ([#175](https://github.com/JanakaSandaruwan/suwa-maga/issues/175)):
+
+- **The evaluator** (`app/lib/generated/`). There is no `app/test/generated/`.
+- **The switch, the danger check and the flow with a tree:** `main.dart` with the switch on, `danger_check.dart`, `generated_tree.dart`, and every step of `assessment_flow.dart` that asks for a tree, waits, falls back or asks again. Nor the banned-terms lists on their way into `content.json` and out of it (PR #179).
+- **The card and the screens of a tree:** what PRs #179 and #186 changed in `app/lib/engine/card/`, the waiting screen, and the notices on a question, the check screen, the card and the summary for the doctor.
+- **`known` and `test_values`** in a tree request.
+- **The report request and its reader:** `buildReport`, `gemini_report_reader.dart`, the parser of the reply and the unit conversion.
+
+So a change to the first list has tests to keep in step, and a change to the second has none: a reviewer reads that code. The second list was built without new tests on Janaka's words of 8 Dec 2026, quoted at the top of this section.
+
 ### What has been measured
 
 - **The tree request, once, with an earlier prompt** (the coordinating session's calls of 8 Dec 2026, on [#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161); five problems, one made-up patient). On `gemini-3.5-flash-lite` at `MINIMAL` the safety check accepted 15 of 15 English replies, 4 of 15 Sinhala and 12 of 15 Tamil. On `gemini-3.8-flash` at `LOW` it accepted 9 of 9 Sinhala replies; a tenth call was refused for quota. A tree took about 12 seconds, 35.6 at most. "Accepted" means the right script and shape, no more: nobody who reads Sinhala or Tamil has read the replies, and the trees were small.
 - **Since then the prompt has changed twice** (PRs #178 and #185), two lines were added to it for `known` and `test_values` (PR #181), and the request's model and level changed. Nothing has been sent with the prompt on `main`: not in English, Sinhala or Tamil, not a second try, not a `known` or `test_values` line, not a bare label as the problem.
 - **Report reading:** two made-up reports were read, eight values as written, with another prompt and a free-text unit ([#164](https://github.com/JanakaSandaruwan/suwa-maga/issues/164)). The prompt and fixed-unit schema on `main` have not been sent.
-- **By agents, without Gemini:** the scratch walks named above, and the app's existing tests, which still pass and run no Gemini-written table.
+- **By agents, without Gemini:** the scratch walks named above, the two browser try-outs, and the app's tests, which still pass. What those tests cover on this path is the list above.
 
 ### Whose decisions
 
-Janaka asked for a Gemini-written tree, for possible causes in the output and for reports, and accepted three things in words. Everything else here is an agent session's decision: the switch and its default, the danger check first, the fall-back, the two-answer rule, the floor, the ten screening questions, the tree request's model, every limit and rule of the safety check and the evaluator, and the prompts' words. His words, where each is recorded, and the full list are in [requirements-and-ux.md](requirements-and-ux.md), the notes on the `AI_TREE` switch. He can overrule each, and none has been put to him.
+Janaka asked for a Gemini-written tree, for possible causes in the output and for reports, and accepted three things in words. That the tree takes any health problem, and that fever and cough run from one too, is the orchestrating agent session's reading of his words ([#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161)). Everything else here is an agent session's decision: the switch and its default, the danger check first, the fall-back, the two-answer rule, the floor, the ten screening questions, the tree request's model, every limit and rule of the safety check and the evaluator, and the prompts' words. He has said yes to none of these and can overrule each.
+
+What the record says he was told, item by item, in its own words:
+
+- **The switch's default** (off in the submitted app): "He said nothing, after being told the default applies unless he says otherwise" ([#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161)).
+- **The floor:** "He was told and did not object" ([#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161)).
+- **The model for the tree request, and fever and cough running from a Gemini-written tree:** "He has not answered on those" ([#163](https://github.com/JanakaSandaruwan/suwa-maga/issues/163)).
+- **The rest** (the danger check first, the fall-back, the two-answer rule, the ten screening questions, the rules of the safety check and the evaluator, the prompts' words): no record shows it was put to him.
+
+His words, where each is recorded, and the full list are in [requirements-and-ux.md](requirements-and-ux.md), the notes on the `AI_TREE` switch.
 
 ## Deployment
 
@@ -699,7 +733,7 @@ design/     UI design
 | Sinhala and Tamil render correctly | Bundled Noto fonts, checked on a real Android phone and a real iPhone |
 | Repo opens logged out | Make the repo public before submitting |
 
-Every check in this table is of the app with the `AI_TREE` switch off. Behind the switch, "Model returns ids only" and "the names come only from the content" do not hold, the same answers do not always give the same card, and no test or scenario runs a Gemini-written table ([#175](https://github.com/JanakaSandaruwan/suwa-maga/issues/175)). The unit test on the request builder checks a tree request that holds the problem, language, age band and sex. It has no case for `known`, for `test_values` or for a report request, which were built without new tests (PR #181; #175).
+Every check in this table is of the app with the `AI_TREE` switch off. Behind the switch, "Model returns ids only" and "the names come only from the content" do not hold, and the same answers do not always give the same card. No scenario runs a Gemini-written table. Tests cover the safety check on a reply, the conversion and the tree request, and nothing tests the evaluator, the flow with a tree, the card of a tree or the report request ([#175](https://github.com/JanakaSandaruwan/suwa-maga/issues/175); [What tests cover on this path](#what-tests-cover-on-this-path)). The tests of the tree request check one that holds the problem, language, age band and sex. They have no case for `known`, for `test_values` or for a report request, which were built without new tests (PR #181; #175).
 
 ## Build tooling and bonus points
 
@@ -738,5 +772,5 @@ Not built in M1. M1 only keeps room for them.
 
 - Whether Gemini handles spoken Sinhala well enough (L8): test it on day one, because the fallback changes the demo.
 - The `AI_TREE` switch, for Janaka: whether it is on in the submitted build. It is off by default and stays off unless he has tried a build with it on, on a phone, and says so. What has to be true first is in `docs/submission/checklist.md`.
-- The `AI_TREE` path, for Janaka, none of it put to him yet: whether fever and cough keep the hard-coded danger check and fall-back; the "see a doctor today" floor, which makes every card from a tree at least that urgent; the two-answer emergency rule; and the tree request's model ([#174](https://github.com/JanakaSandaruwan/suwa-maga/issues/174)).
+- The `AI_TREE` path, for Janaka, who has said yes to none of these: whether fever and cough keep the hard-coded danger check and fall-back, and the two-answer emergency rule, neither of which any record shows was put to him; the "see a doctor today" floor, which makes every card from a tree at least that urgent, of which he "was told and did not object" ([#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161)); and the tree request's model ([#174](https://github.com/JanakaSandaruwan/suwa-maga/issues/174)), on which he "has not answered" ([#163](https://github.com/JanakaSandaruwan/suwa-maga/issues/163)).
 - D9, for Janaka: whether a name from outside the table (an other common cause) may ever stand beside one serious name on the cough card. On the fever card "A viral fever, such as flu" already stands beside dengue alone. The cough table lists none until he answers (The possible-causes line, above; PR [#172](https://github.com/JanakaSandaruwan/suwa-maga/pull/172)).
