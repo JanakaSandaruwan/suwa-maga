@@ -57,16 +57,25 @@ void main() {
     expect(config.containsKey('responseSchema'), isFalse);
   });
 
-  test('samples at temperature 0 with no thinking, as the eval does', () {
+  // Until #136 this pinned temperature 0 and a thinking budget of 0, the
+  // settings of a Gemini 2.5 model. `gemini-3.5-flash-lite` ignores a custom
+  // temperature (its model page) and takes a thinking level in place of the
+  // budget, so this now pins that no other setting is sent and that the
+  // level is the lowest.
+  test('sends no temperature and the lowest thinking level, as the eval '
+      'does', () {
     final request = builder.build(typedRequest('una'));
     final config = generationConfigFor(request).toJson();
     final body = request.toJson()['generationConfig']! as Map;
 
-    expect(geminiTemperature, 0);
-    expect(geminiThinkingBudget, 0);
+    expect(geminiThinkingLevel, 'MINIMAL');
     for (final json in [config, body]) {
-      expect(json['temperature'], geminiTemperature);
-      expect(json['thinkingConfig'], {'thinkingBudget': geminiThinkingBudget});
+      expect(json.keys, {
+        'responseMimeType',
+        'responseJsonSchema',
+        'thinkingConfig',
+      });
+      expect(json['thinkingConfig'], {'thinkingLevel': geminiThinkingLevel});
     }
   });
 
@@ -78,11 +87,19 @@ void main() {
     expect(source, contains('httpClient: _client'));
   });
 
-  test('defaults to Gemini on Vertex AI near Sri Lanka', () {
+  // Named "near Sri Lanka" until #136. The location is now `global`, which
+  // is no place in particular (gemini_model.dart).
+  test('defaults to the model and location in gemini_model.dart', () {
     final transport = FirebaseGeminiTransport();
 
     expect(transport.model, geminiModel);
     expect(transport.location, vertexLocation);
+    // The location decides where a patient's words may be processed, and a
+    // person chose it (#136), so it is pinned by value. docs/architecture.md
+    // states `global` and what it means in three places: The Gemini call,
+    // Privacy, and the Location cell under Deployment. A change here changes
+    // those three too.
+    expect(vertexLocation, 'global');
   });
 
   group('only lib/gemini/ talks to Gemini', () {

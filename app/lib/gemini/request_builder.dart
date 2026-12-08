@@ -169,10 +169,9 @@ final class GeminiRequest {
       },
     ],
     'generationConfig': {
-      'temperature': geminiTemperature,
       'responseMimeType': responseMimeType,
       'responseJsonSchema': responseSchema,
-      'thinkingConfig': {'thinkingBudget': geminiThinkingBudget},
+      'thinkingConfig': {'thinkingLevel': geminiThinkingLevel},
     },
   };
 }

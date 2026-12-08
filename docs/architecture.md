@@ -30,7 +30,7 @@ flowchart LR
     AUTH["Firebase Auth<br/>phone number · Google account"]
     CHECK["App Check<br/>Play Integrity · App Attest"]
     LOGIC["Firebase AI Logic"]
-    GEMINI["Gemini Flash<br/>Vertex AI backend"]
+    GEMINI["Gemini Flash-Lite<br/>Vertex AI backend"]
   end
 
   REPO["This repo<br/>content/ YAML + CSV<br/>reviewed_by on every pathway"] -->|"tools/bundle validates and packs"| BUNDLE
@@ -245,7 +245,9 @@ The app calls Gemini through the Firebase AI Logic SDK, with the Vertex AI backe
 - The response schema has one optional property for each question in the presentation's bank, and each property is an enum of that question's answer values. Gemini cannot return a question or an answer that doesn't exist (C5).
 - Gemini may answer several questions from one sentence. "Fever for three days, with a headache and vomiting" fills three answers, and the engine never asks those questions. The current question goes in the request as a hint, not a limit.
 - The app checks every returned pair against the bank again before using it.
-- Choose the Vertex AI location closest to Sri Lanka where the chosen Gemini model is offered.
+- The model and the location it is called at are set in `app/lib/gemini/gemini_model.dart`: `gemini-3.5-flash-lite` at Google's `global` location, both chosen by Janaka on 8 Dec 2026 ([#136](https://github.com/JanakaSandaruwan/suwa-maga/issues/136)). With `global`, Google gives no guarantee of where a request is processed: a patient's words may be processed in any Google Cloud location. What reaches the model is unchanged (X1, X2; see What the model sees). `asia-south1` (Mumbai), the location until then, is not used. Google's pages do not list this model pay-as-you-go there: they list it pay-as-you-go only at `global`, `us` and `eu`, and say that processing kept in a region outside the US and EU needs purchased throughput. A one-line test call to the model at `asia-south1` did answer on 8 Dec 2026 ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)). That answer does not show where the text was processed, so it changes nothing about `global`. `us` or `eu` would keep processing inside that jurisdiction. Read on 8 Dec 2026 in Google's documentation: [the model's page](https://docs.cloud.google.com/gemini/platform/models/gemini/3-5-flash-lite) (Supported regions), [Data residency](https://docs.cloud.google.com/gemini/platform/resources/data-residency) and [Deployments and endpoints](https://docs.cloud.google.com/gemini/platform/resources/locations).
+- No temperature is sent: Google's page for `gemini-3.5-flash-lite` says the model ignores a custom one. So extraction cannot be pinned to repeat. The same words can map to different ids from one call to the next, `tools/eval` results can differ between runs, and one eval run is a sample. C5 does not rest on it: the schema's enums and the app's check against the bank hold whatever the model returns.
+- What calls have shown, as of 8 Dec 2026: a one-line test call to the model at `global` answered, and one to `gemini-2.5-flash` returned 404 ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)). No call from the app or from `tools/eval` has been made, so nothing shows that the model takes this request and schema, or how well it maps Sinhala, Tamil, romanised or spoken answers. `tools/eval` and the spoken Sinhala test (T11, L8) are still to run.
 
 Response, enforced by the schema:
 
@@ -402,6 +404,7 @@ An assessment answered with buttons only never needs the model, so the main path
 - The profile and every session stay on the phone (P4, X3).
 - Firebase holds only the sign-in record: a phone number, or a Google account's email, name and photo URL. M1 cannot delete it (A8 is M2).
 - On the phone, the Firebase Auth SDK, and on iPhone Google Sign-In, keep the signed-in account, email included, in their own storage until sign-out. The app's own code never reads it, and nothing the app writes holds it (see Sign-in).
+- A typed or spoken answer goes to Gemini at Google's `global` location, and Google gives no guarantee of where it is processed: it may be any Google Cloud location (decided 8 Dec 2026, [#136](https://github.com/JanakaSandaruwan/suwa-maga/issues/136); see The Gemini call). Nothing the app adds identifies the patient (X1, X2), but the answer is the patient's own words about their health. The submission's privacy section has to say this plainly.
 - A voice clip could contain a spoken name. The question screen asks for symptoms only, and the app deletes the clip once Gemini has answered. This is a residual risk for the submission's responsible AI section.
 - A spoken red flag is caught a few seconds later than a typed one, once Gemini returns the transcript, and not at all if the call fails; the patient is then asked to tap or type. Even when the call succeeds, a red flag Gemini drops, paraphrases or translates in the transcript slips past `matchText`, more likely in Sinhala (L8). `matchAnswers` catches it only if it maps to a bank answer. The 1990 button is on screen throughout. This is the second residual risk for that section.
 - A unit test (`app/test/gemini/privacy_test.dart`) proves no identifier reaches Gemini, in the request body or its headers, plus one captured request for the video.
@@ -427,7 +430,7 @@ flowchart TB
     AUTH["Firebase Auth<br/>phone · Google"]
     AC["App Check<br/>enforced on AI Logic"]
     FAL["Firebase AI Logic"]
-    VAI["Vertex AI<br/>Gemini Flash"]
+    VAI["Vertex AI<br/>Gemini Flash-Lite"]
   end
 
   subgraph Phones["Test and demo phones"]
@@ -454,7 +457,7 @@ flowchart TB
 | Content bundle | Inside the app | `tools/bundle` writes `app/assets/content.json` before each build | — |
 | Firebase Auth | Google-managed | Firebase console: Phone and Google providers on, SHA fingerprints added, test phone numbers set | Chosen by Google |
 | App Check | Google-managed | Play Integrity registered for Android; debug tokens for team phones; App Attest once there is a paid Apple account; enforcement on for Firebase AI Logic | Chosen by Google |
-| Firebase AI Logic and Gemini | Google-managed, on Vertex AI | Firebase console: Firebase AI Logic on, with the Vertex AI Gemini API | The Vertex AI location set in the app: `asia-south1` (Mumbai) if the model is offered there, otherwise the nearest |
+| Firebase AI Logic and Gemini | Google-managed, on Vertex AI | Firebase console: Firebase AI Logic on, with the Vertex AI Gemini API | `global`, set in the app (`vertexLocation`). Google gives no guarantee of where a request is processed: a patient's words may be processed in any Google Cloud location. Google's pages do not list this model pay-as-you-go at `asia-south1` (Mumbai); a test call to it there answered on 8 Dec 2026 ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)), which does not show where the text was processed and changes nothing about `global` (see The Gemini call) |
 | Checks | Cloud Build | A trigger on the GitHub repo runs the content checks and Dart tests on every push | — |
 
 **One-time setup:**
@@ -491,7 +494,7 @@ design/     UI design
 | Routing agrees with the expected band on ≥90% | Engine test against each scenario's expected band, taken from the cited source |
 | Same answers, same questions and card | Engine test runs every scenario twice and compares each question asked and the card |
 | No must-not-miss cause dropped without rule-out evidence | Engine test traces every must-not-miss cause that applies to the person's age band and sex, and is dropped, to an evidence row that rules it out |
-| Romanised and code-mixed input passes at the same rate | `tools/eval` sends each scenario to Gemini on Vertex AI with the app's prompt and schema, and compares the question ids and answers it returns |
+| Romanised and code-mixed input passes at the same rate | `tools/eval` sends each scenario to Gemini on Vertex AI with the app's prompt and schema, and compares the question ids and answers it returns. No temperature is sent, so one run is a sample (see The Gemini call) |
 | No identifiers reach the model | Unit test on the request builder and the header allowlist, and one captured request |
 | Sign-in works and the profile saves and reloads | Phone sign-in on a real number and Google sign-in, each on a real Android phone and a real iPhone |
 | Emergency card and 1990 work offline | Airplane-mode run on a real Android phone and a real iPhone |
