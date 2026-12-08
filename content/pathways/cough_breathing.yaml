@@ -148,12 +148,60 @@
 #     for stomach pain still fire rf_abdominal_pain_adult.
 #
 # Card text (warning signs, tests) is scanned against banned-terms.yaml: no
-# condition named, no medicine, dose, diet or fluid advice. Cause labels
-# appear only on the possible-causes line, which stays off (D9).
+# condition named, no medicine, dose, diet or fluid advice. The names on
+# the possible-causes line are the one exception (D3, D9): each cause's
+# label. They appear only on that line.
+#
+# The possible-causes line (D9; T69, #158)
+#
+# The line is on in this prototype (show_possible_causes), by Janaka's
+# decision of 8 Dec 2026, recorded in docs/requirements-and-ux.md. No
+# clinician has written, checked or signed off a name: each is an agent's
+# draft from the sources above, and no native speaker has read the si or
+# ta (#50). A clinician signs the line off before any real patient use
+# (T7, M2). Setting show_possible_causes to false takes the line off this
+# pathway's cards and changes nothing else on them.
+#
+# - A label is the name of the disease, in plain words. Where the table
+#   splits one disease into several causes, by age or by what changes the
+#   band, those causes share one label. The line shows a name once, and
+#   the engine keeps one cause of each name before it cuts to three, so a
+#   second cause of one disease never pushes another disease off the line.
+#   Two diseases are split here:
+#     "Chest infection (pneumonia)": cough_chest_indrawing_child,
+#       cough_chest_infection_child and cough_chest_infection. Each stands
+#       on a sign its sources tie to pneumonia.
+#     "A cold or flu": cough_young_old, cough_risk_condition and
+#       cough_cold_flu.
+#   Before T69 each of the six had a label of its own ("A cold or flu
+#   with a higher risk of problems" beside "A common cold or flu", and so
+#   on), and a card could have named one disease twice and nothing else.
+#   cough_young_infant keeps a name of its own: it stands on the baby's
+#   age alone, and no source names an illness for that (see the cause).
+# - The line shows two or three different names, never one. With one
+#   disease left the card shows no line. That is every self-care card,
+#   where only a cold or flu is left.
+# - This table lists no other common causes (other_common_causes). T69
+#   first listed one, "An allergy", so that a card with one disease left
+#   could still show two names. The review of PR #172 found that its
+#   source supports it as a cause of a cough in general, and not beside
+#   whichever name the answers had left: it would have stood as the only
+#   other name beside "Bleeding in the airways or lungs" or "Chest
+#   infection (pneumonia)". So it was taken out before the PR merged.
+#   Whether a name from outside the table may stand beside one disease on
+#   a cough card is open, and Janaka's to answer (docs/requirements-and-
+#   ux.md, the note under D9).
+# - "flu" is "ඉන්ෆ්ලුවන්සා (flu)" and "இன்ஃபுளுவென்சா (flu)", as in
+#   fever.yaml and the tips. Until the review of PR #172 this file had
+#   "උණ (flu)" and "காய்ச்சல் (flu)", which read back as "fever (flu)", on
+#   cards for a cough that may come with no fever.
+# - A card in the emergency band shows no line, so the label of a cause in
+#   the emergency band is never shown: such a cause puts the card in that
+#   band for as long as it stands.
 
 presentation: cough_breathing
 reviewed_by: "Not clinically reviewed: M1 prototype, drafted from WHO IMCI chart booklet (2014), WHO/ICRC/MSF Interagency Integrated Triage Tool, Sri Lanka Epidemiology Unit seasonal influenza fact sheet (2025), Sri Lanka Weekly Epidemiological Report Vol. 53 No. 13 (2026), WHO fact sheets on pneumonia in children (2022), tuberculosis (2026) and asthma (2026)"
-show_possible_causes: false
+show_possible_causes: true
 
 label:
   en: "Cough or difficult breathing"
@@ -313,11 +361,14 @@ differentials:
   # Warning signs: IITT (2020), under-12 chart, red: central cyanosis,
   # convulsions, unresponsive; reference card, respiratory distress: unable
   # to talk, eat or breastfeed.
+  # Name (D9): IMCI 2014, p. 2 classifies chest indrawing as pneumonia, so
+  # this cause has the name the other chest-infection causes have. It is
+  # never shown: this cause puts the card in the emergency band.
   - id: cough_chest_indrawing_child
     label:
-      en: "Breathing distress in a young child, such as a severe chest infection"
-      si: "කුඩා දරුවෙකුගේ හුස්ම ගැනීමේ දැඩි අපහසුව, උදාහරණ ලෙස බරපතළ පපුවේ ආසාදනයක්"
-      ta: "சிறு குழந்தைக்கு மூச்சுத் திணறல், உதாரணமாக கடுமையான நெஞ்சுத் தொற்று"
+      en: "Chest infection (pneumonia)"
+      si: "පපුවේ ආසාදනය (නියුමෝනියාව)"
+      ta: "நெஞ்சுத் தொற்று (நிமோனியா)"
     must_not_miss: true
     band: emergency
     service: etu
@@ -335,6 +386,21 @@ differentials:
   # to drink or breastfeed, becomes sicker, fast or difficult breathing; p. 1
   # general danger signs (convulsions, lethargic); IITT (2020), reference
   # card, child respiratory distress: chest indrawing.
+  # Name (D9): a project choice, and a name of this cause's own. The
+  # sources give this baby's band by age and name no illness for it, and
+  # this cause stands on the age alone: only "6 months or over" rules it
+  # out. It does not share the name "Chest infection (pneumonia)". Both
+  # sources tie pneumonia to a sign this cause does not wait for. IMCI
+  # 2014, p. 2 classes a child with a cough as pneumonia on fast breathing
+  # or chest indrawing, and as cough or cold with neither. [WHO-PN] (2022),
+  # "Presenting features", in one sentence: in a child under 5 with a
+  # cough or difficult breathing, with or without fever, pneumonia is
+  # "diagnosed by the presence of either fast breathing or lower chest
+  # wall indrawing", the chest moving in as the child breathes in. The
+  # rows below rule cough_chest_infection_child out on "no" to both. So
+  # this name claims less: an infection of the chest or throat that a
+  # doctor should check. T69 first gave this cause the shared name; the
+  # review of PR #172 found that this said more than the sources do.
   - id: cough_young_infant
     label:
       en: "A chest or throat infection in a baby under 6 months"
@@ -363,9 +429,9 @@ differentials:
   # respiratory distress: chest indrawing.
   - id: cough_chest_infection_child
     label:
-      en: "Chest infection in a young child (pneumonia)"
-      si: "කුඩා දරුවෙකුගේ පපුවේ ආසාදනය (නියුමෝනියාව)"
-      ta: "சிறு குழந்தையின் நெஞ்சுத் தொற்று (நிமோனியா)"
+      en: "Chest infection (pneumonia)"
+      si: "පපුවේ ආසාදනය (නියුමෝනියාව)"
+      ta: "நெஞ்சுத் தொற்று (நிமோனியா)"
     must_not_miss: true
     band: see_doctor_today
     service: opd
@@ -480,9 +546,9 @@ differentials:
   # escalates these: rf_vomits_or_cannot_drink).
   - id: cough_young_old
     label:
-      en: "A cold or flu in a young child or an older person"
-      si: "කුඩා දරුවෙකුට හෝ වයසක කෙනෙකුට සෙම්ප්‍රතිශ්‍යාව හෝ උණ (flu)"
-      ta: "சிறு குழந்தை அல்லது வயதானவருக்கு சளி அல்லது காய்ச்சல் (flu)"
+      en: "A cold or flu"
+      si: "සෙම්ප්‍රතිශ්‍යාව හෝ ඉන්ෆ්ලුවන්සා (flu)"
+      ta: "சளி அல்லது இன்ஃபுளுவென்சா (flu)"
     band: see_doctor_soon
     service: opd
     likely_test: cough_test_listen
@@ -502,9 +568,9 @@ differentials:
   # stridor; reference card: very fast breathing; confused or sleepy.
   - id: cough_risk_condition
     label:
-      en: "A cold or flu with a higher risk of problems"
-      si: "සංකූලතා අවදානම වැඩි සෙම්ප්‍රතිශ්‍යාව හෝ උණ (flu)"
-      ta: "சிக்கல் அபாயம் அதிகமான சளி அல்லது காய்ச்சல் (flu)"
+      en: "A cold or flu"
+      si: "සෙම්ප්‍රතිශ්‍යාව හෝ ඉන්ෆ්ලුවන්සා (flu)"
+      ta: "சளி அல்லது இன்ஃபுளுவென்சா (flu)"
     band: see_doctor_soon
     service: opd
     likely_test: cough_test_listen
@@ -522,14 +588,18 @@ differentials:
   # stridor; reference card: very fast breathing; confused or sleepy.
   - id: cough_cold_flu
     label:
-      en: "A common cold or flu"
-      si: "සාමාන්‍ය සෙම්ප්‍රතිශ්‍යාව හෝ උණ (flu)"
-      ta: "சாதாரண சளி அல்லது காய்ச்சல் (flu)"
+      en: "A cold or flu"
+      si: "සෙම්ප්‍රතිශ්‍යාව හෝ ඉන්ෆ්ලුවන්සා (flu)"
+      ta: "சளி அல்லது இன்ஃபுளுவென்சா (flu)"
     band: self_care
     service: opd
     likely_test: cough_test_listen
     warning_signs: [danger_breathing_hard, cough_sign_breathing_fast, cough_sign_noisy_breath, danger_drowsy_confused]
     applies_to: {age_bands: [5_to_17, 18_to_64]}
+
+# No other common causes (other_common_causes) are listed for a cough: see
+# "The possible-causes line" at the top of this file. The line shows this
+# table's own names, and nothing on a card with one disease left.
 
 # In file order: the engine breaks ties between questions by this order,
 # so it is the order they are asked in after the screening questions.

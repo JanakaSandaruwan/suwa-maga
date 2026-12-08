@@ -83,6 +83,22 @@ typedef _Row = ({
   List<String> rulesOut,
 });
 
+/// A cause as the possible-causes checks see it (D9): its name, whether its
+/// band is the emergency band, where no name is shown, and who it applies
+/// to. An empty list is everyone.
+typedef _Named = ({
+  String id,
+  Map<String, String> label,
+  bool emergency,
+  List<String> ageBands,
+  List<String> sexes,
+});
+
+/// The most other common causes a presentation lists (D9). The line shows at
+/// most three names and one of them is always a cause from the table, so a
+/// third could never show.
+const _maxOtherCommonCauses = 2;
+
 class _Question {
   _Question({
     required this.id,
@@ -550,6 +566,7 @@ class _Builder {
         'warning_signs',
         'tests',
         'differentials',
+        'other_common_causes',
         'questions',
         'evidence',
       },
@@ -588,10 +605,29 @@ class _Builder {
       );
     }
 
-    final (causeIds, causes) = _readCauses(
+    final (causeIds, causes, named) = _readCauses(
       m['differentials'],
       at.key('differentials'),
     );
+    final otherCauses = _readOtherCommonCauses(
+      m['other_common_causes'],
+      at.key('other_common_causes'),
+      named,
+    );
+    // Only once every cause's label reads: a label that doesn't is an error
+    // already, and its name can't be counted.
+    if (showPossibleCauses &&
+        named.length == causes.length &&
+        !_couldShowTwoNames(named, otherCauses.length)) {
+      report.error(
+        at.key('show_possible_causes'),
+        'is on, but no card could show two names: the line shows two or '
+        'three different names, never one (D9), taken from the labels of the '
+        'causes outside the emergency band that apply to one person and '
+        'from other_common_causes. Give a cause another disease\'s name, '
+        'list an other common cause, or switch the line off',
+      );
+    }
     final (bank, pending) = _readBank(
       file,
       m['questions'],
@@ -627,6 +663,7 @@ class _Builder {
       'hint': hint,
       'question_cap': cap,
       'differentials': causes,
+      if (otherCauses.isNotEmpty) 'other_common_causes': otherCauses,
       'questions': [for (final q in bank.values) _questionJson(q)],
       'evidence': [
         for (final row in evidence)
@@ -640,18 +677,19 @@ class _Builder {
   }
 
   /// Every cause id read, valid or not, so evidence rows can be checked
-  /// against them; and the causes as JSON.
-  (Set<String>, List<Map<String, Object?>>) _readCauses(
+  /// against them; the causes as JSON; and each cause whose label reads, for
+  /// the possible-causes checks.
+  (Set<String>, List<Map<String, Object?>>, List<_Named>) _readCauses(
     Object? value,
     Loc listAt,
   ) {
     final ids = <String>{};
     final causes = <Map<String, Object?>>[];
+    final named = <_Named>[];
     final list = readList(value, listAt, report) ?? const [];
     if (list.isEmpty) {
       report.error(listAt, 'no causes: a presentation lists at least one (T1)');
     }
-    final labels = {for (final lang in languages) lang: <String, String>{}};
     for (final (i, item) in list.indexed) {
       final m = readMap(
         item,
@@ -682,18 +720,28 @@ class _Builder {
 
       final label = readText(m['label'], at.key('label'), report);
       if (label != null) {
-        scans.add((at: at.key('label'), text: label, kinds: Scan.causeLabel));
-        for (final lang in languages) {
-          final key = normalizeForMatching(label[lang]!);
-          if (labels[lang]![key] case final other?) {
-            report.error(
-              at.key('label'),
-              'the $lang label is the same as cause "$other"\'s: '
-              'labels are unique in every language',
-            );
-          } else {
-            labels[lang]![key] = id ?? '';
-          }
+        scans.add((
+          at: at.key('label'),
+          text: label,
+          kinds: Scan.possibleCauseName,
+        ));
+        // One name for one disease (D9): a label is another cause's label,
+        // written the same in every language, or shares no language with
+        // it. The engine keeps one cause of each label, so a label shared
+        // in one language only would put one name on the line twice.
+        for (final other in named) {
+          final shared = _sharedLanguage(label, other.label);
+          final differs = _differingLanguage(label, other.label);
+          if (shared == null || differs == null) continue;
+          report.error(
+            at.key('label'),
+            'the $shared label is the same as cause "${other.id}"\'s, but '
+            'the $differs label is not written the same '
+            '("${label[differs]}", "${other.label[differs]}"): causes of '
+            'one disease share one name, the same in en, si and ta, and '
+            'causes of different diseases share it in no language (D9)',
+          );
+          break;
         }
       }
 
@@ -739,8 +787,116 @@ class _Builder {
         'warning_signs': signTexts,
         if (appliesTo.isNotEmpty) 'applies_to': appliesTo,
       });
+      if (label != null) {
+        named.add((
+          id: id ?? '',
+          label: label,
+          emergency: band == UrgencyBand.emergency.json,
+          ageBands: [...?(appliesTo['age_bands'] as List<String>?)],
+          sexes: [...?(appliesTo['sex'] as List<String>?)],
+        ));
+      }
     }
-    return (ids, causes);
+    return (ids, causes, named);
+  }
+
+  /// The first language in which [a] and [b] read the same once folded as
+  /// the red-flag matcher folds text (case, accents, punctuation and spacing
+  /// aside), or null when they share none.
+  String? _sharedLanguage(Map<String, String> a, Map<String, String> b) {
+    for (final lang in languages) {
+      if (normalizeForMatching(a[lang]!) == normalizeForMatching(b[lang]!)) {
+        return lang;
+      }
+    }
+    return null;
+  }
+
+  /// The first language in which [a] and [b] are not written exactly the
+  /// same, or null when they are the same text. The app compares names as
+  /// written, so "Dengue" and "dengue" are two names to it.
+  String? _differingLanguage(Map<String, String> a, Map<String, String> b) {
+    for (final lang in languages) {
+      if (a[lang] != b[lang]) return lang;
+    }
+    return null;
+  }
+
+  /// `other_common_causes` (D9): names of other common causes of the
+  /// presentation that the table does not test for. The card shows them in
+  /// the possible-causes line after the names of the causes left. They are
+  /// names only: none is a cause in the table, so no question, band,
+  /// service, test or warning sign can depend on one.
+  List<Map<String, String>> _readOtherCommonCauses(
+    Object? value,
+    Loc listAt,
+    List<_Named> named,
+  ) {
+    // Each name kept, with where it is written.
+    final others = <(Loc, Map<String, String>)>[];
+    final list = readList(value, listAt, report) ?? const [];
+    if (list.length > _maxOtherCommonCauses) {
+      report.error(
+        listAt,
+        'lists ${list.length}: at most $_maxOtherCommonCauses, because the '
+        'line shows three names at most and one is always a cause from the '
+        'table (D9)',
+      );
+    }
+    for (final (i, item) in list.indexed) {
+      final at = listAt.item(i);
+      final name = readText(item, at, report);
+      if (name == null) continue;
+      scans.add((at: at, text: name, kinds: Scan.possibleCauseName));
+      var ok = true;
+      for (final cause in named) {
+        final shared = _sharedLanguage(name, cause.label);
+        if (shared == null) continue;
+        report.error(
+          at,
+          'the $shared name is the same as cause "${cause.id}"\'s label: an '
+          'other common cause is one the table does not have, under a name '
+          'no cause has in any language (D9)',
+        );
+        ok = false;
+        break;
+      }
+      for (final (earlierAt, earlier) in others) {
+        final shared = _sharedLanguage(name, earlier);
+        if (shared == null) continue;
+        report.error(
+          at,
+          'the $shared name is the same as ${earlierAt.where}\'s: each other '
+          'common cause has a name of its own in every language (D9)',
+        );
+        ok = false;
+        break;
+      }
+      if (ok) others.add((at, name));
+    }
+    return [for (final (_, name) in others) name];
+  }
+
+  /// Whether some card could show two names (D9): for one age band and sex,
+  /// the causes that apply and are outside the emergency band, where no name
+  /// is shown, have two labels between them, counting [otherCauses], the
+  /// other common causes, which are shown to everyone.
+  bool _couldShowTwoNames(List<_Named> named, int otherCauses) {
+    for (final ageBand in _ageBands) {
+      for (final sex in _sexes) {
+        final names = {
+          for (final cause in named)
+            if (!cause.emergency &&
+                (cause.ageBands.isEmpty || cause.ageBands.contains(ageBand)) &&
+                (cause.sexes.isEmpty || cause.sexes.contains(sex)))
+              languages.map((lang) => cause.label[lang]).join('\n'),
+        };
+        // Other common causes never show alone: the line always has a name
+        // from the table.
+        if (names.isNotEmpty && names.length + otherCauses >= 2) return true;
+      }
+    }
+    return false;
   }
 
   String? _readBand(Object? value, Loc at) {

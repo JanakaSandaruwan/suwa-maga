@@ -172,6 +172,44 @@ void main() {
       expect(bundle.directory, isEmpty);
       expect(bundle.model, isNull);
     });
+
+    test('a presentation has no other common causes unless it lists them '
+        '(D9)', () {
+      final p = sampleContent().presentation('sample_fever')!;
+
+      expect(p.otherCommonCauses, isEmpty);
+    });
+
+    test('reads other_common_causes in the order written (D9)', () {
+      final json = sampleJson();
+      presentationJson(json)['other_common_causes'] = [
+        {'en': 'Other one', 'si': '[si] Other one', 'ta': '[ta] Other one'},
+        {'en': 'Other two', 'si': '[si] Other two', 'ta': '[ta] Other two'},
+      ];
+
+      final p = ContentBundle.fromJson(json).presentation('sample_fever')!;
+
+      expect(p.otherCommonCauses.map((name) => name.en), [
+        'Other one',
+        'Other two',
+      ]);
+      expect(p.otherCommonCauses.first.of(AppLanguage.ta), '[ta] Other one');
+      // Names only: they add no cause to the table.
+      expect(p.differentials.map((d) => d.id), [
+        'cause_a',
+        'cause_b',
+        'cause_c',
+      ]);
+    });
+
+    test('rejects an other common cause missing a language (L1)', () {
+      final json = sampleJson();
+      presentationJson(json)['other_common_causes'] = [
+        {'en': 'Other one', 'si': '[si] Other one'},
+      ];
+
+      expect(() => ContentBundle.fromJson(json), throwsFormatException);
+    });
   });
 
   group('applies_to', () {
