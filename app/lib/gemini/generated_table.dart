@@ -11,6 +11,7 @@ import '../core/contracts/common.dart';
 import 'generated_table_exception.dart';
 import 'generated_table_limits.dart';
 import 'table_banned_terms.dart';
+import 'table_script.dart';
 
 /// A table that passed every check in [parseGeneratedTable], which is the
 /// only thing that makes one: there is no public constructor, so an unchecked
@@ -136,12 +137,15 @@ final class GeneratedEvidence {
 ///      full stop, which is the safe side;
 ///    - no number with a dose unit, such as "500mg", "2 tablets", "5 ml";
 ///    - only characters of [language]'s script, digits, spaces and common
-///      punctuation. English: Latin letters. Sinhala and Tamil: the letters
-///      and signs of that script (with the zero-width joiners it needs), and
-///      up to [GeneratedTableLimits.maxLatinLetters] Latin letters, fewer
-///      than the string's own-script letters, because abbreviations such as
-///      "ECG" are written in Latin letters here. A letter of any other
-///      script, an emoji or an invisible character rejects the table;
+///      punctuation, and in Sinhala and Tamil only well-formed letters and
+///      signs: [scriptFault] has the rule. A letter of any other script, an
+///      emoji or an invisible character rejects the table, and so does a
+///      Latin letter in Sinhala or Tamil text unless it is part of an
+///      abbreviation of [GeneratedTableLimits.minAbbreviation] to
+///      [GeneratedTableLimits.maxAbbreviation] capital letters or digits;
+///    - something to read: a letter of the language or a digit, so not
+///      punctuation alone or invisible characters alone
+///      ([GeneratedTableFault.emptyText]);
 ///    - no term or pattern of [banned] (D3).
 ///    A warning sign is card text, so it is also scanned with
 ///    [bannedOnCard].
@@ -536,7 +540,16 @@ class _Parser {
         '$where holds a number with a dose unit',
       );
     }
-    _checkScript(json, where);
+    final script = scriptFault(json, language);
+    if (script != null) {
+      throw _fail(GeneratedTableFault.wrongScript, '$where $script');
+    }
+    if (!hasSomethingToRead(json, language)) {
+      throw _fail(
+        GeneratedTableFault.emptyText,
+        '$where holds no letter and no digit',
+      );
+    }
     final term = banned.find(json) ?? (card ? bannedOnCard?.find(json) : null);
     if (term != null) {
       throw _fail(
@@ -545,42 +558,6 @@ class _Parser {
       );
     }
     return json;
-  }
-
-  /// Every character of [text] is one [language] may use: an allowlist, so
-  /// anything not named here rejects the table.
-  void _checkScript(String text, String where) {
-    final script = _scripts[language]!;
-    var own = 0;
-    var latin = 0;
-    for (final rune in text.runes) {
-      if (script.holds(rune)) {
-        own++;
-      } else if (_isAsciiLetter(rune)) {
-        // English's own letters are counted above; here it is a Latin letter
-        // in Sinhala or Tamil text.
-        latin++;
-      } else if (!_isNeutral(rune) && !script.joiners.contains(rune)) {
-        throw _fail(
-          GeneratedTableFault.wrongScript,
-          '$where holds a character that is not ${script.name} text: '
-          '${_codePoint(rune)}',
-        );
-      }
-    }
-    if (latin > _Limits.maxLatinLetters) {
-      throw _fail(
-        GeneratedTableFault.wrongScript,
-        '$where holds $latin Latin letters; ${script.name} text may hold '
-        '${_Limits.maxLatinLetters}',
-      );
-    }
-    if (latin > 0 && latin >= own) {
-      throw _fail(
-        GeneratedTableFault.wrongScript,
-        '$where holds as many Latin letters as ${script.name} ones, or more',
-      );
-    }
   }
 
   GeneratedTableException _fail(GeneratedTableFault fault, String message) =>
@@ -611,52 +588,3 @@ final _dose = RegExp(
   r'tablespoons?|tbsp|spoons?|doses?)\b',
   caseSensitive: false,
 );
-
-/// The code points that are a language's own, by Unicode block.
-class _Script {
-  const _Script(this.name, this.holds, {this.joiners = const {}});
-
-  final String name;
-  final bool Function(int rune) holds;
-
-  /// The zero-width non-joiner and joiner: Sinhala writes its conjuncts with
-  /// the joiner, and Tamil text may hold either.
-  final Set<int> joiners;
-}
-
-const _scripts = {
-  AppLanguage.en: _Script('English', _isLatinLetter),
-  AppLanguage.si: _Script('Sinhala', _isSinhala, joiners: {0x200C, 0x200D}),
-  AppLanguage.ta: _Script('Tamil', _isTamil, joiners: {0x200C, 0x200D}),
-};
-
-bool _isAsciiLetter(int rune) =>
-    (rune >= 0x41 && rune <= 0x5A) || (rune >= 0x61 && rune <= 0x7A);
-
-/// A to Z, and the accented Latin letters of Latin-1 and Latin Extended-A
-/// and B, without the two signs (× and ÷) that sit among them.
-bool _isLatinLetter(int rune) =>
-    _isAsciiLetter(rune) ||
-    (rune >= 0xC0 && rune <= 0x24F && rune != 0xD7 && rune != 0xF7);
-
-bool _isSinhala(int rune) => rune >= 0x0D80 && rune <= 0x0DFF;
-
-bool _isTamil(int rune) => rune >= 0x0B80 && rune <= 0x0BFF;
-
-/// A space, an ASCII digit, or one of the punctuation marks plain text uses.
-bool _isNeutral(int rune) =>
-    rune == 0x20 ||
-    (rune >= 0x30 && rune <= 0x39) ||
-    _punctuation.contains(rune);
-
-/// ASCII punctuation, and the marks a model writes in their place.
-final _punctuation = {
-  ...'.,?!\'"()-/:;%+&'.runes,
-  0x00B0, // degree sign
-  0x2018, 0x2019, 0x201C, 0x201D, // curly quotes
-  0x2013, 0x2014, // en and em dash
-  0x2026, // ellipsis
-};
-
-String _codePoint(int rune) =>
-    'U+${rune.toRadixString(16).toUpperCase().padLeft(4, '0')}';

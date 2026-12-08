@@ -12,21 +12,69 @@ import 'package:suwa_maga/gemini/table_banned_terms.dart';
 /// relative to `app/`, where `flutter test` runs.
 ///
 /// Neither has the question's short `label`, which the schema now asks for.
-/// The Sinhala one holds a Hangul syllable (U+B807) in three answer labels
-/// and a stray Latin "an" in two strings.
+///
+/// The Sinhala one is corrupt in 6 of its 48 strings, in three ways, and the
+/// parser rejects it for each of them:
+///
+/// - a Hangul syllable (U+B807) inside a Sinhala word, in three answer labels:
+///   `questions[1]`, `[3]` and `[5]`, `answers[0].label`;
+/// - a stray Latin "an" where Sinhala letters were lost, in
+///   `causes[2].warning_signs[0]` and `questions[3].text`;
+/// - two vowel signs on one letter (U+0DD6 then U+0DD3), at the end of
+///   `questions[4].text`.
 String englishReply() =>
     File('test/gemini/fixtures/probe_leg_pain_english.json').readAsStringSync();
 
 String sinhalaReply() =>
     File('test/gemini/fixtures/probe_leg_pain_sinhala.json').readAsStringSync();
 
-/// The one character that makes the recorded Sinhala reply fail the script
-/// check, and the Sinhala letters the word needs in its place. A repair the
-/// tests make to show the rest of the reply passes; the parser never makes
-/// one.
+/// The three faults of the recorded Sinhala reply, each as it stands in the
+/// file. The copies below put them right one at a time, in the order the
+/// parser meets them: repairs the tests make, to show what each check
+/// catches and that the rest of the reply passes. The parser never makes
+/// one, and the fixture is kept as recorded.
+const latinInSinhalaReply = ' an ';
 const hangulInSinhalaReply = '\u{B807}';
-String sinhalaReplyWithoutHangul() =>
-    sinhalaReply().replaceAll(hangulInSinhalaReply, 'හෙ');
+const twoVowelSignsInSinhalaReply = '\u{0DD6}\u{0DD3}';
+
+/// The stray Latin word taken out. What Sinhala it stood for is not known,
+/// so the two sentences it was in are still not good Sinhala.
+String sinhalaReplyWithoutLatin() =>
+    sinhalaReply().replaceAll(latinInSinhalaReply, ' ');
+
+/// That, and the Hangul syllable replaced by the Sinhala letters the word
+/// needs.
+String sinhalaReplyWithoutLatinOrHangul() =>
+    sinhalaReplyWithoutLatin().replaceAll(hangulInSinhalaReply, 'හෙ');
+
+/// All three put right: the second of the two vowel signs dropped too. The
+/// only copy of the Sinhala reply that passes the checks.
+String sinhalaReplyRepaired() => sinhalaReplyWithoutLatinOrHangul().replaceAll(
+  twoVowelSignsInSinhalaReply,
+  '\u{0DD6}',
+);
+
+/// Every text of [reply] a patient could read, with where the parser says it
+/// is.
+Map<String, String> textsOf(Map<String, Object?> reply) => {
+  for (final (c, cause) in listOf(reply, 'causes').indexed) ...{
+    'causes[$c].label': (cause! as Map<String, Object?>)['label']! as String,
+    for (final (s, sign) in listOf(
+      cause as Map<String, Object?>,
+      'warning_signs',
+    ).indexed)
+      'causes[$c].warning_signs[$s]': sign! as String,
+  },
+  for (final (q, question) in listOf(reply, 'questions').indexed) ...{
+    'questions[$q].text':
+        (question! as Map<String, Object?>)['text']! as String,
+    if ((question as Map<String, Object?>)['label'] case final String label)
+      'questions[$q].label': label,
+    for (final (a, answer) in listOf(question, 'answers').indexed)
+      'questions[$q].answers[$a].label':
+          (answer! as Map<String, Object?>)['label']! as String,
+  },
+};
 
 /// Sample words for [validTable]. Test text only, not clinical content: the
 /// Sinhala and Tamil are here for the script check, taken from the recorded

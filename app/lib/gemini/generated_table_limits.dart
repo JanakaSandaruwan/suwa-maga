@@ -60,10 +60,12 @@ abstract final class GeneratedTableLimits {
   static const maxQuestionLabel = 50;
   static const maxAnswerLabel = 50;
 
-  /// Latin letters a Sinhala or Tamil string may hold: room for one
-  /// abbreviation such as "DVT", "X-ray" or "HbA1c", or two short ones, which
-  /// are often written in Latin letters in Sri Lanka, and too few for most
-  /// English phrases. A count cannot tell an abbreviation from a short
-  /// English word, so one or two of those still pass.
-  static const maxLatinLetters = 6;
+  /// The only Latin letters a Sinhala or Tamil string may hold are an
+  /// abbreviation: this many capital letters or digits standing as a word of
+  /// its own, such as "DVT", "ECG" or "NS1", which are written that way in
+  /// Sri Lanka (the reviewed Sinhala and Tamil text has TB, FBC, UFR, MOH and
+  /// PHI). The orchestrator's rule, recorded on #160 after the review of
+  /// #166. It rejects every lower-case Latin word, so "X-ray" too.
+  static const minAbbreviation = 2;
+  static const maxAbbreviation = 5;
 }

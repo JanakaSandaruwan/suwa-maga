@@ -186,8 +186,8 @@ void main() {
       reply: englishReply(),
       language: AppLanguage.en,
     ),
-    'the recorded Sinhala reply, its Hangul character put right': (
-      reply: sinhalaReplyWithoutHangul(),
+    'the recorded Sinhala reply, its three faults put right': (
+      reply: sinhalaReplyRepaired(),
       language: AppLanguage.si,
     ),
     'a small table whose answers can rule out every cause': (

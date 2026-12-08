@@ -38,7 +38,8 @@ enum GeneratedTableFault {
   /// An evidence row both supports and rules out one cause.
   contradictoryEvidence,
 
-  /// A text is empty or only spaces.
+  /// A text is empty or only spaces, or holds nothing to read: no letter of
+  /// the language and no digit.
   emptyText,
 
   /// A text holds a line break or another control character.
@@ -59,8 +60,10 @@ enum GeneratedTableFault {
   /// A text holds a term or pattern from the banned lists (D3).
   bannedTerm,
 
-  /// A text holds a character that is not the language's own script, or too
-  /// many Latin letters.
+  /// A text is not text of the language: a character of another script, a
+  /// Latin letter in Sinhala or Tamil that is not part of a short capital
+  /// abbreviation, or Sinhala or Tamil letters and signs put together in a
+  /// way the script does not allow.
   wrongScript,
 }
 

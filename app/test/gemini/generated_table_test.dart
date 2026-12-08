@@ -1,11 +1,14 @@
 // The parser and safety check for a Gemini-written table (#160): it returns a
 // table or throws a typed exception, and a table that fails any check is
 // rejected whole.
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/gemini/generated_table_exception.dart';
 import 'package:suwa_maga/gemini/generated_table_limits.dart';
 import 'package:suwa_maga/gemini/table_banned_terms.dart';
+import 'package:suwa_maga/gemini/table_script.dart';
 
 import 'generated_table_test_support.dart';
 
@@ -74,26 +77,84 @@ void main() {
       }
     });
 
-    test('the Sinhala reply as recorded is rejected: three answer labels '
-        'hold a Hangul syllable', () {
-      expect(sinhalaReply(), contains(hangulInSinhalaReply));
+    test('the Sinhala reply as recorded is rejected, first for a stray '
+        'Latin "an" where Sinhala letters were lost', () {
+      final reply = sinhalaReply();
+
+      expect(latinInSinhalaReply.allMatches(reply), hasLength(2));
       expect(
-        () => parseTable(sinhalaReply(), language: AppLanguage.si),
+        () => parseTable(reply, language: AppLanguage.si),
         throwsFault(
           GeneratedTableFault.wrongScript,
-          at: 'questions[1].answers[0].label',
+          at:
+              'causes[2].warning_signs[0] holds Latin letters that are not '
+              'an abbreviation',
         ),
-      );
-      expect(
-        () => parseTable(sinhalaReply(), language: AppLanguage.si),
-        throwsFault(GeneratedTableFault.wrongScript, at: 'U+B807'),
       );
     });
 
-    test('with that one character put right, the rest of the Sinhala reply '
-        'passes every check', () {
+    test('with the Latin taken out it is still rejected: three answer '
+        'labels hold a Hangul syllable', () {
+      final reply = sinhalaReplyWithoutLatin();
+
+      expect(hangulInSinhalaReply.allMatches(reply), hasLength(3));
+      expect(
+        () => parseTable(reply, language: AppLanguage.si),
+        throwsFault(
+          GeneratedTableFault.wrongScript,
+          at:
+              'questions[1].answers[0].label holds a character that is not '
+              'Sinhala text: U+B807',
+        ),
+      );
+    });
+
+    test('with the Hangul put right too it is still rejected: two vowel '
+        'signs on one letter', () {
+      final reply = sinhalaReplyWithoutLatinOrHangul();
+
+      expect(twoVowelSignsInSinhalaReply.allMatches(reply), hasLength(1));
+      expect(
+        () => parseTable(reply, language: AppLanguage.si),
+        throwsFault(
+          GeneratedTableFault.wrongScript,
+          at: 'questions[4].text holds two vowel signs on one letter: U+0DD3',
+        ),
+      );
+    });
+
+    test('6 of the 48 strings of the Sinhala reply are corrupt, and the '
+        'script check finds each', () {
+      final texts = textsOf(jsonDecode(sinhalaReply()) as Map<String, Object?>);
+
+      expect(texts, hasLength(48));
+      expect(
+        {
+          for (final MapEntry(key: where, value: text) in texts.entries)
+            where: ?scriptFault(text, AppLanguage.si),
+        },
+        {
+          'causes[2].warning_signs[0]':
+              'holds Latin letters that are not an abbreviation of 2 to 5 '
+              'capital letters or digits',
+          'questions[1].answers[0].label':
+              'holds a character that is not Sinhala text: U+B807',
+          'questions[3].text':
+              'holds Latin letters that are not an abbreviation of 2 to 5 '
+              'capital letters or digits',
+          'questions[3].answers[0].label':
+              'holds a character that is not Sinhala text: U+B807',
+          'questions[4].text': 'holds two vowel signs on one letter: U+0DD3',
+          'questions[5].answers[0].label':
+              'holds a character that is not Sinhala text: U+B807',
+        },
+      );
+    });
+
+    test('with all three put right, the rest of the Sinhala reply passes '
+        'every check', () {
       final table = parseTable(
-        sinhalaReplyWithoutHangul(),
+        sinhalaReplyRepaired(),
         language: AppLanguage.si,
       );
 
@@ -110,17 +171,6 @@ void main() {
       );
     });
 
-    test('the script check lets the stray Latin "an" in the Sinhala reply '
-        'through: it tells scripts apart, not words', () {
-      final table = parseTable(
-        sinhalaReplyWithoutHangul(),
-        language: AppLanguage.si,
-      );
-
-      expect(table.causes[2].warningSigns.first, contains(' an '));
-      expect(table.questions[3].text, contains(' an '));
-    });
-
     test('a reply in the wrong language is rejected', () {
       expect(
         () => parseTable(englishReply(), language: AppLanguage.si),
@@ -131,7 +181,7 @@ void main() {
         throwsFault(GeneratedTableFault.wrongScript, at: 'causes[0].label'),
       );
       expect(
-        () => parseTable(sinhalaReplyWithoutHangul()),
+        () => parseTable(sinhalaReplyRepaired()),
         throwsFault(GeneratedTableFault.wrongScript, at: 'causes[0].label'),
       );
     });
@@ -969,7 +1019,7 @@ void main() {
       expectScriptFault(AppLanguage.si, 'ඔව් ஆம்', 'U+0B86');
       expectScriptFault(AppLanguage.si, 'ඔව් да', 'U+0434');
       expectScriptFault(AppLanguage.si, 'ඔව් हाँ', 'U+0939');
-      expectScriptFault(AppLanguage.si, 'ඔව් café', 'U+00E9');
+      expectScriptFault(AppLanguage.si, 'ඔව් é', 'U+00E9');
     });
 
     test('rejects a letter of another script inside Tamil text', () {
@@ -1019,33 +1069,182 @@ void main() {
       );
     });
 
-    test('takes a few Latin letters in Sinhala or Tamil: an abbreviation', () {
+    test('takes Latin letters in Sinhala or Tamil only as an abbreviation: '
+        '2 to 5 capital letters or digits, a word of its own', () {
+      expect((L.minAbbreviation, L.maxAbbreviation), (2, 5));
       expectAccepted(AppLanguage.si, 'පාදයේ රුධිර කැටි ගැසීමක් (DVT) තිබේද?');
       expectAccepted(AppLanguage.si, 'ඔබ ECG හෝ BP පරීක්ෂා කළාද?');
-      expectAccepted(AppLanguage.si, 'ඔබ X-ray පරීක්ෂණයක් කළාද?');
+      expectAccepted(AppLanguage.si, 'ඔබට NS1 පරීක්ෂණයක් කළාද?');
       expectAccepted(AppLanguage.ta, 'ECG எடுத்தீர்களா?');
-      // Exactly the limit.
-      expect(L.maxLatinLetters, 6);
       expectAccepted(AppLanguage.ta, 'ECG, MRI எடுத்தீர்களா?');
+      // Exactly the longest.
+      expectAccepted(AppLanguage.ta, 'COVID பரிசோதனை செய்தீர்களா?');
     });
 
-    test('rejects more Latin letters than that', () {
-      expectScriptFault(
-        AppLanguage.si,
-        'ඔබ ECG හෝ X-ray පරීක්ෂණ කළාද?',
-        '7 Latin letters; Sinhala text may hold 6',
-      );
+    test('rejects any other Latin letter in Sinhala or Tamil', () {
+      const notAnAbbreviation =
+          'Latin letters that are not an abbreviation of 2 to 5 capital '
+          'letters or digits';
+      for (final text in [
+        // The stray word of the recorded Sinhala reply.
+        'විදුලි සැප an ගතියක්',
+        // A lower-case word, and a capital with one.
+        'ඔබ X-ray පරීක්ෂණයක් කළාද?',
+        'ඔබට Dengue තිබේද?',
+        'ඔබේ HbA1c පරීක්ෂා කළාද?',
+        // One capital alone, and one letter too many.
+        'ඔබට B වර්ගයේ උණ තිබේද?',
+        'ඔබ ABCDEF පරීක්ෂා කළාද?',
+        // Romanised Sinhala.
+        'ඔබට una තිබේද?',
+      ]) {
+        expectScriptFault(AppLanguage.si, text, notAnAbbreviation);
+      }
       expectScriptFault(
         AppLanguage.ta,
         'உங்களுக்கு leg pain இருக்கிறதா?',
-        '7 Latin letters; Tamil text may hold 6',
+        notAnAbbreviation,
       );
     });
 
-    test('rejects a Sinhala or Tamil text that is mostly Latin letters', () {
-      expectScriptFault(AppLanguage.si, 'OK', 'as many Latin letters');
-      expectScriptFault(AppLanguage.si, 'Yes ඔව්', 'as many Latin letters');
-      expectScriptFault(AppLanguage.ta, 'No', 'as many Latin letters');
+    test('rejects an abbreviation joined to a Sinhala or Tamil word, and '
+        'one with no Sinhala or Tamil letter beside it', () {
+      expectScriptFault(
+        AppLanguage.si,
+        'ඔබ ECGයක් කළාද?',
+        'a Latin abbreviation joined to a Sinhala word',
+      );
+      expectScriptFault(
+        AppLanguage.ta,
+        'நீங்கள்ECG எடுத்தீர்களா?',
+        'a Latin abbreviation joined to a Tamil word',
+      );
+      expectScriptFault(
+        AppLanguage.si,
+        'DVT',
+        'a Latin abbreviation and no Sinhala letter',
+      );
+      expectScriptFault(
+        AppLanguage.ta,
+        '(ECG) 2',
+        'a Latin abbreviation and no Tamil letter',
+      );
+      expectScriptFault(AppLanguage.si, 'OK', 'no Sinhala letter');
+    });
+
+    test('rejects Sinhala or Tamil put together in a way the script does '
+        'not allow', () {
+      // Two vowel signs on one letter, as in the recorded Sinhala reply.
+      expectScriptFault(
+        AppLanguage.si,
+        'සිදු ව\u{0DD6}\u{0DD3}ද?',
+        'two vowel signs on one letter: U+0DD3',
+      );
+      expectScriptFault(
+        AppLanguage.ta,
+        'கா\u{0BBF}ய்ச்சல்',
+        'two vowel signs on one letter: U+0BBF',
+      );
+      // A sign with no letter before it.
+      expectScriptFault(
+        AppLanguage.si,
+        '\u{0DD2}උණ තිබේද?',
+        'a sign with no letter before it: U+0DD2',
+      );
+      expectScriptFault(
+        AppLanguage.ta,
+        'காய்ச்சல் \u{0BCD}',
+        'a sign with no letter before it: U+0BCD',
+      );
+      // A code point of the block that Unicode has not assigned.
+      expectScriptFault(
+        AppLanguage.si,
+        'උණ\u{0D80}',
+        'a code point Unicode has not assigned: U+0D80',
+      );
+      expectScriptFault(
+        AppLanguage.ta,
+        'காய்ச்சல்\u{0BFF}',
+        'a code point Unicode has not assigned: U+0BFF',
+      );
+    });
+
+    test('but takes the vowels that are written in two parts', () {
+      // Each as one code point and as the parts a keyboard may type.
+      expectAccepted(AppLanguage.si, 'ව\u{0DDA}දනාව ව\u{0DD9}\u{0DCA}දනාව');
+      expectAccepted(AppLanguage.si, 'හ\u{0DDD} හ\u{0DD9}\u{0DCF}\u{0DCA}');
+      expectAccepted(AppLanguage.si, 'ක\u{0DDC}ඳ ක\u{0DD9}\u{0DCF}ඳ');
+      expectAccepted(AppLanguage.ta, 'க\u{0BCA}டு க\u{0BC6}\u{0BBE}டு');
+      expectAccepted(AppLanguage.ta, 'ந\u{0BCB}ய் ந\u{0BC7}\u{0BBE}ய்');
+    });
+  });
+
+  group('something to read: rejects', () {
+    void expectNothingToRead(AppLanguage language, String text) {
+      for (final MapEntry(key: where, value: set) in textFields.entries) {
+        final table = validTable(language: language);
+        set(table, text);
+        expect(
+          () => parseTable(table, language: language),
+          throwsFault(
+            GeneratedTableFault.emptyText,
+            at: '$where holds no letter and no digit',
+          ),
+          reason: '$where = "$text"',
+        );
+      }
+    }
+
+    test('punctuation alone, in every kind of field', () {
+      for (final text in ['?', '...', '-', '( )', '\u{2026}']) {
+        expectNothingToRead(AppLanguage.en, text);
+        expectNothingToRead(AppLanguage.si, text);
+        expectNothingToRead(AppLanguage.ta, text);
+      }
+    });
+
+    test('invisible joiners alone, in every kind of field', () {
+      for (final text in [
+        '\u{200D}',
+        '\u{200D}\u{200D}\u{200C}',
+        '\u{200D} ?',
+      ]) {
+        expectNothingToRead(AppLanguage.si, text);
+        expectNothingToRead(AppLanguage.ta, text);
+      }
+    });
+
+    test('signs with no letter, as a broken word', () {
+      for (final MapEntry(key: where, value: set) in textFields.entries) {
+        final table = validTable(language: AppLanguage.si);
+        set(table, '\u{0DCA}\u{0DCA}\u{0DCA}');
+        expect(
+          () => parseTable(table, language: AppLanguage.si),
+          throwsFault(
+            GeneratedTableFault.wrongScript,
+            at: '$where holds a sign with no letter before it: U+0DCA',
+          ),
+        );
+      }
+    });
+
+    test('but takes digits alone, and one letter', () {
+      for (final language in AppLanguage.values) {
+        final table = validTable(language: language);
+        answerOf(table, 0, 0)['label'] = '1-3';
+        answerOf(table, 0, 1)['label'] = '4+';
+        expect(() => parseTable(table, language: language), returnsNormally);
+      }
+      final letters = {
+        AppLanguage.en: 'a',
+        AppLanguage.si: 'ඔ',
+        AppLanguage.ta: 'ஆ',
+      };
+      for (final MapEntry(key: language, value: letter) in letters.entries) {
+        final table = validTable(language: language);
+        answerOf(table, 0, 0)['label'] = letter;
+        expect(() => parseTable(table, language: language), returnsNormally);
+      }
     });
   });
 }

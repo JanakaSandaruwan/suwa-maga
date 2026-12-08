@@ -87,7 +87,7 @@ void main() {
   });
 
   test('checks the reply in the language of the request', () async {
-    transport.response = sinhalaReplyWithoutHangul();
+    transport.response = sinhalaReplyRepaired();
 
     final table = await generator().generate(
       _request(language: AppLanguage.si),
