@@ -245,7 +245,7 @@ The app calls Gemini through the Firebase AI Logic SDK, with the Vertex AI backe
 - The response schema has one optional property for each question in the presentation's bank, and each property is an enum of that question's answer values. Gemini cannot return a question or an answer that doesn't exist (C5).
 - Gemini may answer several questions from one sentence. "Fever for three days, with a headache and vomiting" fills three answers, and the engine never asks those questions. The current question goes in the request as a hint, not a limit.
 - The app checks every returned pair against the bank again before using it.
-- Choose the Vertex AI location closest to Sri Lanka where the chosen Gemini model is offered.
+- The model and the location it is called at are set in `app/lib/gemini/gemini_model.dart`: `gemini-3.5-flash-lite` at Google's `global` location, both chosen by Janaka on 8 Dec 2026 ([#136](https://github.com/JanakaSandaruwan/suwa-maga/issues/136)). With `global`, Google gives no guarantee of where a request is processed: a patient's words may be processed in any Google Cloud location. What reaches the model is unchanged (X1, X2; see What the model sees). `asia-south1` (Mumbai), the location until then, is not used: Google does not offer this model pay-as-you-go there, and processing in Mumbai needs purchased throughput. Pay-as-you-go is listed only at `global`, `us` and `eu`; `us` or `eu` would keep processing inside that jurisdiction. Read on 8 Dec 2026 in Google's documentation: [the model's page](https://docs.cloud.google.com/gemini/platform/models/gemini/3-5-flash-lite) (Supported regions), [Data residency](https://docs.cloud.google.com/gemini/platform/resources/data-residency) and [Deployments and endpoints](https://docs.cloud.google.com/gemini/platform/resources/locations). No call has confirmed any of it yet.
 
 Response, enforced by the schema:
 
@@ -402,6 +402,7 @@ An assessment answered with buttons only never needs the model, so the main path
 - The profile and every session stay on the phone (P4, X3).
 - Firebase holds only the sign-in record: a phone number, or a Google account's email, name and photo URL. M1 cannot delete it (A8 is M2).
 - On the phone, the Firebase Auth SDK, and on iPhone Google Sign-In, keep the signed-in account, email included, in their own storage until sign-out. The app's own code never reads it, and nothing the app writes holds it (see Sign-in).
+- A typed or spoken answer goes to Gemini at Google's `global` location, and Google gives no guarantee of where it is processed: it may be any Google Cloud location (decided 8 Dec 2026, [#136](https://github.com/JanakaSandaruwan/suwa-maga/issues/136); see The Gemini call). Nothing the app adds identifies the patient (X1, X2), but the answer is the patient's own words about their health. The submission's privacy section has to say this plainly.
 - A voice clip could contain a spoken name. The question screen asks for symptoms only, and the app deletes the clip once Gemini has answered. This is a residual risk for the submission's responsible AI section.
 - A spoken red flag is caught a few seconds later than a typed one, once Gemini returns the transcript, and not at all if the call fails; the patient is then asked to tap or type. Even when the call succeeds, a red flag Gemini drops, paraphrases or translates in the transcript slips past `matchText`, more likely in Sinhala (L8). `matchAnswers` catches it only if it maps to a bank answer. The 1990 button is on screen throughout. This is the second residual risk for that section.
 - A unit test (`app/test/gemini/privacy_test.dart`) proves no identifier reaches Gemini, in the request body or its headers, plus one captured request for the video.
@@ -454,7 +455,7 @@ flowchart TB
 | Content bundle | Inside the app | `tools/bundle` writes `app/assets/content.json` before each build | — |
 | Firebase Auth | Google-managed | Firebase console: Phone and Google providers on, SHA fingerprints added, test phone numbers set | Chosen by Google |
 | App Check | Google-managed | Play Integrity registered for Android; debug tokens for team phones; App Attest once there is a paid Apple account; enforcement on for Firebase AI Logic | Chosen by Google |
-| Firebase AI Logic and Gemini | Google-managed, on Vertex AI | Firebase console: Firebase AI Logic on, with the Vertex AI Gemini API | The Vertex AI location set in the app: `asia-south1` (Mumbai) if the model is offered there, otherwise the nearest |
+| Firebase AI Logic and Gemini | Google-managed, on Vertex AI | Firebase console: Firebase AI Logic on, with the Vertex AI Gemini API | `global`, set in the app (`vertexLocation`). Google gives no guarantee of where a request is processed: a patient's words may be processed in any Google Cloud location. `asia-south1` (Mumbai) is not offered pay-as-you-go for this model (see The Gemini call) |
 | Checks | Cloud Build | A trigger on the GitHub repo runs the content checks and Dart tests on every push | — |
 
 **One-time setup:**

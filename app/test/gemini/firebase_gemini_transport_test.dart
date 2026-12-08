@@ -86,7 +86,9 @@ void main() {
     expect(source, contains('httpClient: _client'));
   });
 
-  test('defaults to Gemini on Vertex AI near Sri Lanka', () {
+  // Named "near Sri Lanka" until #136. The location is now `global`, which
+  // is no place in particular (gemini_model.dart).
+  test('defaults to the model and location in gemini_model.dart', () {
     final transport = FirebaseGeminiTransport();
 
     expect(transport.model, geminiModel);
