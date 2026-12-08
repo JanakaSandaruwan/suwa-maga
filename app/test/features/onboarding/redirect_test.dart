@@ -184,8 +184,9 @@ void main() {
 
       expect(Onboarding.onPhone().requireSignIn, isFalse);
 
-      // As bootstrap.dart will, with the config flutterfire writes (here the
-      // mock's).
+      // As bootstrap.dart does. On a phone the config comes from the native
+      // file a machine supplies for that platform (google-services.json or
+      // GoogleService-Info.plist); here it is the mock's.
       await Firebase.initializeApp();
 
       expect(Onboarding.onPhone().requireSignIn, isTrue);

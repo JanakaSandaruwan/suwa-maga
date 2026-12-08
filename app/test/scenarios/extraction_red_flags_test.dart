@@ -10,15 +10,26 @@
 //   fail, naming the scenario, the rule and the file.
 // - No content/scenarios/: skipped, saying so.
 // - content/scenarios/ there: every `extraction:` list must read, whatever
-//   else.
+//   else. And every file under content/scenarios/extraction/ must be read
+//   and have an `extraction:` list with at least one scenario (T68, #147):
+//   a file there that nothing reads, or one whose list is gone, fails both
+//   tests below by name. No number of files or sentences is written here,
+//   so a smaller set still passes when a file is deleted or moved out of
+//   that folder, when scenarios are taken out of a list that keeps one, or
+//   when a typed scenario is made spoken. The diff, and the count for each
+//   file in the printed line, show those.
 // - No app/assets/content.json: nobody has built the bundle here, so there
 //   are no rules to run the sentences against and that test is skipped,
 //   saying how to build it. CI builds it before the app's tests.
 // - Otherwise every typed sentence is run through the app's matcher,
 //   ContentRedFlagMatcher over the bundle's rules, with its scenario's age
-//   band. The test prints how many sentences it read and from which files,
-//   so a file that stops loading shows in the log. With no typed sentence at
-//   all it fails: a check of nothing is never a pass.
+//   band. The test prints how many sentences it read, from which files, and
+//   the content version of the bundle whose rules it ran. Those rules are
+//   the ones in app/assets/content.json on disk: a bundle built before a
+//   pattern was added to content/redflags.yaml runs the old patterns, and
+//   the version in the line, beside the one tools/bundle prints, shows it.
+//   With no typed sentence at all it fails: a check of nothing is never a
+//   pass.
 import 'dart:convert';
 import 'dart:io';
 
@@ -67,6 +78,52 @@ extraction:
   - id: e1
 $fields
 ''';
+
+/// One typed extraction scenario that fires no rule, as a scenario file.
+final _typed = _one('    text: "fever for two days"\n    age_band: 18_to_64');
+
+/// A `scenarios/` folder holding [files], each a path under it and what the
+/// file says, in a temporary folder that goes when the test ends. It stands
+/// for `content/scenarios/`: `scenarios/extraction/` is its folder of
+/// extraction files.
+Directory _scenarios(Map<String, String> files) {
+  final root = Directory.systemTemp.createTempSync('extraction_folder_');
+  addTearDown(() => root.deleteSync(recursive: true));
+  for (final MapEntry(key: path, value: says) in files.entries) {
+    File('${root.path}/scenarios/$path')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(says);
+  }
+  return Directory('${root.path}/scenarios');
+}
+
+/// The folder of extraction files in [scenarios].
+Directory _extractionIn(Directory scenarios) =>
+    Directory('${scenarios.path}/extraction');
+
+/// [scenarios] read as the test of `content/scenarios/` reads that folder:
+/// every file under `scenarios/extraction/` must be an extraction file.
+/// Files are named from `scenarios/` on.
+ExtractionSentences _readScenarios(
+  Directory scenarios, {
+  bool extractionOnly = true,
+}) => readExtractionFolder(
+  scenarios,
+  label: (path) => path.substring(scenarios.parent.path.length + 1),
+  extractionOnly: extractionOnly ? _extractionIn(scenarios) : null,
+);
+
+/// The error for [file], under `scenarios/extraction/`, that nothing reads.
+String _notRead(String file) =>
+    'scenarios/extraction/$file: not read, because its name does not end in '
+    '.yaml or .yml; every file under scenarios/extraction/ must be a '
+    'scenario file';
+
+/// The error for [file], under `scenarios/extraction/`, that is read and
+/// has no extraction scenario.
+String _noScenario(String file) =>
+    'scenarios/extraction/$file: no "extraction" list with at least one '
+    'scenario; every file under scenarios/extraction/ must have one';
 
 void main() {
   final repo = repoRoot();
@@ -226,6 +283,186 @@ extraction:
       }
     });
 
+    group('in the folder of extraction files, a file that is not read, or '
+        'has no extraction list with a scenario, fails the check by name', () {
+      test('a file renamed so that nothing reads it: fewer sentences are '
+          'read, none fires, and the check fails', () {
+        final scenarios = _scenarios({
+          'extraction/english.yaml': _typed,
+          'extraction/tamil.yaml': _typed,
+        });
+        final whole = ExtractionRedFlagCheck(_readScenarios(scenarios), rules);
+        expect(whole.read.typed, hasLength(2));
+        expect(whole.failures, isEmpty);
+        _expectNoSentenceFires(whole);
+
+        File('${scenarios.path}/extraction/tamil.yaml')
+            .renameSync('${scenarios.path}/extraction/tamil.yaml.off');
+        final check = ExtractionRedFlagCheck(_readScenarios(scenarios), rules);
+
+        expect(check.read.typed, hasLength(1));
+        expect(check.fired, isEmpty);
+        expect(check.read.errors, [_notRead('tamil.yaml.off')]);
+        expect(check.failures, [_notRead('tamil.yaml.off')]);
+        expect(
+          () => _expectNoSentenceFires(check),
+          _failsSaying(
+            allOf([
+              contains('scenarios/extraction/tamil.yaml.off: not read'),
+              contains('1 typed extraction sentence read from 1 file'),
+              contains('0 fire a rule'),
+            ]),
+          ),
+        );
+      });
+
+      test('every file there must end in .yaml or .yml and have an '
+          'extraction list with a scenario, typed or spoken; a file '
+          'elsewhere needs neither', () {
+        final scenarios = _scenarios({
+          'extraction/a_typed.yaml': _typed,
+          // Its clip is outside the folder, as the rule asks: under it, a
+          // clip is one more file that is not a scenario file.
+          'extraction/b_spoken.yml': _one(
+            '    audio: ../clips/clip.m4a\n    age_band: under_5',
+          ),
+          'clips/clip.m4a': 'a clip, for the test\n',
+          // It would fire rf_breathing_hard: it is not read at all.
+          'extraction/c_renamed.yaml.off': _one(
+            '    text: "I cannot breathe"\n    age_band: 18_to_64',
+          ),
+          'extraction/d_no_list.yaml': 'assessment: []\n',
+          'extraction/deeper/notes.txt': 'not a scenario file\n',
+          'extraction/e_bare.yaml': 'extraction:\n',
+          'extraction/f_empty.yaml': 'extraction: []\n',
+          'extraction/g_misspelt.yaml': _typed.replaceFirst(
+            'extraction:',
+            'extractions:',
+          ),
+          // Named by its own error, and not a second time.
+          'extraction/h_broken.yaml': 'extraction: {id: e1}\n',
+          'fever/assessment.yaml': 'assessment: []\n',
+          'fever/notes.md': 'not a scenario file\n',
+        });
+        const broken =
+            'scenarios/extraction/h_broken.yaml: "extraction" must be a list';
+        final got = _readScenarios(scenarios);
+
+        expect(
+          [for (final s in got.typed) s.file],
+          ['scenarios/extraction/a_typed.yaml'],
+        );
+        expect(got.spoken, 1);
+        expect(got.errors, [
+          broken,
+          _notRead('c_renamed.yaml.off'),
+          _noScenario('d_no_list.yaml'),
+          _notRead('deeper/notes.txt'),
+          _noScenario('e_bare.yaml'),
+          _noScenario('f_empty.yaml'),
+          _noScenario('g_misspelt.yaml'),
+        ]);
+        final check = ExtractionRedFlagCheck(got, rules);
+        expect(check.fired, isEmpty);
+        expect(check.failures, got.errors);
+        expect(
+          () => _expectNoSentenceFires(check),
+          _failsSaying(
+            allOf([for (final error in got.errors) contains(error)]),
+          ),
+        );
+        expect(
+          extractionOnlyErrors(
+            _extractionIn(scenarios),
+            label: (path) => path.substring(scenarios.parent.path.length + 1),
+          ),
+          got.errors.skip(1),
+        );
+
+        // The rule is for the folder named, and for no other.
+        expect(_readScenarios(scenarios, extractionOnly: false).errors, [
+          broken,
+        ]);
+
+        // With only its two good files, the folder passes.
+        for (final file in _extractionIn(
+          scenarios,
+        ).listSync(recursive: true).whereType<File>()) {
+          if (!file.path.endsWith('a_typed.yaml') &&
+              !file.path.endsWith('b_spoken.yml')) {
+            file.deleteSync();
+          }
+        }
+        final good = _readScenarios(scenarios);
+        expect(good.errors, isEmpty);
+        expect(good.typed, hasLength(1));
+        expect(good.spoken, 1);
+        _expectNoSentenceFires(ExtractionRedFlagCheck(good, rules));
+      });
+
+      test('a folder that is not there, or has no file in it, is an error: '
+          'the rule would hold of nothing', () {
+        const nothing =
+            'scenarios/extraction/: no file in it, so no extraction scenario '
+            'was read from it';
+        final scenarios = _scenarios({'fever/both.yaml': _typed});
+
+        expect(_readScenarios(scenarios).errors, [nothing]);
+        _extractionIn(scenarios).createSync();
+        expect(_readScenarios(scenarios).errors, [nothing]);
+        Directory('${scenarios.path}/extraction/deeper').createSync();
+        expect(_readScenarios(scenarios).errors, [nothing]);
+
+        final check = ExtractionRedFlagCheck(_readScenarios(scenarios), rules);
+        expect(check.read.typed, hasLength(1));
+        expect(check.fired, isEmpty);
+        expect(
+          () => _expectNoSentenceFires(check),
+          _failsSaying(contains(nothing)),
+        );
+      });
+    });
+
+    test('a check against a bundle names the bundle\'s content version, in '
+        'its summary and in a failure', () {
+      final bundle = fixtureContent();
+      expect(bundle.contentVersion, isNotEmpty);
+      final version = 'of content version ${bundle.contentVersion}';
+
+      final clear = ExtractionRedFlagCheck.ofBundle(
+        read('$_fixtures/clear'),
+        bundle,
+      );
+      expect(clear.contentVersion, bundle.contentVersion);
+      expect(clear.failures, isEmpty);
+      expect(
+        clear.summary,
+        '2 typed extraction sentences read from 1 file and run through the '
+        'red-flag matcher, each for its own age band, against '
+        '${rules.length} rules $version: 0 fire a rule; 1 spoken scenario '
+        'not run (nothing is typed); $_fixtures/clear/both_lists.yaml 2',
+      );
+
+      // The same rules, so the same sentences fire.
+      final fires = ExtractionRedFlagCheck.ofBundle(read(_fixtures), bundle);
+      expect(fires.fired, ExtractionRedFlagCheck(read(_fixtures), rules).fired);
+      expect(fires.fired, hasLength(2));
+      expect(
+        () => _expectNoSentenceFires(fires),
+        _failsSaying(
+          contains('against ${rules.length} rules $version: 2 fire a rule'),
+        ),
+      );
+
+      // Given rules alone, the summary names no version.
+      final rulesAlone = ExtractionRedFlagCheck(
+        read('$_fixtures/clear'),
+        rules,
+      );
+      expect(rulesAlone.contentVersion, isNull);
+      expect(rulesAlone.summary, isNot(contains('content version')));
+    });
+
     group('what cannot be read is an error naming the file and the scenario, '
         'and fails the check', () {
       const band = '    age_band: 18_to_64';
@@ -318,9 +555,12 @@ extraction:
     );
     return;
   }
+  // content/scenarios/extraction/ holds extraction files and nothing else, so
+  // a file there that is not read, or has no scenario, is one of the errors.
   final read = readExtractionFolder(
     folder,
     label: (path) => repoPath(repo, path),
+    extractionOnly: Directory('${folder.path}/extraction'),
   );
 
   test('$_name: every extraction list reads', () {
@@ -351,8 +591,8 @@ extraction:
     } catch (error) {
       fail('app/assets/content.json does not read: $error');
     }
-    final check = ExtractionRedFlagCheck(read, content.redFlags.rules);
-    // In the log on every run, so a file that stops loading shows up.
+    final check = ExtractionRedFlagCheck.ofBundle(read, content);
+    // In the log on every run: what was read, and which bundle's rules ran.
     debugPrint('$_name: ${check.summary}');
     _expectNoSentenceFires(check);
   });
