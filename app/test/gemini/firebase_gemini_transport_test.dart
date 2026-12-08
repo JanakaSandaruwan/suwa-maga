@@ -57,16 +57,24 @@ void main() {
     expect(config.containsKey('responseSchema'), isFalse);
   });
 
-  test('samples at temperature 0 with no thinking, as the eval does', () {
+  // Until #136 this pinned temperature 0 and a thinking budget of 0, the
+  // settings of a Gemini 2.5 model. A Gemini 3 model ignores a custom
+  // temperature and takes a thinking level in place of the budget, so this
+  // now pins that no other setting is sent and that the level is the lowest.
+  test('sends no temperature and the lowest thinking level, as the eval '
+      'does', () {
     final request = builder.build(typedRequest('una'));
     final config = generationConfigFor(request).toJson();
     final body = request.toJson()['generationConfig']! as Map;
 
-    expect(geminiTemperature, 0);
-    expect(geminiThinkingBudget, 0);
+    expect(geminiThinkingLevel, 'MINIMAL');
     for (final json in [config, body]) {
-      expect(json['temperature'], geminiTemperature);
-      expect(json['thinkingConfig'], {'thinkingBudget': geminiThinkingBudget});
+      expect(json.keys, {
+        'responseMimeType',
+        'responseJsonSchema',
+        'thinkingConfig',
+      });
+      expect(json['thinkingConfig'], {'thinkingLevel': geminiThinkingLevel});
     }
   });
 

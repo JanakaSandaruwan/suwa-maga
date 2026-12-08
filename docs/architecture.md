@@ -30,7 +30,7 @@ flowchart LR
     AUTH["Firebase Auth<br/>phone number · Google account"]
     CHECK["App Check<br/>Play Integrity · App Attest"]
     LOGIC["Firebase AI Logic"]
-    GEMINI["Gemini Flash<br/>Vertex AI backend"]
+    GEMINI["Gemini Flash-Lite<br/>Vertex AI backend"]
   end
 
   REPO["This repo<br/>content/ YAML + CSV<br/>reviewed_by on every pathway"] -->|"tools/bundle validates and packs"| BUNDLE
@@ -427,7 +427,7 @@ flowchart TB
     AUTH["Firebase Auth<br/>phone · Google"]
     AC["App Check<br/>enforced on AI Logic"]
     FAL["Firebase AI Logic"]
-    VAI["Vertex AI<br/>Gemini Flash"]
+    VAI["Vertex AI<br/>Gemini Flash-Lite"]
   end
 
   subgraph Phones["Test and demo phones"]

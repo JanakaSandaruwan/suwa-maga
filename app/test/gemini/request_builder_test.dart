@@ -182,11 +182,12 @@ void main() {
         {'text': content.model!.prompt},
       ],
     });
+    // Since #136: no temperature, which a Gemini 3 model ignores, and a
+    // thinking level where a Gemini 2.5 model took a thinking budget of 0.
     expect(json['generationConfig'], {
-      'temperature': 0.0,
       'responseMimeType': 'application/json',
       'responseJsonSchema': request.responseSchema,
-      'thinkingConfig': {'thinkingBudget': 0},
+      'thinkingConfig': {'thinkingLevel': 'MINIMAL'},
     });
     expect(
       ((request.responseSchema['properties']! as Map)['answers']!

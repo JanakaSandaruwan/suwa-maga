@@ -99,14 +99,16 @@ List<String> _wireForms(GeminiRequest request) => [
   }),
 ];
 
-/// Takes the sampling settings out of a wire form, after checking they are
-/// exactly the app's constants: the only numbers a request may carry.
-Map<String, Object?> _withoutSampling(String wire) {
+/// Takes the thinking setting out of a wire form, after checking it is
+/// exactly the app's constant. Nothing else is taken out. Until #136 a
+/// temperature and a thinking budget came out here, the only numbers a
+/// request could carry; a Gemini 3 model takes neither, so a request now
+/// carries no number at all.
+Map<String, Object?> _withoutThinking(String wire) {
   final json = jsonDecode(wire) as Map<String, Object?>;
   final config = json['generationConfig']! as Map<String, Object?>;
-  expect(config.remove('temperature'), geminiTemperature);
   expect(config.remove('thinkingConfig'), {
-    'thinkingBudget': geminiThinkingBudget,
+    'thinkingLevel': geminiThinkingLevel,
   });
   return json;
 }
@@ -209,7 +211,7 @@ void main() {
         for (final wire in _wireForms(request)) {
           final strings = <String>{};
           final others = <Object?>[];
-          _collect(_withoutSampling(wire), strings, others);
+          _collect(_withoutThinking(wire), strings, others);
 
           expect(strings.difference(allowed), isEmpty);
           expect(others, isEmpty, reason: 'no number may reach the model');
