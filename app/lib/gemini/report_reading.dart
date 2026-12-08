@@ -72,8 +72,11 @@ final class ReportReading {
   /// The dengue NS1 result, or null when the report does not have the test.
   final DengueNs1? ns1;
 
-  /// Each result in its test's standard unit ([standardValue]). A result
-  /// that is refused is left out and listed in `refused`, never corrected.
+  /// Each result in its test's standard unit ([standardValue]), with the
+  /// number and unit as Gemini read them kept on it
+  /// ([ReportValue.numberAsRead], [ReportValue.unitAsRead]) for the confirm
+  /// screen. A result that is refused is left out and listed in `refused`,
+  /// never corrected.
   ReportValues standard() {
     final values = <ReportValue>[];
     final refused = <ReportTest, ReportRefusal>{};
@@ -112,7 +115,8 @@ final class ReportReading {
 /// What the checks do not do: they cannot tell whether a number is the one
 /// on the paper, whether it belongs to that test, or whether the unit is the
 /// one printed. [ReportReading.standard] refuses a number no body can have,
-/// and no more. The patient has to see what was read before it is used (C7).
+/// and no more: the comment on [ReportTest] lists the wrong readings that
+/// pass. The patient has to see what was read before it is used (C7).
 ReportReading parseReportReading(String raw) {
   if (raw.trim().isEmpty) {
     throw const ReportReadingException(
