@@ -15,6 +15,7 @@ library;
 import 'package:flutter/widgets.dart';
 
 import '../../core/contracts/contracts.dart';
+import '../report/report_step.dart';
 
 /// A reviewed message the flow can show above a screen's inputs. An enum, so
 /// no model text can reach the screen this way.
@@ -26,6 +27,12 @@ enum AssessmentNotice {
   /// The model call failed or timed out: tap or type instead, and no answer
   /// from that call is used (E3).
   tapOrType,
+
+  /// The patient confirmed test values from a report, and the questions
+  /// that would have used them could not be written, or the patient left
+  /// that wait (#163): the questions go on without the values, and the
+  /// patient should show the report to the doctor. Said once.
+  reportNotUsed,
 }
 
 /// The home screen: how do you feel (C1).
@@ -83,7 +90,8 @@ class QuestionModel {
     this.busy = false,
     this.notice,
     this.aiWritten = false,
-  }) : preparing = false;
+  }) : preparing = false,
+       report = null;
 
   /// The waiting screen: Gemini is writing questions, for a problem no
   /// reviewed table covers (#161) or after the danger check of the reviewed
@@ -101,7 +109,26 @@ class QuestionModel {
        busy = false,
        notice = null,
        aiWritten = false,
-       preparing = true;
+       preparing = true,
+       report = null;
+
+  /// A screen of the test report (#163): the report question, the wait
+  /// while a photo is read, or the values for the patient to confirm. Not a
+  /// question from any table: there is nothing here to answer but [report]'s
+  /// own choices, and [report] carries Back.
+  const QuestionModel.report(ReportStep this.report)
+    : question = null,
+      number = 0,
+      onAnswer = _noAnswer,
+      onNotSure = _noQuestion,
+      onTyped = _noText,
+      onWarningSign = _noSign,
+      onSpoken = null,
+      onBack = null,
+      busy = false,
+      notice = null,
+      aiWritten = false,
+      preparing = false;
 
   static void _noAnswer(BuildContext _, String _, String _) {}
   static void _noQuestion(BuildContext _, String _) {}
@@ -111,6 +138,10 @@ class QuestionModel {
   /// True on the waiting screen and nowhere else: see
   /// [QuestionModel.preparing].
   final bool preparing;
+
+  /// The screen of the test report to show (#163), and null on every other
+  /// screen: see [QuestionModel.report].
+  final ReportStep? report;
 
   /// True when Gemini wrote [question] and its answers (#161). The screen
   /// says that AI wrote the question and no doctor has checked it, and offers
@@ -170,6 +201,7 @@ class CheckModel {
     this.unsure = const {},
     this.age,
     this.sex,
+    this.reportNotUsed = false,
     this.onChangeProblem,
     this.onProfileClosed,
     this.onBack,
@@ -178,6 +210,11 @@ class CheckModel {
   /// When it is `Presentation.aiWritten` (#161), the screen says that AI
   /// wrote some of the questions and no doctor has checked them.
   final Presentation presentation;
+
+  /// True when the screen says what [AssessmentNotice.reportNotUsed] says
+  /// (#163): the confirmed test values were not used. Only when this screen
+  /// is the first after that happened, with no question left to say it on.
+  final bool reportNotUsed;
 
   /// Every answer held, tapped or extracted: question id to answer id. Shown
   /// in the table's question order with the question's short label and the
