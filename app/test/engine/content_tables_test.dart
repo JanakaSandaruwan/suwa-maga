@@ -14,15 +14,22 @@
 //   order), one name for each disease, so a second cause of a disease never
 //   pushes another disease off the list; then the pathway's other common
 //   causes, to three names in all;
+// - a card with two names to show and no line is one the cap ended while
+//   the not-covered card could still have followed (rule 7), and such a
+//   card shows none. Whether it could is worked out here from the table's
+//   rows, not from the engine. Being capped is not enough: a capped card
+//   that does not weigh the not-covered card shows its names;
 // - the outcome screen would show what the card carries.
 //
 // At every question on the way it also takes the card the question cap
 // would give there, as when typed answers asked again have used the cap up
 // (C11).
 //
-// It runs twice: on the tables as they are, and with every pathway's
+// Each table is walked three times: as it is; once more from a bundle read
+// afresh, which must give the same (T4); and with the pathway's
 // other_common_causes taken away, where the line shows the causes' names
-// alone and nothing when fewer than two diseases are left.
+// alone and nothing when fewer than two diseases are left. That last walk
+// is compared with the first, which is kept.
 //
 // What an interview is here. A question that no evidence row and no ask_if
 // names changes nothing the engine works out, so it gets one answer: the
@@ -65,6 +72,18 @@ class Tally {
   /// table's causes: an other common cause makes the second.
   int needOther = 0;
 
+  /// Of [cards], those with no line because the presentation has the line
+  /// switched off: all of them or none.
+  int switchedOff = 0;
+
+  /// Of [cards], those with no line because fewer than two names are left.
+  int oneName = 0;
+
+  /// Of [cards], those with no line though two names or more are left,
+  /// because the cap ended the interview while the not-covered card could
+  /// still have followed (rule 7). Nothing else excuses such a card.
+  int weighedNotCovered = 0;
+
   /// Every list of names shown, in English, with how many cards show it.
   final shown = <String, int>{};
 
@@ -95,7 +114,10 @@ class Tally {
       'show the possible-causes line '
       '(${[for (final n in withNames.keys.toList()..sort()) '$n names: ${withNames[n]}'].join(', ')}'
       '${withLine == 0 ? 'none' : ''}; $needOther only with an other common '
-      'cause). Triage digest, names left out: $digest';
+      'cause) and ${cards - withLine} show none '
+      '(${switchedOff > 0 ? 'the line is switched off' : '$oneName with fewer than two names left, '
+                '$weighedNotCovered where the cap weighed the not-covered card'}). '
+      'Triage digest, names left out: $digest';
 }
 
 String _text(LocalizedText? t) => t == null ? '-' : '${t.en}|${t.si}|${t.ta}';
@@ -134,6 +156,77 @@ List<LocalizedText> namesTheTableCallsFor(Presentation p, EngineInput input) {
     if (names.length < 3 && !names.contains(other)) names.add(other);
   }
   return names;
+}
+
+/// Whether answers the buttons could still give after [input] would leave no
+/// cause standing. Then the not-covered card could still have followed, and
+/// a card the cap gives there weighs it and names nothing (rule 7, C10).
+///
+/// Worked out from the table, not from the engine: some set of rows that
+/// rule causes out, agreeing with one another and with the answers held,
+/// leaves no cause. A row's questions must still be askable by button: not
+/// answered and not "not sure" already, and each with its own `ask_if`
+/// given too, to any depth.
+bool couldStillLeaveNoCause(Presentation p, EngineInput input) {
+  final held = {
+    for (final MapEntry(key: q, value: a) in input.answers.entries)
+      if (!input.unsure.contains(q) && p.question(q)?.answer(a) != null) q: a,
+  };
+  final rows = [
+    for (final row in p.evidence)
+      if (row.rulesOut.isNotEmpty) row,
+  ];
+
+  // [given] with [pairs] answered too, and the `ask_if` of each question
+  // that adds. Null when a pair is answered another way, or names a
+  // question that can't be asked any more.
+  Map<String, String>? give(
+    Map<String, String> given,
+    Map<String, String> pairs,
+  ) {
+    final next = {...given};
+    final todo = [...pairs.entries];
+    while (todo.isNotEmpty) {
+      final MapEntry(key: id, value: answer) = todo.removeLast();
+      if (next[id] case final has?) {
+        if (has != answer) return null;
+        continue;
+      }
+      if (input.unsure.contains(id) || input.answers.containsKey(id)) {
+        return null;
+      }
+      final question = p.question(id);
+      if (question == null || question.answer(answer) == null) return null;
+      next[id] = answer;
+      todo.addAll(question.askIf.entries);
+    }
+    return next;
+  }
+
+  bool leavesNone(Map<String, String> given) => standingCauses(
+    p,
+    EngineInput(
+      presentationId: p.id,
+      answers: given,
+      ageBand: input.ageBand,
+      sex: input.sex,
+      questionsShown: input.questionsShown,
+      unsure: input.unsure,
+    ),
+  ).isEmpty;
+
+  bool from(int first, Map<String, String> given) {
+    if (leavesNone(given)) return true;
+    for (var i = first; i < rows.length; i++) {
+      final next = give(given, rows[i].when);
+      // Contradicted, or it holds already and adds nothing.
+      if (next == null || next.length == given.length) continue;
+      if (from(i + 1, next)) return true;
+    }
+    return false;
+  }
+
+  return from(0, held);
 }
 
 /// Walks every interview the buttons allow on [p] in [content], for every
@@ -202,18 +295,34 @@ Tally walkTable(ContentBundle content, Presentation p) {
         tally.cards++;
 
         final called = namesTheTableCallsFor(p, at);
+        // Rule 7: the cap ended the interview while answers the buttons
+        // could still give would have left no cause, so the card weighs the
+        // not-covered card, which names nothing.
+        final weighs = card.capped && couldStillLeaveNoCause(p, at);
         if (names.isEmpty) {
           // No line: the switch is off, fewer than two names are left, or
-          // the cap ended the interview and weighed the not-covered card,
-          // which names nothing.
-          expect(
-            !p.showPossibleCauses || called.length < 2 || card.capped,
-            isTrue,
-            reason: 'no line, though the table calls for $called: $where',
-          );
+          // the card weighs the not-covered card. A capped card that does
+          // not weigh it shows its names like any other.
+          if (!p.showPossibleCauses) {
+            tally.switchedOff++;
+          } else if (called.length < 2) {
+            tally.oneName++;
+          } else {
+            expect(
+              weighs,
+              isTrue,
+              reason: 'no line, though the table calls for $called: $where',
+            );
+            tally.weighedNotCovered++;
+          }
           return;
         }
         expect(p.showPossibleCauses, isTrue, reason: 'switch off: $where');
+        expect(
+          weighs,
+          isFalse,
+          reason: 'names on a card that weighs the not-covered card: $where',
+        );
         expect(names.length, inInclusiveRange(2, 3), reason: where);
         for (final (i, a) in names.indexed) {
           for (final b in names.skip(i + 1)) {
@@ -357,6 +466,12 @@ void main() {
   );
   final bare = withoutOtherCommonCauses(content);
 
+  // Each table's walk as the content is, made once and kept: the test that
+  // takes the other common causes away compares with it, and makes it only
+  // if it runs on its own.
+  final walked = <String, Tally>{};
+  Tally asItIs(Presentation p) => walked[p.id] ??= walkTable(content, p);
+
   test('$name: no two names of a presentation read the same in one language '
       'unless they are one name in all three (D9)', () {
     for (final p in content.presentations) {
@@ -390,7 +505,7 @@ void main() {
         'possible-causes line shows two or three different names, the ones '
         'the table calls for, or none, and never in the emergency band or '
         'on the not-covered card (D9)', () {
-      final tally = walkTable(content, p);
+      final tally = asItIs(p);
       debugPrint('$name: ${p.id}: ${tally.describe()}');
       for (final shown in tally.shown.keys.toList()..sort()) {
         debugPrint('$name: ${p.id}: ${tally.shown[shown]} x $shown');
@@ -423,8 +538,11 @@ void main() {
         '$name: ${p.id}, no other common causes: ${without.describe()}',
       );
       expect(without.needOther, 0);
-      final withThem = walkTable(content, p);
-      // The other common causes change the names and nothing else.
+      final withThem = asItIs(p);
+      // The other common causes change the names and nothing else: the same
+      // triage, the same cards, and a line on every card that has two names
+      // from the table itself. The cards that lose the line are the ones
+      // with one such name.
       expect(without.digest, withThem.digest);
       expect(without.endings, withThem.endings);
       expect(without.cards, withThem.cards);
