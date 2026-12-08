@@ -4,7 +4,9 @@ import '../core/contracts/contracts.dart';
 /// only on an answer that supports a cause, and never ends below a floor.
 ///
 /// It is given the table once, as the [Presentation] `generatedPresentation`
-/// makes, and the floor band. Nothing uses it yet: the wiring is #161.
+/// makes, and the floor band. `GeneratedTree`, in
+/// `app/lib/flow/generated_tree.dart` (#161), builds it, with the
+/// not-covered card's band as the floor.
 ///
 /// **Why the reviewed engine does not run these tables** (the review of
 /// #166, finding 1). `TableDifferentialEngine` works by ruling causes out and
@@ -29,15 +31,31 @@ import '../core/contracts/contracts.dart';
 ///   asked again, and no row that names it holds (8).
 /// - **Screening questions first** (1): every `ask_first` question still to
 ///   ask, in table order, `ask_if` followed, as the reviewed engine asks
-///   them. Before anything below, so also when an answer already supports an
-///   emergency cause.
+///   them. Before anything below, so also when the answers held already give
+///   the emergency outcome.
 /// - **Evidence.** A row holds when every pair in its `when` is among the
 ///   answers. Each row that holds gives each cause in its `supports` one
 ///   count, and rules out each cause in its `rules_out`, **except** a cause
 ///   whose band is emergency or that is must-not-miss: no answer rules those
 ///   out (3). The causes not ruled out are the possible ones.
-/// - **An answer supports an emergency-band cause:** stop at once, and the
-///   outcome is emergency (4).
+/// - **The emergency outcome** (4, as changed by #180): one answer is not
+///   enough. An emergency-band cause gives it when two or more of its
+///   supporting rows hold. One row that holds is enough only when no two of
+///   the cause's supporting rows could hold together: the table has one such
+///   row, or all of them are answers to one question, so the table asks one
+///   question about that cause. Then stop at once. The supporting rows are
+///   counted over the whole table, also those an answer or a "not sure" has
+///   put out of reach, so what a cause needs does not change during an
+///   interview. Two rows could hold together when no question is given two
+///   answers between them. Every row is counted as one that can hold, which
+///   relies on `parseGeneratedTable`: it lets no row through that names a
+///   question or an answer outside the bank (its check 3).
+///
+///   Why: a row may support a cause by absence. "No" to "did the pain start
+///   after a fall?" makes a blood clot more likely, and nothing in a
+///   generated answer says whether it is a danger sign or an absence. With
+///   one row enough, a try-out gave the emergency card to a patient who had
+///   answered no to every question (#180).
 /// - **The next question** (2): the first in table order that is not a
 ///   screening question, is not answered or unsure, and has a row naming a
 ///   cause still possible, in `supports` or in `rules_out`. A row counts for
@@ -52,13 +70,22 @@ import '../core/contracts/contracts.dart';
 ///   asked again, and the parser limits how many a table may have
 ///   (`GeneratedTableLimits.maxQuestions`).
 /// - **The outcome**, always an [EngineOutcome], never `capped`:
-///   - band: the most urgent among [floor] and the bands of the possible
-///     causes an answer supports, so never less urgent than [floor], and
-///     [floor] itself when no possible cause is supported (5). A cause's
-///     band is the table's; [floor] is applied here whatever floor the table
-///     was converted with.
+///   - band: emergency when the entry above gives it. Otherwise the most
+///     urgent among [floor], the bands of the supported possible causes that
+///     are not in the emergency band, and "see a doctor today" for a
+///     supported emergency-band cause with too few rows. So never less
+///     urgent than [floor], and [floor] itself when no possible cause is
+///     supported (5). And one answer that points at an emergency cause is
+///     never less than "see a doctor today", whatever the floor: without
+///     that, at a lower floor, it would add nothing to the band while one
+///     row for a "see a doctor soon" cause raised it. A cause's band is the
+///     table's; [floor] is applied here whatever floor the table was
+///     converted with.
 ///   - the order of the possible causes: most supporting rows first, then
-///     the more urgent band, then table order (6).
+///     the more urgent band, then table order (6). A row that holds counts
+///     here for an emergency-band cause too, also when it is not enough for
+///     the emergency outcome: the cause is then named among the possible
+///     causes and its warning signs are on the card.
 ///   - possible-cause ids: the first three in that order. None when fewer
 ///     than two causes are possible, or when no possible cause is supported:
 ///     with nothing pointing at any cause there is nothing to name (6). The
@@ -80,15 +107,32 @@ import '../core/contracts/contracts.dart';
 ///
 /// - It cannot know an emergency the table does not name.
 /// - A wrong `supports` row can send a patient to the emergency card who did
-///   not need it.
+///   not need it: the only row of an emergency cause, or two rows together.
+///   Two rows that hold on absence still give the emergency card, and one
+///   gives "see a doctor today" as in the next entry: this class cannot tell
+///   an absence from a danger sign.
+/// - One answer about a danger sign of an emergency cause does not give the
+///   emergency card when the table has another row for that cause on
+///   another question. From that answer alone the outcome is "see a doctor
+///   today", or the floor if that is more urgent, with the cause named among
+///   the possible causes and its warning signs on the card.
 /// - "I am not sure" to the question about an emergency cause supports
 ///   nothing (8). So unless another answer supports something more urgent,
 ///   the outcome is the floor, with that cause's warning signs on it. The
 ///   reviewed engine would give the most urgent cause left, which there is
 ///   the emergency one. In a table that works by support, counting "not
 ///   sure" as a yes would send every unsure patient to the emergency card.
-///
-/// The reviewed red-flag rules run on every answer outside this class.
+///   When the table asks two questions about the cause, "not sure" to one
+///   leaves a danger sign given to the other one row short, as in the entry
+///   above.
+/// - **The reviewed red-flag rules are no net for an answer to a generated
+///   question.** They run outside this class. A rule's `when` names reviewed
+///   question ids, and every generated id starts with `_gen_`. So a rule can
+///   fire on an answer to a screening question and on typed or spoken words,
+///   never on an answer to a generated question. The patient with one
+///   danger-sign answer to a generated question gets the emergency card only
+///   if a screening question passed in asks about that sign, or their own
+///   words match a rule's pattern.
 ///
 /// Plain Dart: no model, clock, randomness or network, and nothing kept
 /// between calls, so the same [EngineInput] always gives the same
@@ -177,6 +221,11 @@ class _Walk {
 
   late final Set<String> _possibleIds = {for (final d in _possible) d.id};
 
+  /// Whether enough rows hold for an emergency-band cause still possible.
+  /// Such a cause is never ruled out, so it is always among the possible
+  /// ones.
+  late final bool _emergency = _possible.any(_enoughForEmergency);
+
   EngineStep next() {
     // Screening questions first, in table order, whatever the answers held
     // or the screens shown. One still waiting on its `ask_if` has its gate
@@ -187,12 +236,8 @@ class _Walk {
       if (ask != null) return AskQuestion(ask);
     }
 
-    // An answer supports an emergency-band cause: stop at once. Such a cause
-    // is never ruled out, so it is always among the possible ones.
-    final emergency = _possible.any(
-      (d) => d.band == UrgencyBand.emergency && _supportOf(d) > 0,
-    );
-    if (emergency) return _outcome();
+    // Enough answers support one emergency-band cause: stop at once.
+    if (_emergency) return _outcome();
 
     // The next generated question, in table order, however many screens
     // have been shown: there is no question cap.
@@ -289,16 +334,57 @@ class _Walk {
 
   int _supportOf(Differential d) => _support[d.id] ?? 0;
 
-  /// The band starts at the floor and only ever moves to a more urgent one,
-  /// so no outcome is below the floor. Never `capped`: there is no cap.
+  /// Whether the rows that hold are enough for emergency-band cause [d] to
+  /// give the emergency outcome: two or more of its supporting rows, or one
+  /// when no two of them could hold together (#180). One answer is not
+  /// enough while the table has a second question about the cause: a row may
+  /// support by absence, and nothing tells that from a danger sign.
+  bool _enoughForEmergency(Differential d) {
+    if (d.band != UrgencyBand.emergency) return false;
+    final holding = _supportOf(d);
+    return holding >= 2 || (holding == 1 && !_twoCouldHold(d.id));
+  }
+
+  /// Whether two of the rows that name [causeId] in `supports` could hold
+  /// together. Every row of the table counts, also one an answer held or a
+  /// "not sure" has put out of reach, so the result is the same at every
+  /// step of an interview.
+  ///
+  /// A row is not checked against the bank here: one that names a question
+  /// the table does not have, or an answer its question does not have, can
+  /// never hold and is still counted, so its cause could be left needing two
+  /// rows where only one can hold. This relies on `parseGeneratedTable`,
+  /// which lets no such row through (its check 3).
+  bool _twoCouldHold(String causeId) {
+    final rows = [
+      for (final row in table.evidence)
+        if (row.supports.contains(causeId)) row,
+    ];
+    for (final (i, a) in rows.indexed) {
+      for (final b in rows.skip(i + 1)) {
+        if (_agree(a, b)) return true;
+      }
+    }
+    return false;
+  }
+
+  /// The band is emergency when enough rows hold for an emergency-band
+  /// cause. Otherwise it starts at the floor and moves only to a more urgent
+  /// band: that of a supported cause not in the emergency band, and "see a
+  /// doctor today" for a supported emergency-band cause, which then has too
+  /// few rows for more. So no outcome is below the floor, and one answer
+  /// that points at an emergency cause is never less than "see a doctor
+  /// today". Never `capped`: there is no cap.
   EngineOutcome _outcome() {
     final ranked = _ranked();
-    var band = floor;
+    var band = _emergency ? UrgencyBand.emergency : floor;
     var supported = false;
     for (final d in _possible) {
       if (_supportOf(d) == 0) continue;
       supported = true;
-      band = band.moreUrgent(d.band);
+      band = band.moreUrgent(
+        d.band == UrgencyBand.emergency ? UrgencyBand.seeDoctorToday : d.band,
+      );
     }
     final warningSigns = <LocalizedText>[];
     for (final d in ranked) {
@@ -346,3 +432,8 @@ Map<String, String> _held(Presentation table, EngineInput input) => {
 /// Every pair in [pairs] holds in [answers]. An empty map always holds.
 bool _holds(Map<String, String> pairs, Map<String, String> answers) =>
     pairs.entries.every((e) => answers[e.key] == e.value);
+
+/// No question is given two answers between rows [a] and [b], so one set of
+/// answers could make both hold.
+bool _agree(Evidence a, Evidence b) =>
+    a.when.entries.every((e) => (b.when[e.key] ?? e.value) == e.value);
