@@ -1,0 +1,406 @@
+import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/shell.dart';
+import '../../app/theme.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../report/report_crop.dart';
+import '../../report/report_frame.dart';
+import '../assessment/assessment_layout.dart';
+import 'report_frame_editor.dart';
+import 'report_photo_source.dart';
+
+/// The phone half of reading a test report from a photo (#163, T75): the
+/// patient takes or chooses a photo, puts a frame around the results, sees
+/// exactly what would be sent, and agrees to it or goes back.
+///
+/// Whoever wants the photo pushes this screen and waits. It pops with the
+/// [ReportCrop] when the patient taps "Yes, use this", and with nothing when
+/// they leave any other way:
+///
+/// ```dart
+/// final crop = await Navigator.of(context).push<ReportCrop>(
+///   MaterialPageRoute(builder: (_) => const ReportPhotoScreen()),
+/// );
+/// ```
+///
+/// The screen sends nothing itself and keeps nothing. The photo is in memory
+/// only while it is being framed: its file is deleted as soon as it is read
+/// ([ReportPhotoSource]), and its bytes are wiped when the patient picks
+/// another, goes back, or the screen closes. The crop is made by
+/// [cropReportPhoto] and by nothing else, and the check step draws those
+/// same bytes, not the photo.
+///
+/// The 1990 button is in the app bar on every step (E1); nothing here waits
+/// for a network or a model.
+class ReportPhotoScreen extends StatefulWidget {
+  const ReportPhotoScreen({super.key, this.source});
+
+  /// Where the photo comes from; tests pass one with a fake camera. The
+  /// screen disposes it when it closes, so each screen needs its own.
+  final ReportPhotoSource? source;
+
+  @override
+  State<ReportPhotoScreen> createState() => _ReportPhotoScreenState();
+}
+
+/// One decision a step: get a photo, frame the results, agree to what is
+/// sent.
+enum _Step { choose, frame, check }
+
+/// Why the last try gave no photo or no crop.
+enum _Problem { cameraRefused, failed }
+
+class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
+  /// The photo as the screen draws it under the frame: enough for the
+  /// patient to see a name on it, and a fraction of the photo's memory.
+  static const _shownSide = 1600;
+
+  late final ReportPhotoSource _source = widget.source ?? ReportPhotoSource();
+
+  _Step _step = _Step.choose;
+  bool _busy = false;
+  _Problem? _problem;
+
+  /// The photo's bytes, and the photo decoded for the screen. Both are held
+  /// only from the frame step until the patient leaves it backwards.
+  Uint8List? _photo;
+  ui.Image? _shown;
+  ReportFrame _frame = ReportFrame.initial;
+
+  /// What the check step shows, and what "Yes, use this" hands back.
+  ReportCrop? _crop;
+
+  @override
+  void initState() {
+    super.initState();
+    // What a killed app left behind.
+    unawaited(_source.deleteStale());
+  }
+
+  @override
+  void dispose() {
+    _source.dispose();
+    _dropPhoto();
+    super.dispose();
+  }
+
+  /// Wipes the photo's bytes and lets go of everything made from it.
+  void _dropPhoto() {
+    _photo?.fillRange(0, _photo!.length, 0);
+    _photo = null;
+    _shown?.dispose();
+    _shown = null;
+    _dropCrop();
+  }
+
+  /// Lets go of the crop, and of the picture of it that Flutter keeps for
+  /// drawing again, which would otherwise stay in memory after the screen.
+  /// A crop already handed back is the caller's, and is not touched.
+  void _dropCrop() {
+    final crop = _crop;
+    if (crop != null) imageCache.evict(_pictureOf(crop));
+    _crop = null;
+  }
+
+  /// The crop's own bytes as a picture: what is drawn is what would be sent.
+  static MemoryImage _pictureOf(ReportCrop crop) => MemoryImage(crop.bytes);
+
+  Future<void> _take(PhotoFrom from) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _problem = null;
+    });
+    Uint8List? photo;
+    ui.Image? shown;
+    _Problem? problem;
+    try {
+      photo = await _source.take(from);
+      if (photo != null) {
+        shown = await decodeReportPhoto(photo, maxSide: _shownSide);
+      }
+    } on CameraRefused {
+      problem = _Problem.cameraRefused;
+    } catch (_) {
+      problem = _Problem.failed;
+    }
+    if (!mounted || photo == null || shown == null) {
+      // Nothing to frame: the patient came back without a photo, it could
+      // not be opened, or the screen has gone.
+      photo?.fillRange(0, photo.length, 0);
+      shown?.dispose();
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _problem = problem;
+        });
+      }
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _photo = photo;
+      _shown = shown;
+      _frame = ReportFrame.initial;
+      _step = _Step.frame;
+    });
+  }
+
+  Future<void> _makeCrop() async {
+    final photo = _photo;
+    if (_busy || photo == null) return;
+    setState(() {
+      _busy = true;
+      _problem = null;
+    });
+    ReportCrop? crop;
+    try {
+      crop = await cropReportPhoto(photo, _frame);
+    } catch (_) {
+      crop = null;
+    }
+    // The patient left the frame step, or the screen, while it was made.
+    if (!mounted || !identical(photo, _photo)) return;
+    setState(() {
+      _busy = false;
+      if (crop == null) {
+        _problem = _Problem.failed;
+      } else {
+        _crop = crop;
+        _step = _Step.check;
+      }
+    });
+  }
+
+  /// Hands the crop to whoever opened the screen.
+  void _use() => Navigator.of(context).pop(_crop);
+
+  /// One step back, using nothing: from the check to the frame, and from the
+  /// frame to the first step with the photo wiped. From the first step the
+  /// screen itself closes, which the router does.
+  void _back() {
+    setState(() {
+      _problem = null;
+      _busy = false;
+      if (_step == _Step.check) {
+        _dropCrop();
+        _step = _Step.frame;
+      } else {
+        _dropPhoto();
+        _step = _Step.choose;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BackHandler(
+      onBack: _step == _Step.choose ? null : _back,
+      child: AppShell(
+        body: switch (_step) {
+          _Step.choose => _chooseStep(context),
+          _Step.frame => _frameStep(context),
+          _Step.check => _checkStep(context),
+        },
+      ),
+    );
+  }
+
+  Widget _title(BuildContext context, String text) => Text(
+    text,
+    style: Theme.of(context).textTheme.headlineSmall
+        ?.copyWith(fontWeight: FontWeight.w600),
+  );
+
+  /// The message for the last try that failed, and the spinner while one is
+  /// under way.
+  List<Widget> _status(AppLocalizations l10n) => [
+    if (_problem case final problem?)
+      NoticeBox(
+        text: switch (problem) {
+          _Problem.cameraRefused => l10n.report_camera_refused,
+          _Problem.failed => l10n.report_photo_failed,
+        },
+      ),
+    if (_busy) const _Working(),
+  ];
+
+  Widget _chooseStep(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AssessmentBody(
+      top: [
+        _title(context, l10n.report_title),
+        _PrivacyNote(text: l10n.report_intro),
+        ..._status(l10n),
+      ],
+      bottom: [
+        FilledButton.icon(
+          onPressed: _busy ? null : () => _take(PhotoFrom.camera),
+          icon: const Icon(Icons.photo_camera_outlined),
+          label: Text(l10n.report_take_photo),
+        ),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : () => _take(PhotoFrom.library),
+          icon: const Icon(Icons.photo_library_outlined),
+          label: Text(l10n.report_choose_photo),
+        ),
+      ],
+    );
+  }
+
+  Widget _frameStep(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final shown = _shown!;
+    void change(ReportFrame frame) => setState(() => _frame = frame);
+    return AssessmentBody(
+      top: [
+        _title(context, l10n.report_frame_title),
+        _PrivacyNote(text: l10n.report_frame_keep_out),
+        _PictureBox(
+          aspectRatio: shown.width / shown.height,
+          // The frame is the one the crop is being made from.
+          child: IgnorePointer(
+            ignoring: _busy,
+            child: ReportFrameEditor(
+              photo: shown,
+              frame: _frame,
+              onChanged: change,
+            ),
+          ),
+        ),
+        Text(
+          l10n.report_frame_hint,
+          style: const TextStyle(color: AppColors.muted),
+        ),
+        ReportFrameButtons(frame: _frame, onChanged: _busy ? null : change),
+        ..._status(l10n),
+      ],
+      bottom: [
+        FilledButton(
+          onPressed: _busy ? null : _makeCrop,
+          child: Text(l10n.report_show_crop),
+        ),
+        OutlinedButton(
+          onPressed: _back,
+          child: Text(l10n.report_another_photo),
+        ),
+      ],
+    );
+  }
+
+  Widget _checkStep(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final crop = _crop!;
+    return AssessmentBody(
+      top: [
+        _title(context, l10n.report_check_title),
+        _PictureBox(
+          aspectRatio: crop.width / crop.height,
+          child: Image(
+            image: _pictureOf(crop),
+            fit: BoxFit.fill,
+            gaplessPlayback: true,
+            semanticLabel: l10n.report_check_title,
+          ),
+        ),
+        _PrivacyNote(text: l10n.report_check_note),
+      ],
+      bottom: [
+        FilledButton(onPressed: _use, child: Text(l10n.report_use)),
+        OutlinedButton(onPressed: _back, child: Text(l10n.report_change_frame)),
+      ],
+    );
+  }
+}
+
+/// A picture in its own shape, as wide as the screen allows and no taller
+/// than half of it, so there is always page beside it to scroll by.
+class _PictureBox extends StatelessWidget {
+  const _PictureBox({required this.aspectRatio, required this.child});
+
+  final double aspectRatio;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final height = MediaQuery.sizeOf(context).height;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: (height / 2).clamp(160, 560).toDouble(),
+      ),
+      child: Align(
+        heightFactor: 1,
+        child: AspectRatio(
+          aspectRatio: aspectRatio,
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.border),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What happens to the photo, and what the patient must keep out of the
+/// frame: a box with a lock, so it reads as a promise and not as a warning.
+class _PrivacyNote extends StatelessWidget {
+  const _PrivacyNote({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        border: Border.all(color: AppColors.primary),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 10,
+        children: [
+          const Icon(Icons.lock_outline, color: AppColors.primary),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shown while the photo is opened or the crop is made. The 1990 button
+/// stays live beside it (E1).
+class _Working extends StatelessWidget {
+  const _Working();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Row(
+        spacing: 12,
+        children: [
+          const SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+          Expanded(
+            child: Text(
+              AppLocalizations.of(context).report_working,
+              style: const TextStyle(color: AppColors.muted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
