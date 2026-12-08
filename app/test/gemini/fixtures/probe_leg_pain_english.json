@@ -1,0 +1,222 @@
+{
+ "covered": true,
+ "causes": [
+  {
+   "id": "dvt",
+   "label": "Deep vein thrombosis",
+   "band": "emergency",
+   "must_not_miss": true,
+   "warning_signs": [
+    "Swelling in one calf",
+    "Red or discolored skin on the leg",
+    "Leg feels warm to the touch"
+   ]
+  },
+  {
+   "id": "cellulitis",
+   "label": "Cellulitis or severe skin infection",
+   "band": "see_doctor_today",
+   "must_not_miss": true,
+   "warning_signs": [
+    "Spreading redness on the skin",
+    "Skin is hot and swollen",
+    "Fever and chills"
+   ]
+  },
+  {
+   "id": "sciatica",
+   "label": "Sciatica or nerve compression",
+   "band": "see_doctor_soon",
+   "must_not_miss": false,
+   "warning_signs": [
+    "Shooting pain down the back of the leg",
+    "Numbness or tingling in the foot",
+    "Pain worsens when sitting down"
+   ]
+  },
+  {
+   "id": "muscle_strain",
+   "label": "Muscle strain or pull",
+   "band": "self_care",
+   "must_not_miss": false,
+   "warning_signs": [
+    "Pain after heavy lifting or exercise",
+    "Tenderness when pressing the muscle",
+    "Mild stiffness in the limb"
+   ]
+  },
+  {
+   "id": "peripheral_artery_disease",
+   "label": "Poor blood circulation in the leg",
+   "band": "see_doctor_soon",
+   "must_not_miss": true,
+   "warning_signs": [
+    "Cramping pain in the calf when walking",
+    "Pain goes away after resting a few minutes",
+    "Foot feels cold compared to the other"
+   ]
+  },
+  {
+   "id": "joint_injury",
+   "label": "Knee or ankle sprain",
+   "band": "self_care",
+   "must_not_miss": false,
+   "warning_signs": [
+    "Pain around a specific joint",
+    "Mild swelling after a twist or turn",
+    "Discomfort when putting weight on the joint"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "q_breathing",
+   "text": "Do you also have sudden shortness of breath or chest pain?",
+   "answers": [
+    {
+     "id": "ans_breath_yes",
+     "label": "Yes"
+    },
+    {
+     "id": "ans_breath_no",
+     "label": "No"
+    }
+   ]
+  },
+  {
+   "id": "q_fever",
+   "text": "Do you have a high fever along with the leg pain?",
+   "answers": [
+    {
+     "id": "ans_fever_yes",
+     "label": "Yes"
+    },
+    {
+     "id": "ans_fever_no",
+     "label": "No"
+    }
+   ]
+  },
+  {
+   "id": "q_swelling",
+   "text": "Is one of your legs noticeably swollen compared to the other?",
+   "answers": [
+    {
+     "id": "ans_swell_yes",
+     "label": "Yes, one leg is swollen"
+    },
+    {
+     "id": "ans_swell_no",
+     "label": "No noticeable swelling"
+    }
+   ]
+  },
+  {
+   "id": "q_activity",
+   "text": "Did the pain start after intense exercise, heavy lifting, or a fall?",
+   "answers": [
+    {
+     "id": "ans_act_yes",
+     "label": "Yes"
+    },
+    {
+     "id": "ans_act_no",
+     "label": "No"
+    }
+   ]
+  },
+  {
+   "id": "q_walking_pain",
+   "text": "Does cramping pain happen when walking and go away when resting?",
+   "answers": [
+    {
+     "id": "ans_walk_yes",
+     "label": "Yes"
+    },
+    {
+     "id": "ans_walk_no",
+     "label": "No"
+    }
+   ]
+  },
+  {
+   "id": "q_shooting",
+   "text": "Does the pain shoot down from your lower back into your leg?",
+   "answers": [
+    {
+     "id": "ans_shoot_yes",
+     "label": "Yes"
+    },
+    {
+     "id": "ans_shoot_no",
+     "label": "No"
+    }
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "question": "q_breathing",
+   "answer": "ans_breath_yes",
+   "supports": [
+    "dvt"
+   ],
+   "rules_out": [
+    "muscle_strain",
+    "joint_injury"
+   ]
+  },
+  {
+   "question": "q_fever",
+   "answer": "ans_fever_yes",
+   "supports": [
+    "cellulitis"
+   ],
+   "rules_out": [
+    "muscle_strain",
+    "peripheral_artery_disease"
+   ]
+  },
+  {
+   "question": "q_swelling",
+   "answer": "ans_swell_yes",
+   "supports": [
+    "dvt",
+    "cellulitis"
+   ],
+   "rules_out": []
+  },
+  {
+   "question": "q_activity",
+   "answer": "ans_act_yes",
+   "supports": [
+    "muscle_strain",
+    "joint_injury"
+   ],
+   "rules_out": [
+    "dvt",
+    "peripheral_artery_disease"
+   ]
+  },
+  {
+   "question": "q_walking_pain",
+   "answer": "ans_walk_yes",
+   "supports": [
+    "peripheral_artery_disease"
+   ],
+   "rules_out": [
+    "muscle_strain"
+   ]
+  },
+  {
+   "question": "q_shooting",
+   "answer": "ans_shoot_yes",
+   "supports": [
+    "sciatica"
+   ],
+   "rules_out": [
+    "cellulitis"
+   ]
+  }
+ ]
+}
