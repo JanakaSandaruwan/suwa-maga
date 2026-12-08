@@ -1,0 +1,269 @@
+/// A probe for the table request (#160), run by hand. It shows what a table
+/// request sends, and it checks recorded replies with the app's own parser.
+/// It makes no call to Gemini or anything else: it reads the files it is
+/// given and prints.
+///
+/// From `app/`:
+///
+///     dart run test/gemini/table_probe.dart prompt
+///     dart run test/gemini/table_probe.dart schema
+///     dart run test/gemini/table_probe.dart check si reply.json more.json
+///
+/// `prompt` prints the system instruction and `schema` the response schema,
+/// both taken from the request `RequestBuilder.buildTable` builds, so they
+/// are what a table request sends and not a copy. They are the same for
+/// every table request: only the context and the patient's words differ.
+/// Standard output holds nothing else, so it can be sent to a file and
+/// measured; a line with the sizes goes to standard error.
+///
+/// `check` takes the language the replies are written in (`en`, `si` or
+/// `ta`), then the files. Each file holds one reply as Gemini returned it:
+/// the JSON text of the table. For each it prints one line, the file, then
+/// `accepted` with the table's size, or `rejected` with the fault and where
+/// it is. Only the first fault is found, as in the app. The line never
+/// quotes the reply.
+///
+/// `check` scans with no banned list (D3) unless one is named, because which
+/// lists the app passes is still to decide (#161). `--banned=` takes lists
+/// of `content/banned-terms.yaml` to scan every text with, and
+/// `--banned-on-card=` lists to scan the warning signs with:
+///
+///     dart run test/gemini/table_probe.dart check en \
+///         --banned=medicines,doses --banned-on-card=conditions reply.json
+///
+/// It ends with 0 when every reply is accepted, 1 when one is rejected or
+/// cannot be read, and 64 when the arguments are wrong.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:suwa_maga/core/contracts/common.dart';
+import 'package:suwa_maga/core/contracts/content_bundle.dart';
+import 'package:suwa_maga/gemini/generated_table.dart';
+import 'package:suwa_maga/gemini/generated_table_exception.dart';
+import 'package:suwa_maga/gemini/request_builder.dart';
+import 'package:suwa_maga/gemini/table_banned_terms.dart';
+import 'package:suwa_maga/gemini/table_request.dart';
+import 'package:yaml/yaml.dart';
+
+/// The reviewed lists, relative to `app/`, where this runs.
+const bannedTermsPath = '../content/banned-terms.yaml';
+
+const usage = '''
+Usage, from app/:
+  dart run test/gemini/table_probe.dart prompt
+  dart run test/gemini/table_probe.dart schema
+  dart run test/gemini/table_probe.dart check <en|si|ta> [--banned=<lists>] [--banned-on-card=<lists>] <reply.json>...
+
+<lists> names lists of content/banned-terms.yaml, with commas between them.''';
+
+/// A bundle with nothing in it. A table request reads nothing from the
+/// bundle; the builder only needs one to exist.
+const _noContent = ContentBundle(
+  contentVersion: 'none',
+  redFlags: RedFlags(reviewedBy: 'none', rules: []),
+  presentations: [],
+  notCovered: NotCoveredContent(
+    reviewedBy: 'none',
+    band: UrgencyBand.seeDoctorSoon,
+    service: 'none',
+    warningSigns: [],
+  ),
+);
+
+/// A table request, from the builder the app uses. [problem] is sample
+/// text: it is in neither of the two parts this script prints.
+GeminiRequest tableRequest({
+  AppLanguage language = AppLanguage.en,
+  AgeBand ageBand = AgeBand.age18To64,
+  Sex sex = Sex.female,
+  String problem = 'leg pain',
+}) => RequestBuilder(_noContent).buildTable(
+  TableRequest(
+    problem: problem,
+    language: language,
+    ageBand: ageBand,
+    sex: sex,
+  ),
+);
+
+/// The system instruction of a table request, as it is sent.
+String systemInstruction() => tableRequest().systemInstruction;
+
+/// The response schema of a table request: the JSON sent as
+/// `responseJsonSchema`, indented so it can be read. The request itself
+/// carries it without the line breaks and spaces.
+String responseSchema() =>
+    const JsonEncoder.withIndent('  ').convert(tableRequest().responseSchema);
+
+/// The lists of the banned-terms file at [path] named in [names], as one
+/// list to scan with. Throws [ArgumentError] for a name the file does not
+/// have.
+TableBannedTerms bannedLists(
+  Iterable<String> names, {
+  String path = bannedTermsPath,
+}) {
+  final yaml = jsonDecode(
+    jsonEncode(loadYaml(File(path).readAsStringSync())),
+  ) as Map<String, Object?>;
+  final terms = <String>[];
+  final patterns = <String>[];
+  for (final name in names) {
+    final list = yaml[name];
+    if (list is! Map<String, Object?>) {
+      throw ArgumentError.value(
+        name,
+        'names',
+        'Not a list of $path, which has ${yaml.keys.join(', ')}',
+      );
+    }
+    terms.addAll([...?(list['terms'] as List<Object?>?)].cast<String>());
+    patterns.addAll([...?(list['patterns'] as List<Object?>?)].cast<String>());
+  }
+  return TableBannedTerms(terms: terms, patterns: patterns);
+}
+
+/// What the app's parser makes of [raw], one reply: `accepted` and the
+/// table's size, or `rejected`, the fault and its place, with tabs between.
+/// The second value is whether it was accepted.
+(String, bool) verdict(
+  String raw, {
+  required AppLanguage language,
+  TableBannedTerms? banned,
+  TableBannedTerms? bannedOnCard,
+}) {
+  try {
+    final table = parseGeneratedTable(
+      raw,
+      language: language,
+      banned: banned ?? TableBannedTerms(),
+      bannedOnCard: bannedOnCard,
+    );
+    final size =
+        '${table.causes.length} causes, ${table.questions.length} questions, '
+        '${table.evidence.length} evidence rows';
+    return ('accepted\t$size', true);
+  } on GeneratedTableException catch (e) {
+    return ('rejected\t${e.fault.name}\t${e.message}', false);
+  }
+}
+
+/// Runs the script with [args], writing what it prints to [out] and
+/// everything else to [err]. Returns the exit code.
+int run(
+  List<String> args, {
+  required StringSink out,
+  required StringSink err,
+  String bannedPath = bannedTermsPath,
+}) {
+  switch (args) {
+    case ['prompt']:
+      final text = systemInstruction();
+      out.write(text);
+      err.writeln(
+        '${text.endsWith('\n') ? '' : '\n'}'
+        'System instruction: ${text.runes.length} code points, '
+        '${utf8.encode(text).length} bytes as UTF-8.',
+      );
+      return 0;
+    case ['schema']:
+      out.writeln(responseSchema());
+      final sent = jsonEncode(tableRequest().responseSchema);
+      err.writeln(
+        'Response schema: ${utf8.encode(sent).length} bytes as it is sent, '
+        'without the line breaks and spaces.',
+      );
+      return 0;
+    case ['check', final code, ...final rest]
+        when AppLanguage.values.any((l) => l.code == code):
+      return _check(
+        AppLanguage.fromCode(code),
+        rest,
+        out: out,
+        err: err,
+        bannedPath: bannedPath,
+      );
+    default:
+      err.writeln(usage);
+      return 64;
+  }
+}
+
+int _check(
+  AppLanguage language,
+  List<String> args, {
+  required StringSink out,
+  required StringSink err,
+  required String bannedPath,
+}) {
+  const everyText = '--banned=';
+  const onCard = '--banned-on-card=';
+  final lists = {everyText: <String>[], onCard: <String>[]};
+  final files = <String>[];
+  for (final arg in args) {
+    final option = lists.keys.where(arg.startsWith).firstOrNull;
+    if (option != null) {
+      lists[option]!.addAll(
+        arg.substring(option.length).split(',').where((n) => n.isNotEmpty),
+      );
+    } else if (arg.startsWith('--')) {
+      err.writeln(usage);
+      return 64;
+    } else {
+      files.add(arg);
+    }
+  }
+  if (files.isEmpty) {
+    err.writeln(usage);
+    return 64;
+  }
+
+  final TableBannedTerms? banned;
+  final TableBannedTerms? bannedOnCard;
+  try {
+    banned = _lists(lists[everyText]!, bannedPath);
+    bannedOnCard = _lists(lists[onCard]!, bannedPath);
+  } on ArgumentError catch (e) {
+    err.writeln('${e.message}: ${e.invalidValue}');
+    return 64;
+  } on FileSystemException {
+    err.writeln('Cannot read $bannedPath. Run this from app/.');
+    return 64;
+  }
+  err.writeln(
+    'Language: ${language.code}. '
+    'Banned lists on every text: ${_named(lists[everyText]!)}; '
+    'on the warning signs as well: ${_named(lists[onCard]!)}.',
+  );
+
+  var allAccepted = true;
+  for (final file in files) {
+    final String raw;
+    try {
+      raw = File(file).readAsStringSync();
+    } on FileSystemException {
+      out.writeln('$file\tnot read');
+      allAccepted = false;
+      continue;
+    }
+    final (line, accepted) = verdict(
+      raw,
+      language: language,
+      banned: banned,
+      bannedOnCard: bannedOnCard,
+    );
+    out.writeln('$file\t$line');
+    allAccepted = allAccepted && accepted;
+  }
+  return allAccepted ? 0 : 1;
+}
+
+TableBannedTerms? _lists(List<String> names, String path) =>
+    names.isEmpty ? null : bannedLists(names, path: path);
+
+String _named(List<String> names) => names.isEmpty ? 'none' : names.join(', ');
+
+void main(List<String> args) {
+  exitCode = run(args, out: stdout, err: stderr);
+}
