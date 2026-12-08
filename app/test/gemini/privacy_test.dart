@@ -1,6 +1,7 @@
 // X1, X2: nothing identifying reaches the model, in the body or the headers.
 // Only the answer, language, age band, sex, the bank's ids (with their
-// reviewed text) and the current question may.
+// reviewed text) and the current question may. A table request (#160) may
+// carry less: the problem text, language, age band and sex.
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -17,6 +18,9 @@ import 'package:suwa_maga/gemini/firebase_gemini_transport.dart';
 import 'package:suwa_maga/gemini/gemini_model.dart';
 import 'package:suwa_maga/gemini/header_filter.dart';
 import 'package:suwa_maga/gemini/request_builder.dart';
+import 'package:suwa_maga/gemini/table_prompt.dart';
+import 'package:suwa_maga/gemini/table_request.dart';
+import 'package:suwa_maga/gemini/table_schema.dart';
 
 import 'gemini_test_support.dart';
 
@@ -86,6 +90,24 @@ ExtractionRequest _requestFor(PatientAnswer answer) => ExtractionRequest(
   sex: _profile.sex,
   questions: sampleBank(),
   currentQuestionId: 'q_days',
+);
+
+/// [_forbidden] for a whole table request. The table prompt and schema name
+/// the four bands, the same for every patient, so the band of the earlier
+/// session cannot be looked for as a string in the whole request. It is
+/// looked for in the parts that differ from patient to patient instead.
+final _forbiddenInTableRequest = [
+  for (final identifier in _forbidden)
+    if (identifier != _history.single.band!.json) identifier,
+];
+
+/// What the flow would pass for a table: the patient's words for the
+/// problem, and the same language, age band and sex as for an extraction.
+TableRequest _tableRequestFor(String problem) => TableRequest(
+  problem: problem,
+  language: AppLanguage.si,
+  ageBand: _band(_profile.birthYear, 2026),
+  sex: _profile.sex,
 );
 
 /// Every request the model could receive, as JSON text: the builder's body,
@@ -178,6 +200,26 @@ Set<String> _allowed(ContentBundle content, PatientAnswer answer) {
   return strings;
 }
 
+/// Strings that may reach the model in a table request: the prompt, the
+/// schema, the request's own enums, the JSON structure around them, and the
+/// problem text. No reviewed content and no question bank: there is none.
+Set<String> _allowedForTable(String problem) {
+  final strings = <String>{tablePrompt, problem};
+  _collect(tableResponseSchema(), strings, []);
+  strings.addAll([
+    AppLanguage.si.code,
+    AgeBand.age18To64.json,
+    Sex.female.json,
+    // Request structure.
+    'systemInstruction', 'role', 'system', 'parts', 'text', 'contents',
+    'user', 'generationConfig', 'responseMimeType', 'application/json',
+    'responseJsonSchema',
+    // Context structure.
+    'language', 'age_band', 'sex',
+  ]);
+  return strings;
+}
+
 void main() {
   final content = contentWithModel();
   final builder = RequestBuilder(content);
@@ -220,6 +262,88 @@ void main() {
       });
     });
   }
+
+  group('a table request', () {
+    const problem = 'mage kakula ridenawa, dawas dekak';
+
+    test('carries no name, phone, email, uid, profile id, device id, '
+        'year of birth or history', () {
+      final request = builder.buildTable(_tableRequestFor(problem));
+
+      expect(_forbiddenInTableRequest, hasLength(_forbidden.length - 1));
+      for (final wire in _wireForms(request)) {
+        for (final identifier in _forbiddenInTableRequest) {
+          expect(wire, isNot(contains(identifier)), reason: identifier);
+        }
+      }
+    });
+
+    test('carries nothing of the history: outside the prompt and the '
+        'schema, which are the same for every patient, not even a band', () {
+      final request = builder.buildTable(_tableRequestFor(problem));
+
+      for (final wire in _wireForms(request)) {
+        final json = jsonDecode(wire) as Map<String, Object?>;
+        expect(json.remove('systemInstruction'), isNotNull);
+        expect(
+          (json['generationConfig']! as Map<String, Object?>).remove(
+            'responseJsonSchema',
+          ),
+          tableResponseSchema(),
+        );
+        final rest = jsonEncode(json);
+
+        expect(rest, contains(problem));
+        for (final identifier in _forbidden) {
+          expect(rest, isNot(contains(identifier)), reason: identifier);
+        }
+      }
+    });
+
+    test('carries nothing but the prompt, the schema, the language, age '
+        'band and sex, and the problem text', () {
+      final request = builder.buildTable(_tableRequestFor(problem));
+      final allowed = _allowedForTable(problem);
+
+      for (final wire in _wireForms(request)) {
+        final strings = <String>{};
+        final others = <Object?>[];
+        _collect(_withoutThinking(wire), strings, others);
+
+        expect(strings.difference(allowed), isEmpty);
+        expect(others, isEmpty, reason: 'no number may reach the model');
+      }
+    });
+
+    test('holds the problem text, language, age band and sex and nothing '
+        'else', () {
+      final request = builder.buildTable(_tableRequestFor(problem));
+
+      expect(jsonDecode(request.context), {
+        'language': 'si',
+        'age_band': '18_to_64',
+        'sex': 'female',
+      });
+      expect((request.answer as GeminiText).text, problem);
+      // The four parts of a request: the prompt and the schema are constants
+      // of the app, the same for every patient.
+      expect(request.systemInstruction, tablePrompt);
+      expect(request.responseSchema, tableResponseSchema());
+    });
+
+    test('carries nothing from the content bundle or the question bank', () {
+      final wire = jsonEncode(
+        builder.buildTable(_tableRequestFor(problem)).toJson(),
+      );
+
+      for (final q in content.presentations.single.questions) {
+        expect(wire, isNot(contains(q.text.en)), reason: q.id);
+        expect(wire, isNot(contains('"${q.id}"')), reason: q.id);
+      }
+      expect(wire, isNot(contains(content.model!.prompt)));
+      expect(wire, isNot(contains('current_question')));
+    });
+  });
 
   test('the context sends the age band, never the year of birth', () {
     final request = builder.build(
@@ -321,6 +445,41 @@ void main() {
       }
       // App Check stays: it attests the app, not the person.
       expect(headers['X-Firebase-AppCheck'], _appCheckToken);
+    });
+
+    test('of a table request carry no ID token, uid, phone, email or other '
+        'identifier', () async {
+      final sent = <http.Request>[];
+      final transport = FirebaseGeminiTransport(
+        app: app,
+        httpClient: recorder(sent),
+      );
+
+      await transport.send(
+        RequestBuilder(contentWithModel())
+            .buildTable(_tableRequestFor('mage kakula ridenawa')),
+      );
+
+      final headers = sent.single.headers;
+      expect(
+        headers.keys.map((name) => name.toLowerCase()),
+        everyElement(isIn(allowedGeminiHeaders)),
+      );
+      final wire = jsonEncode(headers);
+      for (final identifier in [
+        _idToken,
+        'Firebase ',
+        ..._forbidden,
+        'test-sender',
+      ]) {
+        expect(wire, isNot(contains(identifier)), reason: identifier);
+      }
+      // The body that went out is the builder's request and nothing more.
+      final body = sent.single.body;
+      for (final identifier in [_idToken, ..._forbiddenInTableRequest]) {
+        expect(body, isNot(contains(identifier)), reason: identifier);
+      }
+      expect(body, contains('mage kakula ridenawa'));
     });
   });
 }
