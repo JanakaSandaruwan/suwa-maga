@@ -20,7 +20,8 @@ enum AuthFailure {
   cancelled,
 
   /// Sign-in cannot work right now: Firebase is not started (before T03's
-  /// `bootstrap.dart`), or the provider failed for another reason.
+  /// `bootstrap.dart`), this iPhone build's Firebase config has no Google
+  /// client id (#142), or the provider failed for another reason.
   unavailable,
 }
 
