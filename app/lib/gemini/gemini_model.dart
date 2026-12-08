@@ -2,6 +2,15 @@
 /// `tools/eval`: the one place that names it. A table request goes to
 /// another, [geminiTableModel].
 ///
+/// A report request (`RequestBuilder.buildReport`, #164) goes to this model
+/// too, at [geminiThinkingLevel]: the model stays Janaka's choice, as #164
+/// records it. In the first measurement of the reading (8 Dec 2026, #164;
+/// the coordinating session's calls, and no coding agent's) it read all
+/// eight values of two made-up reports as written, in 2.8 and 6.2 seconds.
+/// Those two calls used a shorter prompt and a free-text unit, and the
+/// report of them does not give their thinking level: nothing has been sent
+/// with the prompt and schema the app now builds.
+///
 /// Chosen by Janaka on 8 Dec 2026 (comment on #136) to replace
 /// `gemini-2.5-flash`, which Google's model lifecycle page gives a retirement
 /// date of 20 October 2026.

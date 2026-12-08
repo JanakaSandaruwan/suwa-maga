@@ -80,8 +80,55 @@ const tableWantedQuestions = 5;
 /// "markup" and "links": a symbol outside the plain punctuation it allows
 /// (an angle bracket, an equals sign, a hash, a square bracket and others),
 /// and a full stop with no space after it.
-const tablePrompt =
-    '''
+///
+/// It is in two pieces since #164, so that [tablePromptFor] can add a line
+/// to the list of what Part 1 holds. Put together they are the text as it
+/// was, to the byte.
+const tablePrompt = '$_tablePromptToPart1$_tablePromptFromPart2';
+
+/// The system instruction of a table request that carries what is already
+/// known, test values, or both (#164): [tablePrompt] with one more line in
+/// its list of what Part 1 holds for each part the request has. With neither
+/// it is [tablePrompt] itself, so a request without them is unchanged.
+///
+/// Only `RequestBuilder.buildTable` calls this, with what the request it is
+/// building holds.
+String tablePromptFor({required bool known, required bool testValues}) =>
+    known || testValues
+    ? '$_tablePromptToPart1'
+          '${known ? tableKnownPrompt : ''}'
+          '${testValues ? tableTestValuesPrompt : ''}'
+          '$_tablePromptFromPart2'
+    : tablePrompt;
+
+/// What the prompt says about `known`, the questions already asked: they are
+/// facts about this patient, and none is asked again.
+///
+/// The orchestrator's ask (#164); the words are an agent's. No call has been
+/// made with this text, and no clinician has read it.
+const tableKnownPrompt = '''
+- known: questions the app has already asked this patient, each with the answer they chose. Take each as a fact about this patient, and write the table for a patient who gave those answers. Do not ask any of them again, in the same words or in other words.
+''';
+
+/// What the prompt says about `test_values`, the patient's test results:
+/// they narrow the possible causes, and a normal result never rules a cause
+/// out.
+///
+/// The test names and units in it are written out, and have to be the ones
+/// `RequestBuilder.buildTable` sends: the `json` of `ReportTest` and
+/// `DengueNs1` and the `symbol` of each test's standard unit
+/// (`report_values.dart`).
+///
+/// The orchestrator's ask (#164); the words are an agent's, and so is the
+/// last sentence, which keeps a result and its number out of every text the
+/// patient reads. No call has been made with this text, and no clinician
+/// has read it.
+const tableTestValuesPrompt = '''
+- test_values: results from the patient's own blood test report. Each has test and then value and unit, or for dengue_ns1 a result, positive or negative. platelet_count and white_cell_count are in x10^9/L, packed_cell_volume is in % and haemoglobin is in g/dL. Use them to narrow the possible causes: a result outside the usual range points to the causes that produce it, so include those causes and the questions that tell them apart. Never treat a normal or negative result as ruling a cause out: do not leave out a cause because a result is normal, and above all not a dangerous cause. A result can be normal early in an illness. Do not ask for a test or a result in a question, and do not write a result or its number in any text.
+''';
+
+/// [tablePrompt] up to the end of its list of what Part 1 holds.
+const _tablePromptToPart1 = '''
 You write one table for a symptom check app used in Sri Lanka. A patient has typed or said what is wrong, and the app has no table from a doctor for that problem. You write the table. The app's own code then asks your questions one at a time, with your answers as buttons, and decides what to show from the answers. That is your only job. You never talk to the patient, tell them what they have, or give advice.
 
 The request has two parts.
@@ -89,6 +136,11 @@ The request has two parts.
 Part 1 is a JSON object:
 - language: the language to write in: en (English), si (Sinhala) or ta (Tamil).
 - age_band and sex: the patient's age band and sex. Write the table for a person of that age band and sex.
+''';
+
+/// [tablePrompt] from the blank line before Part 2 to its end.
+const _tablePromptFromPart2 =
+    '''
 
 Part 2 is the patient's problem in their own words. They may write in English, Sinhala or Tamil, in romanised Sinhala or Tamil (Sinhala or Tamil words written in Latin letters), or mixing languages in one sentence.
 

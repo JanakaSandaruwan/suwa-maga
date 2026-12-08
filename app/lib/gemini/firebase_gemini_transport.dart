@@ -28,13 +28,13 @@ AnswerExtractor firebaseAnswerExtractor(ContentBundle content) =>
 /// number or email, and the filter drops it with any other header not in
 /// [allowedGeminiHeaders] (X1, X2).
 ///
-/// One transport sends both kinds of request, each to its own model and at
+/// One transport sends every kind of request, each to its own model and at
 /// its own thinking level, because the request carries them
 /// ([GeminiRequest.model], [GeminiRequest.thinkingLevel]) and
 /// `RequestBuilder` sets them. So a table request cannot reach the
-/// extraction model by a mistake in the wiring, nor an extraction the table
-/// model, and whoever wires the table generator in (#161) passes this
-/// transport as it is.
+/// extraction model by a mistake in the wiring, nor an extraction or a
+/// report request the table model, and whoever wires the table generator
+/// (#161) or the report reader (#163) in passes this transport as it is.
 class FirebaseGeminiTransport implements GeminiTransport {
   /// [httpClient] is the client below the header filter; tests pass a fake.
   FirebaseGeminiTransport({
@@ -45,7 +45,8 @@ class FirebaseGeminiTransport implements GeminiTransport {
   }) : _client = GeminiHeaderFilter(httpClient ?? http.Client());
 
   /// The model of a request that names none: an extraction. A table request
-  /// names its own, [geminiTableModel], and goes there whatever this is.
+  /// names its own, [geminiTableModel], and a report request [geminiModel];
+  /// each goes there whatever this is.
   final String model;
   final String location;
   final FirebaseApp? _app;
@@ -75,13 +76,15 @@ Content systemInstructionFor(GeminiRequest request) =>
 
 @visibleForTesting
 Content contentFor(GeminiRequest request) => Content.multi([
-  TextPart(request.context),
+  // A report request has no context: the image is its one part.
+  if (request.context.isNotEmpty) TextPart(request.context),
   switch (request.answer) {
     GeminiText(:final text) => TextPart(text),
-    GeminiAudio(:final bytes, :final mimeType) => InlineDataPart(
-      mimeType,
-      bytes,
-    ),
+    GeminiAudio(:final bytes, :final mimeType) ||
+    GeminiImage(
+      :final bytes,
+      :final mimeType,
+    ) => InlineDataPart(mimeType, bytes),
   },
 ]);
 
