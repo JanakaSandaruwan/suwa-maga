@@ -22,6 +22,9 @@ import 'report_test_support.dart';
 // fits a phone, but a button label's width there is not a phone's. The
 // second group loads the bundled Sinhala and Tamil fonts and measures the
 // button labels as a phone draws them.
+//
+// Where each step opens, and what is on screen when it does, is
+// report_step_opening_test.dart.
 
 /// A made-up photo five cells by four: wider than tall, as a report laid
 /// flat and photographed with the phone on its side.
@@ -53,6 +56,7 @@ void main() {
           // The first step, as it opens.
           expect(find.text(strings.report_title), findsOneWidget);
           expect(find.text(strings.report_intro), findsOneWidget);
+          expectOpensAtTop(tester, reason: 'the first step');
           await expectFitsPhone(tester, reason: 'the first step');
 
           // With each of its two messages.
@@ -85,6 +89,8 @@ void main() {
           expect(find.text(strings.report_frame_hint), findsOneWidget);
           expect(find.text(strings.report_frame_move), findsOneWidget);
           expect(find.text(strings.report_frame_size), findsOneWidget);
+          // The button that opened it was at the foot of the first step.
+          expectOpensAtTop(tester, reason: 'the frame step');
           await expectFitsPhone(tester, reason: 'the frame step');
 
           // While the crop is made.
@@ -97,6 +103,7 @@ void main() {
           expect(find.text(strings.report_check_note), findsOneWidget);
           expect(find.text(strings.report_use), findsOneWidget);
           expect(find.text(strings.report_change_frame), findsOneWidget);
+          expectOpensAtTop(tester, reason: 'the check step');
           await expectFitsPhone(tester, reason: 'the check step');
         });
       }

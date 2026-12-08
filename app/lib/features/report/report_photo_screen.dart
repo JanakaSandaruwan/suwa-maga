@@ -201,11 +201,19 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
     return BackHandler(
       onBack: _step == _Step.choose ? null : _back,
       child: AppShell(
-        body: switch (_step) {
-          _Step.choose => _chooseStep(context),
-          _Step.frame => _frameStep(context),
-          _Step.check => _checkStep(context),
-        },
+        // Each step is its own page, keyed by the step, so it opens at its
+        // top. Without the key the three share one scrolling page, and a
+        // step opens wherever the one before it had been scrolled to: the
+        // check step at its foot, with "Yes, use this" on screen and the
+        // picture of what will be sent off it.
+        body: KeyedSubtree(
+          key: ValueKey(_step),
+          child: switch (_step) {
+            _Step.choose => _chooseStep(context),
+            _Step.frame => _frameStep(context),
+            _Step.check => _checkStep(context),
+          },
+        ),
       ),
     );
   }

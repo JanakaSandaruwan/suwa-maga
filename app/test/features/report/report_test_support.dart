@@ -306,11 +306,33 @@ Rect _onScreen(Element element) {
   );
 }
 
+/// The part of the screen the report screen's page is seen through: under
+/// the app bar, down to the foot of the phone.
+Rect pageWindow(WidgetTester tester) => tester.getRect(
+  find
+      .descendant(
+        of: find.byType(ReportPhotoScreen),
+        matching: find.byType(Scrollable),
+      )
+      .first,
+);
+
+/// Expects the step on screen to have opened at the top of its page: the
+/// page has not been scrolled, by the step before it or by anything else.
+/// For a test to call as soon as a step opens, before anything moves the
+/// page.
+void expectOpensAtTop(WidgetTester tester, {String? reason}) =>
+    expect(pagePosition(tester).pixels, 0, reason: '$reason opens at its top');
+
 /// Expects the step on screen to fit a [phone] (Q5, Q7), from the top of its
 /// page to the end: nothing overflows, every text and button is inside the
 /// phone's width, every text is as tall as its lines need, every button is
-/// at least 48dp each way, and the 1990 button is there, whole (E1). Leaves
-/// the page at its top.
+/// at least 48dp each way, and the 1990 button is there, whole (E1).
+///
+/// It looks first at the page as it finds it, then goes through all of it,
+/// and puts it back where it found it: so it says nothing about where a step
+/// opens and hides nothing about it. [expectOpensAtTop] is the check for
+/// that.
 Future<void> expectFitsPhone(WidgetTester tester, {String? reason}) async {
   void check() {
     expect(tester.takeException(), isNull, reason: reason);
@@ -355,16 +377,15 @@ Future<void> expectFitsPhone(WidgetTester tester, {String? reason}) async {
   }
 
   final position = pagePosition(tester);
-  position.jumpTo(0);
-  await tester.pump();
+  final found = position.pixels;
   check();
-  while (position.pixels < position.maxScrollExtent) {
-    position.jumpTo(
-      (position.pixels + 200).clamp(0, position.maxScrollExtent).toDouble(),
-    );
+  for (var offset = 0.0; ; offset += 200) {
+    final end = position.maxScrollExtent;
+    position.jumpTo(offset.clamp(0, end).toDouble());
     await tester.pump();
     check();
+    if (offset >= end) break;
   }
-  position.jumpTo(0);
+  position.jumpTo(found.clamp(0, position.maxScrollExtent).toDouble());
   await tester.pump();
 }
