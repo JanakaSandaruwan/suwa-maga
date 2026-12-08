@@ -2,3 +2,8 @@
    answer (C3). Tamil for the sentence in en.lproj/InfoPlist.strings.
    Agent draft awaiting a native speaker (#50). */
 "NSMicrophoneUsageDescription" = "Suwa Maga நீங்கள் சொல்லும் பதிலை ஒலிப்பதிவு செய்து, அதைப் புரிந்துகொள்ள Google நிறுவனத்தின் Gemini சேவைக்கு அனுப்புகிறது. அந்த ஒலிப்பதிவை இந்தச் செயலி வைத்திருப்பதில்லை.";
+
+/* What iOS shows when the app first asks for the camera, for a photo of a
+   test report (#163, T75). Tamil for the sentence in
+   en.lproj/InfoPlist.strings. Agent draft awaiting a native speaker (#50). */
+"NSCameraUsageDescription" = "Suwa Maga உங்கள் பரிசோதனை அறிக்கையைப் புகைப்படம் எடுக்கிறது. எண்களை வாசிக்க, நீங்கள் சட்டகத்துக்குள் வைக்கும் பகுதி மட்டுமே Google நிறுவனத்தின் Gemini சேவைக்கு அனுப்பப்படும். இந்தச் செயலி புகைப்படத்தை வைத்திருப்பதில்லை.";
