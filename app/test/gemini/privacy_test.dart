@@ -102,8 +102,9 @@ List<String> _wireForms(GeminiRequest request) => [
 /// Takes the thinking setting out of a wire form, after checking it is
 /// exactly the app's constant. Nothing else is taken out. Until #136 a
 /// temperature and a thinking budget came out here, the only numbers a
-/// request could carry; a Gemini 3 model takes neither, so a request now
-/// carries no number at all.
+/// request could carry. `gemini-3.5-flash-lite` ignores a temperature and
+/// takes a thinking level, not a budget, so a request now carries no number
+/// at all.
 Map<String, Object?> _withoutThinking(String wire) {
   final json = jsonDecode(wire) as Map<String, Object?>;
   final config = json['generationConfig']! as Map<String, Object?>;

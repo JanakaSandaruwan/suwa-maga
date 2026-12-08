@@ -182,8 +182,9 @@ void main() {
         {'text': content.model!.prompt},
       ],
     });
-    // Since #136: no temperature, which a Gemini 3 model ignores, and a
-    // thinking level where a Gemini 2.5 model took a thinking budget of 0.
+    // Since #136: no temperature, which `gemini-3.5-flash-lite` ignores (its
+    // model page), and a thinking level where a Gemini 2.5 model took a
+    // thinking budget of 0.
     expect(json['generationConfig'], {
       'responseMimeType': 'application/json',
       'responseJsonSchema': request.responseSchema,

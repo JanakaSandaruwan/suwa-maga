@@ -58,9 +58,10 @@ void main() {
   });
 
   // Until #136 this pinned temperature 0 and a thinking budget of 0, the
-  // settings of a Gemini 2.5 model. A Gemini 3 model ignores a custom
-  // temperature and takes a thinking level in place of the budget, so this
-  // now pins that no other setting is sent and that the level is the lowest.
+  // settings of a Gemini 2.5 model. `gemini-3.5-flash-lite` ignores a custom
+  // temperature (its model page) and takes a thinking level in place of the
+  // budget, so this now pins that no other setting is sent and that the
+  // level is the lowest.
   test('sends no temperature and the lowest thinking level, as the eval '
       'does', () {
     final request = builder.build(typedRequest('una'));
@@ -93,6 +94,12 @@ void main() {
 
     expect(transport.model, geminiModel);
     expect(transport.location, vertexLocation);
+    // The location decides where a patient's words may be processed, and a
+    // person chose it (#136), so it is pinned by value. docs/architecture.md
+    // states `global` and what it means in three places: The Gemini call,
+    // Privacy, and the Location cell under Deployment. A change here changes
+    // those three too.
+    expect(vertexLocation, 'global');
   });
 
   group('only lib/gemini/ talks to Gemini', () {
