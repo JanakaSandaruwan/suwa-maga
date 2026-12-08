@@ -35,7 +35,10 @@ import 'report_photo_source.dart';
 /// same bytes, not the photo.
 ///
 /// The 1990 button is in the app bar on every step (E1); nothing here waits
-/// for a network or a model.
+/// for a network or a model. The one time it cannot be reached is while the
+/// phone's own camera or photo chooser is open: those are not this app's
+/// screens, they cover the whole of it, and the button with it, until the
+/// patient closes them. The first step says so before either is opened.
 class ReportPhotoScreen extends StatefulWidget {
   const ReportPhotoScreen({super.key, this.source});
 
@@ -242,7 +245,9 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
     return AssessmentBody(
       top: [
         _title(context, l10n.report_title),
-        _PrivacyNote(text: l10n.report_intro),
+        _Note(icon: Icons.lock_outline, text: l10n.report_intro),
+        // Both buttons below open something that covers the 1990 button.
+        _Note(icon: Icons.info_outline, text: l10n.report_camera_covers_1990),
         ..._status(l10n),
       ],
       bottom: [
@@ -267,7 +272,7 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
     return AssessmentBody(
       top: [
         _title(context, l10n.report_frame_title),
-        _PrivacyNote(text: l10n.report_frame_keep_out),
+        _Note(icon: Icons.lock_outline, text: l10n.report_frame_keep_out),
         _PictureBox(
           aspectRatio: shown.width / shown.height,
           // The frame is the one the crop is being made from.
@@ -315,7 +320,7 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
             semanticLabel: l10n.report_check_title,
           ),
         ),
-        _PrivacyNote(text: l10n.report_check_note),
+        _Note(icon: Icons.lock_outline, text: l10n.report_check_note),
       ],
       bottom: [
         FilledButton(onPressed: _use, child: Text(l10n.report_use)),
@@ -357,11 +362,14 @@ class _PictureBox extends StatelessWidget {
   }
 }
 
-/// What happens to the photo, and what the patient must keep out of the
-/// frame: a box with a lock, so it reads as a promise and not as a warning.
-class _PrivacyNote extends StatelessWidget {
-  const _PrivacyNote({required this.text});
+/// Something the patient is told before they act, in a box with an icon, so
+/// it reads as a promise and not as a warning. With a lock: what happens to
+/// the photo, and what to keep out of the frame. With the plain "i": that
+/// the camera covers the 1990 button.
+class _Note extends StatelessWidget {
+  const _Note({required this.icon, required this.text});
 
+  final IconData icon;
   final String text;
 
   @override
@@ -377,7 +385,7 @@ class _PrivacyNote extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 10,
         children: [
-          const Icon(Icons.lock_outline, color: AppColors.primary),
+          Icon(icon, color: AppColors.primary),
           Expanded(child: Text(text)),
         ],
       ),
@@ -385,8 +393,10 @@ class _PrivacyNote extends StatelessWidget {
   }
 }
 
-/// Shown while the photo is opened or the crop is made. The 1990 button
-/// stays live beside it (E1).
+/// Shown while the app waits for a photo or makes the crop. Waiting switches
+/// nothing in the app bar off: the 1990 button dials as before (E1). While
+/// the patient is in the phone's camera or photo chooser, though, neither
+/// this nor the button can be seen: those cover the app.
 class _Working extends StatelessWidget {
   const _Working();
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/features/emergency/call_1990_button.dart';
 import 'package:suwa_maga/features/language/language_button.dart';
 import 'package:suwa_maga/features/report/report_frame_editor.dart';
@@ -31,7 +32,7 @@ Future<Opened> takePhotoFrom(
   Size size = const Size(390, 844),
 }) async {
   final opened = await pumpHost(tester, source, size: size);
-  await tester.tap(find.text(english.report_take_photo));
+  await scrollToAndTap(tester, find.text(english.report_take_photo));
   await pumpUntil(tester, find.byType(ReportFrameEditor));
   return opened;
 }
@@ -587,8 +588,16 @@ void main() {
     expect(opener.opened, hasLength(3));
   });
 
-  testWidgets('the 1990 button dials while the camera is open, and while '
-      'the crop is being made', (tester) async {
+  // What this test can show and what it cannot. Here the camera is a fake
+  // that only waits, so the screen stays in view and the test can tap its
+  // 1990 button: that shows the screen's waiting state switches nothing off.
+  // On a phone the camera and the photo chooser are the phone's own screens,
+  // drawn over the whole app (image_picker starts the camera app on Android
+  // and presents the system camera on iPhone), so while one is open the
+  // 1990 button cannot be seen or tapped. No test of this screen can change
+  // that; the first step says so before either opens (the test below).
+  testWidgets('waiting for a photo, and making the crop, switch the 1990 '
+      'button off at no time', (tester) async {
     final opener = FakeUrlOpener();
     final gate = Completer<void>();
     final picker = FakePhotoPicker(storage, photo: photo(), gate: gate);
@@ -611,6 +620,38 @@ void main() {
     expect(opener.opened, hasLength(2));
     await pumpUntil(tester, find.text(english.report_check_title));
   });
+
+  for (final language in AppLanguage.values) {
+    testWidgets('the first step says, in ${language.code}, that the camera '
+        'and the photos hide the 1990 button, before either is opened', (
+      tester,
+    ) async {
+      final strings = lookupAppLocalizations(Locale(language.code));
+      final picker = FakePhotoPicker(storage, photo: photo());
+      await pumpHost(tester, sourceFor(picker), language: language);
+
+      final sentence = find.text(strings.report_camera_covers_1990);
+      expect(sentence, findsOneWidget);
+      expect(strings.report_camera_covers_1990, contains('1990'));
+      // On the screen that has the 1990 button, while it can still be used.
+      expect(find.byType(Call1990Button), findsOneWidget);
+      expect(picker.picks, isEmpty, reason: 'nothing is open yet');
+      // And above both buttons that open something over the app, so a
+      // patient reading down the page meets it first.
+      final said = tester.getRect(sentence).bottom;
+      for (final button in [
+        strings.report_take_photo,
+        strings.report_choose_photo,
+      ]) {
+        expect(tester.getRect(find.text(button)).top, greaterThan(said));
+      }
+
+      // It is about the first step only: the steps after it open nothing.
+      await tester.tap(find.text(strings.report_take_photo));
+      await pumpUntil(tester, find.byType(ReportFrameEditor));
+      expect(sentence, findsNothing);
+    });
+  }
 
   testWidgets('the language button opens the language screen over it, and '
       'coming back finds the frame as it was (L3)', (tester) async {

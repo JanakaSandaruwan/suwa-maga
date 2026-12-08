@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suwa_maga/core/contracts/contracts.dart';
+import 'package:suwa_maga/features/emergency/call_1990_button.dart';
 import 'package:suwa_maga/features/report/report_frame_editor.dart';
 import 'package:suwa_maga/l10n/gen/app_localizations.dart';
 
@@ -24,6 +25,9 @@ import 'report_test_support.dart';
 // button, and never put it back at the top before they look.
 //
 // Text is drawn in the bundled fonts, so the heights are a phone's.
+//
+// From finding 2 of the same review: the first step opens with the sentence
+// that says the camera and the photos hide the 1990 button.
 
 /// A made-up photo five cells by four: wider than tall.
 Uint8List wide() => pngOf(grid(columns: 5, rows: 4));
@@ -88,7 +92,34 @@ void main() {
             }
           }
 
-          // The first step: down to the button, as far as that takes.
+          // The first step, as it opens: the sentence that says the
+          // camera and the photos hide the 1990 button, with that button
+          // on screen. All of the sentence at the phone's normal text
+          // size. At twice that it is further down the page than the
+          // screen is tall, and still above the buttons it is about, so a
+          // patient reading down to them meets it first.
+          expectOpensAtTop(tester, reason: 'the first step');
+          final hides = tester.getRect(
+            find.text(strings.report_camera_covers_1990),
+          );
+          final call = tester.getRect(find.byType(Call1990Button));
+          expect(call.bottom, lessThanOrEqualTo(window.top));
+          expect(call.top, greaterThanOrEqualTo(0));
+          if (scale == 1.0) {
+            expect(hides.top, greaterThanOrEqualTo(window.top));
+            expect(hides.bottom, lessThanOrEqualTo(window.bottom));
+          }
+          for (final button in [
+            strings.report_take_photo,
+            strings.report_choose_photo,
+          ]) {
+            expect(
+              tester.getRect(find.text(button)).top,
+              greaterThan(hides.bottom),
+            );
+          }
+
+          // Down to the button, as far as that takes.
           await scrollToAndTap(tester, find.text(strings.report_take_photo));
           await pumpUntil(tester, find.byType(ReportFrameEditor));
           expectFrameStepOpens('the frame step');

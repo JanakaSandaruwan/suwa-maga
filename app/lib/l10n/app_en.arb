@@ -332,6 +332,8 @@
 
   "report_another_photo": "Use another photo",
   "@report_another_photo": {"description": "Report photo screen, the frame step: button that drops this photo and goes back to taking or choosing one."},
+  "report_camera_covers_1990": "While the camera or your photos are open, the 1990 button is hidden. Close them to call 1990.",
+  "@report_camera_covers_1990": {"description": "Report photo screen, the first step: said before the phone's camera or photo chooser opens. Either one covers the whole app while it is open, so the 1990 button cannot be seen or tapped until it is closed (E1). A few plain words, grade 5. Safety string: L5 asks for a human translation; the si and ta are agent drafts until a native speaker checks them (#50)."},
   "report_camera_refused": "Suwa Maga cannot use the camera. Allow the camera in your phone's settings, or choose a photo.",
   "@report_camera_refused": {"description": "Report photo screen: shown when the patient has refused the camera, or the phone forbids it. Choosing a photo still works."},
   "report_change_frame": "Change the frame",
