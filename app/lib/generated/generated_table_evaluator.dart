@@ -103,8 +103,7 @@ import '../core/contracts/contracts.dart';
 ///     when it is outside the emergency band and no answer speaks against
 ///     it. An emergency-band cause, and a must-not-miss cause that a row
 ///     rules out and that stays possible all the same, keep their place for
-///     the band and the warning signs, and those are all that speaks for
-///     them.
+///     the warning signs and for the questions still to ask about them.
 ///
 ///     Why the unsupported ones are named at all: until #188 nothing was
 ///     named when no possible cause was supported, and most tables support a
@@ -150,16 +149,20 @@ import '../core/contracts/contracts.dart';
 ///   Gemini happened to write the causes in: the prompt asks for no order,
 ///   so which three come first is not measured. The same holds for a name
 ///   that fills the list after one or two supported causes.
-/// - **A serious cause no answer supports is named in one case only.** An
-///   emergency-band cause is among the names when an answer supports it.
-///   Otherwise its warning signs are on the card and it is not named, where
-///   until #188 it could stand beside a supported cause. The one case is the
-///   fallback of the names above: one cause is supported and nothing else
-///   may stand beside it, so the names are the first three possible causes
-///   by rank, as before #188. There an emergency-band cause no answer
-///   supports is named, and so is a must-not-miss cause a row rules out. So
-///   the patient with fewer everyday causes left can see more serious names
-///   than the patient with more.
+/// - **An emergency-band cause no answer supports is named in one case
+///   only.** An emergency-band cause is among the names when an answer
+///   supports it, as the entry above on one answer about a danger sign says:
+///   when it is one of the first three supported causes and a second cause
+///   is still possible. With no answer that supports it, its warning signs
+///   are on the card and it is not named, where until #188 it could stand
+///   beside a supported cause. The one case is the fallback of the names
+///   above: one cause is supported and nothing else may stand beside it, so
+///   the names are the first three possible causes by rank, as before #188,
+///   and none when that cause is the only one possible. There every name
+///   after the first is an emergency-band cause no answer supports, or a
+///   must-not-miss cause no answer supports and a row that holds rules out.
+///   So the patient with fewer everyday causes left can see more serious
+///   names than the patient with more.
 /// - "I am not sure" to the question about an emergency cause supports
 ///   nothing (8). So unless another answer supports something more urgent,
 ///   the outcome is the floor, with that cause's warning signs on it. The
