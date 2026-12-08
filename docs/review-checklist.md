@@ -1,6 +1,8 @@
 # Review checklist
 
-What every PR review checks, by an agent or a person. Requirement ids refer to [requirements-and-ux.md](requirements-and-ux.md). Sections 1 to 3 block the merge.
+What every PR review checks, by an agent or a person. Requirement ids refer to [requirements-and-ux.md](requirements-and-ux.md). Sections 1 to 3 block the merge, section 2a with them.
+
+Sections 1 and 2 are written for the app as it builds by default, with the `AI_TREE` build switch off, and they hold for it as they stand. Section 2a says which of their lines do not hold on the path behind the switch, and what a reviewer checks there instead.
 
 ## 1. Patient safety
 
@@ -22,6 +24,36 @@ What every PR review checks, by an agent or a person. Requirement ids refer to [
 - A request carries only the answer, language, age band, sex, the current question as a hint, the bank's question ids and answer values, and the bank's reviewed question text, answer labels and synonyms (X1, X2, C4). Never name, phone, email, uid, the Firebase ID token, profile id, device id, year of birth or history. The header allowlist in `app/lib/gemini/header_filter.dart` drops the ID token the SDK attaches; a change that lets it through is a blocker.
 - Profile and sessions stay on the phone (P4, X3); no new network calls, analytics or logs that could carry them. Voice clips are deleted after the call.
 - No secrets committed, and the two Firebase config files count as secrets: no API key, token, `google-services.json`, `GoogleService-Info.plist`, or `firebase_options.dart` or `firebase.json` with values, in any commit of the branch (Janaka, 8 Dec 2026: "dont commit keys", [#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)). One in an earlier commit is a blocker even if a later commit removes it.
+
+## 2a. Behind the `AI_TREE` switch
+
+For a PR that touches the path a build made with `--dart-define=AI_TREE=true` takes: the Gemini-written tree (`app/lib/flow/`, `app/lib/generated/`, the table and report files of `app/lib/gemini/`) and the report photo (`app/lib/report/`, `app/lib/features/report/`). These checks were written by an agent session on 9 Dec 2026 with T81 (#187), from what PRs #166, #170, #177, #179, #181, #182, #186 and #193 built. No person has set them, and a person can change them. What the path does is in `docs/architecture.md`, "Behind the `AI_TREE` switch".
+
+Lines of sections 1 and 2 that do not hold on this path:
+
+- "The model never picks a question, a branch or a cause" (T3): Gemini writes the questions, the causes and the evidence rows of a table. It still never judges a red flag (R4). Plain Dart still decides which question is next, and gets the outcome by fixed rules from the bands and rows Gemini wrote: a wrong row or band is used as written, and code only bounds it.
+- "No model-written text reaches the screen": Gemini's question text, answer labels, cause names and warning signs do.
+- The possible-causes line's "names from the content only", and "off unless the presentation's `show_possible_causes` is true": on a card from a Gemini-written tree the names are Gemini's, and code sets that switch true for every Gemini-written tree, whatever the pathway file says.
+- "Same inputs give the same questions and card (T4)": two checks with the same answers can get two tables, and a failed call gives the hard-coded card. The second half of that line, "no randomness, clock or network state in the engine", still applies to the plain Dart on this path and is a check below.
+- "The question cap routes to the more cautious band (C11)": a Gemini-written table has no cap. The safety check limits it to eight questions, each asked once, and the screens of Gemini's questions are not counted against the hard-coded table's cap.
+- "A request carries only the answer, …" (section 2): that list is the extraction request's. The tree request and the report request carry what the check "A request holds only what this list allows" lists, below.
+
+What a reviewer checks instead. Each is a blocker when it fails:
+
+- **The switch.** Only `app/lib/main.dart` reads `AI_TREE`, and it is off by default. With it off the PR changes no request, screen or card: no tree is asked for, no check asks for a report, and nothing opens the camera. The report reader is made only when the table generator is. Whether it goes on in the submitted build is an open decision (AGENTS.md), so a PR that turns it on waits for a person.
+- **The danger check runs first.** The red-flag matcher runs on the patient's words before any call (E3) and on every answer to a hard-coded question. For fever and cough the hard-coded danger check ends before any tree is asked for, and when it finds an emergency the patient gets the hard-coded questions, check screen and emergency card exactly as with the switch off. For a problem with no table, every hard-coded screening question is asked, or already answered from the patient's opening words, before any of Gemini's. The report question comes after these and before Gemini's first question: never before the danger check, and never on the way to the emergency card.
+- **Nothing Gemini wrote is on the emergency card**, and neither its warning signs nor its names are on a card in the emergency band.
+- **Every screen that shows a word Gemini wrote says so**, in Sinhala, Tamil and English: the waiting screen, each such question, the check screen, the outcome card, the possible-causes line, the extra warning signs, the summary for the doctor. A new place that shows such a word without its notice is a blocker. The notices are safety strings (section 4).
+- **A reply is used whole or not at all.** Nothing reaches the screen before the safety check has accepted the reply; a reply that fails any check is rejected, never repaired. The scan for banned terms runs on every text of it (D3), with the lists the bundle carries, and with no lists the path is off.
+- **No card is below "see a doctor today".** A Gemini-written table gives the emergency outcome only when two answers support one emergency cause, or one answer when the table asks one question about that cause. No answer rules out an emergency or must-not-miss cause. "I am not sure" supports nothing.
+- **One table and one set of answers give the same questions and card (T4).** No randomness, clock or network state in the safety check, the evaluator or the danger check.
+- **The card's own lines are hard-coded:** the band's words, the service and directory rows, and the warning signs, whole and first. Gemini's warning signs are apart, behind their own tap. The card names no test. The possible-causes line keeps D9's count and places: two or three different names, never one.
+- **Every failure goes on with the check.** A failed tree goes back to hard-coded content: to the hard-coded table for fever and cough, to the not-covered card for any other problem. Two more since the report: a second tree, asked for with test values, that fails goes on with the first tree; and a failed read of a photo opens the values screen for typing. No error screen, no dead end (D1), and the 1990 button never waits on a call (E1).
+- **A request holds only what this list allows.** The tree request: the problem in the patient's own words, or the presentation's label; language, age band and sex; hard-coded questions already answered with the answer chosen, each made by `KnownAnswer.of` from the content's own question and answer; and the test values the patient confirmed on the values screen, and no other: a test, its number in the standard unit and that unit, and the dengue NS1 result, positive or negative. Not the number or unit as read or typed, and not a test that was refused. The report request: one `ReportCrop` and nothing else; only the report photo screen makes one, and the flow hands it to the reader and builds no request itself. Never a word Gemini wrote, an answer to one of Gemini's questions, or anything section 2 forbids. A name the patient leaves inside the frame is in the crop: the screen must keep asking the patient to leave it out, and keep showing exactly what will be sent.
+- **Nothing is kept.** The table, the problem's words, what was read from a report and the confirmed values are held in memory and dropped when the check ends. The crop is held only while it is read. The photo's file is deleted as soon as it is read, and a build with the switch on deletes one a closed app left behind when it next starts. Nothing is logged.
+- **The test report (#163, in the check since PR #193):** the photo screen's first step says the 1990 button is hidden while the phone's camera or photo chooser is open, and every other report screen keeps the button. The values screen comes after every read and for typed values: the patient sees each value as read or typed beside the standard value, and changes, removes or confirms it; nothing is in a request before "Use these values" (C7). Its words, and the report question's, are app strings: of what Gemini read, only numbers and units from the fixed lists are shown. No rule reads a value, so a report never lowers the urgency. When the tree that would carry confirmed values does not come, the patient is told once, never on the card, and the report question and the values screen leave the steps, so no photo is read for values no request can carry.
+
+Tests cover part of this path, and a PR keeps them in step: the safety check on a reply, the conversion, the tree request and its generator (`app/test/gemini/`), and the report photo's phone half (`app/test/report/`, `app/test/features/report/`). Nothing tests the evaluator, the danger check, the flow with a tree, the card and screens of a tree, `known` and `test_values` in a request, the report request and its reader, or the report in the check: its question, the wait for a read, the values screen and the line that says the values were not used (#175). For those a reviewer reads the code for each check above: no test will fail. The two lists are in `docs/architecture.md`, "What tests cover on this path". No run on a phone, measurement or clinician's read stands behind the path either.
 
 ## 3. Scope
 
@@ -50,7 +82,7 @@ An agent review alone can't merge a PR that does any of these. It gets the `need
 - Changes `app/lib/core/contracts/`, the router, or the router and shell tests in `app/test/app/` (`contract-change`), apart from the edit a placeholder-screen replacement forces there (docs/workflow.md, App layout).
 - Adds a dependency.
 - Weakens, skips or deletes a test.
-- Changes the requirements, the architecture, or settles an open decision (L8).
+- Changes the requirements, the architecture, or settles an open decision (L8, or whether the `AI_TREE` switch is on in the submitted build).
 - Changes Firebase sign-in, App Check, billing, or anything holding a secret.
 - Does more than its task issue asks.
 
