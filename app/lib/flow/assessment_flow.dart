@@ -45,9 +45,14 @@ import 'patient.dart';
 /// new age band can fire on words typed before the change (R5). A fix alone
 /// can't make a text-only rule newly match, since the age band is the
 /// matcher's only other input, but it runs the same check. The kept text
-/// is never stored, logged or added to a model request; it is dropped when
-/// the interview ends (a card, or back home), when a new one starts, and
-/// with the app when it closes (P4, X1).
+/// is never stored or logged; it is dropped when the interview ends (a card,
+/// or back home), when a new one starts, and with the app when it closes
+/// (P4, X1). Each text went to the model once, as the answer of its own
+/// reading, and the kept text is not added to any later reading. One part
+/// of it can go into one more request: with a table generator (#161), the
+/// words typed or said on the open prompt, and no others, are the problem a
+/// Gemini-written table is asked for. What was typed or said as the answer
+/// to a question from a table is never in that request.
 ///
 /// The model is only ever reached through [AnswerExtractor], so the request
 /// builder in `lib/gemini/` is the one place that talks to Gemini (X1, X2).
@@ -120,20 +125,22 @@ import 'patient.dart';
 /// Gemini writes for it, where it got the not-covered card.
 ///
 /// 1. The words have been through the red-flag matcher by then, and so have
-///    the answers the reading filled (E3, R1). The table request holds those
-///    words, the language, the age band and the sex, and nothing else
-///    (X1, X2).
+///    the answers the reading filled (E3, R1). The table request holds the
+///    words typed or said on the open prompt in this interview, the
+///    language, the age band and the sex, and nothing else (X1, X2): no
+///    answer typed to a question from a table.
 /// 2. A waiting screen shows meanwhile, with the 1990 button and a way to
 ///    leave (E1). Leaving drops the reply when it comes.
-/// 3. Any failure ends on the not-covered card, as before: offline, a failed
-///    or late call, `covered: false`, a table the safety check rejects, or
-///    one that cannot be converted. No error is shown.
+/// 3. Any failure ends on the not-covered card, as before: offline, Firebase
+///    not started, a failed or late call, `covered: false`, a table the
+///    safety check rejects, one that cannot be converted, or a reply that
+///    comes after the patient changed the app's language. No error is shown.
 /// 4. Otherwise the interview runs through the same loop as any other, with
-///    the table's own evaluator as its engine ([GeneratedTree]): the reviewed
-///    screening questions, then Gemini's. The red-flag rules run on every
-///    answer as always. A question Gemini wrote is answered by tapping only,
-///    and no request to the model ever lists one, so none of Gemini's words
-///    goes back to it.
+///    the table's own evaluator as its engine ([GeneratedTree]): every
+///    reviewed screening question, then Gemini's. The red-flag rules run on
+///    every answer as always. A question Gemini wrote is answered by tapping
+///    only, and no request to the model ever lists one, so none of Gemini's
+///    words goes back to it.
 /// 5. After the check screen, an outcome in the emergency band is the
 ///    emergency card, which holds reviewed words only. Any other is the
 ///    card builder's card for a Gemini-written table.
@@ -234,7 +241,9 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     final result = await _read(context, interview, null, clip);
     if (result == null || !context.mounted) return;
     // E3: the transcript before any answer from the call is used.
-    if (_textHit(context, interview, result.transcript!)) return;
+    if (_textHit(context, interview, result.transcript!, opening: true)) {
+      return;
+    }
     _useOpening(context, interview, null, result);
   }
 
@@ -260,6 +269,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     _homeNotice = null;
     // P4: nothing typed or said in an earlier interview carries over.
     _interview?.said.clear();
+    _interview?.opening.clear();
     return _interview = _Interview(patient);
   }
 
@@ -284,7 +294,9 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     // #161: a question Gemini wrote takes taps only.
     if (interview == null || step.busy || step.generated) return;
     // E3: red flags on the raw text, before any model call.
-    if (_textHit(context, interview, text)) return;
+    if (_textHit(context, interview, text, opening: step.question == null)) {
+      return;
+    }
     if (_recheckHit(context, interview, step)) return;
     final result = await _read(context, interview, step, TypedAnswer(text));
     if (result == null || !context.mounted) return;
@@ -303,7 +315,14 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     final result = await _read(context, interview, step, clip);
     if (result == null || !context.mounted) return;
     // E3: the transcript before any answer from the call is used.
-    if (_textHit(context, interview, result.transcript!)) return;
+    if (_textHit(
+      context,
+      interview,
+      result.transcript!,
+      opening: step.question == null,
+    )) {
+      return;
+    }
     _useReading(context, interview, step, result);
   }
 
@@ -590,10 +609,11 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// Asks [tables] for a table, with the waiting screen up meanwhile, then
   /// starts the interview from it. Any failure gives the not-covered card.
   ///
-  /// E3 holds: every text in [_Interview.said] went through
-  /// [RedFlagMatcher.matchText] when it was typed, or when its transcript
-  /// came back, and [answers] went through [RedFlagMatcher.matchAnswers] in
-  /// [_useOpening]. Neither the 1990 button nor Back waits on the call.
+  /// E3 holds: every text in [_Interview.opening], as every text in
+  /// [_Interview.said], went through [RedFlagMatcher.matchText] when it was
+  /// typed, or when its transcript came back, and [answers] went through
+  /// [RedFlagMatcher.matchAnswers] in [_useOpening]. Neither the 1990 button
+  /// nor Back waits on the call.
   Future<void> _writeTable(
     BuildContext context,
     _Interview interview,
@@ -601,11 +621,13 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     Map<String, String> answers,
   ) async {
     // X1, X2: the patient's own words, the language, the age band and the
-    // sex. Nothing else exists on a TableRequest. The words are everything
-    // typed or said on the open prompt in this interview, oldest first: no
-    // question from a table has been asked yet.
+    // sex. Nothing else exists on a TableRequest. The words are what was
+    // typed or said on the open prompt in this interview, oldest first, and
+    // only that ([_Interview.opening]): not [_Interview.said], which also
+    // holds what was typed as an answer to a question from a table, and
+    // which Back does not empty.
     final request = TableRequest(
-      problem: interview.said.join('\n'),
+      problem: interview.opening.join('\n'),
       language: languageOf(context),
       ageBand: interview.patient.ageBand,
       sex: interview.patient.sex,
@@ -626,9 +648,10 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
         label: aiProblemLabel(),
       );
     } catch (_) {
-      // Offline, a failed or late call, `covered: false`, a table the safety
-      // check rejects, or one that cannot be converted: all alike to the
-      // patient. Nothing is logged: an error may hold their words.
+      // Offline, Firebase not started, a failed or late call, `covered:
+      // false`, a table the safety check rejects, or one that cannot be
+      // converted: all alike to the patient. Nothing is logged: an error may
+      // hold their words.
       tree = null;
     }
 
@@ -639,6 +662,10 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     }
     final here = navigator.currentContext;
     if (here == null || !here.mounted) return;
+    // The patient changed the app's language during the wait: the table is
+    // in the language it was asked for in, and its questions would stand in
+    // one language among reviewed text in another. A failure like the rest.
+    if (languageOf(here) != request.language) tree = null;
     if (tree == null) return _notCovered(here);
 
     // The waiting screen is not a step to come back to: Back from the first
@@ -738,8 +765,17 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
 
   /// R2: a red flag in typed text or a transcript ends the interview. The
   /// text is kept on the interview, to match again if the patient changes.
-  bool _textHit(BuildContext context, _Interview interview, String text) {
+  /// [opening] says it was typed or said on the open prompt, not as the
+  /// answer to a question from a table: only such a text may become the
+  /// problem a Gemini-written table is asked for (#161).
+  bool _textHit(
+    BuildContext context,
+    _Interview interview,
+    String text, {
+    required bool opening,
+  }) {
     interview.said.add(text);
+    if (opening) interview.opening.add(text);
     final rule = _redFlags.matchText(text, ageBand: interview.patient.ageBand);
     if (rule == null) return false;
     _emergency(context, _cards.emergency(rule));
@@ -786,6 +822,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   void _finish() {
     // P4, X1: what the patient typed or said goes with the interview.
     _interview?.said.clear();
+    _interview?.opening.clear();
     _interview = null;
     _homeBusy = false;
     _homeNotice = null;
@@ -939,9 +976,19 @@ class _Interview {
 
   /// What the patient typed, and the transcripts of what they said, in this
   /// interview, oldest first: every text [AssessmentFlow._textHit] matched.
-  /// In memory only, and only here: never stored, logged or sent to the
-  /// model, and cleared when the interview ends or another starts (P4, X1).
+  /// In memory only, and only here: never stored or logged, and cleared when
+  /// the interview ends or another starts (P4, X1). Each text went to the
+  /// model once, as the answer of its own reading; this list is never put
+  /// into a request. [opening] is the part of it that may be.
   final List<String> said = [];
+
+  /// The texts in [said] that were typed or said on the open prompt (on
+  /// home, or after "Something else"), oldest first: the patient's own words
+  /// for their problem. A text typed or said as the answer to a question
+  /// from a table is never here. With a table generator (#161) these words,
+  /// and no others, are the problem a Gemini-written table is asked for.
+  /// Kept and cleared as [said] is; Back does not drop them.
+  final List<String> opening = [];
 
   /// Whether [said] is matched again, with the current patient, before the
   /// next answers are used: set by a fix and by a new age band or sex.

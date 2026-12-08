@@ -173,8 +173,15 @@ class _Card extends StatelessWidget {
             PrototypeNotice(l10n.outcome_prototype_notice),
           ],
           const SizedBox(height: 12),
+          // #161: a card that holds words AI wrote (warning signs behind
+          // their tap, question labels in the summary, perhaps names) never
+          // ends by saying that no illness was named: nothing checks that
+          // for those words. It has a closing line of its own, with or
+          // without the possible-causes line.
           Text(
-            causes.isEmpty
+            card.aiWritten
+                ? l10n.outcome_ai_disclosure_ai_written
+                : causes.isEmpty
                 ? l10n.outcome_ai_disclosure
                 : l10n.outcome_ai_disclosure_possible_causes,
             style: text.bodySmall?.copyWith(color: AppColors.muted),

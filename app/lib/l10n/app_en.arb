@@ -211,6 +211,8 @@
 
   "outcome_ai_disclosure": "Suwa Maga is an AI assistant. It has not named an illness and it is not a diagnosis.",
   "@outcome_ai_disclosure": {"description": "Outcome card: AI disclosure at the end of every card."},
+  "outcome_ai_disclosure_ai_written": "Suwa Maga is an AI assistant, not a doctor. AI wrote some of the words here, and no doctor has checked them. This is not a diagnosis.",
+  "@outcome_ai_disclosure_ai_written": {"description": "Outcome card after questions Gemini wrote for this patient's problem (#161): the AI disclosure at the end of the card, in place of outcome_ai_disclosure and outcome_ai_disclosure_possible_causes, with or without the possible-causes line. It must not say that no illness was named: nothing checks that for the words AI wrote. Safety string: L5 asks for a human translation; the si and ta are agent drafts until a native speaker checks them (#50)."},
   "outcome_ai_disclosure_possible_causes": "Suwa Maga is an AI assistant, not a doctor. The possible causes are not a diagnosis.",
   "@outcome_ai_disclosure_possible_causes": {"description": "Outcome card: AI disclosure on a card that offers the possible-causes line (D9), in place of outcome_ai_disclosure, which says no illness was named. Safety string: L5 asks for a human translation; the si and ta are agent drafts until a native speaker checks them (#50)."},
   "outcome_ai_doctor_note": "AI wrote some of the questions the patient was asked. No doctor has checked those questions.",

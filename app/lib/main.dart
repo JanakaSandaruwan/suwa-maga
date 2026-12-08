@@ -12,7 +12,10 @@ import 'features/assessment/assessment_scope.dart';
 import 'flow/assessment_flow.dart';
 import 'gemini/firebase_gemini_transport.dart';
 import 'gemini/gemini_table_generator.dart';
+import 'gemini/generated_table.dart';
+import 'gemini/generated_table_exception.dart';
 import 'gemini/table_banned_terms.dart';
+import 'gemini/table_request.dart';
 import 'storage/stores.dart';
 
 /// The switch for the Gemini-written tree (#161), read here and nowhere else.
@@ -73,10 +76,15 @@ Future<AssessmentFlow?> loadAssessmentFlow({AssetBundle? assets}) async {
 /// leaves every path as it was before there was one. Null when:
 ///
 /// - the switch is off ([aiTree]), which is the default;
-/// - Firebase is not started, so no call could be made;
-/// - the bundle carries no banned-terms lists, or one that cannot be read.
-///   The generator scans every reply with them (D3), and a missing list must
-///   not pass for an empty one.
+/// - the bundle carries no banned-terms lists, or lists that cannot be read
+///   in full. The generator scans every reply with them (D3), and a missing
+///   list, or half of one, must not pass for a whole one.
+///
+/// Whether Firebase has started is not decided here, once, at launch:
+/// `bootstrap()` gives it two seconds, and a start that finishes later still
+/// counts. [started] is asked each time a table is wanted
+/// ([WhenFirebaseStarted]); while it says no, that request fails like any
+/// other and the patient gets the not-covered card.
 ///
 /// Which list scans which text, as `tools/bundle` scans reviewed content
 /// (`Scan` in its `banned_terms.dart`): `conclusions`, `medicines`, `doses`
@@ -94,18 +102,24 @@ TableGenerator? tableGeneratorFor(
   bool Function() started = firebaseStarted,
 }) {
   final lists = content.bannedTerms;
-  if (!enabled || lists == null || !started()) return null;
+  if (!enabled || lists == null) return null;
   try {
-    return GeminiTableGenerator(
-      content: content,
-      transport: FirebaseGeminiTransport(),
-      banned: _terms([
-        lists.conclusions,
-        lists.medicines,
-        lists.doses,
-        lists.dietAndFluids,
-      ]),
-      bannedOnCard: _terms([lists.conditions]),
+    // Made now, so that lists the app cannot use are found at launch and not
+    // at the first request. The transport touches Firebase only when it
+    // sends, as the answer extractor's does.
+    return WhenFirebaseStarted(
+      GeminiTableGenerator(
+        content: content,
+        transport: FirebaseGeminiTransport(),
+        banned: _terms([
+          lists.conclusions,
+          lists.medicines,
+          lists.doses,
+          lists.dietAndFluids,
+        ]),
+        bannedOnCard: _terms([lists.conditions]),
+      ),
+      started: started,
     );
   } catch (error, stack) {
     // A term or pattern the app cannot read: no generator, so nothing is
@@ -126,3 +140,31 @@ TableBannedTerms _terms(List<BannedTermList> lists) => TableBannedTerms(
   terms: [for (final list in lists) ...list.terms],
   patterns: [for (final list in lists) ...list.patterns],
 );
+
+/// A table generator that asks whether Firebase has started each time a
+/// table is wanted (#161), and passes the request on only when it has.
+///
+/// While [started] says no, [generate] fails at once with
+/// [GeneratedTableFault.callFailed], without reaching the generator, the
+/// transport or the Firebase SDK: to the flow a failure like any other, and
+/// the patient gets the not-covered card. A later request, once Firebase
+/// has started, goes through. So a slow start does not turn the feature off
+/// for the whole launch.
+class WhenFirebaseStarted implements TableGenerator {
+  /// Callers name the private parameter without the underscore: `started:`.
+  const WhenFirebaseStarted(this._tables, {required this._started});
+
+  final TableGenerator _tables;
+  final bool Function() _started;
+
+  @override
+  Future<GeneratedTable> generate(TableRequest request) async {
+    if (!_started()) {
+      throw const GeneratedTableException(
+        GeneratedTableFault.callFailed,
+        'Firebase has not started',
+      );
+    }
+    return _tables.generate(request);
+  }
+}

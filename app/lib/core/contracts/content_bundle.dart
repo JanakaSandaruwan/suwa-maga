@@ -52,8 +52,8 @@
 ///   "model": {"version", "prompt", "response_schema": {…}},  // optional until T10
 ///   "banned_terms": {                           // content/banned-terms.yaml (D3), as written there
 ///     "conditions"|"conclusions"|"medicines"|"doses"|"diet_and_fluids":
-///       {"terms": [string], "patterns": [string]}   // all five lists, or no "banned_terms" at all
-///   }
+///       {"terms": [string], "patterns": [string]}   // all five lists, both keys in each, no other key
+///   }                                           // anything else reads as no "banned_terms" at all
 /// }
 /// ```
 ///
@@ -90,9 +90,7 @@ class ContentBundle {
     model: json['model'] == null
         ? null
         : ModelSpec.fromJson(_object(json['model'])),
-    bannedTerms: json['banned_terms'] == null
-        ? null
-        : BannedTermLists.fromJson(_object(json['banned_terms'])),
+    bannedTerms: BannedTermLists.ifReadable(json['banned_terms']),
   );
 
   final String contentVersion;
@@ -109,8 +107,11 @@ class ContentBundle {
   /// The lists of `content/banned-terms.yaml` (D3), which `tools/bundle`
   /// scans reviewed card text with. The app scans a Gemini-written table
   /// with the same lists before any word of it is shown (#161, #167). Null
-  /// when the bundle has none: then no such table is asked for, because a
-  /// missing list must not pass for an empty one.
+  /// when the bundle has none, or has lists that cannot be read in full
+  /// ([BannedTermLists.ifReadable]): then no such table is asked for,
+  /// because a missing list, or half of one, must not pass for a whole one.
+  /// That is the one malformed part of a bundle [ContentBundle.fromJson]
+  /// does not throw on: the rest of the app needs none of it.
   final BannedTermLists? bannedTerms;
 
   Presentation? presentation(String id) {
@@ -596,7 +597,8 @@ class BannedTermLists {
   });
 
   /// Every list must be there, and no other: a list left out, or one this
-  /// class does not know, would turn its check off in silence.
+  /// class does not know, would turn its check off in silence. The same
+  /// holds inside each list ([BannedTermList.fromJson]).
   factory BannedTermLists.fromJson(Map<String, Object?> json) {
     const keys = {
       'conditions',
@@ -621,6 +623,23 @@ class BannedTermLists {
     );
   }
 
+  /// A bundle's `banned_terms`, or null when it has none or it cannot be
+  /// read in full ([BannedTermLists.fromJson] throws).
+  ///
+  /// Null, not an error, so that a bundle with lists the app cannot read
+  /// still loads: the reviewed checks, the emergency card and the 1990
+  /// button need none of them. What it costs is the Gemini-written table
+  /// (#161), which is never asked for without every list: text is scanned
+  /// with all five or not shown at all, never with half a list.
+  static BannedTermLists? ifReadable(Object? json) {
+    if (json is! Map<String, Object?>) return null;
+    try {
+      return BannedTermLists.fromJson(json);
+    } on FormatException {
+      return null;
+    }
+  }
+
   /// Names of conditions. Card text never holds one; only the names in the
   /// possible-causes line may (D3, D9).
   final BannedTermList conditions;
@@ -637,10 +656,25 @@ class BannedTermLists {
 class BannedTermList {
   const BannedTermList({this.terms = const [], this.patterns = const []});
 
-  factory BannedTermList.fromJson(Map<String, Object?> json) => BannedTermList(
-    terms: _list(json['terms'], _asString),
-    patterns: _list(json['patterns'], _asString),
-  );
+  /// Both keys must be there, each a list of strings, and no other key: a
+  /// key left out or misspelt would turn that part of the scan off in
+  /// silence. `tools/bundle` always writes both, empty when the file has
+  /// none.
+  factory BannedTermList.fromJson(Map<String, Object?> json) {
+    for (final key in json.keys) {
+      if (key != 'terms' && key != 'patterns') {
+        throw FormatException('Unknown key in a banned-terms list', key);
+      }
+    }
+    List<String> strings(String key) => switch (json[key]) {
+      final List<Object?> items => [for (final item in items) _asString(item)],
+      final v => throw FormatException('Expected "$key" to be a list', v),
+    };
+    return BannedTermList(
+      terms: strings('terms'),
+      patterns: strings('patterns'),
+    );
+  }
 
   final List<String> terms;
   final List<String> patterns;

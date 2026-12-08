@@ -229,8 +229,9 @@ class _Builder {
       'banned_terms': banned!.toJson(),
     };
     final bundle = {'content_version': contentVersion(body), ...body};
+    final ContentBundle read;
     try {
-      ContentBundle.fromJson(
+      read = ContentBundle.fromJson(
         jsonDecode(jsonEncode(bundle)) as Map<String, Object?>,
       );
     } on FormatException catch (e) {
@@ -238,6 +239,17 @@ class _Builder {
         const Loc(''),
         'the app would reject this bundle: ${e.message} '
         '(${e.source}); a check is missing from tools/bundle',
+      );
+      return const BundleResult(null, complete: true);
+    }
+    // The app loads a bundle whose banned_terms it cannot read in full, as
+    // one with none, and then never asks for a Gemini-written table (#161).
+    // Here that is an error: this tool wrote them.
+    if (read.bannedTerms == null) {
+      report.error(
+        const Loc(''),
+        'the app could not read the banned_terms of this bundle; '
+        'a check is missing from tools/bundle',
       );
       return const BundleResult(null, complete: true);
     }
