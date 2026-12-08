@@ -455,6 +455,7 @@ flowchart TB
 | Flutter app, Android | Team and demo Android phones | `flutter build apk`, shared through Firebase App Distribution, or USB | — |
 | Flutter app, iPhone | The demo iPhone | Installed from Xcode with a free Apple ID; reinstall every 7 days | — |
 | Content bundle | Inside the app | `tools/bundle` writes `app/assets/content.json` before each build | — |
+| Firebase config files | Each machine that builds the app, git-ignored | Downloaded from the Firebase console by a teammate with access to the project; never committed (see One-time setup) | — |
 | Firebase Auth | Google-managed | Firebase console: Phone and Google providers on, SHA fingerprints added, test phone numbers set | Chosen by Google |
 | App Check | Google-managed | Play Integrity registered for Android; debug tokens for team phones; App Attest once there is a paid Apple account; enforcement on for Firebase AI Logic | Chosen by Google |
 | Firebase AI Logic and Gemini | Google-managed, on Vertex AI | Firebase console: Firebase AI Logic on, with the Vertex AI Gemini API | `global`, set in the app (`vertexLocation`). Google gives no guarantee of where a request is processed: a patient's words may be processed in any Google Cloud location. Google's pages do not list this model pay-as-you-go at `asia-south1` (Mumbai); a test call to it there answered on 8 Dec 2026 ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)), which does not show where the text was processed and changes nothing about `global` (see The Gemini call) |
@@ -464,12 +465,20 @@ flowchart TB
 1. Create the Google Cloud project, turn on Firebase, attach billing (Blaze plan) and set a budget alert.
 2. Turn on Firebase AI Logic with the Vertex AI Gemini API.
 3. Turn on the Phone and Google sign-in providers and add test phone numbers.
-4. Run `flutterfire configure` to register the Android and iOS apps. It writes `google-services.json` and `GoogleService-Info.plist`.
+4. Register the Android and iOS apps in the Firebase project. Each machine that builds the app then gets the two config files, `google-services.json` and `GoogleService-Info.plist` (see below). Do not run `flutterfire configure` in the repo: it also writes the API keys into `app/lib/firebase_options.dart`, which the app does not use and no rule ignores.
 5. Set up App Check: Play Integrity for Android, debug tokens for every team phone, then turn on enforcement for Firebase AI Logic once calls work.
 6. In the Cloud console, restrict the Firebase API key to the APIs the app uses.
 7. Connect the GitHub repo to a Cloud Build trigger.
 
-The two Firebase config files identify the project; they aren't secrets, so they can sit in the public repo. App Check and the key restrictions are what stop others from using the project.
+**The Firebase config is not in the repo.** `google-services.json` and `GoogleService-Info.plist` hold the project's API keys and identify the project. No API key is committed (Janaka, 8 Dec 2026: "dont commit keys", [#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)), so both files are git-ignored and each machine supplies its own copy. Nothing else that identifies the project is written in the repo either, for now: that part is an agent session's cautious choice on 8 Dec 2026, recorded on #4, and a person can relax it.
+
+- **Getting them.** In the Firebase console, under Project settings, General, Your apps, download each app's config file. That needs access to the Firebase project, which a project owner gives. Put them at `app/android/app/google-services.json` and `app/ios/Runner/GoogleService-Info.plist`, and build as usual. The Android build applies the Google services plugin only when its file is there. The Xcode build copies the plist into the app and registers the URL schemes that sign-in comes back to the app through, which it reads from the plist (`app/ios/firebase_config.sh`), so no project value is written in `Info.plist`.
+- **Getting them again.** The files change when Google sign-in is turned on in the console and when a SHA fingerprint is added. A machine then needs the two new files and nothing else.
+- **Without them** `flutter analyze` and `flutter test` pass, as they do in Cloud Build, and the app is meant to build and run all the same, with Firebase not started: no sign-in and no typed or spoken answers, while the 1990 button, the emergency card, the tips and button-only assessments work (E1, E2, Q3). Checked so far (8 Dec 2026): the unit tests of `bootstrap.dart`, and an iPhone simulator build, which succeeds with and without the plist. Not checked: the app has not been started either way on a phone or a simulator, and no Android build has run, because the machine this was written on has no simulator runtime and no Android SDK. Both are still part of #4.
+- **App Check debug tokens** are not in the repo either; a project owner has them. Pass the one for the platform when building or running, `--dart-define=APP_CHECK_DEBUG_TOKEN_ANDROID=<token>` or `--dart-define=APP_CHECK_DEBUG_TOKEN_IOS=<token>`, or keep both under those names in a git-ignored file and name it with `--dart-define-from-file`. A build made with a token stays inside the team: whoever has the app can read the token out of it.
+- **Never paste** a config file, a key or a token into an issue, a PR, a commit message or a log.
+
+What stops others from using the project is App Check enforcement and the API key restriction (steps 5 and 6). Neither is on yet (8 Dec 2026). Both have to be on, and every commit scanned for a key, before the repo is made public ([#22](https://github.com/JanakaSandaruwan/suwa-maga/issues/22)).
 
 M1 runs in one project. Before any real patient uses the app (M2), split it into separate development and production projects.
 
