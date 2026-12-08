@@ -1,7 +1,11 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_core_platform_interface/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:suwa_maga/auth/auth.dart' show GoogleAuthenticate;
 
 /// Every read of a personal field on a fake Firebase user or Google account,
 /// as `Type.field`. A2 and X1 say the app reads none of them.
@@ -168,4 +172,59 @@ class FakeGoogleAccount implements GoogleSignInAccount {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// The Google Sign-In plugin where the app must not call it: the test that
+/// asks for this, from inside its body, fails if it is called (#142).
+///
+/// The failure comes when the test ends, not from the call. The service
+/// turns whatever its Google call throws into `AuthFailure.unavailable`, so
+/// a call that threw would look exactly like the refusal being tested. Called,
+/// this hands back an account instead, as a working plugin would.
+GoogleAuthenticate googleThatMustNotBeCalled() {
+  var calls = 0;
+  addTearDown(
+    () => expect(calls, 0, reason: 'the Google Sign-In plugin was called'),
+  );
+  return () async {
+    calls++;
+    return FakeGoogleAccount();
+  };
+}
+
+/// The native side of firebase_core in a build that was given its config
+/// file, so the default app is already there when Dart asks. [iosClientId] is
+/// that file's `CLIENT_ID` on an iPhone: null when the file has none, as on a
+/// machine whose copy was made before Google sign-in was turned on (#142).
+class FakeNativeFirebase implements TestFirebaseCoreHostApi {
+  FakeNativeFirebase({this.iosClientId});
+
+  final String? iosClientId;
+
+  CoreInitializeResponse _app(String name) => CoreInitializeResponse(
+    name: name,
+    options: CoreFirebaseOptions(
+      apiKey: 'test-api-key',
+      appId: 'test-app-id',
+      messagingSenderId: 'test-sender',
+      projectId: 'test-project',
+      iosClientId: iosClientId,
+    ),
+    pluginConstants: {},
+  );
+
+  @override
+  Future<List<CoreInitializeResponse>> initializeCore() async => [
+    _app(defaultFirebaseAppName),
+  ];
+
+  @override
+  Future<CoreFirebaseOptions> optionsFromResource() async =>
+      _app(defaultFirebaseAppName).options;
+
+  @override
+  Future<CoreInitializeResponse> initializeApp(
+    String appName,
+    CoreFirebaseOptions initializeAppRequest,
+  ) async => _app(appName);
 }

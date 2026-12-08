@@ -1,6 +1,11 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_core_platform_interface/firebase_core_platform_interface.dart'
+    show MethodChannelFirebase;
+import 'package:firebase_core_platform_interface/test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:suwa_maga/auth/auth.dart';
@@ -226,6 +231,177 @@ void main() {
     }
   });
 
+  // #142, E1. On an iPhone the Google SDK ends the app, and the 1990 button
+  // with it, when it is asked for an interactive sign-in and has no client
+  // id. Nothing in Swift or Dart can catch that, so the service must not ask.
+  group('by Google account, with or without a client id (#142, E1)', () {
+    late FakeFirebaseAuth firebase;
+
+    setUp(() => firebase = FakeFirebaseAuth());
+
+    /// What `main` does for a Google sign-in, and must still do wherever the
+    /// account picker is safe to open: show it once, and hand its ID token
+    /// alone to Firebase.
+    Future<void> expectPickerThenFirebase(
+      FirebaseAuthService Function(GoogleAuthenticate google) service,
+    ) async {
+      var pickerShown = 0;
+      final auth = service(() async {
+        pickerShown++;
+        return FakeGoogleAccount(idToken: 'id-token-7');
+      });
+
+      final user = await auth.signInWithGoogle();
+
+      expect(pickerShown, 1);
+      final credential = firebase.credentials.single as OAuthCredential;
+      expect(credential.providerId, 'google.com');
+      expect(credential.idToken, 'id-token-7');
+      expect(credential.accessToken, isNull);
+      expect(user.uid, 'uid-1');
+    }
+
+    for (final (name, clientId) in <(String, String? Function())>[
+      ('no client id', () => null),
+      ('an empty client id', () => ''),
+      ('a blank client id', () => '  '),
+      (
+        'a client id that cannot be read',
+        () => throw StateError('no Firebase app'),
+      ),
+    ]) {
+      test('on an iPhone with $name, fails as unavailable and never calls '
+          'the Google Sign-In plugin', () async {
+        final auth = FirebaseAuthService(
+          firebase: () => firebase,
+          google: googleThatMustNotBeCalled(),
+          platform: () => TargetPlatform.iOS,
+          iosClientId: clientId,
+        );
+
+        await expectLater(
+          auth.signInWithGoogle(),
+          failsWith(AuthFailure.unavailable),
+        );
+        expect(firebase.credentials, isEmpty);
+      });
+    }
+
+    test('on an iPhone with a client id, shows the account picker and hands '
+        'its ID token to Firebase, as before', () async {
+      await expectPickerThenFirebase(
+        (google) => FirebaseAuthService(
+          firebase: () => firebase,
+          google: google,
+          platform: () => TargetPlatform.iOS,
+          iosClientId: () => 'test-client-id',
+        ),
+      );
+    });
+
+    test('on Android the iOS client id is never asked for: with none, shows '
+        'the account picker and hands its ID token to Firebase, as '
+        'before', () async {
+      var clientIdReads = 0;
+
+      await expectPickerThenFirebase(
+        (google) => FirebaseAuthService(
+          firebase: () => firebase,
+          google: google,
+          platform: () => TargetPlatform.android,
+          iosClientId: () {
+            clientIdReads++;
+            return null;
+          },
+        ),
+      );
+      expect(clientIdReads, 0);
+    });
+
+    test('on an iPhone before Firebase starts, fails as unavailable as ever: '
+        'the client id is not read and Google is not called', () async {
+      var clientIdReads = 0;
+      final auth = FirebaseAuthService(
+        firebase: () => null,
+        google: googleThatMustNotBeCalled(),
+        platform: () => TargetPlatform.iOS,
+        iosClientId: () {
+          clientIdReads++;
+          return null;
+        },
+      );
+
+      await expectLater(
+        auth.signInWithGoogle(),
+        failsWith(AuthFailure.unavailable),
+      );
+      expect(clientIdReads, 0);
+    });
+
+    group('as the app itself reads the platform and the client id', () {
+      /// Starts the real firebase_core Dart code on [platform] with only its
+      /// native side faked, as app/test/app/bootstrap_test.dart does: the
+      /// default app comes from a config file whose `CLIENT_ID` is
+      /// [iosClientId].
+      Future<void> startFirebase(
+        TargetPlatform platform, {
+        String? iosClientId,
+      }) async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        debugDefaultTargetPlatformOverride = platform;
+        TestFirebaseCoreHostApi.setUp(
+          FakeNativeFirebase(iosClientId: iosClientId),
+        );
+        addTearDown(() {
+          debugDefaultTargetPlatformOverride = null;
+          TestFirebaseCoreHostApi.setUp(null);
+          // The next test is a fresh launch: no app started yet.
+          MethodChannelFirebase.appInstances.clear();
+          MethodChannelFirebase.isCoreInitialized = false;
+        });
+        await Firebase.initializeApp();
+      }
+
+      test('on an iPhone whose started Firebase app has no client id, fails '
+          'as unavailable and never calls the Google Sign-In '
+          'plugin', () async {
+        await startFirebase(TargetPlatform.iOS);
+        expect(Firebase.app().options.iosClientId, isNull);
+        final auth = FirebaseAuthService(
+          firebase: () => firebase,
+          google: googleThatMustNotBeCalled(),
+        );
+
+        await expectLater(
+          auth.signInWithGoogle(),
+          failsWith(AuthFailure.unavailable),
+        );
+        expect(firebase.credentials, isEmpty);
+      });
+
+      test('on an iPhone whose started Firebase app has a client id, shows '
+          'the account picker, as before', () async {
+        await startFirebase(TargetPlatform.iOS, iosClientId: 'test-client-id');
+
+        await expectPickerThenFirebase(
+          (google) =>
+              FirebaseAuthService(firebase: () => firebase, google: google),
+        );
+      });
+
+      test('on Android, where the started Firebase app has no iOS client '
+          'id, shows the account picker, as before', () async {
+        await startFirebase(TargetPlatform.android);
+        expect(Firebase.app().options.iosClientId, isNull);
+
+        await expectPickerThenFirebase(
+          (google) =>
+              FirebaseAuthService(firebase: () => firebase, google: google),
+        );
+      });
+    });
+  });
+
   test('the account is the uid alone, now and as it changes', () async {
     final firebase = FakeFirebaseAuth(signedIn: FakeUser('uid-9'));
     final auth = FirebaseAuthService(
@@ -309,6 +485,26 @@ void main() {
         service().signOut(),
         throwsA(isA<FirebaseAuthException>()),
       );
+      expect(signedOutOf, ['google']);
+    });
+
+    // #142 holds back the account picker alone. Signing out of Google needs
+    // no client id, and an earlier build of the app may have left an account
+    // in the keychain.
+    test('on an iPhone with no client id, still leaves both Firebase and '
+        'Google Sign-In', () async {
+      final auth = FirebaseAuthService(
+        firebase: () => firebase,
+        google: googleThatMustNotBeCalled(),
+        googleSignOut: () async => signedOutOf.add('google'),
+        platform: () => TargetPlatform.iOS,
+        iosClientId: () => null,
+      );
+
+      await auth.signOut();
+
+      expect(firebase.signOuts, 1);
+      expect(firebase.signedIn, isNull);
       expect(signedOutOf, ['google']);
     });
   });
