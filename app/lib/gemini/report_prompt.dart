@@ -12,6 +12,11 @@
 /// converts and bounds the numbers (`standardValue`), and what a result
 /// means for the questions is the table request's business.
 ///
+/// Each fixed list has a way out, so Gemini is never made to choose a value
+/// that is not on the paper: `other` for a unit that is not listed, and
+/// `absent` for an NS1 result that is neither positive nor negative, such
+/// as equivocal or invalid (the review of #181, finding 5).
+///
 /// The prompt tells Gemini to pass over any name, date or number that is not
 /// a result. That is not what keeps them out of the reply: the response
 /// schema has no field that could hold one. It does not keep them from
@@ -34,7 +39,7 @@ Fill the JSON response:
 - white_cell_count: the total white cell count, also printed as WBC, WCC, TLC, total leucocyte count or white blood cells. Not a differential count such as neutrophils or lymphocytes.
 - packed_cell_volume: the packed cell volume, also printed as PCV, HCT or haematocrit.
 - haemoglobin: the haemoglobin, also printed as Hb, HB or HGB.
-- dengue_ns1: the result of the dengue NS1 antigen test, also printed as NS1 Ag: positive (also printed as reactive or detected), negative (also printed as non-reactive or not detected), or absent when that test is not on the report or you cannot read its result. A dengue antibody test (IgM or IgG) is another test: do not use its result here.
+- dengue_ns1: the result of the dengue NS1 antigen test, also printed as NS1 Ag: positive (also printed as reactive or detected), negative (also printed as non-reactive or not detected), or absent. Answer absent when that test is not on the report, when you cannot read its result, or when its result is neither positive nor negative, such as equivocal, borderline, indeterminate or invalid. A dengue antibody test (IgM or IgG) is another test: do not use its result here.
 
 Leave a test out when it is not on the report, when you cannot read its result with confidence, when you cannot tell which number is its result, or when it is printed more than once with different results. Never guess a digit, and never fill in a result that is not on the image.
 
