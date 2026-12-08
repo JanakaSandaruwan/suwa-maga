@@ -6,8 +6,9 @@ import '../../l10n/gen/app_localizations.dart';
 import 'assessment_layout.dart';
 import 'assessment_models.dart';
 
-/// The waiting screen (#161): Gemini is writing questions for a problem no
-/// reviewed table covers, and the patient has nothing to answer yet.
+/// The waiting screen: Gemini is writing questions, for a problem no
+/// reviewed table covers (#161) or after the danger check of the reviewed
+/// table a problem has (#176), and the patient has nothing to answer yet.
 ///
 /// It says in plain words what the app is doing, who is writing the
 /// questions, and how long that may take. The 1990 button is on it, in the

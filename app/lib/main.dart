@@ -10,6 +10,7 @@ import 'engine/differential/table_differential_engine.dart';
 import 'engine/redflags/content_red_flag_matcher.dart';
 import 'features/assessment/assessment_scope.dart';
 import 'flow/assessment_flow.dart';
+import 'flow/danger_check.dart';
 import 'gemini/firebase_gemini_transport.dart';
 import 'gemini/gemini_table_generator.dart';
 import 'gemini/generated_table.dart';
@@ -18,13 +19,16 @@ import 'gemini/table_banned_terms.dart';
 import 'gemini/table_request.dart';
 import 'storage/stores.dart';
 
-/// The switch for the Gemini-written tree (#161), read here and nowhere else.
-/// Off unless the app is built with `--dart-define=AI_TREE=true`.
+/// The switch for the Gemini-written tree (#161, #176), read here and nowhere
+/// else. Off unless the app is built with `--dart-define=AI_TREE=true`.
 ///
-/// Off, the app asks Gemini for nothing but answer extraction, and a problem
-/// with no reviewed table gets the not-covered card. On, such a problem gets
-/// questions and possible causes that Gemini writes on the spot and no
-/// doctor has checked: see [tableGeneratorFor].
+/// Off, the app asks Gemini for nothing but answer extraction, a problem
+/// with no reviewed table gets the not-covered card, and fever and cough run
+/// whole from their reviewed tables. On, every check gets questions and
+/// possible causes that Gemini writes on the spot and no doctor has checked:
+/// a problem with no table after every reviewed screening question (see
+/// [tableGeneratorFor]), fever and cough after their own table's danger
+/// check (see [dangerCheckFor]).
 const aiTree = bool.fromEnvironment('AI_TREE');
 
 Future<void> main() async {
@@ -55,6 +59,7 @@ Future<AssessmentFlow?> loadAssessmentFlow({AssetBundle? assets}) async {
     );
     return null;
   }
+  final tables = tableGeneratorFor(content);
   return AssessmentFlow(
     content: content,
     redFlags: ContentRedFlagMatcher(content.redFlags.rules),
@@ -64,7 +69,8 @@ Future<AssessmentFlow?> loadAssessmentFlow({AssetBundle? assets}) async {
     // the patient to tap or type instead.
     extractor: firebaseAnswerExtractor(content),
     profiles: createProfileStore(),
-    tables: tableGeneratorFor(content),
+    tables: tables,
+    dangerCheck: dangerCheckFor(content, tables),
     // Voice stays off until a person decides L8 (#12): whether Gemini
     // handles spoken Sinhala well enough. The microphone permission is
     // declared on both platforms (T52, PR #118), so voice no longer waits
@@ -135,6 +141,24 @@ TableGenerator? tableGeneratorFor(
     return null;
   }
 }
+
+/// The danger check of the reviewed tables (#176), or null, which leaves
+/// fever and cough running whole from their hard-coded tables. Null exactly
+/// when [tables] is: with no generator there is no Gemini-written tree to
+/// run a danger check ahead of.
+///
+/// It is the reviewed engine, the same class that runs the tables whole,
+/// over a copy of the bundle in which each table has only the emergency
+/// band left to settle (`dangerCheckContent`). With it, a fever or cough
+/// check asks the table's screening questions and what can settle "go to
+/// hospital now" from the reviewed table, then questions Gemini writes; a
+/// tree that fails leaves the check going on from the hard-coded table.
+DifferentialEngine? dangerCheckFor(
+  ContentBundle content,
+  TableGenerator? tables,
+) => tables == null
+    ? null
+    : TableDifferentialEngine(dangerCheckContent(content));
 
 TableBannedTerms _terms(List<BannedTermList> lists) => TableBannedTerms(
   terms: [for (final list in lists) ...list.terms],

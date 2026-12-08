@@ -1,11 +1,15 @@
 import '../../core/contracts/contracts.dart';
+import 'reviewed_table_signs.dart';
 
 /// Builds the cards from the content bundle only: reviewed text from the
 /// presentation and the not-covered content, facility details from directory
 /// rows (D3, D5). Same inputs, same card (T4).
 ///
 /// The one card that also holds words from outside the bundle is the card
-/// after a Gemini-written table (#161): see [outcome].
+/// after a Gemini-written table (#161): see [outcome]. When that table
+/// followed a reviewed table's danger check (#176), the flow puts the
+/// reviewed table's warning signs on it, in front of the not-covered card's,
+/// with [withReviewedTableSigns].
 class ContentCardBuilder implements CardBuilder {
   /// Builds whatever the content holds, so [emergency] always works (E1–E3).
   /// A card that would have no warning signs throws instead (D6).
@@ -83,23 +87,14 @@ class ContentCardBuilder implements CardBuilder {
     final band = result.band.moreUrgent(content.notCovered.band);
     final emergency = band == UrgencyBand.emergency;
     final service = emergency ? emergencyService : content.notCovered.service;
-    final written = <LocalizedText>[];
-    if (!emergency) {
-      for (final sign in result.warningSigns) {
-        final shown =
-            written.contains(sign) ||
-            reviewed.any(
-              (r) => r.en == sign.en || r.si == sign.si || r.ta == sign.ta,
-            );
-        if (!shown) written.add(sign);
-      }
-    }
     return OutcomeCard(
       band: band,
       service: service,
       facilities: _facilities(service),
       warningSigns: reviewed,
-      aiWarningSigns: List.unmodifiable(written),
+      aiWarningSigns: emergency
+          ? const []
+          : writtenSignsApart(result.warningSigns, reviewed),
       summary: _summary(presentation.questions, answers),
       possibleCauses: emergency
           ? const []
