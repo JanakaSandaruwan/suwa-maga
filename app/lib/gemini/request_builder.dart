@@ -6,7 +6,11 @@ import '../core/contracts/common.dart';
 import '../core/contracts/content_bundle.dart';
 import 'gemini_extraction_exception.dart';
 import 'gemini_model.dart';
+import 'generated_table_exception.dart';
 import 'response_schema.dart';
+import 'table_prompt.dart';
+import 'table_request.dart';
+import 'table_schema.dart';
 
 /// Assembles every request to Gemini, from an [ExtractionRequest] and the
 /// reviewed content only (X1, X2). The one class that decides what reaches
@@ -25,6 +29,10 @@ import 'response_schema.dart';
 /// Nothing else: no name, phone number, email, uid, profile id, device id,
 /// year of birth or history. [ExtractionRequest] cannot carry them, and this
 /// reads nothing but its arguments.
+///
+/// [buildTable] assembles the one other request, from a [TableRequest]: it
+/// asks Gemini to write a differential table for a problem no reviewed table
+/// covers. Nothing in the app sends it yet (#160).
 class RequestBuilder {
   RequestBuilder(this._content);
 
@@ -69,6 +77,36 @@ class RequestBuilder {
         questions: request.questions,
         spoken: answer is GeminiAudio,
       ),
+    );
+  }
+
+  /// The table request. It holds:
+  /// - [tablePrompt], as the system instruction;
+  /// - a JSON context: the language, age band and sex;
+  /// - the patient's own words for the problem, as they are;
+  /// - the response schema from [tableResponseSchema].
+  ///
+  /// Nothing else, and nothing from the content bundle: [TableRequest] cannot
+  /// carry a name, phone number, email, uid, profile id, device id, year of
+  /// birth or history, and this reads nothing but its argument (X1, X2).
+  ///
+  /// Throws [GeneratedTableException] when the problem text is blank.
+  GeminiRequest buildTable(TableRequest request) {
+    if (request.problem.trim().isEmpty) {
+      throw const GeneratedTableException(
+        GeneratedTableFault.blankProblem,
+        'The problem text is blank',
+      );
+    }
+    return GeminiRequest._(
+      systemInstruction: tablePrompt,
+      context: jsonEncode({
+        'language': request.language.code,
+        'age_band': request.ageBand.json,
+        'sex': request.sex.json,
+      }),
+      answer: GeminiText(request.problem),
+      responseSchema: tableResponseSchema(),
     );
   }
 
@@ -138,13 +176,16 @@ final class GeminiRequest {
 
   static const responseMimeType = 'application/json';
 
-  /// The prompt from `content/model/`.
+  /// The prompt: from `content/model/` for an extraction, [tablePrompt] for a
+  /// table request.
   final String systemInstruction;
 
-  /// JSON text: language, age band, sex, current question and question bank.
+  /// JSON text: language, age band and sex; for an extraction, the current
+  /// question and the question bank too.
   final String context;
 
-  /// The patient's answer, sent after [context].
+  /// The patient's answer, or for a table request their words for the
+  /// problem, sent after [context].
   final GeminiAnswer answer;
 
   /// Sent as `responseJsonSchema`.
