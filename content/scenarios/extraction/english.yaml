@@ -68,10 +68,13 @@
 #   for an adult, "I have not fainted"). That is why "yes" to a screening
 #   question is rare here, why some denials are worded round a pattern,
 #   and why a sentence that says a child is under 2 months never has the
-#   under_5 age band (rf_young_baby). When a pattern is added to
-#   redflags.yaml, run the check again. No test in the repo runs it yet:
-#   #137 proposes one, and until then the script is in the description of
-#   pull request #133, under "The matcher script".
+#   under_5 age band (rf_young_baby). A test keeps it so (T63, #137):
+#   app/test/scenarios/extraction_red_flags_test.dart runs every typed
+#   sentence of every `extraction:` list under content/scenarios/ through
+#   the matcher, for its scenario's own age band, with the app's tests. A
+#   sentence that fires fails it, by scenario id, rule and file. So when a
+#   pattern added to redflags.yaml catches a sentence here, reword the
+#   sentence or take the scenario out.
 # - Tags. The loader adds the script (`english`, `native`, `romanised`,
 #   `code_mixed`), `multi` for more than one expected answer, and the app
 #   language (`lang_en`, `lang_si`, `lang_ta`). These files add:

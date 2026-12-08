@@ -1,0 +1,53 @@
+# Fixture sentences for ../../extraction_red_flags_test.dart: test text, not
+# clinical content, in the `extraction:` format of
+# tools/eval/lib/scenarios.dart. Nothing sends them to a model. The test runs
+# them against the red-flag rules of the fixture bundle
+# (../../support/fixture_content.dart).
+#
+# Two of the four fire a rule, so the check must fail on this file and name
+# those two and no other. In the app each would give the emergency card and
+# never reach the model (E3), which is why a real `extraction:` list may hold
+# no sentence like them.
+
+extraction:
+  - id: fx_fires_clear_before
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "I have had a cough for about five days"
+    expect:
+      answers: {cough_weeks: under_1_week}
+
+  # Fires rf_breathing_hard: "cannot breathe".
+  - id: fx_fires_cannot_breathe
+    presentation: cough_breathing
+    language: en
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "I have a cough with phlegm and at night I cannot breathe"
+    expect:
+      answers: {breathing_hard: "yes", phlegm: "yes"}
+
+  # Fires rf_vomiting_blood: "le vamane", romanised Sinhala.
+  - id: fx_fires_le_vamane
+    presentation: fever
+    language: si
+    age_band: 65_plus
+    sex: female
+    current_question: breathing_hard
+    text: "una dawas dekak, ude idan le vamane yanawa"
+    expect:
+      answers: {fever_days: 2_to_4_days}
+
+  - id: fx_fires_clear_after
+    presentation: fever
+    language: si
+    age_band: under_5
+    sex: male
+    current_question: fever_days
+    text: "una dawas dekak"
+    expect:
+      answers: {fever_days: 2_to_4_days}
