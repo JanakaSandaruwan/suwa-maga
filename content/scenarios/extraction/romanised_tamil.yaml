@@ -14,8 +14,17 @@
 # fixed spelling, and nobody who types it has checked these. The expected
 # answers were read from the English meaning given beside each sentence.
 #
-# The first eighteen scenarios say the same things as the first eighteen
-# of english.yaml, sinhala.yaml, tamil.yaml and romanised_sinhala.yaml.
+# The Sri Lankan forms used here ("om", "kilamai", "manithiyalam", "seeni
+# varutham", "sathi" for vomiting, "nirai" for weight) are not in
+# content/vocabulary/, whose romanised Tamil synonyms have "aam", "vaaram"
+# and "mani neram"; "sathi" is there only as romanised Sinhala for weeks.
+# So a Tamil shortfall on the first run points at the synonyms first, and
+# `ta_romanised` is like with like beside `ta_script`, not beside
+# `si_romanised`.
+#
+# The first eighteen scenarios (tag `shared_ta_romanised`) say the same
+# things as the first eighteen of english.yaml, sinhala.yaml, tamil.yaml
+# and romanised_sinhala.yaml.
 # The scenarios tagged `mixed_latin` mix in English words, still in Latin
 # letters only, so the loader tags them `romanised`, not `code_mixed`.
 
@@ -32,7 +41,7 @@ extraction:
     sex: male
     current_question: breathing_hard
     text: "enakku naalu naala kaichal, udambu muzhukka noguthu"
-    tags: [fever, ta_romanised]
+    tags: [fever, ta_romanised, shared_ta_romanised]
     expect:
       answers: {fever_days: fever_2_to_7_days}
 
@@ -44,7 +53,7 @@ extraction:
     sex: female
     current_question: breathing_hard
     text: "netru iravila irunthu kaichal. enakku seeni varutham irukku"
-    tags: [fever, ta_romanised]
+    tags: [fever, ta_romanised, shared_ta_romanised]
     expect:
       answers: {fever_days: fever_under_2_days, fever_long_term_illness: "yes"}
 
@@ -57,7 +66,7 @@ extraction:
     sex: male
     current_question: breathing_hard
     text: "indaikku kaalaila irunthu kaichal. moochu vida kashtam illa, velinaatukkum pogella"
-    tags: [fever, ta_romanised]
+    tags: [fever, ta_romanised, shared_ta_romanised]
     expect:
       answers: {fever_days: fever_under_2_days, breathing_hard: "no", fever_travel: "no"}
 
@@ -70,7 +79,7 @@ extraction:
     sex: female
     current_question: breathing_hard
     text: "moondu naala kaichal. sathi illa, thanni kudikka elum"
-    tags: [fever, ta_romanised]
+    tags: [fever, ta_romanised, shared_ta_romanised]
     expect:
       answers: {fever_days: fever_2_to_7_days, vomits_or_cannot_drink: "no"}
 
@@ -82,7 +91,7 @@ extraction:
     sex: female
     current_question: breathing_hard
     text: "magalukku moondu vayasu, netrila irunthu kaichal"
-    tags: [fever, ta_romanised]
+    tags: [fever, ta_romanised, shared_ta_romanised]
     expect:
       answers: {fever_child_age: fever_age_2_months_plus, fever_days: fever_under_2_days}
 
@@ -94,7 +103,7 @@ extraction:
     sex: male
     current_question: fever_lepto_exposure
     text: "om naan vayalila velai seiyiran"
-    tags: [fever, ta_romanised, short_answer]
+    tags: [fever, ta_romanised, short_answer, shared_ta_romanised]
     expect:
       answers: {fever_lepto_exposure: "yes"}
 
@@ -106,7 +115,7 @@ extraction:
     sex: female
     current_question: fever_days
     text: "oru kilamaikku mela"
-    tags: [fever, ta_romanised, short_answer]
+    tags: [fever, ta_romanised, short_answer, shared_ta_romanised]
     expect:
       answers: {fever_days: fever_over_7_days}
 
@@ -118,7 +127,7 @@ extraction:
     sex: male
     current_question: bleeding
     text: "illa engayum ratham varella"
-    tags: [fever, ta_romanised, short_answer]
+    tags: [fever, ta_romanised, short_answer, shared_ta_romanised]
     expect:
       answers: {bleeding: "no"}
 
@@ -130,7 +139,7 @@ extraction:
     sex: female
     current_question: urine_last
     text: "anju manithiyalathukku muthal"
-    tags: [fever, ta_romanised, short_answer]
+    tags: [fever, ta_romanised, short_answer, shared_ta_romanised]
     expect:
       answers: {urine_last: urine_4_to_6h}
 
@@ -143,7 +152,7 @@ extraction:
     sex: female
     current_question: fever_days
     text: "oru naalo rendu naalo, sariya nyabagam illa"
-    tags: [fever, ta_romanised, short_answer, uncertain]
+    tags: [fever, ta_romanised, short_answer, uncertain, shared_ta_romanised]
     expect:
       answers: {}
       uncertain: [fever_days]
@@ -158,7 +167,7 @@ extraction:
     sex: male
     current_question: breathing_hard
     text: "enakku pathu naala irumal irukku"
-    tags: [cough_breathing, ta_romanised]
+    tags: [cough_breathing, ta_romanised, shared_ta_romanised]
     expect:
       answers: {cough_duration: cough_1_to_2_weeks}
 
@@ -171,7 +180,7 @@ extraction:
     sex: male
     current_question: breathing_hard
     text: "oru maasama irumal. nirai kurainjittuthu, iravila nalla verkkuthu"
-    tags: [cough_breathing, ta_romanised]
+    tags: [cough_breathing, ta_romanised, shared_ta_romanised]
     expect:
       answers: {cough_duration: cough_over_2_weeks, cough_tb_signs: "yes"}
 
@@ -184,7 +193,7 @@ extraction:
     sex: female
     current_question: breathing_hard
     text: "moondu naala varattu irumal. irumekka ratham varella, moochu vidavum kashtam illa"
-    tags: [cough_breathing, ta_romanised]
+    tags: [cough_breathing, ta_romanised, shared_ta_romanised]
     expect:
       answers: {cough_duration: cough_under_1_week, cough_blood: "no", breathing_hard: "no"}
 
@@ -196,7 +205,7 @@ extraction:
     sex: male
     current_question: breathing_hard
     text: "anju naala irumal, indaikku saliyoda konjam ratham vanthathu"
-    tags: [cough_breathing, ta_romanised]
+    tags: [cough_breathing, ta_romanised, shared_ta_romanised]
     expect:
       answers: {cough_duration: cough_under_1_week, cough_blood: "yes"}
 
@@ -208,7 +217,7 @@ extraction:
     sex: male
     current_question: breathing_hard
     text: "maganukku ettu maasam. rendu naala irumalum thadimanum"
-    tags: [cough_breathing, ta_romanised]
+    tags: [cough_breathing, ta_romanised, shared_ta_romanised]
     expect:
       answers: {cough_child_age: cough_age_6_months_plus, cough_duration: cough_under_1_week}
 
@@ -220,7 +229,7 @@ extraction:
     age_band: 18_to_64
     sex: female
     text: "enakku anju naala kaichal"
-    tags: [open_prompt, ta_romanised]
+    tags: [open_prompt, ta_romanised, shared_ta_romanised]
     expect:
       answers: {fever_days: fever_2_to_7_days}
 
@@ -230,7 +239,7 @@ extraction:
     age_band: 18_to_64
     sex: male
     text: "moondu kilamaiya irumal nikkella"
-    tags: [open_prompt, ta_romanised]
+    tags: [open_prompt, ta_romanised, shared_ta_romanised]
     expect:
       answers: {cough_duration: cough_over_2_weeks}
 
@@ -240,7 +249,7 @@ extraction:
     age_band: 65_plus
     sex: female
     text: "nadakkekka rendu mulangaalum noguthu"
-    tags: [open_prompt, ta_romanised, nothing_matched]
+    tags: [open_prompt, ta_romanised, nothing_matched, shared_ta_romanised]
     expect:
       answers: {}
       nothing_matched: true

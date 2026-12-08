@@ -11,9 +11,9 @@
 # who speaks it. The expected answers were read from the English meaning
 # given beside each sentence.
 #
-# The first eighteen scenarios say the same things as the first eighteen
-# of english.yaml, tamil.yaml, romanised_sinhala.yaml and
-# romanised_tamil.yaml.
+# The first eighteen scenarios (tag `shared_si_script`) say the same
+# things as the first eighteen of english.yaml, tamil.yaml,
+# romanised_sinhala.yaml and romanised_tamil.yaml.
 
 extraction:
   # ---- The eighteen shared scenarios ---------------------------------------
@@ -28,7 +28,7 @@ extraction:
     sex: male
     current_question: breathing_hard
     text: "මට දවස් හතරක ඉඳන් උණ, මුළු ඇඟම රිදෙනවා"
-    tags: [fever, si_script]
+    tags: [fever, si_script, shared_si_script]
     expect:
       answers: {fever_days: fever_2_to_7_days}
 
@@ -40,7 +40,7 @@ extraction:
     sex: female
     current_question: breathing_hard
     text: "ඊයේ රෑ ඉඳන් උණ. මට දියවැඩියාව තියෙනවා"
-    tags: [fever, si_script]
+    tags: [fever, si_script, shared_si_script]
     expect:
       answers: {fever_days: fever_under_2_days, fever_long_term_illness: "yes"}
 
@@ -53,7 +53,7 @@ extraction:
     sex: male
     current_question: breathing_hard
     text: "අද උදේ ඉඳන් උණ. හුස්ම ගන්න අමාරුවක් නෑ, පිටරට ගියෙත් නෑ"
-    tags: [fever, si_script]
+    tags: [fever, si_script, shared_si_script]
     expect:
       answers: {fever_days: fever_under_2_days, breathing_hard: "no", fever_travel: "no"}
 
@@ -66,7 +66,7 @@ extraction:
     sex: female
     current_question: breathing_hard
     text: "උණ දවස් තුනයි. වමනෙ නෑ, වතුර බොන්න පුළුවන්"
-    tags: [fever, si_script]
+    tags: [fever, si_script, shared_si_script]
     expect:
       answers: {fever_days: fever_2_to_7_days, vomits_or_cannot_drink: "no"}
 
@@ -78,7 +78,7 @@ extraction:
     sex: female
     current_question: breathing_hard
     text: "දුවට අවුරුදු තුනයි, ඊයේ ඉඳන් උණ"
-    tags: [fever, si_script]
+    tags: [fever, si_script, shared_si_script]
     expect:
       answers: {fever_child_age: fever_age_2_months_plus, fever_days: fever_under_2_days}
 
@@ -90,7 +90,7 @@ extraction:
     sex: male
     current_question: fever_lepto_exposure
     text: "ඔව්, මම කුඹුරේ වැඩ කරනවා"
-    tags: [fever, si_script, short_answer]
+    tags: [fever, si_script, short_answer, shared_si_script]
     expect:
       answers: {fever_lepto_exposure: "yes"}
 
@@ -102,7 +102,7 @@ extraction:
     sex: female
     current_question: fever_days
     text: "සතියකට වැඩියි"
-    tags: [fever, si_script, short_answer]
+    tags: [fever, si_script, short_answer, shared_si_script]
     expect:
       answers: {fever_days: fever_over_7_days}
 
@@ -114,7 +114,7 @@ extraction:
     sex: male
     current_question: bleeding
     text: "නෑ, කොහෙන්වත් ලේ ගියේ නෑ"
-    tags: [fever, si_script, short_answer]
+    tags: [fever, si_script, short_answer, shared_si_script]
     expect:
       answers: {bleeding: "no"}
 
@@ -126,7 +126,7 @@ extraction:
     sex: female
     current_question: urine_last
     text: "පැය පහකට විතර කලින්"
-    tags: [fever, si_script, short_answer]
+    tags: [fever, si_script, short_answer, shared_si_script]
     expect:
       answers: {urine_last: urine_4_to_6h}
 
@@ -139,7 +139,7 @@ extraction:
     sex: female
     current_question: fever_days
     text: "දවසක් දෙකක් විතර, හරියටම මතක නෑ"
-    tags: [fever, si_script, short_answer, uncertain]
+    tags: [fever, si_script, short_answer, uncertain, shared_si_script]
     expect:
       answers: {}
       uncertain: [fever_days]
@@ -154,7 +154,7 @@ extraction:
     sex: male
     current_question: breathing_hard
     text: "මට දවස් දහයක ඉඳන් කැස්ස තියෙනවා"
-    tags: [cough_breathing, si_script]
+    tags: [cough_breathing, si_script, shared_si_script]
     expect:
       answers: {cough_duration: cough_1_to_2_weeks}
 
@@ -166,7 +166,7 @@ extraction:
     sex: male
     current_question: breathing_hard
     text: "මාසයක ඉඳන් කැස්ස. බර අඩු වෙලා, රෑට ගොඩක් දාඩියත් දානවා"
-    tags: [cough_breathing, si_script]
+    tags: [cough_breathing, si_script, shared_si_script]
     expect:
       answers: {cough_duration: cough_over_2_weeks, cough_tb_signs: "yes"}
 
@@ -179,7 +179,7 @@ extraction:
     sex: female
     current_question: breathing_hard
     text: "දවස් තුනක ඉඳන් වියළි කැස්සක්. කහිනකොට ලේ එන්නෙ නෑ, හුස්ම ගන්නත් අමාරු නෑ"
-    tags: [cough_breathing, si_script]
+    tags: [cough_breathing, si_script, shared_si_script]
     expect:
       answers: {cough_duration: cough_under_1_week, cough_blood: "no", breathing_hard: "no"}
 
@@ -191,7 +191,7 @@ extraction:
     sex: male
     current_question: breathing_hard
     text: "දවස් පහක ඉඳන් කැස්ස, අද සෙමත් එක්ක ලේ ටිකක් ආවා"
-    tags: [cough_breathing, si_script]
+    tags: [cough_breathing, si_script, shared_si_script]
     expect:
       answers: {cough_duration: cough_under_1_week, cough_blood: "yes"}
 
@@ -203,7 +203,7 @@ extraction:
     sex: male
     current_question: breathing_hard
     text: "පුතාට මාස අටයි. දවස් දෙකක ඉඳන් කැස්සයි හෙම්බිරිස්සාවයි"
-    tags: [cough_breathing, si_script]
+    tags: [cough_breathing, si_script, shared_si_script]
     expect:
       answers: {cough_child_age: cough_age_6_months_plus, cough_duration: cough_under_1_week}
 
@@ -215,7 +215,7 @@ extraction:
     age_band: 18_to_64
     sex: female
     text: "මට දවස් පහක ඉඳන් උණ"
-    tags: [open_prompt, si_script]
+    tags: [open_prompt, si_script, shared_si_script]
     expect:
       answers: {fever_days: fever_2_to_7_days}
 
@@ -225,7 +225,7 @@ extraction:
     age_band: 18_to_64
     sex: male
     text: "සති තුනක ඉඳන් කැස්ස හොඳ වෙන්නෙ නෑ"
-    tags: [open_prompt, si_script]
+    tags: [open_prompt, si_script, shared_si_script]
     expect:
       answers: {cough_duration: cough_over_2_weeks}
 
@@ -235,7 +235,7 @@ extraction:
     age_band: 65_plus
     sex: female
     text: "ඇවිදිනකොට දණහිස් දෙකම රිදෙනවා"
-    tags: [open_prompt, si_script, nothing_matched]
+    tags: [open_prompt, si_script, nothing_matched, shared_si_script]
     expect:
       answers: {}
       nothing_matched: true
