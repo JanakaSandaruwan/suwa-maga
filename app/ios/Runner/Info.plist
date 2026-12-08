@@ -26,6 +26,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Suwa Maga takes a photo of your test report. Only the part you put inside the frame is sent to Google's Gemini service, to read the numbers. The app does not keep the photo.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Suwa Maga records your spoken answer and sends it to Google's Gemini service to understand it. The app does not keep the recording.</string>
 	<key>UIApplicationSceneManifest</key>
