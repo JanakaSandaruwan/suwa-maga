@@ -17,7 +17,7 @@ From tools/eval/, after `flutter pub get` and `tools/bundle`:
   dart run bin/eval.dart --project=<Google Cloud project id> [options]
 
   --project=<id>       the Firebase project (or GOOGLE_CLOUD_PROJECT)
-  --location=<region>  default $vertexLocation, as the app
+  --location=<name>    global or a region; default $vertexLocation, as the app
   --model=<name>       default $geminiModel, as the app
   --content=<file>     default ../../app/assets/content.json
   --model-spec=<file>  default ../../content/model/model.yaml

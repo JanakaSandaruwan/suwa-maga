@@ -77,10 +77,15 @@ Content contentFor(GeminiRequest request) => Content.multi([
 
 @visibleForTesting
 GenerationConfig generationConfigFor(GeminiRequest request) => GenerationConfig(
-  // Deprecated because Gemini 3 ignores it; gemini-2.5-flash honours it.
-  // ignore: deprecated_member_use
-  temperature: geminiTemperature,
+  // No temperature: [geminiModel] ignores one (gemini_model.dart).
   responseMimeType: GeminiRequest.responseMimeType,
   responseJsonSchema: request.responseSchema,
-  thinkingConfig: ThinkingConfig.withThinkingBudget(geminiThinkingBudget),
+  thinkingConfig: ThinkingConfig.withThinkingLevel(_thinkingLevel),
+);
+
+/// [geminiThinkingLevel] as the SDK's enum, which serialises to the same
+/// value, so the app and `tools/eval` send the same level. Throws if the SDK
+/// has no such level.
+final _thinkingLevel = ThinkingLevel.values.singleWhere(
+  (level) => level.toJson() == geminiThinkingLevel,
 );
