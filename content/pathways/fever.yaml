@@ -212,7 +212,12 @@
 #   have named dengue three times and nothing else.
 # - The line shows two or three different names, never one. With only
 #   dengue causes left, the second name is the other common cause below;
-#   without that list such a card would show no line.
+#   without that list such a card would show no line. That name is one
+#   the table did not test for: no answer was weighed against it. It
+#   counts towards the two or three names all the same, and on such a
+#   card it is the only name beside the one disease the answers left. The
+#   sources cited beside it are why it may stand there. The cough table
+#   lists none (see that file).
 # - A card in the emergency band shows no line, so the label of a cause in
 #   the emergency band is never shown: such a cause puts the card in that
 #   band for as long as it stands.
