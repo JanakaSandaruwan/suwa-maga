@@ -347,16 +347,25 @@ void main() {
       }
     });
 
-    test('says how the app uses the table: the urgent result comes from an '
-        'answer that supports an urgent cause', () {
+    test('says how the app uses the table: the emergency result needs two '
+        'answers that support one emergency cause (#184)', () {
       expect(
         tablePrompt,
         contains(
           'How the app uses the table: an answer that supports a cause makes '
-          'that cause more likely, and the urgent result comes from an answer '
-          'that supports an urgent cause. So give each emergency cause a '
-          'question about its own danger sign, with a row in which that '
-          'answer supports it.',
+          'that cause more likely, and the result is as urgent as the most '
+          'urgent cause an answer supports. But the emergency result needs '
+          'two answers, to two different questions, that support the same '
+          'emergency cause. Every row that lists an emergency cause in '
+          'supports counts for this, whatever its question is about. One '
+          'answer is enough only when all the rows that support that cause '
+          'belong to one question. Otherwise one answer gives '
+          'see_doctor_today, not emergency.\n'
+          '\n'
+          'So for each emergency cause, when one danger sign alone means the '
+          'person must be seen now, ask one question about that sign, write '
+          'a row in which the answer that reports it supports that cause, '
+          'and list that cause in supports in no row of another question.',
         ),
       );
       // It comes after the evidence rows are described, and before the rules
