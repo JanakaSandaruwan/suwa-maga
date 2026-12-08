@@ -13,6 +13,12 @@ import 'package:suwa_maga/auth/auth.dart' show firebaseStarted;
 // bootstrap() runs here against the real firebase_core and firebase_app_check
 // Dart code. Only the native side is faked, at the message channels the two
 // plugins talk to it through.
+//
+// A run of these tests may have been given real App Check debug tokens with
+// --dart-define, and a failing expect prints both of its sides. So every test
+// but one gives bootstrap() its tokens itself, made up or empty, and that one
+// compares first and expects only the bool. No expect holds a define's value,
+// or an activation that may carry one.
 
 /// The native side of firebase_core, in a build that was given its config
 /// file ([configured]) or was not.
@@ -183,28 +189,112 @@ void main() {
     });
 
     test('where the Firebase plugins have no native side at all', () async {
-      await bootstrap();
+      await bootstrap(
+        androidDebugToken: _androidToken,
+        iosDebugToken: _iosToken,
+      );
 
       expect(firebaseStarted(), isFalse);
       expect(activations, isEmpty);
       expect(reported, hasLength(1));
     });
+  });
 
-    test('a start that never finishes is given up on, so the first frame '
-        'is not kept waiting', () async {
+  // These starters are the tests' own and drop the tokens they are handed,
+  // so nothing here can print one.
+  group('a start that does not answer in time (E1):', () {
+    const limit = Duration(milliseconds: 20);
+
+    test('Firebase never answering is given up on, so the first frame is not '
+        'kept waiting', () async {
       var appCheckStarted = false;
 
       await bootstrap(
         startFirebase: () => Completer<void>().future,
         startAppCheck: ({androidDebugToken, iosDebugToken}) async =>
             appCheckStarted = true,
-        limit: const Duration(milliseconds: 20),
+        limit: limit,
       );
 
       expect(appCheckStarted, isFalse);
       expect(reported, hasLength(1));
       expect(reported.single.exception, isA<TimeoutException>());
       expect('${reported.single.context}', 'starting Firebase');
+    });
+
+    test('App Check never answering, after Firebase started, is given up on '
+        'the same way', () async {
+      await bootstrap(
+        startFirebase: () async {},
+        startAppCheck: ({androidDebugToken, iosDebugToken}) =>
+            Completer<void>().future,
+        limit: limit,
+      );
+
+      expect(reported, hasLength(1));
+      expect(reported.single.exception, isA<TimeoutException>());
+      expect('${reported.single.context}', 'starting App Check');
+    });
+
+    test('Firebase failing after it was given up on is still '
+        'reported', () async {
+      final firebase = Completer<void>();
+      var appCheckStarted = false;
+
+      await bootstrap(
+        startFirebase: () => firebase.future,
+        startAppCheck: ({androidDebugToken, iosDebugToken}) async =>
+            appCheckStarted = true,
+        limit: limit,
+      );
+      expect(reported, hasLength(1));
+
+      firebase.completeError(StateError('no config, said late'));
+      await pumpEventQueue();
+
+      expect(appCheckStarted, isFalse);
+      expect(reported, hasLength(2));
+      expect(reported.last.exception, isA<StateError>());
+      expect('${reported.last.context}', 'starting Firebase');
+    });
+
+    test('App Check failing after it was given up on is still reported, not '
+        'swallowed', () async {
+      final appCheck = Completer<void>();
+
+      await bootstrap(
+        startFirebase: () async {},
+        startAppCheck: ({androidDebugToken, iosDebugToken}) => appCheck.future,
+        limit: limit,
+      );
+      expect(reported, hasLength(1));
+
+      appCheck.completeError(StateError('refused, said late'));
+      await pumpEventQueue();
+
+      expect(reported, hasLength(2));
+      expect(reported.last.exception, isA<StateError>());
+      expect('${reported.last.context}', 'starting App Check');
+    });
+
+    test('a start that finishes after it was given up on adds no '
+        'report', () async {
+      final firebase = Completer<void>();
+      var appCheckStarted = false;
+
+      await bootstrap(
+        startFirebase: () => firebase.future,
+        startAppCheck: ({androidDebugToken, iosDebugToken}) async =>
+            appCheckStarted = true,
+        limit: limit,
+      );
+
+      firebase.complete();
+      await pumpEventQueue();
+
+      // The start is not cancelled: App Check still comes on, late.
+      expect(appCheckStarted, isTrue);
+      expect(reported, hasLength(1));
     });
   });
 
@@ -242,20 +332,59 @@ void main() {
       expect(activations.single.debugToken, _iosToken);
     });
 
-    test('given no token, as in this test run, the debug provider with none, '
-        'so the SDK makes its own', () async {
+    test('given no token, the debug provider with none, so the SDK makes its '
+        'own', () async {
       TestFirebaseCoreHostApi.setUp(_NativeFirebase(configured: true));
 
-      // No --dart-define reaches a test, so these are the app's own defaults.
-      expect(const String.fromEnvironment(androidDebugTokenDefine), isEmpty);
-      expect(const String.fromEnvironment(iosDebugTokenDefine), isEmpty);
-      await bootstrap();
+      // Empty here, whatever this run was given with --dart-define.
+      await bootstrap(androidDebugToken: '', iosDebugToken: '');
 
       expect(reported, isEmpty);
       expect(firebaseStarted(), isTrue);
+      expect(activations.length, 1);
       expect(activations.single.androidProvider, 'debug');
-      expect(activations.single.debugToken, isNull);
+      expect(
+        activations.single.debugToken == null,
+        isTrue,
+        reason: 'An empty token must reach the SDK as no token at all.',
+      );
     });
+
+    // The one place that reads what this run was given. Nothing below may
+    // print it: see the note at the top of the file.
+    for (final (platform, define, fromRun) in const [
+      (
+        TargetPlatform.android,
+        androidDebugTokenDefine,
+        String.fromEnvironment(androidDebugTokenDefine),
+      ),
+      (
+        TargetPlatform.iOS,
+        iosDebugTokenDefine,
+        String.fromEnvironment(iosDebugTokenDefine),
+      ),
+    ]) {
+      test('left to its defaults on ${platform.name}, the token is the one '
+          'the run was given as $define, or none', () async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        TestFirebaseCoreHostApi.setUp(_NativeFirebase(configured: true));
+
+        await bootstrap();
+
+        expect(reported, isEmpty);
+        expect(activations.length, 1);
+        final sent = activations.single.debugToken;
+        expect(
+          fromRun.isEmpty ? sent == null : sent == fromRun,
+          isTrue,
+          reason:
+              'This run was given '
+              '${fromRun.isEmpty ? 'no value' : 'a value'} for $define, '
+              'and bootstrap() did not pass that on to App Check.',
+        );
+      });
+    }
 
     test('App Check failing is reported, without the token, and Firebase '
         'stays started', () async {
