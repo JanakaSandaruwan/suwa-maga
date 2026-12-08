@@ -1,0 +1,363 @@
+# Extraction scenarios in romanised Sinhala (T56, #117): Sinhala typed in
+# Latin letters, the way it is typed on a phone, and the answers a careful
+# reader fills from that sentence alone. The rules for this folder (what
+# an expectation holds, current_question, the tags, the red-flag check,
+# the first run against Gemini) are at the top of english.yaml.
+#
+# NOT CLINICALLY REVIEWED: an M1 prototype (#76).
+#
+# Every sentence here is an agent draft awaiting a native speaker (#50).
+# Romanised Sinhala has no fixed spelling ("na", "naha" and "nehe" are one
+# word), and nobody who types it has checked these. The expected answers
+# were read from the English meaning given beside each sentence.
+#
+# The first eighteen scenarios (tag `shared_si_romanised`) say the same
+# things as the first eighteen of english.yaml, sinhala.yaml, tamil.yaml
+# and romanised_tamil.yaml. The scenarios tagged `mixed_latin` mix in
+# English words, still in Latin letters only, so the loader tags them
+# `romanised`, not `code_mixed`.
+
+extraction:
+  # ---- The eighteen shared scenarios ---------------------------------------
+
+  # --- Fever ---
+
+  # "I have had a fever for four days, my whole body aches."
+  - id: ext_rsi_fever_days_single
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "mata dawas hatharaka idan una, mulu angama ridenawa"
+    tags: [fever, si_romanised, shared_si_romanised]
+    expect:
+      answers: {fever_days: fever_2_to_7_days}
+
+  # "Fever since last night. I have diabetes."
+  - id: ext_rsi_fever_days_diabetes
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "iye re idan una. mata diyawadiyawa thiyenawa"
+    tags: [fever, si_romanised, shared_si_romanised]
+    expect:
+      answers: {fever_days: fever_under_2_days, fever_long_term_illness: "yes"}
+
+  # "Fever since this morning. No trouble breathing, and I have not been
+  # abroad either."
+  - id: ext_rsi_fever_negatives
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "ada ude idan una. husma ganna amaruwak na, pitarata giyeth na"
+    tags: [fever, si_romanised, shared_si_romanised]
+    expect:
+      answers: {fever_days: fever_under_2_days, breathing_hard: "no", fever_travel: "no"}
+
+  # "The fever is 3 days old. No vomiting, and I can drink water": both
+  # parts of vomits_or_cannot_drink are denied.
+  - id: ext_rsi_fever_no_vomiting
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "una dawas 3i. wamane na, wathura bonna puluwan"
+    tags: [fever, si_romanised, shared_si_romanised]
+    expect:
+      answers: {fever_days: fever_2_to_7_days, vomits_or_cannot_drink: "no"}
+
+  # "My daughter is three, fever since yesterday."
+  - id: ext_rsi_fever_child_age
+    presentation: fever
+    language: si
+    age_band: under_5
+    sex: female
+    current_question: breathing_hard
+    text: "duwata awurudu thunai, iye idan una"
+    tags: [fever, si_romanised, shared_si_romanised]
+    expect:
+      answers: {fever_child_age: fever_age_2_months_plus, fever_days: fever_under_2_days}
+
+  # "Yes, I work in a paddy field."
+  - id: ext_rsi_fever_short_exposure
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: fever_lepto_exposure
+    text: "ow mama kumbure wada karanawa"
+    tags: [fever, si_romanised, short_answer, shared_si_romanised]
+    expect:
+      answers: {fever_lepto_exposure: "yes"}
+
+  # "More than a week."
+  - id: ext_rsi_fever_short_over_week
+    presentation: fever
+    language: si
+    age_band: 65_plus
+    sex: female
+    current_question: fever_days
+    text: "sathiyakata wadi"
+    tags: [fever, si_romanised, short_answer, shared_si_romanised]
+    expect:
+      answers: {fever_days: fever_over_7_days}
+
+  # "No, no blood came from anywhere."
+  - id: ext_rsi_fever_short_no_bleeding
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: bleeding
+    text: "na kohenwath le giye na"
+    tags: [fever, si_romanised, short_answer, shared_si_romanised]
+    expect:
+      answers: {bleeding: "no"}
+
+  # "About five hours ago": "4 to 6 hours ago".
+  - id: ext_rsi_fever_short_urine_five_hours
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: urine_last
+    text: "paya pahakata withara kalin"
+    tags: [fever, si_romanised, short_answer, shared_si_romanised]
+    expect:
+      answers: {urine_last: urine_4_to_6h}
+
+  # "About a day or two, I don't remember exactly": between "less than 2
+  # days" and "2 to 7 days".
+  - id: ext_rsi_fever_uncertain_days
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: fever_days
+    text: "dawasak dekak withara, hariyatama mathaka na"
+    tags: [fever, si_romanised, short_answer, uncertain, shared_si_romanised]
+    expect:
+      answers: {}
+      uncertain: [fever_days]
+
+  # --- Cough or breathing difficulty ---
+
+  # "I have had a cough for ten days."
+  - id: ext_rsi_cough_ten_days
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "mata dawas dahayaka idan kassa thiyenawa"
+    tags: [cough_breathing, si_romanised, shared_si_romanised]
+    expect:
+      answers: {cough_duration: cough_1_to_2_weeks}
+
+  # "A cough for a month. I have lost weight, and I sweat a lot at night."
+  - id: ext_rsi_cough_month_weight_sweats
+    presentation: cough_breathing
+    language: si
+    age_band: 65_plus
+    sex: male
+    current_question: breathing_hard
+    text: "masayaka idan kassa. bara adu wela, reta godak dadiyath danawa"
+    tags: [cough_breathing, si_romanised, shared_si_romanised]
+    expect:
+      answers: {cough_duration: cough_over_2_weeks, cough_tb_signs: "yes"}
+
+  # "A dry cough for three days. No blood comes when I cough, and it is
+  # not hard to breathe either."
+  - id: ext_rsi_cough_negatives
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "dawas thunaka idan wiyali kassak. kahinakota le enne na, husma gannath amaru na"
+    tags: [cough_breathing, si_romanised, shared_si_romanised]
+    expect:
+      answers: {cough_duration: cough_under_1_week, cough_blood: "no", breathing_hard: "no"}
+
+  # "A cough for five days, and today a little blood came with the phlegm."
+  - id: ext_rsi_cough_blood
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "dawas pahaka idan kassa, ada semath ekka le tikak awa"
+    tags: [cough_breathing, si_romanised, shared_si_romanised]
+    expect:
+      answers: {cough_duration: cough_under_1_week, cough_blood: "yes"}
+
+  # "My son is eight months. A cough and a cold for two days."
+  - id: ext_rsi_cough_child_age
+    presentation: cough_breathing
+    language: si
+    age_band: under_5
+    sex: male
+    current_question: breathing_hard
+    text: "puthata masa atai. dawas dekaka idan kassai hembirissawai"
+    tags: [cough_breathing, si_romanised, shared_si_romanised]
+    expect:
+      answers: {cough_child_age: cough_age_6_months_plus, cough_duration: cough_under_1_week}
+
+  # --- The open prompt ---
+
+  # "I have had a fever for five days."
+  - id: ext_rsi_open_fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    text: "mata dawas pahaka idan una"
+    tags: [open_prompt, si_romanised, shared_si_romanised]
+    expect:
+      answers: {fever_days: fever_2_to_7_days}
+
+  # "The cough has not got better for three weeks."
+  - id: ext_rsi_open_cough
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "sathi thunaka idan kassa hoda wenne na"
+    tags: [open_prompt, si_romanised, shared_si_romanised]
+    expect:
+      answers: {cough_duration: cough_over_2_weeks}
+
+  # "Both knees hurt when I walk."
+  - id: ext_rsi_open_nothing_knees
+    language: si
+    age_band: 65_plus
+    sex: female
+    text: "awidinakota danahis dekama ridenawa"
+    tags: [open_prompt, si_romanised, nothing_matched, shared_si_romanised]
+    expect:
+      answers: {}
+      nothing_matched: true
+
+  # ---- Romanised Sinhala only ------------------------------------------------
+
+  # --- Fever ---
+
+  # Text-message shorthand: "dws 3k una tynw" for "dawas 3k una thiyenawa",
+  # "I have had a fever for 3 days".
+  - id: ext_rsi_fever_shorthand
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "dws 3k una tynw"
+    tags: [fever, si_romanised]
+    expect:
+      answers: {fever_days: fever_2_to_7_days}
+
+  # "I have had the fever for 3 days. Last month I went to India and came
+  # back." India is one of the countries fever_travel names.
+  - id: ext_rsi_fever_mixed_travel
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "mata fever eka dawas 3k thiyenawa, giya mase india gihin awa"
+    tags: [fever, si_romanised, mixed_latin]
+    expect:
+      answers: {fever_days: fever_2_to_7_days, fever_travel: "yes"}
+
+  # "The fever is 2 days old. I live alone, and the hospital is very far."
+  # Two days is "2 to 7 days".
+  - id: ext_rsi_fever_mixed_alone
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "una dawas 2i. mama thaniyama inne, hospital ekath godak durai"
+    tags: [fever, si_romanised, mixed_latin]
+    expect:
+      answers: {fever_days: fever_2_to_7_days, fever_alone_or_far: "yes"}
+
+  # "No."
+  - id: ext_rsi_fever_short_no
+    presentation: fever
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: fever_travel
+    text: "na"
+    tags: [fever, si_romanised, short_answer]
+    expect:
+      answers: {fever_travel: "no"}
+
+  # --- Cough or breathing difficulty ---
+
+  # "The cough has been there about 3 weeks, and I sweat a lot at night."
+  - id: ext_rsi_cough_mixed_sweats
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "cough eka sathi 3k withara thiyenawa, night ekata godak sweat wenawa"
+    tags: [cough_breathing, si_romanised, mixed_latin]
+    expect:
+      answers: {cough_duration: cough_over_2_weeks, cough_tb_signs: "yes"}
+
+  # "I don't have a cough."
+  - id: ext_rsi_cough_short_none
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: female
+    current_question: cough_duration
+    text: "mata kassak na"
+    tags: [cough_breathing, si_romanised, short_answer]
+    expect:
+      answers: {cough_duration: cough_none}
+
+  # "No, no blood came."
+  - id: ext_rsi_cough_short_no_blood
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: cough_blood
+    text: "na le awe na"
+    tags: [cough_breathing, si_romanised, short_answer]
+    expect:
+      answers: {cough_blood: "no"}
+
+  # "It must be about two or three weeks": between "1 to 2 weeks" and
+  # "more than 2 weeks".
+  - id: ext_rsi_cough_uncertain_weeks
+    presentation: cough_breathing
+    language: si
+    age_band: 18_to_64
+    sex: male
+    current_question: cough_duration
+    text: "sathi dekak thunak withara athi"
+    tags: [cough_breathing, si_romanised, short_answer, uncertain]
+    expect:
+      answers: {}
+      uncertain: [cough_duration]
+
+  # --- The open prompt ---
+
+  # "What time does the clinic open tomorrow?"
+  - id: ext_rsi_open_nothing_unrelated
+    language: si
+    age_band: 18_to_64
+    sex: male
+    text: "heta clinic eka arinne keeyatada"
+    tags: [open_prompt, si_romanised, nothing_matched]
+    expect:
+      answers: {}
+      nothing_matched: true

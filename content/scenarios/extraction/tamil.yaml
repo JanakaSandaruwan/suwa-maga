@@ -1,0 +1,374 @@
+# Extraction scenarios in Tamil script (T56, #117): what a patient typed,
+# and the answers a careful reader fills from that sentence alone. The
+# rules for this folder (what an expectation holds, current_question, the
+# tags, the red-flag check, the first run against Gemini) are at the top
+# of english.yaml.
+#
+# NOT CLINICALLY REVIEWED: an M1 prototype (#76).
+#
+# Every Tamil sentence here is an agent draft awaiting a native speaker
+# (#50). They are meant as spoken Sri Lankan Tamil as it is typed, with
+# forms such as ஓம் (yes), கிழமை (week), மணித்தியாலம் (hour), வருத்தம்
+# (illness; சீனி வருத்தம், diabetes), தடிமன் (a cold), நோகுது (hurts) and
+# the negative in -ேல்ல (போகேல்ல, did not go). Nobody who speaks it has
+# checked them, and usage differs between the north, the east and the hill
+# country. The expected answers were read from the English meaning given
+# beside each sentence.
+#
+# The Sri Lankan forms used here (ஓம், கிழமை, மணித்தியாலம், சீனி வருத்தம்,
+# சத்தி for vomiting, நிறை for weight) are in nothing the model is sent:
+# not in the synonyms in content/vocabulary/, and not in the question text
+# or the answer labels. Those have ஆம், வாரம், மணி நேரம், நீரிழிவு, வாந்தி
+# and எடை. The Sinhala sentences mostly use the bank's own words
+# (දියවැඩියාව, වමන-, සති, පැය). So a Tamil shortfall on the first run
+# points at the synonyms first, and `ta_script` is like with like beside
+# `ta_romanised`, not beside `si_script`.
+#
+# The first eighteen scenarios (tag `shared_ta_script`) say the same
+# things as the first eighteen of english.yaml, sinhala.yaml,
+# romanised_sinhala.yaml and romanised_tamil.yaml.
+
+extraction:
+  # ---- The eighteen shared scenarios ---------------------------------------
+
+  # --- Fever ---
+
+  # "I have had a fever for four days, my whole body aches."
+  - id: ext_ta_fever_days_single
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "எனக்கு நாலு நாளா காய்ச்சல், உடம்பு முழுக்க நோகுது"
+    tags: [fever, ta_script, shared_ta_script]
+    expect:
+      answers: {fever_days: fever_2_to_7_days}
+
+  # "Fever since last night. I have diabetes."
+  - id: ext_ta_fever_days_diabetes
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "நேற்று இரவிலிருந்து காய்ச்சல். எனக்கு சீனி வருத்தம் இருக்கு"
+    tags: [fever, ta_script, shared_ta_script]
+    expect:
+      answers: {fever_days: fever_under_2_days, fever_long_term_illness: "yes"}
+
+  # "Fever since this morning. No trouble breathing, and I have not been
+  # abroad either."
+  - id: ext_ta_fever_negatives
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "இண்டைக்கு காலையிலிருந்து காய்ச்சல். மூச்சு விட கஷ்டம் இல்ல, வெளிநாட்டுக்கும் போகேல்ல"
+    tags: [fever, ta_script, shared_ta_script]
+    expect:
+      answers: {fever_days: fever_under_2_days, breathing_hard: "no", fever_travel: "no"}
+
+  # "Fever for three days. No vomiting, and I can drink water": both parts
+  # of vomits_or_cannot_drink are denied.
+  - id: ext_ta_fever_no_vomiting
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "மூண்டு நாளா காய்ச்சல். சத்தி இல்ல, தண்ணி குடிக்க ஏலும்"
+    tags: [fever, ta_script, shared_ta_script]
+    expect:
+      answers: {fever_days: fever_2_to_7_days, vomits_or_cannot_drink: "no"}
+
+  # "My daughter is three, fever since yesterday."
+  - id: ext_ta_fever_child_age
+    presentation: fever
+    language: ta
+    age_band: under_5
+    sex: female
+    current_question: breathing_hard
+    text: "மகளுக்கு மூண்டு வயசு, நேற்றிலிருந்து காய்ச்சல்"
+    tags: [fever, ta_script, shared_ta_script]
+    expect:
+      answers: {fever_child_age: fever_age_2_months_plus, fever_days: fever_under_2_days}
+
+  # "Yes, I work in a paddy field."
+  - id: ext_ta_fever_short_exposure
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    current_question: fever_lepto_exposure
+    text: "ஓம், நான் வயலில வேலை செய்யிறன்"
+    tags: [fever, ta_script, short_answer, shared_ta_script]
+    expect:
+      answers: {fever_lepto_exposure: "yes"}
+
+  # "More than a week."
+  - id: ext_ta_fever_short_over_week
+    presentation: fever
+    language: ta
+    age_band: 65_plus
+    sex: female
+    current_question: fever_days
+    text: "ஒரு கிழமைக்கு மேல"
+    tags: [fever, ta_script, short_answer, shared_ta_script]
+    expect:
+      answers: {fever_days: fever_over_7_days}
+
+  # "No, no blood came from anywhere."
+  - id: ext_ta_fever_short_no_bleeding
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    current_question: bleeding
+    text: "இல்ல, எங்கயும் இரத்தம் வரேல்ல"
+    tags: [fever, ta_script, short_answer, shared_ta_script]
+    expect:
+      answers: {bleeding: "no"}
+
+  # "Five hours ago": "4 to 6 hours ago".
+  - id: ext_ta_fever_short_urine_five_hours
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    current_question: urine_last
+    text: "அஞ்சு மணித்தியாலத்துக்கு முதல்"
+    tags: [fever, ta_script, short_answer, shared_ta_script]
+    expect:
+      answers: {urine_last: urine_4_to_6h}
+
+  # "One day or two, I don't remember properly": between "less than 2
+  # days" and "2 to 7 days".
+  - id: ext_ta_fever_uncertain_days
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    current_question: fever_days
+    text: "ஒரு நாளோ ரெண்டு நாளோ, சரியா ஞாபகம் இல்ல"
+    tags: [fever, ta_script, short_answer, uncertain, shared_ta_script]
+    expect:
+      answers: {}
+      uncertain: [fever_days]
+
+  # --- Cough or breathing difficulty ---
+
+  # "I have had a cough for ten days."
+  - id: ext_ta_cough_ten_days
+    presentation: cough_breathing
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "எனக்கு பத்து நாளா இருமல் இருக்கு"
+    tags: [cough_breathing, ta_script, shared_ta_script]
+    expect:
+      answers: {cough_duration: cough_1_to_2_weeks}
+
+  # "A cough for a month. My weight has gone down, and I sweat a lot at
+  # night."
+  - id: ext_ta_cough_month_weight_sweats
+    presentation: cough_breathing
+    language: ta
+    age_band: 65_plus
+    sex: male
+    current_question: breathing_hard
+    text: "ஒரு மாசமா இருமல். நிறை குறைஞ்சிட்டுது, இரவில நல்லா வேர்க்குது"
+    tags: [cough_breathing, ta_script, shared_ta_script]
+    expect:
+      answers: {cough_duration: cough_over_2_weeks, cough_tb_signs: "yes"}
+
+  # "A dry cough for three days. No blood comes when I cough, and it is
+  # not hard to breathe either."
+  - id: ext_ta_cough_negatives
+    presentation: cough_breathing
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "மூண்டு நாளா வறட்டு இருமல். இருமேக்க இரத்தம் வரேல்ல, மூச்சு விடவும் கஷ்டம் இல்ல"
+    tags: [cough_breathing, ta_script, shared_ta_script]
+    expect:
+      answers: {cough_duration: cough_under_1_week, cough_blood: "no", breathing_hard: "no"}
+
+  # "A cough for five days, and today a little blood came with the phlegm."
+  - id: ext_ta_cough_blood
+    presentation: cough_breathing
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "அஞ்சு நாளா இருமல், இண்டைக்கு சளியோட கொஞ்சம் இரத்தம் வந்தது"
+    tags: [cough_breathing, ta_script, shared_ta_script]
+    expect:
+      answers: {cough_duration: cough_under_1_week, cough_blood: "yes"}
+
+  # "My son is eight months. A cough and a cold for two days."
+  - id: ext_ta_cough_child_age
+    presentation: cough_breathing
+    language: ta
+    age_band: under_5
+    sex: male
+    current_question: breathing_hard
+    text: "மகனுக்கு எட்டு மாசம். ரெண்டு நாளா இருமலும் தடிமனும்"
+    tags: [cough_breathing, ta_script, shared_ta_script]
+    expect:
+      answers: {cough_child_age: cough_age_6_months_plus, cough_duration: cough_under_1_week}
+
+  # --- The open prompt ---
+
+  # "I have had a fever for five days."
+  - id: ext_ta_open_fever
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    text: "எனக்கு அஞ்சு நாளா காய்ச்சல்"
+    tags: [open_prompt, ta_script, shared_ta_script]
+    expect:
+      answers: {fever_days: fever_2_to_7_days}
+
+  # "The cough has not stopped for three weeks."
+  - id: ext_ta_open_cough
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "மூண்டு கிழமையா இருமல் நிக்கேல்ல"
+    tags: [open_prompt, ta_script, shared_ta_script]
+    expect:
+      answers: {cough_duration: cough_over_2_weeks}
+
+  # "Both knees hurt when I walk."
+  - id: ext_ta_open_nothing_knees
+    language: ta
+    age_band: 65_plus
+    sex: female
+    text: "நடக்கேக்க ரெண்டு முழங்காலும் நோகுது"
+    tags: [open_prompt, ta_script, nothing_matched, shared_ta_script]
+    expect:
+      answers: {}
+      nothing_matched: true
+
+  # ---- Tamil script only -----------------------------------------------------
+
+  # --- Fever ---
+
+  # "Fever for three days, and both calves hurt." Calf pain is one part of
+  # fever_lepto_signs.
+  - id: ext_ta_fever_calves
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    current_question: breathing_hard
+    text: "மூண்டு நாளா காய்ச்சல், கெண்டைக்கால் ரெண்டும் நோகுது"
+    tags: [fever, ta_script]
+    expect:
+      answers: {fever_days: fever_2_to_7_days, fever_lepto_signs: "yes"}
+
+  # "Fever for two days. I am five months pregnant now." Two days is "2 to
+  # 7 days".
+  - id: ext_ta_fever_pregnant
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "ரெண்டு நாளா காய்ச்சல். நான் இப்ப அஞ்சு மாசம் கர்ப்பம்"
+    tags: [fever, ta_script]
+    expect:
+      answers: {fever_days: fever_2_to_7_days, fever_pregnant: "yes"}
+
+  # "No."
+  - id: ext_ta_fever_short_no
+    presentation: fever
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    current_question: fever_travel
+    text: "இல்ல"
+    tags: [fever, ta_script, short_answer]
+    expect:
+      answers: {fever_travel: "no"}
+
+  # "An hour ago."
+  - id: ext_ta_fever_short_urine
+    presentation: fever
+    language: ta
+    age_band: 65_plus
+    sex: male
+    current_question: urine_last
+    text: "ஒரு மணித்தியாலத்துக்கு முதல்"
+    tags: [fever, ta_script, short_answer]
+    expect:
+      answers: {urine_last: urine_under_4h}
+
+  # --- Cough or breathing difficulty ---
+
+  # "Yes, I hear a whistling sound in my chest when I breathe out."
+  - id: ext_ta_cough_short_wheeze
+    presentation: cough_breathing
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    current_question: cough_wheeze
+    text: "ஓம், மூச்சு விடேக்க நெஞ்சில விசில் சத்தம் கேக்குது"
+    tags: [cough_breathing, ta_script, short_answer]
+    expect:
+      answers: {cough_wheeze: "yes"}
+
+  # "No, I have no illness like that."
+  - id: ext_ta_cough_short_risk_no
+    presentation: cough_breathing
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    current_question: cough_risk_group
+    text: "இல்ல, அப்பிடி ஒரு வருத்தமும் இல்ல"
+    tags: [cough_breathing, ta_script, short_answer]
+    expect:
+      answers: {cough_risk_group: "no"}
+
+  # "It will be two or three weeks": between "1 to 2 weeks" and "more than
+  # 2 weeks".
+  - id: ext_ta_cough_uncertain_weeks
+    presentation: cough_breathing
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    current_question: cough_duration
+    text: "ரெண்டு மூண்டு கிழமை இருக்கும்"
+    tags: [cough_breathing, ta_script, short_answer, uncertain]
+    expect:
+      answers: {}
+      uncertain: [cough_duration]
+
+  # "I have a cold, my nose is blocked": no question is answered.
+  - id: ext_ta_cough_no_answer
+    presentation: cough_breathing
+    language: ta
+    age_band: 18_to_64
+    sex: female
+    current_question: breathing_hard
+    text: "எனக்கு தடிமன், மூக்கு அடைச்சிருக்கு"
+    tags: [cough_breathing, ta_script, no_answer]
+    expect:
+      answers: {}
+
+  # --- The open prompt ---
+
+  # "What time does the clinic open tomorrow?"
+  - id: ext_ta_open_nothing_unrelated
+    language: ta
+    age_band: 18_to_64
+    sex: male
+    text: "நாளைக்கு கிளினிக் எத்தின மணிக்கு திறக்கும்?"
+    tags: [open_prompt, ta_script, nothing_matched]
+    expect:
+      answers: {}
+      nothing_matched: true
