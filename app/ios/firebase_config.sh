@@ -16,7 +16,9 @@
 #     "app-" and then GOOGLE_APP_ID with each ":" turned into "-";
 #   - Google sign-in: REVERSED_CLIENT_ID. The file has it only once Google
 #     sign-in is on in the Firebase console, so a newer copy of the file is
-#     all that is needed then.
+#     all that is needed then. Until then this prints a warning: the app
+#     still offers Google on its sign-in screen, and tapping it is expected
+#     to end the app (#142).
 set -eu
 
 config="${SRCROOT}/Runner/GoogleService-Info.plist"
@@ -67,6 +69,10 @@ for scheme in "$phone_scheme" "$google_scheme"; do
       ;;
   esac
 done
+
+if [ -z "$google_scheme" ]; then
+  echo "warning: ios/Runner/GoogleService-Info.plist has no REVERSED_CLIENT_ID, so Google sign-in is not on for this Firebase project yet. Do not tap Google on the sign-in screen of this build: it is expected to end the app (#142). Once Google sign-in is on, get the file again (docs/architecture.md, One-time setup)."
+fi
 
 cp "$config" "${app}/GoogleService-Info.plist"
 
