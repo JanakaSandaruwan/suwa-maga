@@ -16,8 +16,8 @@ Steps 1 to 3 take a fresh clone to passing checks. They need no Firebase project
 
 ### 1. What you need
 
-- Git and Flutter. The repo is built with Flutter 3.50.1, which brings Dart 3.14.0: `cloudbuild.yaml` pins that version for CI, and the results below are from it.
-- For the Android build: the Android SDK.
+- Git, and Flutter 3.50.1 or newer. `app/pubspec.yaml` asks for Dart 3.14.0 or newer, which Flutter 3.50.1 brings. `cloudbuild.yaml` pins 3.50.1 for CI, and the results below are from it; no other version has been tried.
+- For the Android build: the Android SDK and a JDK. The Gradle build targets Java 17 (`app/android/app/build.gradle.kts`). This line is untried: there is no record of an Android build.
 - For the iPhone build: a Mac with Xcode. CocoaPods is not needed, because the plugins come in through Swift Package Manager, which Xcode has built in.
 
 ### 2. Write the content bundle
@@ -52,10 +52,10 @@ The bundler has its own checks: the same three commands from `tools/bundle/`.
 
 From `app/`, after step 2.
 
-- **Android:** `flutter build apk`. **Nobody has run this build yet.** The Mac the builds so far were made on has no Android SDK ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)), so expect the first run to need fixes.
-- **iPhone:** builds go through Xcode on a Mac. `flutter build ios --simulator --debug` builds for the iPhone simulator with no code signing. This is the one build that has been run. For a real iPhone, install the app from Xcode with an Apple ID; a free one works for a week at a time. Nobody has done that yet.
+- **Android:** `flutter build apk`. **There is no record of anyone running this build.** The Mac the builds so far were made on has no Android SDK and no Java ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)), so expect the first run to need fixes.
+- **iPhone:** builds go through Xcode on a Mac. `flutter build ios --simulator --debug` builds for the iPhone simulator, which needs no signing identity. This is the one build there is a record of. For a real iPhone, install the app from Xcode with an Apple ID; a free one works for a week at a time. There is no record of anyone doing that.
 
-Both builds are meant to work from a fresh clone, with none of the files in step 5. The simulator build does. The Android build has not been tried.
+Both builds are meant to work from a fresh clone, with none of the files in step 5. The simulator build does. For the Android build there is no record either way.
 
 ### 5. The Firebase config
 
@@ -70,9 +70,12 @@ Only sign-in, and reading a typed answer with Gemini, need it. Both go through t
 - **Getting them again.** The files change when Google sign-in is turned on in the console and when a SHA fingerprint is added. A machine then needs the two new files and nothing else.
 - **Do not run `flutterfire configure` in the repo.** It writes two more files that hold the keys and the project's ids, and the app uses neither.
 - **Never paste** a config file, a key or a token into an issue, a pull request, a commit message or a log.
-- **On an iPhone build, do not tap Google on the sign-in screen** until Google sign-in is turned on in the Firebase console and the plist is replaced. As `main` stands on 8 Dec 2026, that tap is expected to end the app ([#142](https://github.com/JanakaSandaruwan/suwa-maga/issues/142)). That is read from the plugin's sources; it has not been run. Sign in by phone number until then.
+- **Sign in by phone number for now.** On 8 Dec 2026 Google sign-in was not turned on in the team's Firebase project. Until it is, and the two files are replaced, the Google button cannot sign anyone in. What tapping it does on an iPhone build depends on the commit:
+  - Before commit `8663a17`, the tap was expected to end the app ([#142](https://github.com/JanakaSandaruwan/suwa-maga/issues/142)). That was read from the plugin's sources, and not run.
+  - Since `8663a17` (PR #151), when the plist has no client id, the tap is meant to show "Sign-in is not working right now" and leave the app running. Unit tests show that. There is no record of it tried on an iPhone or a simulator.
+  - One case is still expected to end the app: a plist that has a client id but not the URL scheme that goes with it ([#150](https://github.com/JanakaSandaruwan/suwa-maga/issues/150)).
 
-Someone outside the team would need a Firebase project of their own. `docs/architecture.md`, One-time setup, lists what the team's project has. Nobody has tried the app with another project.
+Someone outside the team would need a Firebase project of their own. `docs/architecture.md`, One-time setup, lists what the team's project has. There is no record of the app tried with another project.
 
 ### 6. The App Check debug token
 
@@ -82,6 +85,8 @@ The App Check debug tokens are not in the repo either. A project owner has them.
 - Or keep both under those names in `.env.firebase-dev` at the repo root and name that file: from `app/`, `--dart-define-from-file=../.env.firebase-dev`. The root `.gitignore` ignores it with its `.env.*` rule; `git check-ignore -v .env.firebase-dev` shows the rule.
 
 Do not put a token in `.vscode/launch.json`, in a JSON file under `app/`, or in any other file git does not ignore. A build made with a token stays inside the team: whoever has the app can read the token out of it.
+
+Steps 5 and 6 leave some cautions out. The full list is in `docs/architecture.md`, One-time setup: among them, what a run log or a build log can carry, and what a build made from a file that holds both tokens carries.
 
 Today (8 Dec 2026) the app uses the App Check debug provider only, and enforcement is off. So App Check does not protect the project yet.
 
@@ -94,17 +99,17 @@ A fresh clone has no Firebase config. That is enough for steps 2 to 4.
 
 ### What has been run, and what has not
 
-As of 8 Dec 2026, with `main` at commit `901bfc9`:
+This table describes `main` at commit `8663a17`, on 8 Dec 2026. It is a snapshot of that commit and goes out of date with later work. The record that is kept current is [docs/submission/write-up.md](docs/submission/write-up.md), under "What works today": read that for anything later.
 
-| What | State |
+| What | State at `8663a17` |
 | --- | --- |
-| Steps 2 and 3 | Run from a fresh checkout with no Firebase config. The bundle is written with 0 errors, `flutter analyze` finds no issues, and `flutter test` ends `+1686: All tests passed!`. The bundler's own tests end `+134: All tests passed!`. |
-| The iPhone simulator build | Run, with the Firebase config and without it. Nothing was launched: the Mac it ran on has no simulator runtime. |
-| The Android build | **Not run by anyone.** |
-| The app started on a phone, an emulator or a simulator | **Not done**, with the Firebase config or without it. |
-| Sign-in, by phone number or by Google account | **Not made by anyone.** |
-| A call to Gemini from the app | **Not made.** The call is built, and its tests use a stand-in for the model. |
-| The checks on Cloud Build | **Not run.** `cloudbuild.yaml` is written, and the trigger is not connected yet ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)). |
+| Steps 2 and 3 | Run from a fresh checkout with no Firebase config. The bundle is written with 0 errors, `flutter analyze` finds no issues, and `flutter test` and the bundler's own tests each end `All tests passed!`. |
+| The iPhone simulator build | Run without the Firebase config. One pull request (#145) records a build with it, at an earlier commit. Nothing was launched: the Mac the builds ran on has no simulator runtime. |
+| The Android build | **No record of one.** |
+| The app started on a phone, an emulator or a simulator | **No record of it**, with the Firebase config or without it. |
+| Sign-in, by phone number or by Google account | **No record of one.** Google sign-in is not turned on in the Firebase project. |
+| A call to Gemini from the app | **No record of one.** The call is built, and its tests use a stand-in for the model. |
+| The checks on Cloud Build | **No record of a run.** `cloudbuild.yaml` is written, and the trigger is not connected yet ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)). |
 
 ## What's here
 
@@ -114,7 +119,7 @@ As of 8 Dec 2026, with `main` at commit `901bfc9`:
 | [content/](content/) | The clinical content, as data: red flags, the two symptom tables, vocabulary, health tips, the hospital directory, the Gemini prompt and the test scenarios. |
 | [tools/bundle/](tools/bundle/) | The content bundler. It checks `content/` and writes the bundle the app ships with (step 2). |
 | [tools/eval/](tools/eval/) | The Gemini extraction eval. It sends each extraction scenario to Gemini on Vertex AI, and every scenario is one paid call. It needs a Google Cloud project and is not part of the steps above. No record shows it run against Gemini. The command is in `AGENTS.md`, Commands. |
-| [cloudbuild.yaml](cloudbuild.yaml) | The checks for every push: steps 2 and 3, with the bundler's own checks. |
+| [cloudbuild.yaml](cloudbuild.yaml) | The checks Cloud Build is meant to run on every push: steps 2 and 3, with the bundler's own checks. No push runs them yet. |
 | [docs/requirements-and-ux.md](docs/requirements-and-ux.md) | Requirements and UX: numbered requirements with milestones, actors, UX principles, key screens, acceptance criteria. This is the build contract. |
 | [docs/architecture.md](docs/architecture.md) | M1 architecture: Flutter app for Android and iPhone, Firebase sign-in by phone or Google account, Gemini on Vertex AI through Firebase AI Logic, and where the safety logic lives. Its Deployment section has the one-time Firebase setup. |
 | [docs/m2-clinic-alerts.md](docs/m2-clinic-alerts.md) | M2 design for clinic alerts: the clerk's four-button page, push and SMS alerts, reminders, dengue alerts. Not built for the hackathon. |
