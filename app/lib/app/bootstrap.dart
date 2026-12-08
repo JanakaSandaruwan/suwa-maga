@@ -63,17 +63,20 @@ Future<void> bootstrap({
       );
     }).timeout(limit);
   } catch (error, stack) {
+    // Read once, here: after a timeout the start may still finish, and the
+    // hint below is only built when the report is printed.
+    final started = firebaseUp;
     FlutterError.reportError(
       FlutterErrorDetails(
         exception: error,
         stack: stack,
         library: 'suwa_maga',
         context: ErrorDescription(
-          firebaseUp ? 'starting App Check' : 'starting Firebase',
+          started ? 'starting App Check' : 'starting Firebase',
         ),
         informationCollector: () => [
           ErrorHint(
-            firebaseUp
+            started
                 ? 'Firebase is started, without App Check. Once App Check is '
                       'enforced, Firebase refuses what this app sends.'
                 : 'The app runs without Firebase: no sign-in, and typed or '
