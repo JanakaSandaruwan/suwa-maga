@@ -70,7 +70,7 @@ Only sign-in, and reading a typed answer with Gemini, need it. Both go through t
 - **Getting them again.** The files change when Google sign-in is turned on in the console and when a SHA fingerprint is added. A machine then needs the two new files and nothing else.
 - **Do not run `flutterfire configure` in the repo.** It writes two more files that hold the keys and the project's ids, and the app uses neither.
 - **Never paste** a config file, a key or a token into an issue, a pull request, a commit message or a log.
-- **On an iPhone build, do not tap Google on the sign-in screen yet.** Until Google sign-in is turned on in the Firebase console and the plist is replaced, that button is expected to end the app ([#142](https://github.com/JanakaSandaruwan/suwa-maga/issues/142)). That is read from the plugin's sources; it has not been run. Sign in by phone number until then.
+- **On an iPhone build, do not tap Google on the sign-in screen** until Google sign-in is turned on in the Firebase console and the plist is replaced. As `main` stands on 8 Dec 2026, that tap is expected to end the app ([#142](https://github.com/JanakaSandaruwan/suwa-maga/issues/142)). That is read from the plugin's sources; it has not been run. Sign in by phone number until then.
 
 Someone outside the team would need a Firebase project of their own. `docs/architecture.md`, One-time setup, lists what the team's project has. Nobody has tried the app with another project.
 
@@ -94,11 +94,11 @@ A fresh clone has no Firebase config. That is enough for steps 2 to 4.
 
 ### What has been run, and what has not
 
-As of 8 Dec 2026, with `main` at commit `f9f09ad`:
+As of 8 Dec 2026, with `main` at commit `901bfc9`:
 
 | What | State |
 | --- | --- |
-| Steps 2 and 3 | Run from a fresh checkout with no Firebase config. The bundle is written with 0 errors, `flutter analyze` finds no issues, and `flutter test` ends `+1663: All tests passed!`. The bundler's own tests end `+134: All tests passed!`. |
+| Steps 2 and 3 | Run from a fresh checkout with no Firebase config. The bundle is written with 0 errors, `flutter analyze` finds no issues, and `flutter test` ends `+1686: All tests passed!`. The bundler's own tests end `+134: All tests passed!`. |
 | The iPhone simulator build | Run, with the Firebase config and without it. Nothing was launched: the Mac it ran on has no simulator runtime. |
 | The Android build | **Not run by anyone.** |
 | The app started on a phone, an emulator or a simulator | **Not done**, with the Firebase config or without it. |
