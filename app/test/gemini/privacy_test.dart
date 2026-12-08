@@ -127,12 +127,16 @@ List<String> _wireForms(GeminiRequest request) => [
 /// request could carry. `gemini-3.5-flash-lite` ignores a temperature and
 /// takes a thinking level, not a budget, so a request now carries no number
 /// at all.
-Map<String, Object?> _withoutThinking(String wire) {
+///
+/// [level] is the constant the request must carry: an extraction's unless a
+/// table request's is passed, which has had its own since #174.
+Map<String, Object?> _withoutThinking(
+  String wire, {
+  String level = geminiThinkingLevel,
+}) {
   final json = jsonDecode(wire) as Map<String, Object?>;
   final config = json['generationConfig']! as Map<String, Object?>;
-  expect(config.remove('thinkingConfig'), {
-    'thinkingLevel': geminiThinkingLevel,
-  });
+  expect(config.remove('thinkingConfig'), {'thinkingLevel': level});
   return json;
 }
 
@@ -308,7 +312,11 @@ void main() {
       for (final wire in _wireForms(request)) {
         final strings = <String>{};
         final others = <Object?>[];
-        _collect(_withoutThinking(wire), strings, others);
+        _collect(
+          _withoutThinking(wire, level: geminiTableThinkingLevel),
+          strings,
+          others,
+        );
 
         expect(strings.difference(allowed), isEmpty);
         expect(others, isEmpty, reason: 'no number may reach the model');
