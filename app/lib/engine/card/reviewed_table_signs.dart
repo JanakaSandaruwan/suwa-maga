@@ -22,18 +22,26 @@ List<LocalizedText> writtenSignsApart(
 
 /// [card], the card after a Gemini-written table, for a problem that has a
 /// reviewed table whose danger check ran first (#176): the same card with
-/// that table's warning signs as its reviewed ones.
+/// that table's warning signs in front of its own reviewed ones.
 ///
 /// `CardBuilder.outcome` gives the card after a Gemini-written table the
 /// not-covered card's warning signs, because a problem with no table has no
-/// others. Here there is a reviewed table, and [reviewed] are its signs as
-/// the danger check's outcome gives them: those of every cause outside the
-/// emergency band that applies to the patient.
+/// others. Here there is a reviewed table too, and [reviewed] are its signs
+/// as the danger check's outcome gives them: those of every cause outside
+/// the emergency band that applies to the patient. The card gets both lists,
+/// because neither holds the other: a table's list lacks some of the
+/// not-covered card's signs, and the not-covered card is what a patient
+/// whom none of the table's causes fits gets today.
 ///
-/// - **Reviewed signs:** [reviewed], whole and in that order, in
-///   [OutcomeCard.warningSigns], which the screen shows first.
+/// - **Reviewed signs,** in [OutcomeCard.warningSigns], which the screen
+///   shows first: [reviewed], whole and in that order, then each of [card]'s
+///   own signs (the not-covered card's) that is not already among them, in
+///   their order. A sign is the same sign only when it reads the same in all
+///   three languages, and none shows twice. So the card never has fewer
+///   reviewed warning signs than the not-covered card, and none that card
+///   has is missing.
 /// - **Gemini's:** [written], the signs of the engine outcome the card was
-///   built from, sorted apart again against [reviewed]
+///   built from, sorted apart again against that whole list
 ///   ([writtenSignsApart]), in [OutcomeCard.aiWarningSigns].
 /// - Everything else is [card]'s: the band, the service and its directory
 ///   rows, no likely test, the summary, the possible causes and the marks.
@@ -50,13 +58,17 @@ OutcomeCard withReviewedTableSigns(
 }) {
   if (!card.aiWritten || card.notCovered) return card;
   if (card.band == UrgencyBand.emergency || reviewed.isEmpty) return card;
+  final signs = <LocalizedText>[];
+  for (final sign in [...reviewed, ...card.warningSigns]) {
+    if (!signs.contains(sign)) signs.add(sign);
+  }
   return OutcomeCard(
     band: card.band,
     service: card.service,
     facilities: card.facilities,
     likelyTest: card.likelyTest,
-    warningSigns: List.unmodifiable(reviewed),
-    aiWarningSigns: writtenSignsApart(written, reviewed),
+    warningSigns: List.unmodifiable(signs),
+    aiWarningSigns: writtenSignsApart(written, signs),
     summary: card.summary,
     possibleCauses: card.possibleCauses,
     capped: card.capped,

@@ -8,7 +8,8 @@ import 'reviewed_table_signs.dart';
 /// The one card that also holds words from outside the bundle is the card
 /// after a Gemini-written table (#161): see [outcome]. When that table
 /// followed a reviewed table's danger check (#176), the flow puts the
-/// reviewed table's warning signs on it with [withReviewedTableSigns].
+/// reviewed table's warning signs on it, in front of the not-covered card's,
+/// with [withReviewedTableSigns].
 class ContentCardBuilder implements CardBuilder {
   /// Builds whatever the content holds, so [emergency] always works (E1–E3).
   /// A card that would have no warning signs throws instead (D6).
