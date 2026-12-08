@@ -5,8 +5,10 @@ import '../../core/contracts/contracts.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../emergency/card_parts.dart';
 
-/// The causes the possible-causes line may show for [card] (D3, D9): two or
-/// three distinct clinician labels, or none.
+/// The names the possible-causes line may show for [card] (D3, D9): two or
+/// three different names from the content, or none. A name is a cause's
+/// label or one of the presentation's other common causes; the card builder
+/// chooses and orders them.
 ///
 /// The card builder already applies the presentation's switch and these
 /// rules; the screen applies them again because a single name, or a name on
@@ -19,8 +21,12 @@ List<LocalizedText> possibleCausesToShow(OutcomeCard card) {
 }
 
 /// "See possible causes": closed until the patient taps it, because phones
-/// are shared. Open, it shows the clinician's labels and, always with them,
-/// the disclaimer (D9).
+/// are shared. Open, it shows the names and, always with them, the
+/// disclaimer (D9).
+///
+/// The button's label wraps where one line is too narrow for it, as in
+/// Tamil on a phone 360dp wide (#148), and at large text sizes: the button
+/// grows and nothing is cut. Keep the label free of a line limit.
 class PossibleCausesLine extends StatefulWidget {
   /// [causes] come from [possibleCausesToShow].
   const PossibleCausesLine({super.key, required this.causes});

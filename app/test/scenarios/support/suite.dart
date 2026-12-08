@@ -251,13 +251,24 @@ void defineRoutingTest({
     );
     final report = reportOn(rules);
     final oneRuleMore = reportOn([...rules, _ruleNoScenarioFires]);
+    final possibleCauses = PossibleCausesReport();
     for (final s in set.scenarios) {
       final run = await runner.run(tester, s);
       for (final scored in [report, oneRuleMore]) {
         scored.add(s, run.routing, firedRule: run.fired?.rule.id);
       }
+      possibleCauses.add(run);
     }
     debugPrint('$name: ${report.summary}');
+    // How many cards show the possible-causes line (D9), and what each
+    // shows. Counted, never scored: the rules the line must keep are checked
+    // on every scenario's card (possibleCauseProblems).
+    for (final line in possibleCauses.summary) {
+      debugPrint('$name: possible causes, $line');
+    }
+    for (final line in possibleCauses.lines) {
+      debugPrint('$name: possible causes shown, $line');
+    }
     expect(
       report.failures,
       isEmpty,

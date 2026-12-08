@@ -51,9 +51,13 @@ class OutcomeCard {
   /// What the patient told us, for the doctor (D7). Symptoms only.
   final List<SummaryLine> summary;
 
-  /// Clinician-written labels, two or three, shown behind a tap with the
-  /// disclaimer. Empty unless the presentation sets `show_possible_causes`
-  /// (D9). Never on the emergency card.
+  /// The names in the possible-causes line (D9): two or three different
+  /// names, never one, shown behind a tap with the disclaimer. Each is
+  /// content: the labels of the causes the engine returned, then the
+  /// presentation's other common causes, which never show without a cause's
+  /// label. Empty unless the presentation sets `show_possible_causes`, and
+  /// always empty on a card in the emergency band and on the not-covered
+  /// card. The emergency card has no such field.
   final List<LocalizedText> possibleCauses;
   final bool capped;
   final bool notCovered;

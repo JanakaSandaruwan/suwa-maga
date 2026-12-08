@@ -2122,6 +2122,175 @@ void main() {
       });
     });
 
+    group('possible-cause ids where causes of one disease share a name '
+        '(D9)', () {
+      // Flu is one disease in three causes, as a table splits a disease by
+      // what changes the band. Each other cause has a name of its own.
+      Presentation flu({
+        bool named = true,
+        List<String> otherCommonCauses = const [],
+      }) => table(
+        causes: [
+          cause('flu_mild', name: named ? 'Flu' : null, band: care),
+          cause('flu_risk', name: named ? 'Flu' : null, band: soon),
+          cause('flu_old', name: named ? 'Flu' : null, band: today),
+          cause('tb', band: soon, mustNotMiss: true),
+          cause('asthma', band: soon),
+          cause('croup', band: soon),
+        ],
+        questions: [question('q_flu'), question('q_out')],
+        evidence: [
+          row({'q_flu': 'yes'}, supports: ['flu_risk', 'flu_old']),
+          row({'q_out': 'yes'}, rulesOut: ['tb', 'asthma', 'croup']),
+          row({'q_out': 'no'}, rulesOut: ['asthma', 'croup']),
+        ],
+        otherCommonCauses: otherCommonCauses,
+      );
+      final p = flu();
+
+      test('the first cause of each name: a second and a third cause of one '
+          'disease never push another disease off', () {
+        final o = outcomeOf(step(p, unsure: {'q_flu', 'q_out'}));
+        expect(o.possibleCauseIds, ['tb', 'flu_mild', 'asthma']);
+        // With a label of its own for each cause, flu fills the line.
+        final apart = outcomeOf(
+          step(flu(named: false), unsure: {'q_flu', 'q_out'}),
+        );
+        expect(apart.possibleCauseIds, ['tb', 'flu_mild', 'flu_risk']);
+      });
+
+      test('the cause kept for a name is the first in the engine\'s order: '
+          'must-not-miss, then points, then file order', () {
+        final o = outcomeOf(
+          step(p, answers: {'q_flu': 'yes'}, unsure: {'q_out'}),
+        );
+        expect(o.possibleCauseIds, ['tb', 'flu_risk', 'asthma']);
+      });
+
+      test('two diseases left, one of them in three causes: two ids', () {
+        final o = outcomeOf(
+          step(p, answers: {'q_out': 'no'}, unsure: {'q_flu'}),
+        );
+        expect(o.possibleCauseIds, ['tb', 'flu_mild']);
+      });
+
+      test('none when every cause left is one disease, though three causes '
+          'are left: one name would read as a conclusion (D3)', () {
+        final o = outcomeOf(
+          step(p, answers: {'q_out': 'yes'}, unsure: {'q_flu'}),
+        );
+        expect(o.possibleCauseIds, isEmpty);
+        // The card is still built from all three.
+        expect(o.band, today);
+        expect(en(o.warningSigns), [
+          'Sign flu_mild',
+          'Sign flu_risk',
+          'Sign flu_old',
+        ]);
+      });
+
+      test('an other common cause is counted and never returned: with one '
+          'disease left, that disease\'s first cause alone', () {
+        final withOther = flu(otherCommonCauses: ['Allergy']);
+        final o = outcomeOf(
+          step(withOther, answers: {'q_out': 'yes'}, unsure: {'q_flu'}),
+        );
+        expect(o.possibleCauseIds, ['flu_mild']);
+        final byPoints = outcomeOf(
+          step(withOther, answers: {'q_out': 'yes', 'q_flu': 'yes'}),
+        );
+        expect(byPoints.possibleCauseIds, ['flu_risk']);
+      });
+
+      test('other common causes change no id where two names are left, and '
+          'never add a fourth', () {
+        for (final others in [
+          ['Allergy'],
+          ['Allergy', 'Smoke'],
+        ]) {
+          final withOthers = flu(otherCommonCauses: others);
+          expect(
+            outcomeOf(step(withOthers, unsure: {'q_flu', 'q_out'}))
+                .possibleCauseIds,
+            ['tb', 'flu_mild', 'asthma'],
+          );
+          expect(
+            outcomeOf(
+              step(withOthers, answers: {'q_out': 'no'}, unsure: {'q_flu'}),
+            ).possibleCauseIds,
+            ['tb', 'flu_mild'],
+          );
+        }
+      });
+
+      test('an other common cause under the name of the one disease left '
+          'adds no name, so none', () {
+        // The bundler refuses such a table; the engine still shows no
+        // single name.
+        final same = flu(otherCommonCauses: ['Flu']);
+        final o = outcomeOf(
+          step(same, answers: {'q_out': 'yes'}, unsure: {'q_flu'}),
+        );
+        expect(o.possibleCauseIds, isEmpty);
+      });
+
+      test('shared names and other common causes change the ids and nothing '
+          'else: every question, band, service, test and warning sign is as '
+          'with a label for each cause (T4)', () {
+        String withoutIds(EngineStep s) =>
+            describeStep(s).replaceAll(RegExp(r'causes=\[[^\]]*\] '), '');
+        final plain = flu(named: false);
+        final variants = [
+          p,
+          flu(otherCommonCauses: ['Allergy']),
+          flu(named: false, otherCommonCauses: ['Allergy', 'Smoke']),
+        ];
+        const states = ['', 'yes', 'no', 'unsure'];
+        var outcomes = 0;
+        for (final a in states) {
+          for (final b in states) {
+            for (final shown in [0, 1, 2, 8]) {
+              final answers = {
+                if (a == 'yes' || a == 'no') 'q_flu': a,
+                if (b == 'yes' || b == 'no') 'q_out': b,
+              };
+              final unsure = {
+                if (a == 'unsure') 'q_flu',
+                if (b == 'unsure') 'q_out',
+              };
+              final expected = step(
+                plain,
+                answers: answers,
+                unsure: unsure,
+                shown: shown,
+              );
+              if (expected is EngineOutcome) outcomes++;
+              for (final variant in variants) {
+                expect(
+                  withoutIds(
+                    step(
+                      variant,
+                      answers: answers,
+                      unsure: unsure,
+                      shown: shown,
+                    ),
+                  ),
+                  withoutIds(expected),
+                  reason: 'q_flu "$a", q_out "$b", $shown shown',
+                );
+              }
+            }
+          }
+        }
+        expect(outcomes, greaterThan(0));
+        // The check is not empty: the ids themselves do differ.
+        expect(
+          describeStep(step(p, unsure: {'q_flu', 'q_out'})),
+          isNot(describeStep(step(plain, unsure: {'q_flu', 'q_out'}))),
+        );
+      });
+    });
+
     group('at the cap, when answers still possible could leave no cause, '
         'weighs the not-covered card (C10, C11, #52)', () {
       // The issue's example (#39): only viral (self_care at the OPD) is
@@ -2160,6 +2329,43 @@ void main() {
           expect(en(o.warningSigns), ['Sign viral', 'Not-covered sign']);
           expect(o.possibleCauseIds, isEmpty);
         }
+      });
+
+      test('no possible-cause ids while the not-covered card is weighed, '
+          'whatever other common causes the table lists (D9)', () {
+        // The same table with an other common cause. With one disease left
+        // it would make a second name, and at the cap it must not: the
+        // not-covered card names nothing.
+        final withOther = table(
+          causes: fever.differentials,
+          questions: fever.questions,
+          evidence: fever.evidence,
+          cap: 1,
+          otherCommonCauses: ['Another fever'],
+        );
+        final capped = outcomeOf(step(withOther, answers: onlyViral, shown: 1));
+        expect(capped.capped, isTrue);
+        expect(capped.possibleCauseIds, isEmpty);
+        // Once long_fever is answered the cap no longer ends the interview,
+        // and the one cause left is named beside the other common cause.
+        final settled = outcomeOf(
+          step(
+            withOther,
+            answers: {...onlyViral, 'long_fever': 'no'},
+            shown: 1,
+          ),
+        );
+        expect(settled.capped, isFalse);
+        expect(settled.possibleCauseIds, ['viral']);
+        // Every cause ruled out is still the not-covered card (rule 4).
+        expect(
+          step(
+            withOther,
+            answers: {...onlyViral, 'long_fever': 'yes'},
+            shown: 1,
+          ),
+          isA<NotCovered>(),
+        );
       });
 
       test('a not-covered band no more urgent: the lead cause keeps service '

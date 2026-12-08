@@ -159,9 +159,7 @@ void main() {
     }
   });
 
-  testWidgets('shows the clinician labels in the chosen language', (
-    tester,
-  ) async {
+  testWidgets('shows the names in the chosen language', (tester) async {
     await pumpScreen(
       tester,
       OutcomeScreen(card: outcomeCard(possibleCauses: [causeA, causeB])),

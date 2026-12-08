@@ -521,6 +521,232 @@ void main() {
     });
   });
 
+  group('the names in the possible-causes line (D9)', () {
+    // cause_b and cause_c take cause_a's label: one disease, three causes.
+    void oneName(Map<String, Object?> docs) {
+      for (final id in ['cause_b', 'cause_c']) {
+        cause(docs, id)['label'] = text('Sample cause A');
+      }
+    }
+
+    test('two causes of one disease share one label, the same in every '
+        'language', () {
+      final docs = fixture();
+      cause(docs, 'cause_b')['label'] = text('Sample cause A');
+      final p = expectBundle(run(docs)).presentation('sample_fever')!;
+      expect(
+        p.differential('cause_b')!.label,
+        p.differential('cause_a')!.label,
+      );
+      expect(
+        p.differential('cause_c')!.label,
+        isNot(p.differential('cause_a')!.label),
+      );
+    });
+
+    test('fails on two labels the same in two languages and not the third', () {
+      final docs = fixture();
+      cause(docs, 'cause_b')['label'] = {
+        ...text('Sample cause A'),
+        'ta': '[ta] Sample cause B',
+      };
+      expectError(run(docs), [
+        'sample_fever.yaml: differentials[cause_b].label',
+        'the en label is the same as cause "cause_a"\'s',
+        'but the ta label is not written the same '
+            '("[ta] Sample cause B", "[ta] Sample cause A")',
+        'causes of one disease share one name, the same in en, si and ta',
+      ]);
+    });
+
+    test('fails on two labels that differ only in how they are written, which '
+        'the app would show as two names', () {
+      final docs = fixture();
+      cause(docs, 'cause_b')['label'] = {
+        ...text('Sample cause A'),
+        'en': 'sample  cause a',
+      };
+      expectError(run(docs), [
+        'differentials[cause_b].label',
+        'the en label is the same as cause "cause_a"\'s',
+        'but the en label is not written the same '
+            '("sample  cause a", "Sample cause A")',
+      ]);
+    });
+
+    test('the switch may be off where every cause has one name', () {
+      final docs = fixture();
+      oneName(docs);
+      expectBundle(run(docs));
+    });
+
+    test('fails on the switch on where every cause has one name', () {
+      final docs = fixture();
+      oneName(docs);
+      fever(docs)['show_possible_causes'] = true;
+      expectError(run(docs), [
+        'sample_fever.yaml: show_possible_causes',
+        'is on, but no card could show two names',
+        'two or three different names, never one (D9)',
+      ]);
+    });
+
+    test('fails on the switch on where the second name is only in the '
+        'emergency band, which shows none', () {
+      final docs = fixture();
+      cause(docs, 'cause_b')['label'] = text('Sample cause A');
+      cause(docs, 'cause_c')
+        ..['band'] = 'emergency'
+        ..['service'] = 'etu';
+      fever(docs)['show_possible_causes'] = true;
+      expectError(run(docs), [
+        'show_possible_causes',
+        'is on, but no card could show two names',
+      ]);
+
+      // The same table with the second name outside the emergency band.
+      cause(docs, 'cause_c')
+        ..['band'] = 'see_doctor_soon'
+        ..['service'] = 'opd';
+      expectBundle(run(docs));
+    });
+
+    test('fails on the switch on where no one person has two names', () {
+      // cause_a and cause_b are one disease, for children under 5; cause_c
+      // is another, for people of 65 and over.
+      final docs = fixture();
+      cause(docs, 'cause_b')['label'] = text('Sample cause A');
+      for (final id in ['cause_a', 'cause_b']) {
+        cause(docs, id)['applies_to'] = {
+          'age_bands': ['under_5'],
+        };
+      }
+      cause(docs, 'cause_c')['applies_to'] = {
+        'age_bands': ['65_plus'],
+      };
+      fever(docs)['show_possible_causes'] = true;
+      expectError(run(docs), [
+        'show_possible_causes',
+        'is on, but no card could show two names',
+      ]);
+
+      // Men of 65 and over are a second group, so still no two names; with
+      // cause_c for everyone, a child under 5 has two.
+      cause(docs, 'cause_c')['applies_to'] = {
+        'age_bands': ['65_plus'],
+        'sex': ['male'],
+      };
+      expectError(run(docs), ['is on, but no card could show two names']);
+      cause(docs, 'cause_c').remove('applies_to');
+      expectBundle(run(docs));
+    });
+
+    test('the switch may be on with one name and an other common cause', () {
+      final docs = fixture();
+      oneName(docs);
+      fever(docs)['show_possible_causes'] = true;
+      fever(docs)['other_common_causes'] = [text('Sample other cause')];
+      final p = expectBundle(run(docs)).presentation('sample_fever')!;
+      expect(p.showPossibleCauses, isTrue);
+      expect(p.otherCommonCauses.single.en, 'Sample other cause');
+    });
+
+    test('carries other_common_causes through in file order, none when it is '
+        'missing', () {
+      final docs = fixture();
+      fever(docs)['other_common_causes'] = [
+        text('Sample other cause'),
+        text('Another sample cause'),
+      ];
+      final bundle = expectBundle(run(docs));
+      final p = bundle.presentation('sample_fever')!;
+      expect(p.otherCommonCauses.map((c) => c.en), [
+        'Sample other cause',
+        'Another sample cause',
+      ]);
+      expect(p.otherCommonCauses.first.si, '[si] Sample other cause');
+      expect(p.otherCommonCauses.first.ta, '[ta] Sample other cause');
+      expect(bundle.presentation('sample_cough')!.otherCommonCauses, isEmpty);
+      final json = (run(fixture()).bundle!['presentations'] as List)
+          .cast<Map<String, Object?>>();
+      for (final presentation in json) {
+        expect(presentation.containsKey('other_common_causes'), isFalse);
+      }
+    });
+
+    test('fails on an other common cause missing a language (L1)', () {
+      final docs = fixture();
+      fever(docs)['other_common_causes'] = [
+        text('Sample other cause')..remove('ta'),
+      ];
+      expectError(run(docs), [
+        'sample_fever.yaml: other_common_causes[0]',
+        'no ta text (L1)',
+      ]);
+    });
+
+    test('fails on an other common cause with the name of a cause in the '
+        'table', () {
+      final docs = fixture();
+      fever(docs)['other_common_causes'] = [
+        text('Sample other cause'),
+        text('Sample cause B'),
+      ];
+      expectError(run(docs), [
+        'sample_fever.yaml: other_common_causes[1]',
+        'the en name is the same as cause "cause_b"\'s label',
+        'under a name no cause has in any language (D9)',
+      ]);
+    });
+
+    test('fails on an other common cause with a cause\'s name in one language '
+        'only, however it is written', () {
+      final docs = fixture();
+      fever(docs)['other_common_causes'] = [
+        {...text('Sample other cause'), 'si': '[SI]  sample cause c'},
+      ];
+      expectError(run(docs), [
+        'other_common_causes[0]',
+        'the si name is the same as cause "cause_c"\'s label',
+      ]);
+    });
+
+    test('fails on two other common causes with one name', () {
+      final docs = fixture();
+      fever(docs)['other_common_causes'] = [
+        text('Sample other cause'),
+        {...text('Another sample cause'), 'ta': '[ta] Sample other cause'},
+      ];
+      expectError(run(docs), [
+        'other_common_causes[1]',
+        'the ta name is the same as other_common_causes[0]\'s',
+      ]);
+    });
+
+    test('fails on more than two other common causes', () {
+      final docs = fixture();
+      fever(docs)['other_common_causes'] = [
+        for (final n in ['one', 'two', 'three']) text('Sample other $n'),
+      ];
+      expectError(run(docs), [
+        'sample_fever.yaml: other_common_causes',
+        'lists 3: at most 2',
+      ]);
+    });
+
+    test('fails on an other common cause that is more than a name', () {
+      final docs = fixture();
+      fever(docs)['other_common_causes'] = [
+        {...text('Sample other cause'), 'band': 'self_care'},
+      ];
+      expect(run(docs).bundle, isNull);
+      expect(
+        errorsOf(run(docs)),
+        contains(contains('sample_fever.yaml: other_common_causes[0]')),
+      );
+    });
+  });
+
   group('screening questions and gates', () {
     test(
       'fails when ask_first questions alone reach the question cap (C11)',
@@ -723,6 +949,68 @@ void main() {
         'differentials[cause_a].label',
         'names a medicine',
       ]);
+    });
+
+    test('and an other common cause may name a condition (D9)', () {
+      final docs = fixture();
+      fever(docs)['other_common_causes'] = [text('Samplitis')];
+      final p = expectBundle(run(docs)).presentation('sample_fever')!;
+      expect(p.otherCommonCauses.single.en, 'Samplitis');
+    });
+
+    test('an other common cause stating a conclusion', () {
+      final docs = fixture();
+      fever(docs)['other_common_causes'] = [text('Diagnosed samplitis')];
+      expectError(run(docs), [
+        'sample_fever.yaml: other_common_causes[0]',
+        'states a conclusion ("diagnos*")',
+      ]);
+    });
+
+    test('an other common cause naming a medicine', () {
+      final docs = fixture();
+      fever(docs)['other_common_causes'] = [text('Samplomycin reaction')];
+      expectError(run(docs), ['other_common_causes[0]', 'names a medicine']);
+    });
+
+    test('the names in the possible-causes line are the only card text that '
+        'may name a condition: beside them, a warning sign, a likely test, a '
+        'red-flag reason and the not-covered card still fail', () {
+      // One pathway whose cause label and other common cause both name the
+      // condition, which is allowed; the same word in any other text a card
+      // shows is not.
+      Map<String, Object?> named() {
+        final docs = fixture();
+        cause(docs, 'cause_a')['label'] = text('Samplitis');
+        fever(docs)['other_common_causes'] = [text('Another samplitis')];
+        return docs;
+      }
+
+      expectBundle(run(named()));
+
+      final edits = <String, void Function(Map<String, Object?>)>{
+        'sample_fever.yaml: warning_signs[ws_a].text': (docs) =>
+            byId(fever(docs), 'warning_signs', 'ws_a')['text'] = text(
+              'Samplitis',
+            ),
+        'sample_fever.yaml: tests[t_sample].text': (docs) =>
+            byId(fever(docs), 'tests', 't_sample')['text'] = text('Samplitis'),
+        'redflags.yaml: rules[rf_sample_bleeding].reason': (docs) => byId(
+          doc(docs, 'redflags.yaml'),
+          'rules',
+          'rf_sample_bleeding',
+        )['reason'] = text('Samplitis'),
+        'not-covered.yaml: warning_signs[ws_not_covered].text': (docs) => byId(
+          doc(docs, 'not-covered.yaml'),
+          'warning_signs',
+          'ws_not_covered',
+        )['text'] = text('Samplitis'),
+      };
+      for (final MapEntry(key: where, value: edit) in edits.entries) {
+        final docs = named();
+        edit(docs);
+        expectError(run(docs), [where, 'names a condition ("samplitis")']);
+      }
     });
 
     test('a tip giving fluid advice, though a tip may name a condition', () {

@@ -23,10 +23,13 @@
 ///     "label": text, "hint": text,              // the home screen choice
 ///     "question_cap": int,                      // C11
 ///     "differentials": [{
-///       "id", "label": text, "must_not_miss": bool, "band", "service",
+///       "id", "label": text,                    // the disease's name: causes of one
+///                                               // disease share it (D9)
+///       "must_not_miss": bool, "band", "service",
 ///       "likely_test": text?, "warning_signs": [text],
 ///       "applies_to": {"age_bands": [..], "sex": [..]}   // absent or empty: everyone
 ///     }],
+///     "other_common_causes": [text]?,           // names only, shown after the causes' (D9)
 ///     "questions": [{
 ///       "id", "text": text, "label": text,      // label: short form for the check screen
 ///       "answers": [{"id", "label": text, "synonyms": {lang: [string]}?}],
@@ -169,6 +172,7 @@ class Presentation {
     required this.questions,
     required this.evidence,
     this.showPossibleCauses = false,
+    this.otherCommonCauses = const [],
   });
 
   factory Presentation.fromJson(Object? json) {
@@ -181,6 +185,10 @@ class Presentation {
       hint: LocalizedText.fromJson(j['hint']),
       questionCap: _int(j, 'question_cap'),
       differentials: _list(j['differentials'], Differential.fromJson),
+      otherCommonCauses: _list(
+        j['other_common_causes'],
+        LocalizedText.fromJson,
+      ),
       questions: _list(j['questions'], Question.fromJson),
       evidence: _list(j['evidence'], Evidence.fromJson),
     );
@@ -191,6 +199,16 @@ class Presentation {
 
   /// Whether the card may show the possible-causes line (D9). Off by default.
   final bool showPossibleCauses;
+
+  /// Names of other common causes of this presentation that the table does
+  /// not test for (D9). The card builder shows them in the possible-causes
+  /// line after the names of the causes left, to three names in all, and
+  /// never without one of those. They are names only: no question, band,
+  /// service, likely test or warning sign depends on one, and the engine
+  /// never picks or returns one. The bundler keeps each different, in every
+  /// language, from every cause's [Differential.label]. Empty by default,
+  /// and then the line shows the causes' names alone.
+  final List<LocalizedText> otherCommonCauses;
 
   /// The home screen choice, e.g. "Fever or chills".
   final LocalizedText label;
@@ -219,6 +237,13 @@ class Presentation {
 
 /// A possible cause behind a presentation. Its [label] is shown only in the
 /// possible-causes line (D9), never as a conclusion (D3).
+///
+/// The [label] is the name of the disease, and a table may split one disease
+/// into several causes, one for each band it can have. Those causes share
+/// one label, and the line shows a name once. The bundler checks that two
+/// causes of a presentation have either the same label, written the same in
+/// en, si and ta, or labels that differ in all three, so [LocalizedText]
+/// equality decides whether two causes have one name.
 class Differential {
   const Differential({
     required this.id,

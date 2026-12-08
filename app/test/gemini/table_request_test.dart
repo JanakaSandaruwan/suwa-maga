@@ -83,8 +83,11 @@ void main() {
       expect(request.responseSchema, tableResponseSchema());
     });
 
+    // Until #174 the thinking level was an extraction's too, `MINIMAL`. A
+    // table request now carries its own, `LOW`: the model it goes to refuses
+    // `MINIMAL` (gemini_model.dart).
     test('is a Vertex AI generateContent body, with the same generation '
-        'settings as an extraction', () {
+        'settings as an extraction but for the thinking level', () {
       final table = builder.buildTable(_request('kakule ridenawa')).toJson();
       final extraction = builder.build(typedRequest('una')).toJson();
 
@@ -98,12 +101,15 @@ void main() {
       expect(table['generationConfig'], {
         'responseMimeType': 'application/json',
         'responseJsonSchema': tableResponseSchema(),
-        'thinkingConfig': {'thinkingLevel': 'MINIMAL'},
+        'thinkingConfig': {'thinkingLevel': 'LOW'},
       });
       expect(
-        {..._object(table['generationConfig'])}..remove('responseJsonSchema'),
+        {..._object(table['generationConfig'])}
+          ..remove('responseJsonSchema')
+          ..remove('thinkingConfig'),
         {..._object(extraction['generationConfig'])}
-          ..remove('responseJsonSchema'),
+          ..remove('responseJsonSchema')
+          ..remove('thinkingConfig'),
       );
     });
 

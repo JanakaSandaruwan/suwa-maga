@@ -1,5 +1,7 @@
 // The table generator (#160): one call through the transport, a time limit,
-// no retry, and a typed exception on a failed, late, empty or rejected reply.
+// and a typed exception on a failed, late, empty or rejected reply. Since
+// #174 a reply the check rejects is asked for once more, so those cases make
+// two calls; a failed, late, empty or not-covered one still makes one.
 // Every test uses a fake transport: nothing here calls Gemini.
 import 'dart:async';
 import 'dart:convert';
@@ -105,7 +107,10 @@ void main() {
     expect(generator().timeLimit, const Duration(seconds: 30));
   });
 
-  group('gives the typed exception, after one call and no retry,', () {
+  // Named "after one call and no retry" until #174. That is still so for a
+  // failed, late, empty or not-covered reply; a reply the check rejects is
+  // now asked for once more, and the same reply twice gives the same fault.
+  group('gives the typed exception,', () {
     test('when the call fails, without the error\'s own words', () async {
       transport.error = Exception('network down for kamala');
 
@@ -186,7 +191,7 @@ void main() {
         generator().generate(_request()),
         fault(GeneratedTableFault.malformed),
       );
-      expect(transport.sent, hasLength(1));
+      expect(transport.sent, hasLength(2));
     });
 
     test('when Gemini answers that it cannot write a table', () async {
@@ -213,7 +218,7 @@ void main() {
           generator().generate(_request(language: AppLanguage.si)),
           fault(GeneratedTableFault.wrongScript),
         );
-        expect(transport.sent, hasLength(1));
+        expect(transport.sent, hasLength(2));
       },
     );
 
@@ -225,7 +230,7 @@ void main() {
             .generate(_request()),
         fault(GeneratedTableFault.bannedTerm),
       );
-      expect(transport.sent, hasLength(1));
+      expect(transport.sent, hasLength(2));
     });
 
     test('when a warning sign holds a term banned on the card', () async {
@@ -246,7 +251,7 @@ void main() {
               ),
         ),
       );
-      expect(transport.sent, hasLength(1));
+      expect(transport.sent, hasLength(2));
     });
   });
 

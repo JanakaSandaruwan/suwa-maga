@@ -95,22 +95,32 @@ class ContentCardBuilder implements CardBuilder {
     ];
   }
 
-  /// The clinician's labels for the engine's possible-cause ids, in the
-  /// engine's order: only when the presentation switches the line on, and
-  /// only two or three of them, because one name alone would read as a
-  /// conclusion (D3, D9). Never in the emergency band, where the card reads
-  /// like the emergency card.
+  /// The names in the possible-causes line (D3, D9): only when the
+  /// presentation switches the line on, and only two or three different
+  /// names, because one name alone would read as a conclusion. Never in the
+  /// emergency band, where the card reads like the emergency card.
+  ///
+  /// First the labels of the engine's possible-cause ids, in the engine's
+  /// order, each name once: causes of one disease share a label. Then the
+  /// presentation's other common causes, which the table does not test for,
+  /// to three names in all. An other common cause never shows without a
+  /// cause's label before it: with no cause to name there is no line. They
+  /// are added here and nowhere else, so taking `other_common_causes` out of
+  /// a pathway leaves the line with the causes' names alone.
   List<LocalizedText> _possibleCauses(
     Presentation presentation,
     EngineOutcome result,
   ) {
     if (!presentation.showPossibleCauses) return const [];
     if (result.band == UrgencyBand.emergency) return const [];
-    final labels = [
-      for (final id in result.possibleCauseIds.toSet())
+    // A set that keeps the order names were added in.
+    final names = <LocalizedText>{
+      for (final id in result.possibleCauseIds)
         if (presentation.differential(id) case final cause?) cause.label,
-    ];
-    if (labels.length < 2) return const [];
-    return List.unmodifiable(labels.take(3));
+    };
+    if (names.isEmpty) return const [];
+    names.addAll(presentation.otherCommonCauses);
+    if (names.length < 2) return const [];
+    return List.unmodifiable(names.take(3));
   }
 }

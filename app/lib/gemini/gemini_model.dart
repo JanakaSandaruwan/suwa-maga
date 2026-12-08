@@ -1,5 +1,6 @@
 /// The Gemini model behind answer extraction, used by the app and by
-/// `tools/eval`: the one place that names it.
+/// `tools/eval`: the one place that names it. A table request goes to
+/// another, [geminiTableModel].
 ///
 /// Chosen by Janaka on 8 Dec 2026 (comment on #136) to replace
 /// `gemini-2.5-flash`, which Google's model lifecycle page gives a retirement
@@ -64,4 +65,51 @@ const vertexLocation = 'global';
 /// This is the value of `generationConfig.thinkingConfig.thinkingLevel` in
 /// the request body `tools/eval` posts; the app's transport sends the same
 /// level through the SDK. Measure a change with `tools/eval`.
+///
+/// An extraction request's level only: a table request has its own,
+/// [geminiTableThinkingLevel].
 const geminiThinkingLevel = 'MINIMAL';
+
+/// The model a table request goes to: the request in which Gemini writes a
+/// differential table (`RequestBuilder.buildTable`). Not [geminiModel], which
+/// stays the model of answer extraction, as Janaka chose (#136).
+///
+/// The orchestrator's choice on 8 Dec 2026 (#174), as the recommended option
+/// after the first measurement of the table request, and not a person's. If
+/// Janaka says otherwise it is two constants, this one and
+/// [geminiTableThinkingLevel].
+///
+/// **The measurement, as #161 reports it.** Made on 8 Dec 2026 by the
+/// coordinating session, from its own session, and not by any coding agent.
+/// The request was the table request as it then was on `main`, sent to
+/// Vertex AI at [vertexLocation]: five problems, each typed in the language
+/// of the request, for a woman of 18 to 64. Sinhala replies accepted by
+/// `parseGeneratedTable`, with no banned list:
+///
+/// - `gemini-3.5-flash-lite` at `MINIMAL`, what `main` then sent: 4 of 15;
+/// - `gemini-3.5-flash-lite` at `LOW`: 4 of 10;
+/// - `gemini-3.5-flash-lite` at `HIGH`: 8 of 10;
+/// - `gemini-3.8-flash` at `LOW`: 9 of 9, and one more call was refused for
+///   quota (HTTP 429).
+///
+/// At this model and level a tree took about 12 seconds (12.4 at the
+/// median) and 35.6 at the most, and an accepted one had 4 to 5 causes and 4
+/// to 5 questions. At what `main` sent, a reply took 3.6 seconds at the
+/// median and an accepted Sinhala tree had 2 questions.
+///
+/// **What it does not show.** "Accepted" means the right script and the right
+/// shape, and no more: nobody who reads Sinhala or Tamil has read the
+/// replies, so nothing shows that they read well or are true. The samples
+/// are small, 9 to 15 replies a setting. Tamil and English were not tried at
+/// this model and level. The prompt has changed since (#174): neither the
+/// new prompt nor a second try has been measured.
+const geminiTableModel = 'gemini-3.8-flash';
+
+/// The thinking level of a table request, and the lowest [geminiTableModel]
+/// takes: in the measurement above it refused `MINIMAL` with HTTP 400, so a
+/// table request cannot share [geminiThinkingLevel].
+///
+/// This is the value of `generationConfig.thinkingConfig.thinkingLevel` in
+/// the body of a table request (`GeminiRequest.toJson`); the app's transport
+/// sends the same level through the SDK.
+const geminiTableThinkingLevel = 'LOW';

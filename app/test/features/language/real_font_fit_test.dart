@@ -48,8 +48,9 @@ import 'translations.dart' as translations;
 const titles = {'common_app_name', 'profile_title'};
 
 /// The one-line button labels: every app string that labels a button, apart
-/// from [wrappingChoices] and [appBarActions]. Keys with the same text in a
-/// language are measured together, wherever either is drawn.
+/// from [wrappingChoices], [wrappingLabels] and [appBarActions]. Keys with
+/// the same text in a language are measured together, wherever either is
+/// drawn.
 const labels = {
   'assessment_cancel',
   'assessment_done',
@@ -72,8 +73,6 @@ const labels = {
   'outcome_back_to_start',
   'outcome_open_in_maps',
   'outcome_other_places',
-  'outcome_possible_causes_hide',
-  'outcome_possible_causes_show',
   'outcome_show_doctor',
   'outcome_start_again',
   'profile_done',
@@ -94,6 +93,22 @@ const wrappingChoices = {
   'home_something_else',
   'home_something_else_hint',
   'question_not_sure',
+};
+
+/// The labels of the button that opens and closes the possible-causes line
+/// (D9), which are written to wrap. In Tamil each is wider than the button
+/// at 360dp (#148): no shorter wording found keeps "see" or "hide",
+/// "possible" and "causes" together, and the hedge must not be lost on this
+/// line. So the label takes a second line and the button grows; nothing is
+/// cut. They are not one-line labels and are not measured here. The walk
+/// checks that each is drawn, on a button, with no line limit, and
+/// `test/features/outcome/possible_causes_layout_test.dart` draws them in
+/// the bundled fonts and expects every line whole. A wording that fits on
+/// one line in every language belongs in [labels] again; that test says so
+/// when the Tamil one does.
+const wrappingLabels = {
+  'outcome_possible_causes_hide',
+  'outcome_possible_causes_show',
 };
 
 /// The one button label with no room of its own to compare with: the short
@@ -123,18 +138,11 @@ const fieldTexts = {
 const wrappingHints = {'question_type_answer'};
 
 /// One-line labels that are wider than their place today and are reported
-/// (#148), not reworded: no shorter wording keeps "see" or "hide", "possible"
-/// and "causes" together, and the line they open is where a hedge must not
-/// be lost (D9). The label wraps to a second line and the button grows;
-/// nothing is cut. The line is off in every M1 presentation
-/// (`show_possible_causes`). A label listed here must still be too wide, so
+/// in an issue, not reworded, by language. None today: the two Tamil labels
+/// #148 reported are in [wrappingLabels] since the possible-causes line was
+/// switched on (T69, #158). A label listed here must still be too wide, so
 /// the entry goes when the label fits.
-const reportedTooWide = {
-  AppLanguage.ta: {
-    'outcome_possible_causes_hide',
-    'outcome_possible_causes_show',
-  },
-};
+const reportedTooWide = <AppLanguage, Set<String>>{};
 
 /// An app string as a screen drew it.
 class Measured {
@@ -193,6 +201,9 @@ class Walk {
   /// The [appBarActions] found, each in an app bar.
   final appBarActionsSeen = <String>{};
 
+  /// The [wrappingLabels] found, each on a button with no line limit.
+  final wrappingLabelsSeen = <String>{};
+
   /// App strings found on a button or in a field that no list above names.
   final unlisted = <String>{};
 
@@ -224,6 +235,19 @@ class Walk {
       final keys = _keys(element);
       if (keys.isEmpty) continue;
       if (keys.intersection(wrappingChoices).isNotEmpty) continue;
+      final wrapping = keys.intersection(wrappingLabels);
+      if (wrapping.isNotEmpty) {
+        final paragraph = element.renderObject! as RenderParagraph;
+        expect(
+          paragraph.maxLines == null &&
+              paragraph.softWrap &&
+              paragraph.overflow != TextOverflow.ellipsis,
+          isTrue,
+          reason: '$place: $wrapping is held to one line or cut now',
+        );
+        wrappingLabelsSeen.addAll(wrapping);
+        continue;
+      }
       final inBar = keys.intersection(appBarActions);
       if (inBar.isNotEmpty) {
         final measured = _measured(place, inBar, element);
@@ -603,6 +627,7 @@ void main() {
       expect({for (final m in walk.labelsMeasured) ...m.keys}, labels);
       expect({for (final m in walk.fieldsMeasured) ...m.keys}, fieldTexts);
       expect(walk.appBarActionsSeen, appBarActions);
+      expect(walk.wrappingLabelsSeen, wrappingLabels);
       expect(walk.unlisted, isEmpty, reason: 'in none of this test\'s lists');
 
       final reported = reportedTooWide[language] ?? const <String>{};

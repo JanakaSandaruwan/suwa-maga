@@ -314,6 +314,58 @@ Presentation mixedEmergencyTable() => table(
   ],
 );
 
+/// Causes of one disease under one name (D9, #158). Flu is three causes on
+/// three bands, two of them for the youngest and the oldest only; `n_tb`,
+/// `n_asthma` and `n_croup` each have a name of their own. So the walk meets
+/// three causes of one disease left with nothing else, a second cause of a
+/// disease passed over for the next disease, and three names from five
+/// causes. With [otherCommonCauses], one disease left is named beside them.
+Presentation namesTable({List<String> otherCommonCauses = const []}) => table(
+  id: 'names',
+  cap: 5,
+  showPossibleCauses: true,
+  causes: [
+    cause('n_flu_mild', name: 'Flu', band: UrgencyBand.selfCare),
+    cause(
+      'n_flu_risk',
+      name: 'Flu',
+      band: UrgencyBand.seeDoctorSoon,
+      signs: ['Worse'],
+    ),
+    cause(
+      'n_flu_old',
+      name: 'Flu',
+      band: UrgencyBand.seeDoctorToday,
+      ageBands: {AgeBand.under5, AgeBand.age65Plus},
+      signs: ['Drowsy'],
+    ),
+    cause(
+      'n_tb',
+      band: UrgencyBand.seeDoctorSoon,
+      mustNotMiss: true,
+      test: 'X-ray',
+    ),
+    cause('n_asthma', band: UrgencyBand.seeDoctorToday, test: 'Oxygen'),
+    cause('n_croup', band: UrgencyBand.seeDoctorSoon),
+  ],
+  questions: [
+    question('n_q_tb'),
+    question('n_q_wheeze'),
+    question('n_q_noise'),
+    question('n_q_risk'),
+    question('n_q_fever'),
+  ],
+  evidence: [
+    row({'n_q_tb': 'no'}, rulesOut: ['n_tb']),
+    row({'n_q_wheeze': 'no'}, rulesOut: ['n_asthma']),
+    row({'n_q_noise': 'no'}, rulesOut: ['n_croup']),
+    row({'n_q_risk': 'no'}, rulesOut: ['n_flu_risk']),
+    row({'n_q_risk': 'yes'}, supports: ['n_flu_risk']),
+    row({'n_q_fever': 'yes'}, supports: ['n_flu_old', 'n_flu_risk']),
+  ],
+  otherCommonCauses: otherCommonCauses,
+);
+
 /// Screening questions and every question their `ask_if` leads back to.
 /// Only these may be asked at or past the cap.
 Set<String> screeningAndGates(Presentation p) {
@@ -923,11 +975,22 @@ void checkEnding(
       expect(o.warningSigns.toSet(), signs, reason: 'signs: $where');
       expect(o.warningSigns, hasLength(signs.length), reason: where);
 
+      // The possible causes (D9): in that order, the first cause of each
+      // name, three at most. None when fewer than two names would show: the
+      // names of the causes left and the table's other common causes, which
+      // are counted and never returned. None when the not-covered card is
+      // weighed.
+      final names = <LocalizedText>{};
+      final firstOfEachName = [
+        for (final (_, d) in ranked)
+          if (names.add(d.label)) d.id,
+      ];
+      final otherNames = p.otherCommonCauses.toSet().difference(names);
       expect(
         o.possibleCauseIds,
-        weighed || left.length < 2
+        weighed || names.length + otherNames.length < 2
             ? isEmpty
-            : [for (final x in ranked.take(3)) x.$2.id],
+            : firstOfEachName.take(3).toList(),
         reason: 'possible causes: $where',
       );
     case AskQuestion():
@@ -963,6 +1026,13 @@ void main() {
     'clash table': (() => bundle([clashTable()]), 'clash'),
     'emergency table': (() => bundle([emergencyTable()]), 'emergency'),
     'mixed emergency table': (() => bundle([mixedEmergencyTable()]), 'mixed'),
+    'names table': (() => bundle([namesTable()]), 'names'),
+    'names table with other common causes': (
+      () => bundle([
+        namesTable(otherCommonCauses: ['Allergy', 'Smoke']),
+      ]),
+      'names',
+    ),
     'sample bundle': (sampleContent, 'sample_fever'),
   };
 
@@ -1182,6 +1252,69 @@ void main() {
     );
     // A question that can only add points is never asked.
     expect(asked, isNot(contains('q_ache')));
+  });
+
+  test('on the names table the walk meets one disease left in several causes, '
+      'a cause passed over for its name, and one cause named beside an other '
+      'common cause, so the checks on possible causes bite (D9)', () {
+    Set<String> kindsOf(Presentation p) {
+      final engine = TableDifferentialEngine(bundle([p]));
+      final kinds = <String>{};
+      for (final ageBand in AgeBand.values) {
+        for (final e in walk(engine, p, ageBand: ageBand, sex: Sex.female)) {
+          final o = e.step;
+          if (o is! EngineOutcome) continue;
+          final left = causesLeft(p, ageBand, Sex.female, e.answers, e.unsure);
+          final names = {for (final d in left) d.label};
+          final ids = o.possibleCauseIds;
+          if (o.capped && ids.isEmpty && names.length > 1) {
+            kinds.add('weighed at the cap, no ids');
+          } else if (names.length == 1 && left.length > 1) {
+            kinds.add(
+              'one disease left in ${left.length} causes: ${ids.length} ids',
+            );
+          } else if (names.length == 1) {
+            kinds.add('one cause left: ${ids.length} ids');
+          }
+          if (ids.isNotEmpty && names.length < left.length) {
+            kinds.add('a cause passed over for its name');
+          }
+          if (ids.length == 3 && left.length > 3) kinds.add('three of more');
+          // Never two ids of one name.
+          expect(
+            {for (final id in ids) p.differential(id)!.label},
+            hasLength(ids.length),
+            reason: '${e.log}',
+          );
+        }
+      }
+      return kinds;
+    }
+
+    expect(
+      kindsOf(namesTable()),
+      containsAll([
+        'one disease left in 2 causes: 0 ids',
+        'one disease left in 3 causes: 0 ids',
+        'one cause left: 0 ids',
+        'a cause passed over for its name',
+        'three of more',
+      ]),
+    );
+    final withOthers = kindsOf(
+      namesTable(otherCommonCauses: ['Allergy', 'Smoke']),
+    );
+    expect(
+      withOthers,
+      containsAll([
+        'one disease left in 2 causes: 1 ids',
+        'one disease left in 3 causes: 1 ids',
+        'one cause left: 1 ids',
+        'a cause passed over for its name',
+        'three of more',
+      ]),
+    );
+    expect(withOthers.where((kind) => kind.endsWith(': 0 ids')), isEmpty);
   });
 
   test('on one band and service, the walk follows the gate to the not-covered '

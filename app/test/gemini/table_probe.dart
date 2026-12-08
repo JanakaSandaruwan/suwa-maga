@@ -7,6 +7,7 @@
 ///
 ///     dart run test/gemini/table_probe.dart prompt
 ///     dart run test/gemini/table_probe.dart schema
+///     dart run test/gemini/table_probe.dart request si mage kakula ridenawa
 ///     dart run test/gemini/table_probe.dart check si reply.json more.json
 ///
 /// `prompt` prints the system instruction and `schema` the response schema,
@@ -15,6 +16,23 @@
 /// every table request: only the context and the patient's words differ.
 /// Standard output holds nothing else, so it can be sent to a file and
 /// measured; a line with the sizes goes to standard error.
+///
+/// `request` (#174) prints the whole request the app would send for one
+/// patient: the body of the call, as `GeminiRequest.toJson` gives it, on one
+/// line and nothing else, so it can be sent to a file and posted as it is.
+/// It takes the language the app is in (`en`, `si` or `ta`), then the
+/// patient's words for the problem, every argument that follows joined with
+/// one space. Two options may stand before the words, each with a value of
+/// the contract's enum: `--age-band=` (`under_5`, `5_to_17`, `18_to_64` or
+/// `65_plus`; `18_to_64`, an adult, when not given) and `--sex=` (`female`
+/// or `male`; `female`, the first value, when not given):
+///
+///     dart run test/gemini/table_probe.dart request en \
+///         --age-band=65_plus --sex=male I have leg pain
+///
+/// The model is not in the body: it is part of the address the body is
+/// posted to. So one line on standard error names the model and the thinking
+/// level the request carries. This script does not post it.
 ///
 /// `check` takes the language the replies are written in (`en`, `si` or
 /// `ta`), then the files. Each file holds one reply as Gemini returned it:
@@ -50,12 +68,23 @@ import 'package:yaml/yaml.dart';
 /// The reviewed lists, relative to `app/`, where this runs.
 const bannedTermsPath = '../content/banned-terms.yaml';
 
-const usage = '''
+/// The patient `request` writes for when no option says otherwise: an adult,
+/// and the first value of [Sex].
+const defaultAgeBand = AgeBand.age18To64;
+final defaultSex = Sex.values.first;
+
+final usage =
+    '''
 Usage, from app/:
   dart run test/gemini/table_probe.dart prompt
   dart run test/gemini/table_probe.dart schema
+  dart run test/gemini/table_probe.dart request <en|si|ta> [--age-band=<band>] [--sex=<sex>] <the patient's words>...
   dart run test/gemini/table_probe.dart check <en|si|ta> [--banned=<lists>] [--banned-on-card=<lists>] <reply.json>...
 
+request prints the whole request the app would send for that patient, and
+sends nothing. Its two options stand before the patient's words.
+<band> is one of ${AgeBand.values.map((b) => b.json).join(', ')}; ${defaultAgeBand.json} when not given.
+<sex> is one of ${Sex.values.map((s) => s.json).join(', ')}; ${defaultSex.json} when not given.
 <lists> names lists of content/banned-terms.yaml, with commas between them.''';
 
 /// A bundle with nothing in it. A table request reads nothing from the
@@ -72,8 +101,9 @@ const _noContent = ContentBundle(
   ),
 );
 
-/// A table request, from the builder the app uses. [problem] is sample
-/// text: it is in neither of the two parts this script prints.
+/// A table request, from the builder the app uses. For `prompt` and `schema`
+/// [problem] is sample text, which is in neither of the two parts they
+/// print; for `request` it is the patient's words.
 GeminiRequest tableRequest({
   AppLanguage language = AppLanguage.en,
   AgeBand ageBand = AgeBand.age18To64,
@@ -175,6 +205,9 @@ int run(
         'without the line breaks and spaces.',
       );
       return 0;
+    case ['request', final code, ...final rest]
+        when AppLanguage.values.any((l) => l.code == code):
+      return _request(AppLanguage.fromCode(code), rest, out: out, err: err);
     case ['check', final code, ...final rest]
         when AppLanguage.values.any((l) => l.code == code):
       return _check(
@@ -188,6 +221,64 @@ int run(
       err.writeln(usage);
       return 64;
   }
+}
+
+/// `request`: on [out] the body of the call for one patient, as the builder
+/// the app uses makes it, and on [err] one line with the model and the
+/// thinking level that request carries. Nothing is sent anywhere.
+///
+/// [args] is what follows the language: the options, then the patient's
+/// words. Everything from the first argument that is not an option is the
+/// patient's words, so a word in them may start with two hyphens.
+int _request(
+  AppLanguage language,
+  List<String> args, {
+  required StringSink out,
+  required StringSink err,
+}) {
+  const ageBandOption = '--age-band=';
+  const sexOption = '--sex=';
+  var ageBand = defaultAgeBand;
+  var sex = defaultSex;
+  var words = 0;
+  try {
+    for (; words < args.length && args[words].startsWith('--'); words++) {
+      final arg = args[words];
+      if (arg.startsWith(ageBandOption)) {
+        ageBand = AgeBand.fromJson(arg.substring(ageBandOption.length));
+      } else if (arg.startsWith(sexOption)) {
+        sex = Sex.fromJson(arg.substring(sexOption.length));
+      } else {
+        err.writeln(usage);
+        return 64;
+      }
+    }
+  } on FormatException {
+    // Not a value of the contract's enum.
+    err.writeln(usage);
+    return 64;
+  }
+  final problem = args.skip(words).join(' ');
+  if (problem.trim().isEmpty) {
+    err.writeln(usage);
+    return 64;
+  }
+
+  final request = tableRequest(
+    language: language,
+    ageBand: ageBand,
+    sex: sex,
+    problem: problem,
+  );
+  final body = jsonEncode(request.toJson());
+  out.writeln(body);
+  err.writeln(
+    'Model: ${request.model ?? 'none named'}. '
+    'Thinking level: ${request.thinkingLevel}. '
+    'The body above is ${utf8.encode(body).length} bytes as UTF-8; the model '
+    'goes in the address it is posted to, not in the body.',
+  );
+  return 0;
 }
 
 int _check(
