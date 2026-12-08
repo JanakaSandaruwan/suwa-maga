@@ -165,6 +165,14 @@ class PluginFolder {
 /// What this cannot remove: a photo the patient took with the phone's own
 /// camera app before, or one that app saves to the gallery by its own
 /// choice. Those are the patient's, outside the app.
+///
+/// And what it will not touch: a file anywhere but in the plugin's own
+/// folders. On both phones the pinned plugin hands back its own copy of the
+/// photo, in its own folder. Its desktop sides hand back the user's own
+/// file, and a later version could do so on a phone. Such a path is never
+/// deleted, since it may be the patient's own photo. It is not read
+/// either: a photo the app could not delete afterwards counts as one that
+/// did not come back, and [take] throws.
 class ReportPhotoSource {
   /// [folders] defaults to where the plugin writes on this phone. The plugin
   /// is created on the first use, so building a screen touches no platform
@@ -186,7 +194,7 @@ class ReportPhotoSource {
   ///
   /// Throws [CameraRefused] when the app may not use the camera, and
   /// whatever else went wrong: no camera on the phone, a file that cannot be
-  /// read, an empty one.
+  /// read, an empty one, one that is not in the plugin's own folders.
   Future<Uint8List?> take(PhotoFrom from) async {
     if (_taking) throw StateError('Already taking a photo');
     _taking = true;
@@ -199,6 +207,9 @@ class ReportPhotoSource {
         path = await _pick.pick(from);
         // The screen has gone: the photo is not read at all.
         if (path == null || _disposed) return null;
+        if (!_isPlugins(path)) {
+          throw FileSystemException('Not in the plugin\'s folders', path);
+        }
         final bytes = File(path).readAsBytesSync();
         if (bytes.isEmpty) throw FileSystemException('Empty photo', path);
         return bytes;
@@ -236,9 +247,42 @@ class ReportPhotoSource {
   /// back.
   void dispose() => _disposed = true;
 
-  /// Deletes the file at [path]. On Android a chosen photo is alone in a
-  /// folder the plugin made for it: that folder goes too, once it is empty.
+  /// Whether [path] is inside one of the plugin's folders: only there is a
+  /// file the plugin's copy, the app's to read and delete.
+  ///
+  /// Both are followed to where they really are before they are compared,
+  /// so a folder that has two names (on an iPhone, `/var/…` and
+  /// `/private/var/…`) is one folder, and a path that climbs out of the
+  /// plugin's folder with `..` is outside it. A file whose folder is not
+  /// there is in no folder of the plugin's.
+  bool _isPlugins(String path) {
+    final parent = _real(File(path).parent);
+    if (parent == null) return false;
+    for (final folder in _folders ?? PluginFolder.forThisPhone()) {
+      final own = _real(folder.directory);
+      if (own == null) continue;
+      if (parent == own) return true;
+      if (parent.startsWith('$own${Platform.pathSeparator}')) return true;
+    }
+    return false;
+  }
+
+  /// Where [directory] really is, with every link followed, or null when
+  /// there is no such folder.
+  static String? _real(Directory directory) {
+    try {
+      return directory.resolveSymbolicLinksSync();
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  /// Deletes the file at [path] if it is in one of the plugin's folders,
+  /// and leaves it alone if it is anywhere else. On Android a chosen photo
+  /// is alone in a folder the plugin made for it: that folder goes too,
+  /// once it is empty.
   void _delete(String path) {
+    if (!_isPlugins(path)) return;
     final file = File(path);
     _quietly(() {
       if (file.existsSync()) file.deleteSync();

@@ -151,6 +151,108 @@ void main() {
       expect(storage.left, isEmpty);
     });
 
+    // From the review of PR #170 (finding 5). On both phones the pinned
+    // plugin hands back its own copy of the photo, in its own folder. If it
+    // ever hands back a path anywhere else, as its desktop sides do, that
+    // may be the patient's own photo: the app does not delete it, and does
+    // not use a photo it cannot delete afterwards.
+    group('a path outside the plugin\'s folders', () {
+      late File own;
+
+      setUp(() {
+        final gallery = Directory('${storage.systemTemp.path}/gallery')
+          ..createSync();
+        own = File('${gallery.path}/IMG_made_up.jpg')..writeAsBytesSync(bytes);
+      });
+
+      test('is not read and not deleted, and no photo comes of it', () async {
+        final source = ReportPhotoSource(
+          picker: _PathOnly(own.path),
+          folders: storage.folders,
+        );
+
+        await expectLater(
+          source.take(PhotoFrom.library),
+          throwsA(isA<FileSystemException>()),
+        );
+
+        expect(own.readAsBytesSync(), bytes, reason: 'left as it was');
+      });
+
+      test('is left alone when the screen has gone before it comes back, '
+          'too', () async {
+        final gate = Completer<void>();
+        final source = ReportPhotoSource(
+          picker: _PathOnly(own.path, gate: gate),
+          folders: storage.folders,
+        );
+        final taking = source.take(PhotoFrom.library);
+        await pumpEventQueue();
+
+        source.dispose();
+        gate.complete();
+
+        expect(await taking, isNull);
+        expect(own.readAsBytesSync(), bytes);
+      });
+
+      test('is still outside when it is written as a way out of the '
+          'plugin\'s folder', () async {
+        final source = ReportPhotoSource(
+          picker: _PathOnly(
+            '${storage.cache.path}/../code_cache/gallery/IMG_made_up.jpg',
+          ),
+          folders: storage.folders,
+        );
+
+        await expectLater(
+          source.take(PhotoFrom.library),
+          throwsA(isA<FileSystemException>()),
+        );
+
+        expect(own.readAsBytesSync(), bytes);
+      });
+
+      test('is still outside when its folder only starts with the same '
+          'name', () async {
+        final beside = Directory('${storage.cache.path}_other')..createSync();
+        final file = File('${beside.path}/photo.jpg')..writeAsBytesSync(bytes);
+        final source = ReportPhotoSource(
+          picker: _PathOnly(file.path),
+          folders: storage.folders,
+        );
+
+        await expectLater(
+          source.take(PhotoFrom.library),
+          throwsA(isA<FileSystemException>()),
+        );
+
+        expect(file.readAsBytesSync(), bytes);
+      });
+    });
+
+    test('a path into the plugin\'s folder by another name for it is the '
+        'plugin\'s: read, then deleted', () async {
+      // As on an iPhone, where the same folder is /var/… and /private/var/….
+      final link = Link('${storage.cache.parent.path}/also_cache')
+        ..createSync(storage.cache.path);
+      addTearDown(() {
+        if (link.existsSync()) link.deleteSync();
+      });
+      final written = File(
+        '${storage.cache.path}/3f2b8c1e-0a4d-4e6f-9b7a-0000000000771.jpg',
+      )..writeAsBytesSync(bytes);
+      final source = ReportPhotoSource(
+        picker: _PathOnly('${link.path}/${written.uri.pathSegments.last}'),
+        folders: storage.folders,
+      );
+
+      expect(await source.take(PhotoFrom.camera), bytes);
+
+      expect(written.existsSync(), isFalse);
+      expect(storage.left, isEmpty);
+    });
+
     test('other files in the cache folder are left alone', () async {
       // Not the plugin's: other names, a folder that is not a UUID, and a
       // photo-like file one level down.
@@ -251,35 +353,47 @@ void main() {
       },
     );
 
-    test('a lost file outside the plugin\'s folders is deleted, but not the '
-        'folder it is in', () async {
+    // From the review of PR #170 (finding 5): this used to be deleted.
+    test('a lost file outside the plugin\'s folders is left alone: it may '
+        'be the patient\'s own photo', () async {
       final elsewhere = Directory('${storage.systemTemp.path}/kept')
         ..createSync();
       final lost = File('${elsewhere.path}/photo.jpg')..writeAsBytesSync([1]);
-      final other = File('${elsewhere.path}/other.txt')..writeAsBytesSync([1]);
       final picker = FakePhotoPicker(storage, lostFiles: [lost.path]);
 
       await sourceFor(picker).deleteStale();
 
-      expect(lost.existsSync(), isFalse);
-      expect(other.existsSync(), isTrue);
+      expect(lost.readAsBytesSync(), [1]);
     });
 
-    test('a folder named like the plugin\'s that still holds something is '
-        'not emptied for one lost file', () async {
-      // Outside the plugin's own folders, so only the lost file is the
-      // app's to delete.
+    test('so is one in a folder that is only named like the plugin\'s, and '
+        'the folder with it', () async {
+      // A UUID for a name, as the plugin gives the folder of a chosen
+      // photo, but not in the plugin's cache folder.
       final folder = Directory(
         '${storage.systemTemp.path}/3f2b8c1e-0a4d-4e6f-9b7a-000000000042',
       )..createSync();
       final lost = File('${folder.path}/photo.jpg')..writeAsBytesSync([1]);
-      final other = File('${folder.path}/other.txt')..writeAsBytesSync([1]);
       final picker = FakePhotoPicker(storage, lostFiles: [lost.path]);
 
       await sourceFor(picker).deleteStale();
 
-      expect(lost.existsSync(), isFalse);
-      expect(other.existsSync(), isTrue);
+      expect(lost.readAsBytesSync(), [1]);
+    });
+
+    test('a lost file that is no longer there is no error', () async {
+      final picker = FakePhotoPicker(
+        storage,
+        lostFiles: [
+          '${storage.cache.path}/gone.jpg',
+          '${storage.cache.path}/no-such-folder/gone.jpg',
+          '/no/such/place/gone.jpg',
+        ],
+      )..leave(PhotoFrom.camera, [1, 2, 3]);
+
+      await sourceFor(picker).deleteStale();
+
+      expect(storage.left, isEmpty, reason: 'the rest is still swept');
     });
 
     test('nothing is deleted while the camera is open', () async {
@@ -497,12 +611,18 @@ void main() {
 
 /// A picker that gives a path and writes nothing there.
 class _PathOnly implements PhotoPicker {
-  _PathOnly(this.path);
+  _PathOnly(this.path, {this.gate});
 
   final String path;
 
+  /// When set, [pick] waits for it, as for the patient in the picker.
+  final Completer<void>? gate;
+
   @override
-  Future<String?> pick(PhotoFrom from) async => path;
+  Future<String?> pick(PhotoFrom from) async {
+    await gate?.future;
+    return path;
+  }
 
   @override
   Future<List<String>> lost() async => const [];
