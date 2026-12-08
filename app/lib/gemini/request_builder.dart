@@ -33,6 +33,10 @@ import 'table_schema.dart';
 /// [buildTable] assembles the one other request, from a [TableRequest]: it
 /// asks Gemini to write a differential table for a problem no reviewed table
 /// covers. Nothing in the app sends it yet (#160).
+///
+/// The builder also sets how each request is sent: its thinking level, and
+/// for a table request its model ([GeminiRequest.model]). Both are constants
+/// of `gemini_model.dart`, the same for every patient.
 class RequestBuilder {
   RequestBuilder(this._content);
 
@@ -77,6 +81,7 @@ class RequestBuilder {
         questions: request.questions,
         spoken: answer is GeminiAudio,
       ),
+      thinkingLevel: geminiThinkingLevel,
     );
   }
 
@@ -89,6 +94,10 @@ class RequestBuilder {
   /// Nothing else, and nothing from the content bundle: [TableRequest] cannot
   /// carry a name, phone number, email, uid, profile id, device id, year of
   /// birth or history, and this reads nothing but its argument (X1, X2).
+  ///
+  /// It names [geminiTableModel] and [geminiTableThinkingLevel], not the
+  /// model and level of an extraction: `gemini_model.dart` has the reason and
+  /// the measurement (#174).
   ///
   /// Throws [GeneratedTableException] when the problem text is blank.
   GeminiRequest buildTable(TableRequest request) {
@@ -107,6 +116,8 @@ class RequestBuilder {
       }),
       answer: GeminiText(request.problem),
       responseSchema: tableResponseSchema(),
+      thinkingLevel: geminiTableThinkingLevel,
+      model: geminiTableModel,
     );
   }
 
@@ -172,6 +183,8 @@ final class GeminiRequest {
     required this.context,
     required this.answer,
     required this.responseSchema,
+    required this.thinkingLevel,
+    this.model,
   });
 
   static const responseMimeType = 'application/json';
@@ -190,6 +203,21 @@ final class GeminiRequest {
 
   /// Sent as `responseJsonSchema`.
   final Map<String, Object?> responseSchema;
+
+  /// Sent as `thinkingConfig.thinkingLevel`: [geminiThinkingLevel] for an
+  /// extraction, [geminiTableThinkingLevel] for a table request.
+  final String thinkingLevel;
+
+  /// The model this request must go to, when that is not the model its
+  /// transport was made for: [geminiTableModel] for a table request. Null for
+  /// an extraction, which goes to the transport's own model as it always
+  /// has: [geminiModel] in the app, and in `tools/eval` the model that run
+  /// was started with.
+  ///
+  /// The model is not in the body ([toJson]): it is part of the address the
+  /// body is posted to. `FirebaseGeminiTransport` reads it; a caller that
+  /// posts [toJson] itself has to put it in the address.
+  final String? model;
 
   /// The body of a Vertex AI `generateContent` call. The Firebase transport
   /// sends the same fields through the SDK; `tools/eval` posts this as is.
@@ -212,7 +240,7 @@ final class GeminiRequest {
     'generationConfig': {
       'responseMimeType': responseMimeType,
       'responseJsonSchema': responseSchema,
-      'thinkingConfig': {'thinkingLevel': geminiThinkingLevel},
+      'thinkingConfig': {'thinkingLevel': thinkingLevel},
     },
   };
 }

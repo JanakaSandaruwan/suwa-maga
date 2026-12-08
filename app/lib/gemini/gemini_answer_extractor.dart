@@ -6,6 +6,9 @@ import 'response_parser.dart';
 /// Sends one [GeminiRequest] and returns the model's JSON text. The app uses
 /// `FirebaseGeminiTransport` (Firebase AI Logic, Vertex AI backend);
 /// `tools/eval` posts the same request to Vertex AI; tests use a fake.
+///
+/// A table request names the model it must go to (`GeminiRequest.model`); an
+/// extraction names none and goes to the transport's own.
 abstract interface class GeminiTransport {
   /// Completes with an error on any failure: network, App Check, quota, a
   /// blocked or empty response.
