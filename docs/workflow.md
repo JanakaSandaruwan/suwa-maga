@@ -81,7 +81,7 @@ Task keys go in issue and PR titles. Owned paths never overlap between tasks tha
 
 ### After the waves: the Gemini-written tree and report reading (8 and 9 Dec)
 
-Each row is taken from its issue, and the State column is as of 9 Dec 2026, `main` at `6cb0f24`. All of it is behind the `AI_TREE` build switch, off by default (`docs/architecture.md`, "Behind the `AI_TREE` switch"), apart from T69 (the possible-causes line), T72 (hard-coded fever content, paused) and T81 (these docs). Tasks T28 to T68 that are not in the tables above were never added here; their issues and pull requests are the record.
+Each row is taken from its issue, and the State column is as of 9 Dec 2026, `main` at `0a1f849`. All of it is behind the `AI_TREE` build switch, off by default (`docs/architecture.md`, "Behind the `AI_TREE` switch"), apart from T69 (the possible-causes line), T72 (hard-coded fever content, paused) and T81 (these docs). Tasks T28 to T68 that are not in the tables above were never added here; their issues and pull requests are the record.
 
 | Key | Task | Requirements | Owned paths | After | State |
 | --- | --- | --- | --- | --- | --- |
@@ -89,7 +89,7 @@ Each row is taken from its issue, and the State column is as of 9 Dec 2026, `mai
 | T70 | Gemini-written differential table: request, safety check and conversion, not wired in ([#160](https://github.com/JanakaSandaruwan/suwa-maga/issues/160)) | C5, C10, T3, T4, D3, L5, E3, X1, X2 | `app/lib/gemini/`, `app/test/gemini/` | — | Merged, PR #166 |
 | T71 | A Gemini-written tree for any problem with no table, behind a switch ([#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161)) | C10, T3, C5, T4, D3, D9, D10, E1, E2, E3, X1, X2 | `app/lib/flow/`, `app/lib/features/assessment/`, `app/lib/features/outcome/`, `app/lib/engine/card/`, `app/lib/core/contracts/`, `app/lib/main.dart`, `tools/bundle/`, and the matching test folders | T69, T76, T77 | Merged, PR #179 |
 | T72 | Fever: ask for a blood test report and use its results, tapped, no photo ([#162](https://github.com/JanakaSandaruwan/suwa-maga/issues/162)) | C7, C11, T1, T2, T4, D3, D4, D6, L1, E2, X1, X2 | `content/pathways/fever.yaml`, `content/vocabulary/fever.yaml`, `content/scenarios/fever/`, `content/scenarios/extraction/`, `app/test/scenarios/` | T69 | Open, `blocked`: paused on 8 Dec, not started. Report values go to Gemini with the tree request instead (T73, T74) |
-| T73 | Read a photo of a test report with Gemini: cropped on the phone, values confirmed by the patient ([#163](https://github.com/JanakaSandaruwan/suwa-maga/issues/163)) | X1, X2, X3, C5, C7, E1, E2, E3, Q3 | `app/lib/flow/`, `app/lib/features/assessment/`, `app/lib/features/report/`, `app/lib/main.dart`, `app/test/flow/`, `app/test/features/assessment/`, `app/test/features/report/` | T78; built on T75, T74, T71 | Open: PR #193 is in review, not merged. Until it merges nothing opens the report photo screen |
+| T73 | Read a photo of a test report with Gemini: cropped on the phone, values confirmed by the patient ([#163](https://github.com/JanakaSandaruwan/suwa-maga/issues/163)) | X1, X2, X3, C5, C7, E1, E2, E3, Q3 | `app/lib/flow/`, `app/lib/features/assessment/`, `app/lib/features/report/`, `app/lib/main.dart`, `app/test/flow/`, `app/test/features/assessment/`, `app/test/features/report/` | T78; built on T75, T74, T71 | Merged, PR #193. With the switch on a check asks for a test report, photographed or typed, and the confirmed values go with the tree request. It added no test (#175) |
 | T74 | Report photo, the Gemini half: a cropped image, a numbers-only reply, numbers to standard values, not wired in ([#164](https://github.com/JanakaSandaruwan/suwa-maga/issues/164)) | X1, X2, X3, C5, C7, E3 | `app/lib/gemini/`, `app/test/gemini/` | T70, T75 | Merged, PR #181 |
 | T75 | Report photo, the phone half: take a photo, frame the results, make the crop, not wired in ([#165](https://github.com/JanakaSandaruwan/suwa-maga/issues/165)) | X1, X2, X3, E1, Q8, L1 | `app/lib/report/`, `app/lib/features/report/`, `app/test/report/`, `app/test/features/report/`, `app/ios/Runner/Info.plist`, the three `InfoPlist.strings`, `app/android/app/src/main/AndroidManifest.xml` | — | Merged, PR #170 |
 | T76 | An evaluator for Gemini-written tables: ask its questions, raise only on support, never below the floor ([#169](https://github.com/JanakaSandaruwan/suwa-maga/issues/169)) | T3, T4, C10, C11, D3, D9, E3 | `app/lib/generated/`, `app/test/generated/` | T70 | Merged, PR #177 |
@@ -120,7 +120,7 @@ app/lib/
   features/tips/, features/directory/                          T16
   flow/                                                        T17
   generated/                       runs a Gemini-written table T76
-  report/, features/report/        report photo: crop, screen  T75
+  report/, features/report/        report photo: crop, screen  T75 (report steps: T73)
   l10n/                            ARB files, shared           see AGENTS.md
 app/test/                          mirrors lib/
   app/                             router and shell tests      contract-change PRs only

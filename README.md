@@ -9,7 +9,7 @@ The first milestone (M1) is a working prototype, shown on video, due **10 Decemb
 - No clinician has reviewed the clinical content. An AI coding agent drafted it from public sources, which each file cites.
 - The Sinhala and Tamil are an AI agent's drafts. No native speaker has read them.
 - Every hospital listing is an example. The clinic details in it are not real.
-- Behind a build switch, `AI_TREE`, that is off by default, Gemini writes the questions and the possible causes of a check. Nobody checks what it writes before the patient reads it, and nobody has run that build on a phone. Step 8 has the rest.
+- Behind a build switch, `AI_TREE`, that is off by default, Gemini writes the questions and the possible causes of a check, and can read the numbers from a photo of a test report. Nobody checks what it writes before the patient reads it, no report has been read from the app, and nobody has run that build on a phone. Step 8 has the rest.
 
 ## Run it
 
@@ -114,14 +114,15 @@ It goes beside the App Check define of step 6. Write the bundle first (step 2): 
 
 What it does (`docs/architecture.md`, "Behind the `AI_TREE` switch", has the full account):
 
-- **Fever and cough.** The app first asks its own hard-coded questions about danger signs. If they point to an emergency, the rest is as with the switch off. If not, Gemini writes the remaining questions and the possible causes, and the card comes from those. If the call fails, the check goes on from the hard-coded table.
-- **Any other problem**, typed on "something else": with the switch off the app says it cannot check it. With it on, Gemini writes the questions, after ten hard-coded screening questions. If the call fails, the app says it cannot check it, as before.
+- **Fever and cough.** The app first asks its own hard-coded questions about danger signs. If they point to an emergency, the rest is as with the switch off. If not, the app asks about a test report (below), then Gemini writes the remaining questions and the possible causes, and the card comes from those. If the call fails, the check goes on from the hard-coded table.
+- **Any other problem**, typed on "something else": with the switch off the app says it cannot check it. With it on, Gemini writes the questions, after ten hard-coded screening questions and the question about a test report. If the call fails, the app says it cannot check it, as before.
+- **A test report** ([#163](https://github.com/JanakaSandaruwan/suwa-maga/issues/163), PR #193). Once in a check, before Gemini's questions, the app asks "Do you have a recent test report, such as a blood test?". The patient photographs it, types its values, or says no. For a photo the patient puts a frame around the results and sees exactly what is sent, and Gemini reads the numbers from that part. Then one screen shows every value, as on the paper and as the app will use it, to change, remove or add to. Only the values the patient confirms go to Gemini, with the request for the questions. If that request fails, the check goes on without them and says so once. No rule in the app reads a value.
+- **Trying the report photo:** use a made-up report, never a real person's. Whatever is inside the frame goes to Gemini, a name too. While the phone's camera or photo chooser is open, the 1990 button is hidden.
 - **Every screen with a word Gemini wrote says so:** "AI wrote this question. No doctor has checked it."
 - **No card on this path is below "see a doctor today"**, and none names a test.
-- **It needs step 5 and a network.** Without the Firebase config, or offline, every check falls back as above. Each tree is one or two paid Gemini calls.
-- **A report photo.** The code to photograph a test report and have Gemini read its numbers is in the repo, and nothing opens it yet ([#163](https://github.com/JanakaSandaruwan/suwa-maga/issues/163)).
+- **It needs step 5 and a network.** Without the Firebase config, or offline, every check falls back as above, and a photo is not read: the patient types the values or goes on without them. Each tree is one or two paid Gemini calls, and a read of a photo is one more.
 
-What nobody has done: run a build with the switch on, on a phone, an emulator or a simulator; ask Gemini for a tree from the app; measure the trees the current prompt gives, in any language; have a clinician read the prompt or a tree. What has been done: two try-outs, both an agent session's, in a browser on 9 Dec 2026, with a saved reply in place of Gemini; and an iPhone simulator build with the switch on, made and not launched (PRs #179 and #186). Tests cover the check on Gemini's reply and the request that asks for a tree. Nothing tests the code that runs a tree, the flow around it or its card ([#175](https://github.com/JanakaSandaruwan/suwa-maga/issues/175); `docs/architecture.md`, "What tests cover on this path").
+What nobody has done: run a build with the switch on, on a phone, an emulator or a simulator; ask Gemini for a tree from the app; have Gemini read a report from the app, or send it a request with test values; open the camera from the app; measure the trees the current prompt gives, in any language, or how well a report is read; have a clinician read the prompt or a tree. The Sinhala and Tamil of the report screens, like the rest of the app's Sinhala and Tamil, are an agent's drafts ([#50](https://github.com/JanakaSandaruwan/suwa-maga/issues/50)). What has been done: two try-outs, both an agent session's, in a browser on 9 Dec 2026, with a saved reply in place of Gemini and before the report question was in the check; and an iPhone simulator build with the switch on, made and not launched (PRs #179, #186 and #193). Tests cover the check on Gemini's reply, the request that asks for a tree, and the screen that takes and frames a photo. Nothing tests the code that runs a tree, the flow around it, its card, or the report question, the read and the values screen ([#175](https://github.com/JanakaSandaruwan/suwa-maga/issues/175); `docs/architecture.md`, "What tests cover on this path").
 
 The switch stays off in the build that is submitted unless Janaka has tried a build with it on, on a phone (`docs/submission/checklist.md`).
 
@@ -139,7 +140,7 @@ This table describes `main` at commit `8663a17`, on 8 Dec 2026. It is a snapshot
 | A call to Gemini from the app | **No record of one.** The call is built, and its tests use a stand-in for the model. |
 | The checks on Cloud Build | **No record of a run.** `cloudbuild.yaml` is written, and the trigger is not connected yet ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)). |
 
-Added on 9 Dec 2026, for `main` at commit `5ac2d76`. Only the rows below were looked at again; the table above is still the snapshot of `8663a17`. One pull request has merged since, #190 (`6cb0f24`): it changes which possible causes a card behind the switch names, and its merge gate records steps 2 and 3 passing on its branch.
+Added on 9 Dec 2026, for `main` at commit `5ac2d76`. Only the rows below were looked at again; the table above is still the snapshot of `8663a17`. Two pull requests have merged since, and each one's merge gate records steps 2 and 3 passing on its branch. #190 (`6cb0f24`) changes which possible causes a card behind the switch names. #193 (`0a1f849`) puts the question about a test report, the photo and the values screen into a check behind the switch; its gate also records an iPhone simulator build with the switch on, which was not launched.
 
 | What | State at `5ac2d76` |
 | --- | --- |
@@ -147,7 +148,7 @@ Added on 9 Dec 2026, for `main` at commit `5ac2d76`. Only the rows below were lo
 | A build with `AI_TREE` on | An iPhone simulator build was made and not launched, on the branches of PRs #179 and #186. **No record of an Android build, and nothing was run on a phone, an emulator or a simulator.** Two try-outs in a browser, both by an agent session, with a saved reply in place of Gemini: PR #179's branch at `a1f982d`, then this commit. |
 | A tree asked of Gemini from the app | **No record of one.** |
 | Trees from the prompt in this commit | **Not measured**, in English, Sinhala or Tamil. An earlier prompt was measured once, on 8 Dec 2026 ([#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161)). |
-| The report photo screen and the report reader | Built and reached by nothing. **Never run on a phone, and the reader's prompt has never been sent.** |
+| The report photo screen and the report reader | At this commit, built and reached by nothing. Since PR #193 (`0a1f849`) a check with the switch on reaches both. **Never run on a phone: nobody has opened the camera from the app, no report has been read by Gemini from it, and the reader's prompt has never been sent.** |
 
 ## What's here
 
