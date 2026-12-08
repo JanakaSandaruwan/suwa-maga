@@ -15,8 +15,9 @@ flutter test
 - `lib/features/*/`: each screen started as a placeholder from T02, and its owning task replaced
   it, keeping the class name and constructor so the router needed no change. A screen that is
   opened without what it needs (no flow, no content) still shows `lib/app/placeholder_screen.dart`.
-- `lib/storage/stores.dart`: `createLanguageStore()`, `createProfileStore()` and
-  `createSessionStore()`, which `main.dart` calls. Each returns the on-device store.
+- `lib/storage/stores.dart`: `createLanguageStore()` and `createProfileStore()`, which `main.dart`
+  calls, and `createSessionStore()`, which nothing in `lib/` calls yet. Each returns the on-device
+  store.
 - `test/fakes/`: in-memory fakes of every contract, and `sampleContent()` for the sample bundle
   in `test/fixtures/content_sample.json` (sample text, not clinical content).
 - `assets/content.json` is written by `tools/bundle` and never committed.
@@ -44,5 +45,9 @@ switch does nothing.
 - `lib/report/` and `lib/features/report/`: the report photo, its frame and its crop. No route or
   flow opens the screen yet (#163).
 
-Nobody has run a build with the switch on, on a phone, and no test covers this code (#175).
-`docs/architecture.md`, "Behind the `AI_TREE` switch", says what it does and what is not known.
+Nobody has run a build with the switch on, on a phone. Tests cover part of this code:
+`test/gemini/` has the safety check on a reply, the conversion and the tree request, and
+`test/report/` and `test/features/report/` have the report photo's phone half. Nothing tests
+`lib/generated/`, `danger_check.dart`, `generated_tree.dart`, the flow with a tree, the card of a
+tree, or the report request and its reader (#175). `docs/architecture.md`, "Behind the `AI_TREE`
+switch", says what the path does, what tests cover and what is not known.

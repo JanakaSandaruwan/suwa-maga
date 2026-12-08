@@ -121,7 +121,7 @@ What it does (`docs/architecture.md`, "Behind the `AI_TREE` switch", has the ful
 - **It needs step 5 and a network.** Without the Firebase config, or offline, every check falls back as above. Each tree is one or two paid Gemini calls.
 - **A report photo.** The code to photograph a test report and have Gemini read its numbers is in the repo, and nothing opens it yet ([#163](https://github.com/JanakaSandaruwan/suwa-maga/issues/163)).
 
-What nobody has done: run a build with the switch on, on a phone or an emulator; ask Gemini for a tree from the app; measure the trees the current prompt gives, in any language; have a clinician read the prompt or a tree. The one try-out was an agent session's, in a browser on 9 Dec 2026, with a saved reply in place of Gemini. No test covers this path ([#175](https://github.com/JanakaSandaruwan/suwa-maga/issues/175)).
+What nobody has done: run a build with the switch on, on a phone, an emulator or a simulator; ask Gemini for a tree from the app; measure the trees the current prompt gives, in any language; have a clinician read the prompt or a tree. What has been done: two try-outs, both an agent session's, in a browser on 9 Dec 2026, with a saved reply in place of Gemini; and an iPhone simulator build with the switch on, made and not launched (PRs #179 and #186). Tests cover the check on Gemini's reply and the request that asks for a tree. Nothing tests the code that runs a tree, the flow around it or its card ([#175](https://github.com/JanakaSandaruwan/suwa-maga/issues/175); `docs/architecture.md`, "What tests cover on this path").
 
 The switch stays off in the build that is submitted unless Janaka has tried a build with it on, on a phone (`docs/submission/checklist.md`).
 
@@ -143,8 +143,8 @@ Added on 9 Dec 2026, for `main` at commit `5ac2d76`. Only the rows below were lo
 
 | What | State at `5ac2d76` |
 | --- | --- |
-| Steps 2 and 3, with the switch off | Recorded on PR #186, on the branch that became this commit: the bundle is written with 0 errors, `flutter analyze` finds no issues, and `flutter test` ends `All tests passed!`. No test runs the path behind the switch. |
-| A build with `AI_TREE` on | **No record of an Android or iPhone build.** One try-out in a browser, by an agent session, with a saved reply in place of Gemini. |
+| Steps 2 and 3, with the switch off | Recorded on PR #186, on the branch that became this commit: the bundle is written with 0 errors, `flutter analyze` finds no issues, and `flutter test` ends `All tests passed!`. Of the path behind the switch those tests cover the check on Gemini's reply and the tree request, and not the code that runs a tree, the flow around it or its card (`docs/architecture.md`, "What tests cover on this path"). |
+| A build with `AI_TREE` on | An iPhone simulator build was made and not launched, on the branches of PRs #179 and #186. **No record of an Android build, and nothing was run on a phone, an emulator or a simulator.** Two try-outs in a browser, both by an agent session, with a saved reply in place of Gemini: PR #179's branch at `a1f982d`, then this commit. |
 | A tree asked of Gemini from the app | **No record of one.** |
 | Trees from the prompt in this commit | **Not measured**, in English, Sinhala or Tamil. An earlier prompt was measured once, on 8 Dec 2026 ([#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161)). |
 | The report photo screen and the report reader | Built and reached by nothing. **Never run on a phone, and the reader's prompt has never been sent.** |

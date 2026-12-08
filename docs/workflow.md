@@ -81,7 +81,7 @@ Task keys go in issue and PR titles. Owned paths never overlap between tasks tha
 
 ### After the waves: the Gemini-written tree and report reading (8 and 9 Dec)
 
-Each row is taken from its issue, and the State column is as of 9 Dec 2026, `main` at `5ac2d76`. All of it is behind the `AI_TREE` build switch, off by default (`docs/architecture.md`, "Behind the `AI_TREE` switch"), apart from T69. Tasks T28 to T68 that are not in the tables above were never added here; their issues and pull requests are the record.
+Each row is taken from its issue, and the State column is as of 9 Dec 2026, `main` at `5ac2d76`. All of it is behind the `AI_TREE` build switch, off by default (`docs/architecture.md`, "Behind the `AI_TREE` switch"), apart from T69 (the possible-causes line), T72 (hard-coded fever content, paused) and T81 (these docs). Tasks T28 to T68 that are not in the tables above were never added here; their issues and pull requests are the record.
 
 | Key | Task | Requirements | Owned paths | After | State |
 | --- | --- | --- | --- | --- | --- |
