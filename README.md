@@ -139,7 +139,7 @@ This table describes `main` at commit `8663a17`, on 8 Dec 2026. It is a snapshot
 | A call to Gemini from the app | **No record of one.** The call is built, and its tests use a stand-in for the model. |
 | The checks on Cloud Build | **No record of a run.** `cloudbuild.yaml` is written, and the trigger is not connected yet ([#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)). |
 
-Added on 9 Dec 2026, for `main` at commit `5ac2d76`. Only the rows below were looked at again; the table above is still the snapshot of `8663a17`.
+Added on 9 Dec 2026, for `main` at commit `5ac2d76`. Only the rows below were looked at again; the table above is still the snapshot of `8663a17`. One pull request has merged since, #190 (`6cb0f24`): it changes which possible causes a card behind the switch names, and its merge gate records steps 2 and 3 passing on its branch.
 
 | What | State at `5ac2d76` |
 | --- | --- |

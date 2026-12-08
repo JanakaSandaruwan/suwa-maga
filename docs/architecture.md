@@ -450,7 +450,7 @@ That is the app with the `AI_TREE` switch off. With it on, a fever or cough chec
 
 ## Behind the `AI_TREE` switch
 
-A second path through an assessment, built on 8 and 9 Dec 2026 (PRs #166, #170, #177, #178, #179, #181, #182, #185, #186). This section describes `main` at `5ac2d76`. In the code and in this section, "hard-coded" and "reviewed" both mean the content in `content/`, as against what Gemini writes. Neither means a clinician has read it (T2).
+A second path through an assessment, built on 8 and 9 Dec 2026 (PRs #166, #170, #177, #178, #179, #181, #182, #185, #186, #190). This section describes `main` at `6cb0f24`. In the code and in this section, "hard-coded" and "reviewed" both mean the content in `content/`, as against what Gemini writes. Neither means a clinician has read it (T2).
 
 **What is not known, said first:**
 
@@ -526,15 +526,18 @@ An accepted table is then converted into the app's own table type (`generatedPre
 - An answer whose evidence row lists a cause in `supports` counts once for that cause. No answer rules out an emergency-band or must-not-miss cause. "I am not sure" supports nothing.
 - **The emergency outcome needs two answers.** An emergency-band cause gives it when two of its supporting rows hold, or when one holds and the table has only one question about that cause. One such row, where the table has two questions about the cause, gives "see a doctor today" (PR #182). The first browser try-out showed why: with every answer "No", a row that supported a blood clot on "no injury" alone gave the emergency card.
 - The band is never below the floor it is given, which is "see a doctor today" on both paths.
-- The possible causes are the first three by number of supporting answers, then band, then table order; none when fewer than two causes are still possible, or when no answer supports any. So a patient who answers "No" to everything sees no possible-causes line with most tables: those in which no "No" supports a cause. In the first try-out's table one did. [#188](https://github.com/JanakaSandaruwan/suwa-maga/issues/188) (T82) is changing this rule and is not merged as this is written.
+- **The names the card may show** (the rule of [#188](https://github.com/JanakaSandaruwan/suwa-maga/issues/188), on `main` since PR #190). First the causes an answer supports: most supporting answers first, then the more urgent band, then table order. Then the causes no answer supports, when they are outside the emergency band and no answer rules them out, in table order. The names are the first three of that list, and only when it holds two or more: two or three names, never one (D9). When it holds fewer than two, there are no names if no answer supports a cause. If one does, the names are those of before PR #190: the first three of all the causes still possible, and none when only one is.
+- So a patient who answers "No" to everything now sees names, where the table has two or more causes outside the emergency band that no answer rules out. Before PR #190 that patient saw none, unless a "No" supported a cause. Nothing the patient said supports those names. An emergency-band cause no answer supports is not named, apart from that one fall-back; its warning signs are on the card all the same. Only the names changed: the band, the floor, the two-answer rule, the questions and the warning signs are as before.
 
-What it cannot do, from PRs #177 and #182:
+What it cannot do, from PRs #177, #182 and #190:
 
 - It cannot know an emergency the table does not name.
 - The hard-coded red-flag rules do not see a tap on one of Gemini's questions: a rule names hard-coded question ids. They run on the patient's words and on the hard-coded questions asked first.
 - It cannot tell a danger sign from the absence of another cause's sign. Two "absence" rows for one emergency cause still give the emergency card.
 - One real danger sign of an emergency cause, where the table asks two questions about that cause, gives "see a doctor today" and not the emergency card.
 - A wrong row, band or word in the table is used as written. The evaluator only bounds it.
+- A name is not a finding. For a patient no answer points anywhere, the names are causes the table lists outside the emergency band, the first three in the order Gemini wrote them, and the first can be a serious one: on the recorded leg-pain table it is "Cellulitis or severe skin infection" (PR #190). The prompt asks Gemini for no order, so which three come first is not measured. The card's disclaimer says "These are possibilities a doctor may check for. This is not a diagnosis."; no string says the names may not fit the patient's answers.
+- In the fall-back, where one cause is supported and no other name is left, a card can still name an emergency-band cause that no answer supports. A narrower fall-back is [#194](https://github.com/JanakaSandaruwan/suwa-maga/issues/194), for after the submission.
 
 ### The card
 
@@ -583,7 +586,7 @@ Janaka asked for it: "Asks for reports as well. use them for diagnosis if any" (
 
 ### What tests cover on this path
 
-Checked against `app/test/` on `main` at `5ac2d76`. Each of these tests uses a stand-in for Gemini or a recorded reply. None calls it.
+Checked against `app/test/` on `main` at `6cb0f24`. Each of these tests uses a stand-in for Gemini or a recorded reply. None calls it.
 
 Covered, by tests that came with PRs #166, #170, #178, #181 and #185:
 
@@ -596,7 +599,7 @@ Covered, by tests that came with PRs #166, #170, #178, #181 and #185:
 
 Covered by no test ([#175](https://github.com/JanakaSandaruwan/suwa-maga/issues/175)):
 
-- **The evaluator** (`app/lib/generated/`). There is no `app/test/generated/`.
+- **The evaluator** (`app/lib/generated/`). There is no `app/test/generated/`, and PRs #177, #182 and #190 each added none.
 - **The switch, the danger check and the flow with a tree:** `main.dart` with the switch on, `danger_check.dart`, `generated_tree.dart`, and every step of `assessment_flow.dart` that asks for a tree, waits, falls back or asks again. Nor the banned-terms lists on their way into `content.json` and out of it (PR #179).
 - **The card and the screens of a tree:** what PRs #179 and #186 changed in `app/lib/engine/card/`, the waiting screen, and the notices on a question, the check screen, the card and the summary for the doctor.
 - **`known` and `test_values`** in a tree request.
@@ -620,7 +623,8 @@ What the record says he was told, item by item, in its own words:
 - **The switch's default** (off in the submitted app): "He said nothing, after being told the default applies unless he says otherwise" ([#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161)).
 - **The floor:** "He was told and did not object" ([#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161)).
 - **The model for the tree request, and fever and cough running from a Gemini-written tree:** "He has not answered on those" ([#163](https://github.com/JanakaSandaruwan/suwa-maga/issues/163)).
-- **The rest** (the danger check first, the fall-back, the two-answer rule, the ten screening questions, the rules of the safety check and the evaluator, the prompts' words): no record shows it was put to him.
+- **Which causes a card names when no answer supports one** ([#188](https://github.com/JanakaSandaruwan/suwa-maga/issues/188)): the merge gate of PR #190 records "he has not spoken on it".
+- **The rest** (the danger check first, the fall-back, the two-answer rule, the ten screening questions, the other rules of the safety check and the evaluator, the prompts' words): no record shows it was put to him.
 
 His words, where each is recorded, and the full list are in [requirements-and-ux.md](requirements-and-ux.md), the notes on the `AI_TREE` switch.
 
