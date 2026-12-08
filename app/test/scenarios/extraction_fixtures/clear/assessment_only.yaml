@@ -1,0 +1,14 @@
+# A fixture scenario file with no `extraction:` list: test text, not clinical
+# content. The extraction check leaves the whole file out, typed red flag and
+# all (rf_vomiting_blood in the fixture bundle). See both_lists.yaml.
+
+assessment:
+  - id: fx_assessment_only_vomiting_blood
+    presentation: fever
+    language: en
+    age_band: 18_to_64
+    sex: female
+    text: "I am vomiting blood"
+    expect:
+      band: emergency
+      red_flag: rf_vomiting_blood
