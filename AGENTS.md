@@ -81,7 +81,7 @@ Rules whichever skill runs:
 - The code must be in a **public** repo by submission; the repo is currently private.
 - Demo video of 3 minutes or less; hosting not required.
 - Every AI tool used to build it must be listed in the submission: log each one as it is used (V4): in the PR description, or in `docs/ai-tools/` for work outside a PR.
-- Bonus: build in Google Antigravity (keep a screenshot as proof); claim the daily Gemini credits until 7 Dec.
+- Bonus points, +5 each, added only after judges have checked the proof attached to the submission (https://hack.devfest.lk/challenge/, read 8 Dec 2026): building in Google Antigravity (proof: a screenshot of the project in Antigravity), and claiming the Gemini credits (12-hour credits, claimable once a day from 1 to 7 Dec, so that window is over; proof of a claim made then). Whether the team did either is a person's answer: no agent fills it in.
 
 ## Conventions
 
