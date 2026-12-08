@@ -29,7 +29,12 @@ class ReportFrameEditor extends StatefulWidget {
   /// The photo, decoded the right way up. The caller disposes it.
   final ui.Image photo;
   final ReportFrame frame;
-  final ValueChanged<ReportFrame> onChanged;
+
+  /// Null turns the editor off, while the crop is being made: no finger
+  /// takes hold of the frame, and one that already has hold of it lets go,
+  /// so the frame stays the one the crop is made of. The page scrolls from
+  /// anywhere on the photo meanwhile.
+  final ValueChanged<ReportFrame>? onChanged;
 
   /// How far outside the frame a finger still takes hold of it: half the
   /// smallest tap target, so a corner is 48dp to aim at (Q7).
@@ -86,8 +91,18 @@ class _ReportFrameEditorState extends State<ReportFrameEditor> {
   Offset _from = Offset.zero;
   ReportFrame _held = ReportFrame.initial;
 
+  bool get _on => widget.onChanged != null;
+
   FrameGrip? _gripAt(Offset point) =>
-      ReportFrameEditor.gripAt(point, _size, widget.frame);
+      _on ? ReportFrameEditor.gripAt(point, _size, widget.frame) : null;
+
+  @override
+  void didUpdateWidget(ReportFrameEditor old) {
+    super.didUpdateWidget(old);
+    // Turned off with a finger on the frame: it lets go, and does not take
+    // hold again when the editor comes back on. Only a new touch does.
+    if (!_on) _pointer = null;
+  }
 
   void _down(PointerDownEvent event) {
     if (_pointer != null) return;
@@ -109,7 +124,7 @@ class _ReportFrameEditorState extends State<ReportFrameEditor> {
       moved.dx / _size.width,
       moved.dy / _size.height,
     );
-    if (frame != widget.frame) widget.onChanged(frame);
+    if (frame != widget.frame) widget.onChanged?.call(frame);
   }
 
   void _up(PointerEvent event) {

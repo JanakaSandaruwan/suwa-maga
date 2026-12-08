@@ -275,21 +275,24 @@ class _ReportPhotoScreenState extends State<ReportPhotoScreen> {
   Widget _frameStep(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final shown = _shown!;
-    void change(ReportFrame frame) => setState(() => _frame = frame);
+    void change(ReportFrame frame) {
+      // Not once the crop has been asked for: not even by a touch that
+      // arrives before the editor has been rebuilt turned off.
+      if (!_busy) setState(() => _frame = frame);
+    }
+
     return AssessmentBody(
       top: [
         _title(context, l10n.report_frame_title),
         _Note(icon: Icons.lock_outline, text: l10n.report_frame_keep_out),
         _PictureBox(
           aspectRatio: shown.width / shown.height,
-          // The frame is the one the crop is being made from.
-          child: IgnorePointer(
-            ignoring: _busy,
-            child: ReportFrameEditor(
-              photo: shown,
-              frame: _frame,
-              onChanged: change,
-            ),
+          // Off while the crop is made, for a finger already on the frame
+          // too: the frame stays the one the crop is being made from.
+          child: ReportFrameEditor(
+            photo: shown,
+            frame: _frame,
+            onChanged: _busy ? null : change,
           ),
         ),
         Text(

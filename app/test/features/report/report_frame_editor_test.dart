@@ -28,6 +28,8 @@ final smallest = ReportFrame(
   bottom: 0.45 + ReportFrame.minSide,
 );
 
+final alwaysOn = ValueNotifier(true);
+
 /// A made-up photo decoded for the screen.
 Future<ui.Image> shownPhoto(WidgetTester tester, img.Image image) async {
   final shown = (await tester.runAsync(
@@ -38,12 +40,14 @@ Future<ui.Image> shownPhoto(WidgetTester tester, img.Image image) async {
 }
 
 /// The editor and its buttons alone on a page, [box] large, holding the
-/// frame as the screen does. Gives back where the frame is read from.
+/// frame as the screen does. Gives back where the frame is read from. The
+/// editor is on while [editorOn] says so, and always when there is none.
 Future<ReportFrame Function()> pumpEditor(
   WidgetTester tester, {
   ReportFrame frame = ReportFrame.initial,
   img.Image? photo,
   bool buttonsOn = true,
+  ValueNotifier<bool>? editorOn,
 }) async {
   final shown = await shownPhoto(tester, photo ?? grid(columns: 5, rows: 4));
   var held = frame;
@@ -66,10 +70,15 @@ Future<ReportFrame Function()> pumpEditor(
                       key: const Key('drawn'),
                       child: SizedBox.fromSize(
                         size: box,
-                        child: ReportFrameEditor(
-                          photo: shown,
-                          frame: held,
-                          onChanged: change,
+                        child: ListenableBuilder(
+                          listenable: editorOn ?? alwaysOn,
+                          builder: (context, _) => ReportFrameEditor(
+                            photo: shown,
+                            frame: held,
+                            onChanged: (editorOn ?? alwaysOn).value
+                                ? change
+                                : null,
+                          ),
                         ),
                       ),
                     ),
@@ -265,6 +274,68 @@ void main() {
       );
       await tester.pump();
       expect(frame(), frameNear(0.2, 0.25, 0.9, 0.75));
+    });
+
+    // From the review of PR #170 (finding 6): the screen turns the editor
+    // off while the crop is made. Shutting out new touches was not enough.
+    testWidgets('turned off, a finger already on the frame lets go of it, '
+        'and does not take hold again when it is turned back on', (
+      tester,
+    ) async {
+      final on = ValueNotifier(true);
+      addTearDown(on.dispose);
+      final frame = await pumpEditor(tester, editorOn: on);
+      final origin = tester.getTopLeft(find.byType(ReportFrameEditor));
+
+      final finger = await tester.startGesture(origin + const Offset(160, 128));
+      await finger.moveBy(const Offset(16, 0));
+      await tester.pump();
+      expect(frame(), frameNear(0.15, 0.25, 0.95, 0.75));
+
+      on.value = false;
+      await tester.pump();
+      await finger.moveBy(const Offset(16, 32));
+      await tester.pump();
+      expect(frame(), frameNear(0.15, 0.25, 0.95, 0.75), reason: 'off');
+
+      on.value = true;
+      await tester.pump();
+      await finger.moveBy(const Offset(-32, 32));
+      await tester.pump();
+      expect(frame(), frameNear(0.15, 0.25, 0.95, 0.75), reason: 'let go');
+      await finger.up();
+
+      // A new touch takes hold as before.
+      await tester.dragFrom(
+        origin + const Offset(160, 128),
+        const Offset(-16, 0),
+      );
+      await tester.pump();
+      expect(frame(), frameNear(0.1, 0.25, 0.9, 0.75));
+    });
+
+    testWidgets('turned off, no finger takes hold of the frame, and it is '
+        'drawn as before', (tester) async {
+      final on = ValueNotifier(false);
+      addTearDown(on.dispose);
+      final frame = await pumpEditor(tester, editorOn: on);
+      final origin = tester.getTopLeft(find.byType(ReportFrameEditor));
+
+      await tester.dragFrom(
+        origin + const Offset(160, 128),
+        const Offset(32, 16),
+      );
+      await tester.dragFrom(
+        origin + const Offset(288, 192),
+        const Offset(-32, -32),
+      );
+      await tester.pump();
+
+      expect(frame(), ReportFrame.initial);
+      // Still the photo with the frame on it: dark outside, clear inside.
+      final pixels = await drawn(tester);
+      expect(pixels.at(160, 100), near(cellColour(2, 1)));
+      expect(pixels.at(160, 20), isNot(near(cellColour(2, 0))));
     });
 
     testWidgets('a finger away from the frame changes nothing', (tester) async {

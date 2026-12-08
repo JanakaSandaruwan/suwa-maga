@@ -340,6 +340,102 @@ void main() {
       );
     });
 
+    // From the review of PR #170 (finding 6): the frame used to go on
+    // following a finger that was already on it, so the frame the patient
+    // came back to was not the frame the crop was of.
+    testWidgets('a finger already on the frame stops moving it once the crop '
+        'is being made, and the crop is of the frame as it was', (
+      tester,
+    ) async {
+      // Tall enough for the photo and the button to be on screen together.
+      const tall = Size(390, 2000);
+      final opened = await takePhotoFrom(
+        tester,
+        sourceFor(FakePhotoPicker(storage, photo: photo())),
+        size: tall,
+      );
+      final box = photoBox(tester);
+      final button = tester.getRect(find.text(english.report_show_crop));
+      expect(box.top, greaterThanOrEqualTo(0));
+      expect(button.bottom, lessThanOrEqualTo(tall.height));
+
+      final finger = await tester.startGesture(
+        pointIn(box, 0.5, 0.5),
+        pointer: 7,
+      );
+      await finger.moveBy(Offset(box.width * 0.05, 0));
+      await tester.pump();
+      final framed = frameOnScreen(tester);
+      expect(framed, frameNear(0.15, 0.25, 0.95, 0.75));
+
+      // Another finger asks for the crop while the first is still down,
+      // and the first moves on at once, before the screen is drawn again:
+      // left, and a tenth of the photo down.
+      await tester.tap(find.text(english.report_show_crop), pointer: 8);
+      await finger.moveBy(Offset(-box.width * 0.05, box.height * 0.1));
+      await tester.pump();
+      expect(find.text(english.report_working), findsOneWidget);
+      expect(frameOnScreen(tester), framed, reason: 'as the crop is asked for');
+
+      // And further the same way, while the crop is being made.
+      await finger.moveBy(Offset(-box.width * 0.05, box.height * 0.1));
+      await tester.pump();
+      expect(frameOnScreen(tester), framed, reason: 'while the crop is made');
+
+      await pumpUntil(tester, find.text(english.report_check_title));
+      await finger.up();
+      await tester.pump();
+
+      // Back at the frame, it is the one the crop was made of.
+      await scrollToAndTap(tester, find.text(english.report_change_frame));
+      await tester.pumpAndSettle();
+      expect(frameOnScreen(tester), framed);
+
+      // And the crop is of that frame: 40 pixels down it is the photo's
+      // second row of cells. A fifth of the photo further down, where the
+      // finger went, it would be the third.
+      await showCrop(tester);
+      await scrollToAndTap(tester, find.text(english.report_use));
+      await tester.pumpAndSettle();
+      final crop = opened.results.single!;
+      expect((crop.width, crop.height), (400, 200));
+      final pixels = (await tester.runAsync(() => Pixels.of(crop.bytes)))!;
+      expect(pixels.at(200, 40), near(cellColour(2, 1)));
+    });
+
+    testWidgets('that finger has let go for good: back at the frame it '
+        'moves nothing, and a new touch takes hold as before', (tester) async {
+      const tall = Size(390, 2000);
+      await takePhotoFrom(
+        tester,
+        sourceFor(FakePhotoPicker(storage, photo: photo())),
+        size: tall,
+      );
+      final box = photoBox(tester);
+      final finger = await tester.startGesture(
+        pointIn(box, 0.5, 0.5),
+        pointer: 7,
+      );
+      await tester.tap(find.text(english.report_show_crop), pointer: 8);
+      await pumpUntil(tester, find.text(english.report_check_title));
+
+      // Back at the frame with the first finger still down: it has let go.
+      await tester.tap(find.text(english.report_change_frame), pointer: 8);
+      await tester.pumpAndSettle();
+      await finger.moveBy(Offset(box.width * 0.05, 0));
+      await tester.pump();
+      expect(frameOnScreen(tester), ReportFrame.initial);
+      await finger.up();
+
+      // A new touch takes hold as before.
+      await tester.dragFrom(
+        pointIn(photoBox(tester), 0.5, 0.5),
+        Offset(photoBox(tester).width * 0.05, 0),
+      );
+      await tester.pump();
+      expect(frameOnScreen(tester), frameNear(0.15, 0.25, 0.95, 0.75));
+    });
+
     testWidgets('on a small phone, a finger on the frame moves the frame and '
         'not the page; a finger on the rest of the photo moves the page', (
       tester,
