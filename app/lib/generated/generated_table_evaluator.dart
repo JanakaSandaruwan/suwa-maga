@@ -29,8 +29,8 @@ import '../core/contracts/contracts.dart';
 ///   asked again, and no row that names it holds (8).
 /// - **Screening questions first** (1): every `ask_first` question still to
 ///   ask, in table order, `ask_if` followed, as the reviewed engine asks
-///   them. Before anything below, so also at the question cap and when an
-///   answer already supports an emergency cause.
+///   them. Before anything below, so also when an answer already supports an
+///   emergency cause.
 /// - **Evidence.** A row holds when every pair in its `when` is among the
 ///   answers. Each row that holds gives each cause in its `supports` one
 ///   count, and rules out each cause in its `rules_out`, **except** a cause
@@ -39,17 +39,19 @@ import '../core/contracts/contracts.dart';
 /// - **An answer supports an emergency-band cause:** stop at once, and the
 ///   outcome is emergency (4).
 /// - **The next question** (2): the first in table order that is not a
-///   screening question, is not answered or unsure, whose `ask_if` holds
-///   (`generatedPresentation` sets none), and that has a row naming a cause
-///   still possible, in `supports` or in `rules_out`. A row counts for a
-///   question when its `when` gives one of the question's answers and no
+///   screening question, is not answered or unsure, and has a row naming a
+///   cause still possible, in `supports` or in `rules_out`. A row counts for
+///   a question when its `when` gives one of the question's answers and no
 ///   other pair of it is answered otherwise or unsure, so the row could
 ///   still hold. With no such question, stop (4).
-/// - **The cap** (4): with a question still to ask and
-///   [EngineInput.questionsShown] at or past the table's `questionCap`,
-///   stop, and the outcome is `capped`. The band is worked out as for any
-///   other outcome.
-/// - **The outcome**, always an [EngineOutcome]:
+/// - **No question cap** (4, as changed after the review of #177). The
+///   table's `questionCap` and [EngineInput.questionsShown] are not read,
+///   and no outcome is `capped`. With a cap, one question shown again could
+///   cost the patient the question about an emergency cause's danger sign.
+///   The interview ends without one: a question answered or unsure is never
+///   asked again, and the parser limits how many a table may have
+///   (`GeneratedTableLimits.maxQuestions`).
+/// - **The outcome**, always an [EngineOutcome], never `capped`:
 ///   - band: the most urgent among [floor] and the bands of the possible
 ///     causes an answer supports, so never less urgent than [floor], and
 ///     [floor] itself when no possible cause is supported (5). A cause's
@@ -59,7 +61,11 @@ import '../core/contracts/contracts.dart';
 ///     the more urgent band, then table order (6).
 ///   - possible-cause ids: the first three in that order. None when fewer
 ///     than two causes are possible, or when no possible cause is supported:
-///     with nothing pointing at any cause there is nothing to name (6).
+///     with nothing pointing at any cause there is nothing to name (6). The
+///     line is meant as two or three different names (D9), and the ids are
+///     not checked for causes that share a label: two such causes would both
+///     be listed. This relies on `parseGeneratedTable`, which lets no table
+///     through with two causes of one label (its check 5, "Nothing twice").
 ///   - warning signs: those of every possible cause, in that order, each
 ///     once (7). None when every cause is ruled out; the card builder then
 ///     shows the not-covered card's.
@@ -70,22 +76,47 @@ import '../core/contracts/contracts.dart';
 /// `generatedPresentation` never writes, holds for every patient, as in the
 /// reviewed engine.
 ///
-/// What this cannot do: it cannot know an emergency the table does not name,
-/// and a wrong `supports` row can send a patient to the emergency card who
-/// did not need it. The reviewed red-flag rules run on every answer outside
-/// this class.
+/// What this cannot do:
+///
+/// - It cannot know an emergency the table does not name.
+/// - A wrong `supports` row can send a patient to the emergency card who did
+///   not need it.
+/// - "I am not sure" to the question about an emergency cause supports
+///   nothing (8). So unless another answer supports something more urgent,
+///   the outcome is the floor, with that cause's warning signs on it. The
+///   reviewed engine would give the most urgent cause left, which there is
+///   the emergency one. In a table that works by support, counting "not
+///   sure" as a yes would send every unsure patient to the emergency card.
+///
+/// The reviewed red-flag rules run on every answer outside this class.
 ///
 /// Plain Dart: no model, clock, randomness or network, and nothing kept
 /// between calls, so the same [EngineInput] always gives the same
 /// [EngineStep] (T4).
 class GeneratedTableEvaluator implements DifferentialEngine {
-  /// Throws [ArgumentError] when [table] has no cause, or its causes name
-  /// more than one service: the outcome's service is the table's, and then
-  /// there is none to give. `generatedPresentation` gives every cause one
-  /// service, and the parser lets no table through with fewer than two
-  /// causes, so a converted table never fails this.
+  /// Throws [ArgumentError] when [table] is a shape this class cannot run:
+  ///
+  /// - it has no cause, or its causes name more than one service: the
+  ///   outcome's service is the table's, and then there is none to give;
+  /// - a question that is not a screening question has `ask_if`: a gate is
+  ///   followed for screening questions only, so with no row naming the gate
+  ///   question neither it nor the question that waits on it would be asked.
+  ///
+  /// A converted table never fails this: `generatedPresentation` gives every
+  /// cause one service and no generated question an `ask_if`, and the parser
+  /// lets no table through with fewer than two causes.
   GeneratedTableEvaluator(this.table, {required this.floor})
-    : service = _serviceOf(table);
+    : service = _serviceOf(table) {
+    for (final q in table.questions) {
+      if (!q.askFirst && q.askIf.isNotEmpty) {
+        throw ArgumentError.value(
+          q.id,
+          'table',
+          'Not a screening question, and has ask_if',
+        );
+      }
+    }
+  }
 
   /// The converted table: the reviewed screening questions, then Gemini's.
   final Presentation table;
@@ -120,7 +151,6 @@ String _serviceOf(Presentation table) {
 class _Walk {
   _Walk(this.table, this.floor, this.service, EngineInput input)
     : unsure = input.unsure,
-      questionsShown = input.questionsShown,
       held = _held(table, input),
       // The causes that apply to this person, in table order.
       causes = [
@@ -132,7 +162,6 @@ class _Walk {
   final UrgencyBand floor;
   final String service;
   final Set<String> unsure;
-  final int questionsShown;
 
   /// Question id to answer id: answers in the bank, unsure ones left out.
   final Map<String, String> held;
@@ -163,18 +192,15 @@ class _Walk {
     final emergency = _possible.any(
       (d) => d.band == UrgencyBand.emergency && _supportOf(d) > 0,
     );
-    if (emergency) return _outcome(capped: false);
+    if (emergency) return _outcome();
 
-    // The next generated question, in table order.
-    Question? ask;
+    // The next generated question, in table order, however many screens
+    // have been shown: there is no question cap.
     for (final q in table.questions) {
       if (q.askFirst || !_askable(q) || !_namesPossibleCause(q)) continue;
-      ask = q;
-      break;
+      return AskQuestion(q.id);
     }
-    if (ask == null) return _outcome(capped: false);
-    if (questionsShown >= table.questionCap) return _outcome(capped: true);
-    return AskQuestion(ask.id);
+    return _outcome();
   }
 
   /// The question to ask now on the way to screening question [q]: [q] itself
@@ -201,11 +227,10 @@ class _Walk {
     return null;
   }
 
-  /// Not answered, not unsure, and its `ask_if` holds.
+  /// Not answered and not unsure. A question that is not a screening
+  /// question has no `ask_if`: the constructor refuses a table where one has.
   bool _askable(Question q) =>
-      !held.containsKey(q.id) &&
-      !unsure.contains(q.id) &&
-      _holds(q.askIf, held);
+      !held.containsKey(q.id) && !unsure.contains(q.id);
 
   /// Whether one of [q]'s rows names a cause still possible, in `supports`
   /// or in `rules_out`. A row is one of [q]'s when its `when` gives one of
@@ -265,8 +290,8 @@ class _Walk {
   int _supportOf(Differential d) => _support[d.id] ?? 0;
 
   /// The band starts at the floor and only ever moves to a more urgent one,
-  /// so no outcome is below the floor.
-  EngineOutcome _outcome({required bool capped}) {
+  /// so no outcome is below the floor. Never `capped`: there is no cap.
+  EngineOutcome _outcome() {
     final ranked = _ranked();
     var band = floor;
     var supported = false;
@@ -288,7 +313,6 @@ class _Walk {
       possibleCauseIds: !supported || ranked.length < 2
           ? const []
           : List.unmodifiable(ranked.take(3).map((d) => d.id)),
-      capped: capped,
     );
   }
 
