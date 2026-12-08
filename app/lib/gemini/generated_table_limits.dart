@@ -1,6 +1,9 @@
 /// How big a Gemini-written table may be. `parseGeneratedTable` rejects a
 /// table outside any of these, and `tablePrompt` states the same numbers, so
-/// the two can't drift apart.
+/// the two can't drift apart. Since #174 the prompt also asks for more causes
+/// and questions than the least allowed here (`tableWantedCauses`,
+/// `tableWantedQuestions`); that changed no limit, so a smaller table than
+/// was asked for still passes.
 ///
 /// None of them is a clinical number. They keep a table small enough to ask
 /// in one sitting, to fit a phone screen, and for the engine to walk at once.

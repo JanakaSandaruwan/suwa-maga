@@ -27,6 +27,14 @@ AnswerExtractor firebaseAnswerExtractor(ContentBundle content) =>
 /// signed-in user's Firebase ID token, which holds their uid and phone
 /// number or email, and the filter drops it with any other header not in
 /// [allowedGeminiHeaders] (X1, X2).
+///
+/// One transport sends both kinds of request, each to its own model and at
+/// its own thinking level, because the request carries them
+/// ([GeminiRequest.model], [GeminiRequest.thinkingLevel]) and
+/// `RequestBuilder` sets them. So a table request cannot reach the
+/// extraction model by a mistake in the wiring, nor an extraction the table
+/// model, and whoever wires the table generator in (#161) passes this
+/// transport as it is.
 class FirebaseGeminiTransport implements GeminiTransport {
   /// [httpClient] is the client below the header filter; tests pass a fake.
   FirebaseGeminiTransport({
@@ -36,6 +44,8 @@ class FirebaseGeminiTransport implements GeminiTransport {
     http.Client? httpClient,
   }) : _client = GeminiHeaderFilter(httpClient ?? http.Client());
 
+  /// The model of a request that names none: an extraction. A table request
+  /// names its own, [geminiTableModel], and goes there whatever this is.
   final String model;
   final String location;
   final FirebaseApp? _app;
@@ -45,7 +55,7 @@ class FirebaseGeminiTransport implements GeminiTransport {
   Future<String> send(GeminiRequest request) async {
     final generative = FirebaseAI.agentPlatform(app: _app, location: location)
         .generativeModel(
-          model: model,
+          model: request.model ?? model,
           systemInstruction: systemInstructionFor(request),
           generationConfig: generationConfigFor(request),
           httpClient: _client,
@@ -77,15 +87,18 @@ Content contentFor(GeminiRequest request) => Content.multi([
 
 @visibleForTesting
 GenerationConfig generationConfigFor(GeminiRequest request) => GenerationConfig(
-  // No temperature: [geminiModel] ignores one (gemini_model.dart).
+  // No temperature, in either kind of request: [geminiModel] ignores one,
+  // and the table request was measured without one (gemini_model.dart).
   responseMimeType: GeminiRequest.responseMimeType,
   responseJsonSchema: request.responseSchema,
-  thinkingConfig: ThinkingConfig.withThinkingLevel(_thinkingLevel),
+  thinkingConfig: ThinkingConfig.withThinkingLevel(
+    _sdkThinkingLevel(request.thinkingLevel),
+  ),
 );
 
-/// [geminiThinkingLevel] as the SDK's enum, which serialises to the same
-/// value, so the app and `tools/eval` send the same level. Throws if the SDK
-/// has no such level.
-final _thinkingLevel = ThinkingLevel.values.singleWhere(
-  (level) => level.toJson() == geminiThinkingLevel,
-);
+/// The request's thinking level as the SDK's enum, which serialises to the
+/// same value: [geminiThinkingLevel] for an extraction, so the app and
+/// `tools/eval` send the same level, and [geminiTableThinkingLevel] for a
+/// table request. Throws if the SDK has no such level.
+ThinkingLevel _sdkThinkingLevel(String level) =>
+    ThinkingLevel.values.singleWhere((sdk) => sdk.toJson() == level);

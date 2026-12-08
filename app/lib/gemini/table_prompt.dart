@@ -2,7 +2,28 @@ import 'generated_table_limits.dart';
 
 typedef _L = GeneratedTableLimits;
 
-/// The system instruction of a table request: asks Gemini to write one small
+/// The fewest causes [tablePrompt] asks for, and [tableWantedQuestions] the
+/// fewest questions (#174). They are what the prompt asks, not what the
+/// parser enforces: `parseGeneratedTable` still takes a table down to
+/// [GeneratedTableLimits.minCauses] causes and
+/// [GeneratedTableLimits.minQuestions] question, so a smaller table than was
+/// asked for is used, not thrown away.
+///
+/// Why the prompt asks for more than the parser needs: in the first
+/// measurement (8 Dec 2026, #161; the coordinating session's calls) the
+/// trees were small. At the model and level `main` then sent, an accepted
+/// table had 3 to 5 causes and 2 to 4 questions; at the model and level a
+/// table request names now, 4 to 5 of each, in Sinhala, the one language
+/// tried there. For fever the first English reply had 3 causes and 2
+/// questions and for cough 4 and 2, each without serious causes that #161
+/// names; the hand-written fever table has 13 causes and 18 questions.
+///
+/// The orchestrator's numbers (#174), not a clinician's, and not measured:
+/// no call has been made with them.
+const tableWantedCauses = 4;
+const tableWantedQuestions = 5;
+
+/// The system instruction of a table request: asks Gemini to write one
 /// differential table for a problem the app has no reviewed table for.
 ///
 /// A Dart constant for now. The extraction prompt lives in `content/model/`,
@@ -14,9 +35,17 @@ typedef _L = GeneratedTableLimits;
 /// Nothing the prompt asks for is trusted: `parseGeneratedTable` checks the
 /// reply whatever it was told, and `generatedPresentation` sets the floor.
 ///
-/// No clinician has read this prompt, and when it was written no call had
-/// been made with it: the two recorded replies in `test/gemini/fixtures/`
-/// came from an earlier probe, not from this text.
+/// No clinician has read this prompt. The text as it was before #174 was
+/// measured once, on 8 Dec 2026 (#161; the figures are in
+/// `gemini_model.dart`). #174 then added three asks, and the text with them
+/// has never been sent: [tableWantedCauses] to
+/// [GeneratedTableLimits.maxCauses] causes, [tableWantedQuestions] to
+/// [GeneratedTableLimits.maxQuestions] questions, and the serious causes of
+/// the problem that are common in Sri Lanka even when they are less likely.
+/// The prompt names no disease (the orchestrator's rule, #174), and beside
+/// each of the two numbers it still states the limit the parser enforces.
+/// The two recorded replies in `test/gemini/fixtures/` came from an earlier
+/// probe, from neither text.
 ///
 /// **What a table this prompt asks for does in the reviewed engine** (the
 /// review of #166, finding 1). That engine works by ruling causes out, and
@@ -53,7 +82,7 @@ typedef _L = GeneratedTableLimits;
 /// and a full stop with no space after it.
 const tablePrompt =
     '''
-You write one small table for a symptom check app used in Sri Lanka. A patient has typed or said what is wrong, and the app has no table from a doctor for that problem. You write the table. The app's own code then asks your questions one at a time, with your answers as buttons, and decides what to show from the answers. That is your only job. You never talk to the patient, tell them what they have, or give advice.
+You write one table for a symptom check app used in Sri Lanka. A patient has typed or said what is wrong, and the app has no table from a doctor for that problem. You write the table. The app's own code then asks your questions one at a time, with your answers as buttons, and decides what to show from the answers. That is your only job. You never talk to the patient, tell them what they have, or give advice.
 
 The request has two parts.
 
@@ -65,13 +94,13 @@ Part 2 is the patient's problem in their own words. They may write in English, S
 
 Fill the JSON response:
 - covered: true when the words describe a health problem and you can write an honest table for it. false when they are not about a health problem, when you cannot tell what the problem is, or when you could only guess. When false, leave causes, questions and evidence empty.
-- causes: ${_L.minCauses} to ${_L.maxCauses} possible causes of the problem. Include the dangerous ones even when they are rare. Each has:
+- causes: $tableWantedCauses to ${_L.maxCauses} possible causes of the problem: the everyday ones and the serious ones. Include the dangerous ones even when they are rare. Include the serious causes of this problem that are common in Sri Lanka, even when they are less likely than the everyday ones. A table with fewer than $tableWantedCauses causes seldom holds every cause a doctor in Sri Lanka would think of. The app rejects a table that does not have ${_L.minCauses} to ${_L.maxCauses} possible causes. Each has:
   - id: a short id.
   - label: a plain name for the cause, in words a patient would use, such as "a pulled muscle".
   - band: how soon a person with this cause must be seen: emergency (now), see_doctor_today, see_doctor_soon (in the next few days) or self_care. When unsure between two, choose the more urgent.
   - must_not_miss: true when missing this cause could cost the patient their life or a limb.
   - warning_signs: ${_L.minWarningSigns} to ${_L.maxWarningSigns} signs that mean the person must go to an emergency unit at once. The app lists them under the heading "Go to the emergency unit now if", so write each one as the rest of that sentence, such as "the leg turns cold or blue".
-- questions: ${_L.minQuestions} to ${_L.maxQuestions} questions that tell the causes apart. The patient must be able to answer each one about themselves, without a test, a measurement or an examination. Ask one thing in each. Each has:
+- questions: $tableWantedQuestions to ${_L.maxQuestions} questions that tell the causes apart: enough to tell each cause from the others, which one or two questions cannot do. The patient must be able to answer each one about themselves, without a test, a measurement or an examination. Ask one thing in each. The app rejects a table that does not have ${_L.minQuestions} to ${_L.maxQuestions} questions. Each has:
   - id: a short id.
   - text: the question as the app asks it.
   - label: two to four words that name what the question is about, such as "Swelling", for a summary of the answers.
