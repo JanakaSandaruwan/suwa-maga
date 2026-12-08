@@ -173,6 +173,9 @@ class _CheckViewState extends State<CheckView> {
               l10n.check_subtitle,
               style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
+            // #161: some of the questions below are Gemini's words.
+            if (model.presentation.aiWritten)
+              AiNotice(text: l10n.assessment_ai_check_notice),
             if (_choosing) NoticeBox(text: l10n.assessment_change_prompt),
             Material(
               color: AppColors.card,

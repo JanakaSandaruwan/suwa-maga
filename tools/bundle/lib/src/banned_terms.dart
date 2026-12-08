@@ -142,6 +142,19 @@ class BannedTerms {
     }
     return null;
   }
+
+  /// The lists as `banned-terms.yaml` writes them, for the bundle's
+  /// `banned_terms` (`BannedTermLists` in the app's contract): every list,
+  /// each with its terms and its patterns, in file order. The app scans a
+  /// Gemini-written table with them (#161, #167), by the matching rule above,
+  /// which `TableBannedTerms` in the app writes again.
+  Map<String, Object?> toJson() => {
+    for (final kind in BannedKind.values)
+      kind.key: {
+        'terms': [for (final term in _terms[kind]!) term.source],
+        'patterns': [for (final pattern in _patterns[kind]!) pattern.pattern],
+      },
+  };
 }
 
 /// The strings in a list, each with its index; anything else is reported.

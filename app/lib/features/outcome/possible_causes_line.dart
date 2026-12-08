@@ -27,11 +27,22 @@ List<LocalizedText> possibleCausesToShow(OutcomeCard card) {
 /// The button's label wraps where one line is too narrow for it, as in
 /// Tamil on a phone 360dp wide (#148), and at large text sizes: the button
 /// grows and nothing is cut. Keep the label free of a line limit.
+///
+/// When Gemini wrote the names ([aiWritten], #161), the open line says so
+/// above them: AI wrote these names and no doctor has checked them. The
+/// disclaimer stays under them, as always.
 class PossibleCausesLine extends StatefulWidget {
   /// [causes] come from [possibleCausesToShow].
-  const PossibleCausesLine({super.key, required this.causes});
+  const PossibleCausesLine({
+    super.key,
+    required this.causes,
+    this.aiWritten = false,
+  });
 
   final List<LocalizedText> causes;
+
+  /// [OutcomeCard.aiWritten]: the names are a model's words, not content.
+  final bool aiWritten;
 
   @override
   State<PossibleCausesLine> createState() => _PossibleCausesLineState();
@@ -67,6 +78,14 @@ class _PossibleCausesLineState extends State<PossibleCausesLine> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.aiWritten) ...[
+                  Text(
+                    l10n.outcome_ai_possible_causes_note,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 for (final cause in widget.causes) Bullet(cause.of(language)),
                 const SizedBox(height: 12),
                 Text(
