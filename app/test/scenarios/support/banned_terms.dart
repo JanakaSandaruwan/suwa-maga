@@ -32,8 +32,9 @@ enum BannedKind {
   /// Card text: warning signs, the likely test, the red-flag reason.
   static const card = {...BannedKind.values};
 
-  /// Cause labels show only in the possible-causes line (D9): they may name
-  /// a condition, nothing else.
+  /// The names in the possible-causes line (D9): cause labels and a
+  /// presentation's other common causes. They show nowhere else, and may
+  /// name a condition, nothing else.
   static const causeLabel = {conclusions, medicines, doses, dietAndFluids};
 }
 
@@ -99,8 +100,8 @@ class BannedTerms {
 }
 
 /// One term, folded the way the red-flag matcher folds text. Also used for
-/// the content's cause labels: no card string outside the possible-causes
-/// line may contain one.
+/// the content's cause labels and other common causes: no card string
+/// outside the possible-causes line may contain one.
 class BannedTerm {
   BannedTerm._(this.source, this.folded, {required this.prefix})
     : latin = isLatinWordCharAt(folded, 0),

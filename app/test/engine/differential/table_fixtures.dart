@@ -8,8 +8,11 @@ import 'package:suwa_maga/engine/differential/table_differential_engine.dart';
 LocalizedText text(String en) =>
     LocalizedText(en: en, si: '[si] $en', ta: '[ta] $en');
 
+/// A cause. Its label is `Label <id>`, a name of its own, unless [name] is
+/// given: causes of one disease share a name (D9).
 Differential cause(
   String id, {
+  String? name,
   UrgencyBand band = UrgencyBand.seeDoctorSoon,
   String service = 'opd',
   bool mustNotMiss = false,
@@ -19,7 +22,7 @@ Differential cause(
   Set<Sex> sexes = const {},
 }) => Differential(
   id: id,
-  label: text('Label $id'),
+  label: text(name ?? 'Label $id'),
   band: band,
   service: service,
   mustNotMiss: mustNotMiss,
@@ -60,6 +63,7 @@ Presentation table({
   List<Evidence> evidence = const [],
   int cap = 8,
   bool showPossibleCauses = false,
+  List<String> otherCommonCauses = const [],
 }) => Presentation(
   id: id,
   reviewedBy: 'Test reviewer (not clinical content)',
@@ -70,6 +74,7 @@ Presentation table({
   questions: questions,
   evidence: evidence,
   showPossibleCauses: showPossibleCauses,
+  otherCommonCauses: [for (final name in otherCommonCauses) text(name)],
 );
 
 Facility facility(String id, List<String> serviceTypes) => Facility(

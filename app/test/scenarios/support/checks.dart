@@ -11,7 +11,7 @@
 /// | "not sure" is never asked again; a question comes back only as one re-ask of an unclear answer | C6 |
 /// | past the cap, only screening questions; a capped card has the most urgent band left | C11 |
 /// | a must-not-miss cause that applies is dropped only by an evidence row that holds | acceptance list, D4 |
-/// | possible causes: none, or two or three distinct labels of causes still standing, only with the switch on, never on the emergency, emergency-band or not-covered card | D3, D9 |
+/// | possible causes: none, or two or three names, no two the same in any language, each the label of a cause still standing or one of the presentation's other common causes, a cause's name first, only with the switch on, never on the emergency, emergency-band or not-covered card, and the screen shows the same | D3, D9 |
 /// | every card string comes from the content, with warning signs (D6) and facilities from the directory (D5) | D3, D5, D6 |
 /// | no card string names a condition outside the possible-causes line, or gives medicine, dose, diet or fluid advice | D3, acceptance list |
 /// | a captured model request carries the scenario's age band, sex and language and no name or year of birth | X1, X2 |
@@ -24,6 +24,7 @@ import 'package:suwa_maga/core/contracts/contracts.dart';
 import 'package:suwa_maga/engine/card/content_card_builder.dart';
 import 'package:suwa_maga/engine/redflags/normalize.dart';
 import 'package:suwa_maga/features/assessment/assessment_models.dart';
+import 'package:suwa_maga/features/outcome/possible_causes_line.dart';
 import 'package:suwa_maga/gemini/request_builder.dart';
 
 import 'banned_terms.dart';
@@ -264,9 +265,11 @@ List<String> mustNotMissProblems(ScenarioRun run) {
       '(${mostUrgent.json})',
     );
   }
+  // A name on the line is the label of a cause still standing, or one of
+  // the presentation's other common causes, which stand for no cause.
   final labels = {for (final d in standing) d.label};
   for (final label in outcome.possibleCauses) {
-    if (!labels.contains(label)) {
+    if (!labels.contains(label) && !table.otherCommonCauses.contains(label)) {
       problems.add(
         'possible cause "${label.en}" is not a cause still standing',
       );
@@ -275,32 +278,187 @@ List<String> mustNotMissProblems(ScenarioRun run) {
   return problems;
 }
 
-/// D9, on every card: the possible-causes line is empty or holds two or
-/// three distinct labels of the presentation's causes, and is empty on the
-/// not-covered card, in the emergency band, and when the presentation's
-/// `show_possible_causes` is off. The emergency card has no such field.
-List<String> possibleCauseProblems(ScenarioRun run) {
+/// The languages in which [a] and [b] read the same, case, accents,
+/// punctuation and spacing aside: a patient reads one name twice there.
+List<AppLanguage> sameNameIn(LocalizedText a, LocalizedText b) => [
+  for (final language in AppLanguage.values)
+    if (normalizeForMatching(a.of(language)) ==
+        normalizeForMatching(b.of(language)))
+      language,
+];
+
+/// D9, on every card. The possible-causes line is empty, or:
+///
+/// - it holds two or three names, never one and never more;
+/// - no two of them read the same in any language;
+/// - every name is one the presentation defines: the label of one of its
+///   causes, or one of its other common causes. So none comes from the
+///   model, which returns question ids and answer values only;
+/// - the causes' names come first, and at least one is a cause's: other
+///   common causes never show alone;
+/// - the card is not the not-covered card and not in the emergency band;
+/// - the presentation's `show_possible_causes` is on;
+/// - the outcome screen would show exactly these names: [onScreen], which
+///   is [possibleCausesToShow] unless a test of this check passes another.
+///   The screen applies the limits a second time, so a card that breaks one
+///   is reported for that limit, and a card that keeps them all must show
+///   as it stands.
+///
+/// That each cause's name is of a cause still standing is checked with the
+/// other things the table decides ([mustNotMissProblems]). The emergency
+/// card has no such field.
+List<String> possibleCauseProblems(
+  ScenarioRun run, {
+  List<LocalizedText> Function(OutcomeCard card) onScreen =
+      possibleCausesToShow,
+}) {
   final card = run.outcome;
   if (card == null) return const [];
   final causes = card.possibleCauses;
-  if (causes.isEmpty) return const [];
+  final shown = onScreen(card);
+  if (causes.isEmpty) {
+    return [
+      if (shown.isNotEmpty)
+        'the screen would show possible causes the card does not carry (D9)',
+    ];
+  }
   final table = run.presentation;
-  return [
+  final ofCause = [
+    for (final name in causes)
+      table != null && table.differentials.any((d) => d.label == name),
+  ];
+  final other = [
+    for (final name in causes)
+      table != null && table.otherCommonCauses.contains(name),
+  ];
+  final problems = [
     if (causes.length < 2 || causes.length > 3)
       'the possible-causes line shows ${causes.length} causes; '
           'only two or three may show (D9)',
     if (causes.toSet().length != causes.length)
       'the possible-causes line repeats a cause (D9)',
+    for (final (i, a) in causes.indexed)
+      for (final b in causes.skip(i + 1))
+        if (a != b)
+          if (sameNameIn(a, b) case final languages when languages.isNotEmpty)
+            'possible causes "${a.en}" and "${b.en}" read the same in '
+                '${languages.map((l) => l.code).join(', ')} (D9)',
     if (card.notCovered) 'possible causes on the not-covered card (D9)',
     if (card.band == UrgencyBand.emergency)
       'possible causes on an emergency-band card (D9)',
     if (table == null || !table.showPossibleCauses)
       'possible causes shown with show_possible_causes off (D9)',
-    for (final label in causes)
-      if (table == null || !table.differentials.any((d) => d.label == label))
-        'possible cause "${label.en}" is not one of the content\'s cause '
-            'labels',
+    for (final (i, name) in causes.indexed)
+      if (!ofCause[i] && !other[i])
+        'possible cause "${name.en}" is not one of the content\'s cause '
+            'labels or other common causes',
+    if (!ofCause.contains(true))
+      'the possible-causes line names no cause from the table (D9)',
+    for (final (i, name) in causes.indexed)
+      if (ofCause[i] && !other[i] && other.take(i).contains(true))
+        'possible cause "${name.en}", a cause in the table, comes after an '
+            'other common cause (D9)',
   ];
+  if (problems.isEmpty && !_sameList(shown, causes)) {
+    problems.add(
+      'the screen would show [${shown.map((c) => c.en).join(', ')}], not the '
+      'card\'s possible causes (D9)',
+    );
+  }
+  return problems;
+}
+
+/// How many scenario cards show the possible-causes line (D9), for the
+/// routing summary. It counts what the outcome screen would show
+/// ([possibleCausesToShow]).
+///
+/// By presentation, it counts the cards that may show the line: outcome
+/// cards outside the emergency band, the not-covered card apart. The cards
+/// that never show it are counted together in the last line of [summary]:
+/// the emergency card, an outcome card in the emergency band and the
+/// not-covered card.
+///
+/// A line that needs an other common cause has fewer than two names from the
+/// table's causes: with no other common causes listed it would not show.
+/// The others show with or without them.
+///
+/// It counts and never judges: the rules the line must keep are checked on
+/// every scenario's card ([possibleCauseProblems]).
+class PossibleCausesReport {
+  final _byPresentation = <String, _LineTally>{};
+  int _emergencyCards = 0;
+  int _emergencyBand = 0;
+  int _notCovered = 0;
+
+  /// Counts the card [run] ended on.
+  void add(ScenarioRun run) {
+    final card = run.outcome;
+    if (card == null) {
+      if (run.emergency != null) _emergencyCards++;
+      return;
+    }
+    if (card.notCovered) {
+      _notCovered++;
+      return;
+    }
+    if (card.band == UrgencyBand.emergency) {
+      _emergencyBand++;
+      return;
+    }
+    final table = run.presentation;
+    final tally = _byPresentation[table?.id ?? 'no presentation'] ??=
+        _LineTally();
+    tally.cards++;
+    final names = possibleCausesToShow(card);
+    if (names.isEmpty) return;
+    tally.withLine++;
+    final fromTable = names
+        .where((n) => table?.differentials.any((d) => d.label == n) ?? false)
+        .length;
+    if (fromTable < 2) tally.needOther++;
+    final shown = names.map((n) => n.en).join(' + ');
+    tally.lines[shown] = (tally.lines[shown] ?? 0) + 1;
+  }
+
+  /// One line for each presentation, in name order, then one for them all
+  /// and the cards that never show the line.
+  List<String> get summary {
+    final all = _LineTally();
+    for (final tally in _byPresentation.values) {
+      all.cards += tally.cards;
+      all.withLine += tally.withLine;
+      all.needOther += tally.needOther;
+    }
+    return [
+      for (final id in _byPresentation.keys.toList()..sort())
+        '$id: ${_byPresentation[id]!.describe()}',
+      'in all: ${all.describe()}; the line is never on the $_notCovered '
+          'not-covered cards, the $_emergencyBand outcome cards in the '
+          'emergency band or the $_emergencyCards emergency cards',
+    ];
+  }
+
+  /// Every list of names shown, with how many cards show it, by
+  /// presentation.
+  List<String> get lines => [
+    for (final id in _byPresentation.keys.toList()..sort())
+      for (final MapEntry(key: shown, value: count)
+          in (_byPresentation[id]!.lines.entries.toList()
+            ..sort((a, b) => a.key.compareTo(b.key))))
+        '$id: $count x $shown',
+  ];
+}
+
+class _LineTally {
+  int cards = 0;
+  int withLine = 0;
+  int needOther = 0;
+  final lines = <String, int>{};
+
+  String describe() =>
+      '$withLine of $cards outcome cards outside the emergency band show the '
+      'line (${withLine - needOther} on the table\'s names alone, '
+      '$needOther only with an other common cause)';
 }
 
 /// Every card string comes from the content (D3): warning signs (never none,
@@ -381,8 +539,10 @@ List<String> _facilityProblems(
 
 /// D3 and the acceptance list, on the card the patient sees, in every
 /// language: warning signs, the likely test and the red-flag reason are
-/// scanned against every banned list and must contain no cause label;
-/// possible causes are scanned against every list but conditions.
+/// scanned against every banned list and must contain no name the
+/// possible-causes line may show (a cause's label, or one of a
+/// presentation's other common causes); possible causes are scanned against
+/// every list but conditions.
 ///
 /// Not scanned, as in `tools/bundle`: the summary for the doctor, which
 /// plays back question labels and answer labels (a question may name a
@@ -394,10 +554,15 @@ List<String> bannedTermProblems(ScenarioRun run, BannedTerms banned) {
     ?run.outcome?.likelyTest,
     ?run.emergency?.reason,
   ];
+  // Every name the possible-causes line may show: a cause's label or one of
+  // a presentation's other common causes. Card text names none of them.
   final causeLabels = [
     for (final p in run.content.presentations)
-      for (final d in p.differentials)
-        for (final l in AppLanguage.values) ?BannedTerm.parse(d.label.of(l)),
+      for (final name in [
+        for (final d in p.differentials) d.label,
+        ...p.otherCommonCauses,
+      ])
+        for (final l in AppLanguage.values) ?BannedTerm.parse(name.of(l)),
   ];
   final problems = <String>[];
   void scan(LocalizedText text, Set<BannedKind> kinds, {bool labels = false}) {

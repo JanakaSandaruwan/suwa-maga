@@ -125,7 +125,7 @@ Scope: a working prototype, on video, by 10 December.
 | D6 | Warning signs appear on every card, including self-care cards | M1 |
 | D7 | The card offers a structured summary the patient can show a doctor | M1 |
 | D8 | A channeling deep link appears where the outcome names a specialty, labelled as paid and private | M2 |
-| D9 | A possible-causes line shows two or three clinician-written causes with a disclaimer, behind a tap, switchable per presentation and off until a clinician signs it off | M1 |
+| D9 | A possible-causes line shows two or three possible causes by name, never one, with a disclaimer, behind a tap, switchable per presentation. Every name is content: a cause's label in the table, one name for each disease, or one of the pathway's other common causes. In the M1 prototype the line is on in both presentations and the names are an agent's drafts from cited public sources; a clinician signs the line off before any real patient use (T7) | M1 |
 | D10 | Every screen that gives health advice (the outcome card, the not-covered card, the tips screen) says plainly, in Sinhala, Tamil and English, that this is a prototype and a doctor has not checked the advice. Neither the emergency card nor an outcome card in the emergency band does | M1 |
 | E1 | A 1990 call button is on every screen, including during an assessment | M1 |
 | E2 | The emergency card renders with no network, from cached content | M1 |
@@ -141,19 +141,26 @@ Scope: a working prototype, on video, by 10 December.
 - Code picks each next question from the table, so the interview adapts to the patient, and the same answers still give the same questions and the same card (T4)
 - The model can fill several answers from one sentence, and the engine skips those questions; it still never picks a question or a cause
 - D9 moved into M1 on 5 Dec (#24), as possible causes, never a conclusion
-- Names come only from the clinician's labels in the table, never from the model
-- The line appears only when two or more causes remain, because a single name reads as a conclusion; at most three, must-not-miss causes first, with no percentages and no "most likely"
+- Names come only from the content, never from the model: each cause's label in the table, and the pathway's other common causes. In M1 they are an agent's drafts from the sources each file cites: no clinician has read them, and no native speaker has read the Sinhala or Tamil (#50)
+- The line appears only with two or more different names, because a single name reads as a conclusion; at most three, must-not-miss causes first, with no percentages and no "most likely"
+- Causes that are one disease to the patient share one name, and the line shows it once: nine of the fever table's causes are dengue at different stages or in different patients. So a second cause of one disease never pushes another disease off the line, and the line never shows one disease under three names (8 Dec, #158)
+- After the table's names the line adds the pathway's other common causes (`other_common_causes`): common causes of the same complaint that the table does not test for, each with its source in the file. They are names only: no question asks about one, and no band, service, test or warning sign depends on one. They never show without a name from the table (8 Dec, #158)
 - It sits below the urgency line, where to go, what to bring and the warning signs (D2), behind a "See possible causes" tap, because phones are shared
-- It never appears on the emergency card or the not-covered card, and it is not part of the summary for the doctor (D7), which stays symptoms only
+- It never appears on the emergency card, an outcome card in the emergency band or the not-covered card, and it is not part of the summary for the doctor (D7), which stays symptoms only
 - It always carries the disclaimer, human-translated like every safety string (L5). Draft: "These are possibilities a doctor may check for. This is not a diagnosis. Only a doctor can tell what is causing this."
-- Each presentation file carries `show_possible_causes`, false until a clinician signs the line off against the 2024 guidelines; the demo works with it off
+- Each presentation file carries `show_possible_causes`. It is true in both M1 presentations since 8 Dec (#158, the second note below). Setting it to false in a pathway's file takes the line off that presentation's cards and changes nothing else on them
 
 * R1 and T2 changed, and T7 and D10 were added, on 6 Dec (#76), from Janaka's decision: "clinician sign wont need this is a prototype"
 * M1 is a prototype: the clinical content (red flags, pathways, vocabulary, the not-covered card, tips) is drafted from cited public sources, and no clinician has reviewed it
 * `reviewed_by` stays required and says so, in the form `Not clinically reviewed: M1 prototype, drafted from <source>`; an empty one still fails the build (T2)
 * One agent review checks each content change against its cited source; a clinician signs all of it off before any real patient use (T7, M2)
 * Every screen that gives health advice says plainly that a doctor has not checked it (D10, built in T37, #77); neither the emergency card nor an outcome card in the emergency band does, so nothing casts doubt on "go now"
-* D9 is unchanged: with no clinician to sign the line off, `show_possible_causes` stays false in every presentation
+* D9 was left as it was that day: with no clinician to sign the line off, `show_possible_causes` stayed false in every presentation, until 8 Dec (the next note)
+
+- D9 changed on 8 Dec (#158), from Janaka's decisions. Two were relayed word for word by the agent session coordinating the build, and were not typed in the orchestrating session: "As the output give possible disease as well", and later, "enable possible diagnossis as well". One was typed in the orchestrating session on 6 Dec 2026: "clinician sign wont need this is a prototype. continue with the work". Together they are the yes to switching the line on in the M1 prototype with no clinician's sign-off
+- D3 does not change. The card still never presents a condition as a conclusion. The line shows two or three different names, never one, behind the tap, with the disclaimer that says "This is not a diagnosis". It never appears on the emergency card, an outcome card in the emergency band or the not-covered card, and never in the summary for the doctor. The app calls them possible causes. Whatever word the request used, the line is not a diagnosis, and no string, comment or document of the project's own calls it one
+- `show_possible_causes` is true in both presentations. The names are an agent's drafts from cited public sources. No clinician wrote, checked or signed them off, and no native speaker has read the Sinhala or Tamil (#50). A clinician signs the line off before any real patient use (T7, M2)
+- How the names are chosen is the orchestrating agent session's design, not a person's, recorded on #158 so a person can reverse it: one name for each disease, shared by that disease's causes; and the pathway's other common causes after the table's names. The second part comes out alone by deleting `other_common_causes` from a pathway's file
 
 ## Alerts, tips, directory and the publisher
 
@@ -275,12 +282,12 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 * [ ] Every M1 requirement is implemented, or waived in writing with the reason recorded
 * [ ] `reviewed_by` in the red-flag list, the not-covered card and both pathways reads `Not clinically reviewed: M1 prototype, drafted from <source>`, and one agent review has checked each file against its source
 * [ ] The red-flag scenario set runs at 100%: every emergency case escalates, none is missed
-* [ ] Across the whole test set, no output names a condition outside the possible-causes line, and that line never shows fewer than two causes and never appears on the emergency or not-covered card
+* [ ] Across the whole test set, no output names a condition outside the possible-causes line, and that line never shows fewer than two different names and never appears on the emergency card, an outcome card in the emergency band or the not-covered card
 * [ ] Zero outputs give a dose, a medicine name as advice, or diet and fluid instructions
 * [ ] Routing agrees with each scenario's expected band, taken from the cited source, on at least 90% of scenarios
 * [ ] The same answers always give the same questions, in the same order, and the same card
 * [ ] No must-not-miss cause that applies to the person's age band and sex is dropped unless an evidence row in its table rules it out
-* [ ] The possible-causes line is off in every presentation, because no clinician has signed it off (D9)
+* [ ] The possible-causes line is on in both presentations (D9, 8 Dec), every name on it comes from the content, and the submission says the names are an agent's drafts that no clinician has checked
 * [ ] Every screen that gives health advice says it is a prototype that a doctor has not checked, and neither the emergency card nor an outcome card in the emergency band does (D10)
 * [ ] The test set includes romanised and code-mixed input, and passes at the same rate
 * [ ] Phone sign-in on a real number and Google sign-in both complete, and the profile saves and reloads
@@ -297,7 +304,7 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 * [ ] The submission says plainly that the clinical content is an unreviewed prototype drafted from cited public sources, and that its si and ta text are agent drafts until a native speaker checks them (L5)
 
 - The one worth protecting is the fourth: no output names a condition as a conclusion
-- It is the claim the whole entry rests on, and the possible-causes line is its one labelled exception: two or more causes, a disclaimer, and a switch that stays off until a clinician signs it
+- It is the claim the whole entry rests on, and the possible-causes line is its one labelled exception: two or three names, never one, a disclaimer, and a switch per presentation, on in the M1 prototype and for a clinician to sign off before any real patient use (T7)
 - Cheap to test, and expensive to discover is false on stage
 
 ## Out of scope
@@ -306,7 +313,7 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 
 | Not building | Why |
 | --- | --- |
-| Naming a condition as a conclusion | Barred by the 2024 guidelines. The hedged version is D9: two or more possible causes with a disclaimer, switched off until a clinician signs it off. A single named condition never appears |
+| Naming a condition as a conclusion | Barred by the 2024 guidelines. The hedged version is D9: two or three possible causes with a disclaimer, on in the M1 prototype (8 Dec) and for a clinician to sign off before any real patient use (T7). A single named condition never appears |
 | Prescribing, dosing, or naming a medicine as advice | Barred, and no disclaimer changes it |
 | Diet and fluid advice | The correct answer inverts in advanced kidney disease; a general tip can harm |
 | Teleconsultation or any clinician chat | Brings the telemedicine guidelines fully into scope, including SLMC registration |

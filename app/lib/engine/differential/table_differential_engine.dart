@@ -237,9 +237,9 @@ class _Walk {
   ///
   /// Only the emergency band, the narrowest change that ends the delay. On a
   /// lower band later answers still change the card: ruling a milder cause
-  /// out takes its warning signs off (D6) and, once a clinician switches the
-  /// line on, its name out of the possible causes (D9), and nobody is waiting
-  /// to leave for the emergency unit. A card in the emergency band shows no
+  /// out takes its warning signs off (D6) and, where the presentation has
+  /// the line switched on, its name out of the possible causes (D9), and
+  /// nobody is waiting to leave for the emergency unit. A card in the emergency band shows no
   /// possible causes (D9).
   ///
   /// The not-covered card at the cap (rule 7) is never lost: once no answers
@@ -496,11 +496,39 @@ class _Walk {
       service: fromNotCovered ? notCovered.service : lead.service,
       likelyTest: fromNotCovered ? notCovered.likelyTest : lead.likelyTest,
       warningSigns: List.unmodifiable(warningSigns),
-      possibleCauseIds: weighNotCovered || remaining.length < 2
-          ? const []
-          : List.unmodifiable(ranked.take(3).map((d) => d.id)),
+      possibleCauseIds: weighNotCovered ? const [] : _possibleCauseIds(ranked),
       capped: capped,
     );
+  }
+
+  /// The causes the possible-causes line may name (D9), from [ranked]: the
+  /// first cause of each name, three at most.
+  ///
+  /// Causes that are one disease to the patient share one label
+  /// ([Differential.label]), and the line shows a name once. So the walk
+  /// keeps the first cause of each label and passes over the rest before it
+  /// cuts to three: a second cause of one disease never takes the place of
+  /// another disease, and three causes of one disease never fill the line.
+  ///
+  /// None when fewer than two names would show, because one name reads as a
+  /// conclusion (D3). The names that would show are these and the table's
+  /// other common causes ([Presentation.otherCommonCauses]), which the card
+  /// builder adds after them. They are counted here and nothing more: no
+  /// cause is picked, ordered or dropped because of one, and none is
+  /// returned. Where the table lists none, as most do, this is "fewer than
+  /// two diseases left, no names".
+  List<String> _possibleCauseIds(List<Differential> ranked) {
+    final names = <LocalizedText>{};
+    final first = [
+      for (final d in ranked)
+        if (names.add(d.label)) d.id,
+    ];
+    final others = {
+      for (final other in table.otherCommonCauses)
+        if (!names.contains(other)) other,
+    };
+    if (names.length + others.length < 2) return const [];
+    return List.unmodifiable(first.take(3));
   }
 
   /// Must-not-miss first, then most points, then file order. Sorted on the

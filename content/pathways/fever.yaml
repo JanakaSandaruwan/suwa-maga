@@ -56,6 +56,11 @@
 #             https://www.who.int/srilanka/news/detail/24-04-2022-sri-lanka-s-success-in-eliminating-malaria-but-need-for-vigilance-against-re-introduction
 #   [TYPHOID] WHO. Typhoid fact sheet, 30 March 2023.
 #             https://www.who.int/news-room/fact-sheets/detail/typhoid
+#   [FLU]     Epidemiology Unit, Ministry of Health and Mass Media, Sri
+#             Lanka. Seasonal influenza virus infection: fact sheet, last
+#             updated June 2025. Cited only for the other common cause
+#             (other_common_causes), which no question or cause reads.
+#             https://www.epid.gov.lk/storage/post/pdfs/en_6887cd5b41225_Seasonal_Influenza%202025.pdf
 #
 # How the table works (docs/architecture.md, The differential engine)
 #
@@ -183,12 +188,38 @@
 #     redflags.yaml.
 #
 # Card text (warning signs, tests) is scanned against banned-terms.yaml: no
-# condition named, no medicine, dose, diet or fluid advice. Cause labels
-# appear only in the possible-causes line, which stays off (D9).
+# condition named, no medicine, dose, diet or fluid advice. The names in
+# the possible-causes line are the one exception (D3, D9): each cause's
+# label, and other_common_causes below. They appear only in that line.
+#
+# The possible-causes line (D9; T69, #158)
+#
+# The line is on in this prototype (show_possible_causes), by Janaka's
+# decision of 8 Dec 2026, recorded in docs/requirements-and-ux.md. No
+# clinician has written, checked or signed off a name: each is an agent's
+# draft from the sources above, and no native speaker has read the si or
+# ta (#50). A clinician signs the line off before any real patient use
+# (T7, M2). Setting show_possible_causes to false takes the line off this
+# pathway's cards and changes nothing else on them.
+#
+# - A label is the name of the disease, in plain words. The table splits
+#   dengue into nine causes by what changes the band; to the patient they
+#   are one disease, so the nine share the label "Dengue". The line shows
+#   a name once, and the engine keeps one cause of each name before it
+#   cuts to three: a second dengue cause never pushes another disease off
+#   the line. Before T69 each had a label of its own ("Dengue in
+#   pregnancy", "Dengue (first two days)" and so on), and a card could
+#   have named dengue three times and nothing else.
+# - The line shows two or three different names, never one. With only
+#   dengue causes left, the second name is the other common cause below;
+#   without that list such a card would show no line.
+# - A card in the emergency band shows no line, so the label of a cause in
+#   the emergency band is never shown: such a cause puts the card in that
+#   band for as long as it stands.
 
 presentation: fever
-reviewed_by: "Not clinically reviewed: M1 prototype, drafted from Sri Lanka Epidemiology Unit dengue fact sheets (2012, 2025) and leptospirosis fact sheet (2025), WHO IMCI chart booklet (2014), WHO/ICRC/MSF Interagency Integrated Triage Tool, WHO International Travel and Health malaria chapter (2020), WHO malaria (2025) and typhoid (2023) fact sheets"
-show_possible_causes: false
+reviewed_by: "Not clinically reviewed: M1 prototype, drafted from Sri Lanka Epidemiology Unit dengue fact sheets (2012, 2025), leptospirosis fact sheet (2025) and seasonal influenza fact sheet (2025), WHO IMCI chart booklet (2014), WHO/ICRC/MSF Interagency Integrated Triage Tool, WHO International Travel and Health malaria chapter (2020), WHO malaria (2025) and typhoid (2023) fact sheets"
+show_possible_causes: true
 label:
   en: "Fever"
   si: "උණ"
@@ -325,9 +356,9 @@ differentials:
   # after which it stops.
   - id: fever_dengue_critical
     label:
-      en: "Dengue (day three onwards)"
-      si: "ඩෙංගු (තුන්වන දින සිට)"
-      ta: "டெங்கு (மூன்றாம் நாள் முதல்)"
+      en: "Dengue"
+      si: "ඩෙංගු"
+      ta: "டெங்கு"
     must_not_miss: true
     band: see_doctor_today
     service: opd
@@ -361,9 +392,9 @@ differentials:
   # change in behaviour; no urine.
   - id: fever_dengue_warning_signs
     label:
-      en: "Dengue with warning signs (day three onwards)"
-      si: "අනතුරු ලකුණු සහිත ඩෙංගු (තුන්වන දින සිට)"
-      ta: "எச்சரிக்கை அறிகுறிகளுடன் டெங்கு (மூன்றாம் நாள் முதல்)"
+      en: "Dengue"
+      si: "ඩෙංගු"
+      ta: "டெங்கு"
     must_not_miss: true
     band: emergency
     service: etu
@@ -388,9 +419,9 @@ differentials:
   # fever_dengue_critical: the signs to watch for as the illness goes on.
   - id: fever_dengue_early
     label:
-      en: "Dengue (first two days)"
-      si: "ඩෙංගු (පළමු දින දෙක)"
-      ta: "டெங்கு (முதல் இரண்டு நாட்கள்)"
+      en: "Dengue"
+      si: "ඩෙංගු"
+      ta: "டெங்கு"
     must_not_miss: true
     band: see_doctor_soon
     service: opd
@@ -417,9 +448,9 @@ differentials:
   # fever_dengue_critical.
   - id: fever_dengue_pregnancy
     label:
-      en: "Dengue in pregnancy"
-      si: "ගර්භණී සමයේ ඩෙංගු"
-      ta: "கர்ப்ப காலத்தில் டெங்கு"
+      en: "Dengue"
+      si: "ඩෙංගු"
+      ta: "டெங்கு"
     must_not_miss: true
     band: see_doctor_today
     service: opd
@@ -448,9 +479,9 @@ differentials:
   # fever_dengue_critical.
   - id: fever_dengue_long_term_illness
     label:
-      en: "Dengue with a long-term illness"
-      si: "දිගුකාලීන රෝගයක් සමඟ ඩෙංගු"
-      ta: "நீண்டகால நோயுடன் டெங்கு"
+      en: "Dengue"
+      si: "ඩෙංගු"
+      ta: "டெங்கு"
     must_not_miss: true
     band: see_doctor_today
     service: opd
@@ -479,9 +510,9 @@ differentials:
   # fever_dengue_critical.
   - id: fever_dengue_alone_or_far
     label:
-      en: "Dengue when living alone or far from care"
-      si: "තනිව හෝ ප්‍රතිකාර ස්ථානවලින් දුරින් ජීවත් වන විට ඩෙංගු"
-      ta: "தனியாக அல்லது சிகிச்சை இடத்திலிருந்து தொலைவில் வசிக்கும்போது டெங்கு"
+      en: "Dengue"
+      si: "ඩෙංගු"
+      ta: "டெங்கு"
     must_not_miss: true
     band: see_doctor_today
     service: opd
@@ -512,9 +543,9 @@ differentials:
   # change in behaviour; no urine.
   - id: fever_dengue_shock_signs
     label:
-      en: "Dengue with early signs of shock (first two days)"
-      si: "කම්පන තත්ත්වයේ මුල් ලකුණු සහිත ඩෙංගු (පළමු දින දෙක)"
-      ta: "அதிர்ச்சி நிலையின் ஆரம்ப அறிகுறிகளுடன் டெங்கு (முதல் இரண்டு நாட்கள்)"
+      en: "Dengue"
+      si: "ඩෙංගු"
+      ta: "டெங்கு"
     must_not_miss: true
     band: see_doctor_today
     service: opd
@@ -541,9 +572,9 @@ differentials:
   # Warning signs: DF-GP 2012, p. 4, as for fever_dengue_shock_signs.
   - id: fever_dengue_impending_shock
     label:
-      en: "Dengue with signs that shock may be coming (day three onwards)"
-      si: "කම්පන තත්ත්වය ළං වන ලකුණු සහිත ඩෙංගු (තුන්වන දින සිට)"
-      ta: "அதிர்ச்சி நிலை நெருங்கும் அறிகுறிகளுடன் டெங்கு (மூன்றாம் நாள் முதல்)"
+      en: "Dengue"
+      si: "ඩෙංගු"
+      ta: "டெங்கு"
     must_not_miss: true
     band: emergency
     service: etu
@@ -573,9 +604,9 @@ differentials:
   # fever_dengue_critical.
   - id: fever_dengue_young_old
     label:
-      en: "Dengue in a young child or an older person"
-      si: "කුඩා දරුවෙකුට හෝ වැඩිහිටියෙකුට ඩෙංගු"
-      ta: "சிறு குழந்தை அல்லது முதியவருக்கு டெங்கு"
+      en: "Dengue"
+      si: "ඩෙංගු"
+      ta: "டெங்கு"
     must_not_miss: true
     band: see_doctor_today
     service: opd
@@ -677,6 +708,32 @@ differentials:
       - danger_vomits_everything
       - danger_fits
       - danger_drowsy_confused
+
+# Other common causes of a fever that this table does not test for (D9;
+# T69, #158). Each is a name and nothing else: no question asks about it
+# and no evidence row names it, so it changes no question, band, service,
+# test or warning sign. The possible-causes line shows them after the names
+# of the causes left, to three names in all, never without one of those,
+# and never on a card in the emergency band. Deleting this list leaves the
+# line with the causes' names alone.
+#
+# An agent's draft, like the rest of this file: no clinician chose or
+# checked it (T7).
+other_common_causes:
+  # A viral fever, such as flu.
+  # Source: DF-2025 (June 2025), p. 1, "Undifferentiated fever": a first
+  # dengue infection may give a simple fever that cannot be told apart from
+  # other viral infections; p. 2, "Clinical features": dengue fever can be
+  # mistaken for flu or a cold. [FLU] (2025), p. 1, "Symptoms": a sudden
+  # high fever is one of the usual signs of the flu, and most people get
+  # better within a week without medical attention.
+  # So it is a cause a doctor would consider for a fever, it is milder than
+  # the causes above, and the table has no cause for it: every cause above
+  # is dengue, leptospirosis, malaria, a long fever such as typhoid, or a
+  # serious infection in a baby under 2 months.
+  - en: "A viral fever, such as flu"
+    si: "ඉන්ෆ්ලුවන්සා (flu) වැනි වෛරස් උණක්"
+    ta: "இன்ஃபுளுவென்சா (flu) போன்ற வைரஸ் காய்ச்சல்"
 
 questions:
   # The shared screening questions (content/redflags.yaml, T05), asked

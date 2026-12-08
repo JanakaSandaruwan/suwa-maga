@@ -77,8 +77,13 @@ import 'common.dart';
 ///    routes to the more cautious band (C11). Service and likely test come
 ///    from the lead cause in that band: must-not-miss first, then most
 ///    points, then file order (D4). Warning signs are every remaining
-///    cause's, without repeats (D6). Possible-cause ids, at most three, when
-///    two or more causes remain (D9). When the cap ended the interview and
+///    cause's, without repeats (D6). Possible-cause ids, at most three (D9):
+///    in the lead-cause order, the first cause of each label, since causes
+///    of one disease share a label ([Differential.label]) and the line shows
+///    a name once; and none when fewer than two names would show, counting
+///    the presentation's other common causes, which the card builder adds
+///    after them and which the engine never picks or returns
+///    ([Presentation.otherCommonCauses]). When the cap ended the interview and
 ///    answers still possible could leave no cause (rule 5), the not-covered
 ///    card could still have followed (C10), so the outcome weighs it: the
 ///    band is the more urgent of the causes' band and the not-covered
@@ -157,8 +162,13 @@ final class EngineOutcome extends EngineStep {
   final LocalizedText? likelyTest;
   final List<LocalizedText> warningSigns;
 
-  /// At most three, and only when two or more causes remain (D9): must-not-miss
-  /// first, then points, then file order. None when the not-covered card is
+  /// The causes the possible-causes line may name (D9): at most three, no two
+  /// with the same label, must-not-miss first, then points, then file order.
+  /// Of the causes left that share a label, only the first in that order is
+  /// here. None when fewer than two names would show: these causes' labels
+  /// and the presentation's other common causes, which are never in this
+  /// list. So one id alone is here only where the presentation lists an
+  /// other common cause to show beside it. None when the not-covered card is
   /// weighed (rule 7). The card builder shows them only if the presentation
   /// sets `show_possible_causes`.
   final List<String> possibleCauseIds;

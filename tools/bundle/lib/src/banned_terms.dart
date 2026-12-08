@@ -10,7 +10,8 @@ import 'report.dart';
 enum BannedKind {
   conditions(
     'names a condition',
-    'card text never names one; only cause labels may (D3, D9)',
+    'card text never names one; only the names in the possible-causes '
+        'line may: cause labels and other_common_causes (D3, D9)',
   ),
   conclusions('states a conclusion', 'nothing may read as a diagnosis (D3)'),
   medicines('names a medicine', 'no medicine advice'),
@@ -34,9 +35,11 @@ abstract final class Scan {
   /// Warning signs, likely tests, red-flag reasons, the not-covered card.
   static const card = {...BannedKind.values};
 
-  /// Cause labels appear only in the possible-causes line (D9), so they may
-  /// name a condition, but nothing else.
-  static const causeLabel = {
+  /// The names in the possible-causes line (D9), and nothing else: each
+  /// cause's `label` and each of a pathway's `other_common_causes`. They
+  /// appear only in that line, so they may name a condition; they are
+  /// scanned for the rest, and for wording that states a conclusion.
+  static const possibleCauseName = {
     BannedKind.conclusions,
     BannedKind.medicines,
     BannedKind.doses,

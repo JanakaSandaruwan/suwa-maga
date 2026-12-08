@@ -353,22 +353,41 @@ Facility _facility(String id, String name, List<String> services) => Facility(
   synthetic: true,
 );
 
+/// [fixtureCough] with [names] as its other common causes (D9): names the
+/// possible-causes line may show after the names of the causes left. The
+/// table's causes, questions and evidence are [fixtureCough]'s own.
+Presentation fixtureCoughWithOtherCommonCauses(List<String> names) =>
+    Presentation(
+      id: fixtureCough.id,
+      reviewedBy: fixtureCough.reviewedBy,
+      showPossibleCauses: fixtureCough.showPossibleCauses,
+      label: fixtureCough.label,
+      hint: fixtureCough.hint,
+      questionCap: fixtureCough.questionCap,
+      differentials: fixtureCough.differentials,
+      questions: fixtureCough.questions,
+      evidence: fixtureCough.evidence,
+      otherCommonCauses: [for (final name in names) fixtureText(name)],
+    );
+
 /// The fixture bundle. [model] is the extraction prompt and schema, for the
 /// captured-request check; the acceptance tests on a phone run without it.
-ContentBundle fixtureContent({ModelSpec? model}) => ContentBundle(
-  contentVersion: 'scenario-fixture',
-  redFlags: fixtureRedFlags,
-  presentations: [fixtureFever, fixtureCough],
-  notCovered: NotCoveredContent(
-    reviewedBy: 'Fixture, not clinical content',
-    band: UrgencyBand.seeDoctorSoon,
-    service: 'opd',
-    likelyTest: _tests['doctor_check'],
-    warningSigns: [_signs['breathing_harder']!, _signs['very_sleepy']!],
-  ),
-  directory: [
-    _facility('fx_opd', 'Fixture clinic', ['opd']),
-    _facility('fx_hospital', 'Fixture hospital', ['opd', 'etu']),
-  ],
-  model: model,
-);
+/// [cough] stands in for [fixtureCough] when given.
+ContentBundle fixtureContent({ModelSpec? model, Presentation? cough}) =>
+    ContentBundle(
+      contentVersion: 'scenario-fixture',
+      redFlags: fixtureRedFlags,
+      presentations: [fixtureFever, cough ?? fixtureCough],
+      notCovered: NotCoveredContent(
+        reviewedBy: 'Fixture, not clinical content',
+        band: UrgencyBand.seeDoctorSoon,
+        service: 'opd',
+        likelyTest: _tests['doctor_check'],
+        warningSigns: [_signs['breathing_harder']!, _signs['very_sleepy']!],
+      ),
+      directory: [
+        _facility('fx_opd', 'Fixture clinic', ['opd']),
+        _facility('fx_hospital', 'Fixture hospital', ['opd', 'etu']),
+      ],
+      model: model,
+    );

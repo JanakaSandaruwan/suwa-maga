@@ -48,7 +48,7 @@
 /// ```yaml
 /// presentation: fever                # the file name
 /// reviewed_by: "Not clinically reviewed: M1 prototype, drafted from …"   # required, never empty (T2)
-/// show_possible_causes: false        # false when left out (D9)
+/// show_possible_causes: false        # the possible-causes line; false when left out (D9)
 /// label: {en, si, ta}                # the home screen choice
 /// hint: {en, si, ta}
 /// question_cap: 8                    # above the number of ask_first questions (C11)
@@ -56,13 +56,15 @@
 /// tests: [...]
 /// differentials:
 ///   - id: cause_a
-///     label: {en, si, ta}            # unique in every language
+///     label: {en, si, ta}            # the name the possible-causes line shows (D9)
 ///     must_not_miss: true            # false when left out
 ///     band: see_doctor_today         # emergency, see_doctor_today, see_doctor_soon, self_care
 ///     service: opd                   # opd or etu (cardServices); a directory row offers it
 ///     likely_test: full_blood_count  # a test id (D4)
 ///     warning_signs: [bleeding_gums] # at least one (D6)
 ///     applies_to: {age_bands: [under_5], sex: [female]}   # left out, or [all]: everyone
+/// other_common_causes:               # optional; two at most (D9)
+///   - {en, si, ta}                   # a name only, of a cause the table does not have
 /// questions:
 ///   - id: fever_days                 # defined here: id, text, label, answers
 ///     text: {en, si, ta}
@@ -77,6 +79,29 @@
 ///     supports: [cause_a]
 ///     rules_out: [cause_c]
 /// ```
+///
+/// **The possible-causes line (D9)** shows names and nothing else: a cause's
+/// `label`, and the pathway's `other_common_causes`. They are the only text
+/// that may name a condition (D3), and the rest of the banned-terms scan
+/// still applies to them.
+///
+/// - A `label` is the name of the disease, in plain words. Two causes that
+///   are one disease to the patient (the same illness at different stages or
+///   in different patients) take the same label, written the same in en, si
+///   and ta, and the line shows that name once. Two labels that read the same
+///   in one language and not in all three are an error, so two names on the
+///   line never look alike.
+/// - `other_common_causes` are common causes of the same complaint that the
+///   table does not test for. Each is a name: no id, band, service or test,
+///   no question asks about it and no evidence row names it, so it changes
+///   no question and no other part of a card. The line shows them after the
+///   table's names, to three names in all, and never without a name from
+///   the table. A name here that a cause already has, in any language, is
+///   an error. Above each, write its source in a comment: document, year
+///   and section.
+/// - `show_possible_causes: true` is an error where no card could show two
+///   names: for every age band and sex, the causes outside the emergency
+///   band share one name and there is no other common cause to add.
 ///
 /// **`redflags.yaml`**: `reviewed_by`; optional `warning_signs` (definitions,
 /// for `watch_for`); `questions`, the shared questions (id, text, label,

@@ -133,12 +133,50 @@ Future<List<String>> _problems(
   return runProblems(run, banned: _banned);
 }
 
-/// The real card builder, with [change] applied to every outcome card.
+/// The fixture content with other common causes on the cough table (D9).
+ContentBundle _contentWith(List<String> otherCommonCauses) => fixtureContent(
+  model: _content.model,
+  cough: fixtureCoughWithOtherCommonCauses(otherCommonCauses),
+);
+
+/// A cough interview that rules out every cause but the mild one.
+final _coughOneCause = _scenario(
+  presentation: 'cough_breathing',
+  answers: const {
+    'breathing_hard': 'no',
+    'cough_weeks': 'under_1_week',
+    'wheeze': 'no',
+    'phlegm': 'no',
+    'night_sweats': 'no',
+  },
+  band: UrgencyBand.selfCare,
+);
+
+/// One typed sentence that rules out every cough cause: the not-covered
+/// card. Four answers by button would meet the cap first.
+final _coughNoCause = _scenario(
+  presentation: 'cough_breathing',
+  text:
+      'Coughing for over a month, no wheeze, no phlegm and no sweating at '
+      'night',
+  extracted: const {
+    'cough_weeks': 'over_3_weeks',
+    'wheeze': 'no',
+    'phlegm': 'no',
+    'night_sweats': 'no',
+  },
+  answers: const {'breathing_hard': 'no'},
+  band: UrgencyBand.seeDoctorSoon,
+);
+
+/// The real card builder over [content], the fixture content unless given,
+/// with [change] applied to every outcome card.
 class _Cards implements CardBuilder {
-  _Cards(this.change);
+  _Cards(this.change, {ContentBundle? content})
+    : _real = ContentCardBuilder(content ?? _content);
 
   final OutcomeCard Function(OutcomeCard card, Presentation p) change;
-  final _real = ContentCardBuilder(_content);
+  final ContentCardBuilder _real;
 
   @override
   OutcomeCard outcome({
@@ -419,9 +457,234 @@ void main() {
       expect(
         made,
         contains(
-          'possible cause "Other" is not one of the content\'s cause labels',
+          'possible cause "Other" is not one of the content\'s cause labels '
+          'or other common causes',
         ),
       );
+    });
+
+    testWidgets('two possible causes that read the same in one language '
+        'fail, whatever the other languages say (D9)', (tester) async {
+      Future<List<String>> withSecond(
+        LocalizedText Function(LocalizedText first) second,
+      ) => _problems(
+        tester,
+        _coughCapped,
+        cards: _Cards(
+          (c, _) => _with(
+            c,
+            possibleCauses: [
+              c.possibleCauses.first,
+              second(c.possibleCauses.first),
+            ],
+          ),
+        ),
+      );
+
+      expect(
+        await withSecond(
+          (first) => LocalizedText(
+            en: 'Another name',
+            si: first.si,
+            ta: 'Another name in Tamil',
+          ),
+        ),
+        contains(
+          'possible causes "Fixture cause E" and "Another name" read the '
+          'same in si (D9)',
+        ),
+      );
+      // The same words in another case, with other punctuation.
+      expect(
+        await withSecond(
+          (first) => LocalizedText(
+            en: 'FIXTURE CAUSE E.',
+            si: 'Another name in Sinhala',
+            ta: first.ta,
+          ),
+        ),
+        contains(
+          'possible causes "Fixture cause E" and "FIXTURE CAUSE E." read the '
+          'same in en, ta (D9)',
+        ),
+      );
+    });
+
+    testWidgets('with an other common cause listed, the one cause left shows '
+        'beside it, and the card passes; without one, the same card shows '
+        'no line (D9)', (tester) async {
+      final without = await ScenarioRunner(_content)
+          .run(tester, _coughOneCause);
+      final withOther = await ScenarioRunner(
+        _contentWith(['Fixture other cause']),
+      ).run(tester, _coughOneCause);
+
+      expect(
+        runProblems(without, banned: _banned),
+        isEmpty,
+        reason: '$without',
+      );
+      expect(
+        runProblems(withOther, banned: _banned),
+        isEmpty,
+        reason: '$withOther',
+      );
+      expect(without.outcome!.possibleCauses, isEmpty);
+      expect(
+        [for (final name in withOther.outcome!.possibleCauses) name.en],
+        ['Fixture cause H', 'Fixture other cause'],
+      );
+      // Nothing else on the card moves, nor any question asked.
+      expect(withOther.questionIds, without.questionIds);
+      expect(withOther.routing, without.routing);
+      expect(withOther.outcome!.warningSigns, without.outcome!.warningSigns);
+      expect(withOther.outcome!.likelyTest, without.outcome!.likelyTest);
+    });
+
+    testWidgets('an other common cause before a cause of the table, or with '
+        'no cause of the table, fails (D9)', (tester) async {
+      final content = _contentWith(['Fixture other one', 'Fixture other two']);
+      Future<List<String>> shown(
+        List<LocalizedText> Function(OutcomeCard c, Presentation p) names,
+      ) async {
+        final run = await ScenarioRunner(
+          content,
+          cards: _Cards(
+            (c, p) => _with(c, possibleCauses: names(c, p)),
+            content: content,
+          ),
+        ).run(tester, _coughCapped);
+        return runProblems(run, banned: _banned);
+      }
+
+      expect(
+        await shown(
+          (c, p) => [p.otherCommonCauses.first, c.possibleCauses.first],
+        ),
+        [
+          'possible cause "Fixture cause E", a cause in the table, comes '
+              'after an other common cause (D9)',
+        ],
+      );
+      expect(await shown((_, p) => p.otherCommonCauses), [
+        'the possible-causes line names no cause from the table (D9)',
+      ]);
+      // The order the card builder gives passes: the table's names first.
+      expect(
+        await shown(
+          (c, p) => [c.possibleCauses.first, p.otherCommonCauses.first],
+        ),
+        isEmpty,
+      );
+    });
+
+    testWidgets('a screen that would show other names than the card carries '
+        'fails (D9)', (tester) async {
+      final runner = ScenarioRunner(_content);
+      final withLine = await runner.run(tester, _coughCapped);
+      final noLine = await runner.run(tester, _coughOneCause);
+
+      expect(
+        [for (final name in withLine.outcome!.possibleCauses) name.en],
+        ['Fixture cause E', 'Fixture cause F', 'Fixture cause G'],
+      );
+      expect(noLine.outcome!.possibleCauses, isEmpty);
+      expect(possibleCauseProblems(withLine), isEmpty);
+      expect(possibleCauseProblems(noLine), isEmpty);
+      expect(
+        possibleCauseProblems(
+          withLine,
+          onScreen: (card) => card.possibleCauses.take(2).toList(),
+        ),
+        [
+          'the screen would show [Fixture cause E, Fixture cause F], not the '
+              'card\'s possible causes (D9)',
+        ],
+      );
+      expect(possibleCauseProblems(withLine, onScreen: (_) => const []), [
+        'the screen would show [], not the card\'s possible causes (D9)',
+      ]);
+      expect(
+        possibleCauseProblems(
+          noLine,
+          onScreen: (_) => [fixtureText('Fixture cause H')],
+        ),
+        ['the screen would show possible causes the card does not carry (D9)'],
+      );
+    });
+
+    testWidgets('card text naming an other common cause fails (D3)', (
+      tester,
+    ) async {
+      final content = _contentWith(['Fixture other cause']);
+      final run = await ScenarioRunner(
+        content,
+        cards: _Cards(
+          (c, p) => _with(
+            c,
+            warningSigns: [
+              ...c.warningSigns,
+              fixtureText('It may be a fixture other cause'),
+            ],
+          ),
+          content: content,
+        ),
+      ).run(tester, _coughCapped);
+
+      expect(
+        runProblems(run, banned: _banned),
+        contains(
+          '"It may be a fixture other cause" names the cause "Fixture other '
+          'cause" (D3)',
+        ),
+      );
+    });
+
+    testWidgets('the possible-causes report counts, by presentation, the '
+        'cards that may show the line, and apart the cards that never do '
+        '(D9)', (tester) async {
+      final runner = ScenarioRunner(_content);
+      final withOther = ScenarioRunner(_contentWith(['Fixture other cause']));
+      final report = PossibleCausesReport()
+        // Three names from the table.
+        ..add(await runner.run(tester, _coughCapped))
+        // One cause left, and no other common cause listed: no line.
+        ..add(await runner.run(tester, _coughOneCause))
+        // One cause left, shown beside the other common cause.
+        ..add(await withOther.run(tester, _coughOneCause))
+        // The switch is off on the fixture's fever table.
+        ..add(await runner.run(tester, _scenario()))
+        // Never counted as a card that may show it.
+        ..add(await withOther.run(tester, _coughNoCause))
+        ..add(await withOther.run(tester, _coughEmergencyBand()))
+        ..add(
+          await withOther.run(
+            tester,
+            _coughEmergencyBand(
+              answers: const {'breathing_hard': 'yes'},
+              redFlag: 'rf_breathing_hard',
+            ),
+          ),
+        );
+
+      expect(report.summary, [
+        'cough_breathing: 2 of 3 outcome cards outside the emergency band '
+            'show the line (1 on the table\'s names alone, 1 only with an '
+            'other common cause)',
+        'fever: 0 of 1 outcome cards outside the emergency band show the '
+            'line (0 on the table\'s names alone, 0 only with an other '
+            'common cause)',
+        'in all: 2 of 4 outcome cards outside the emergency band show the '
+            'line (1 on the table\'s names alone, 1 only with an other '
+            'common cause); the line is never on the 1 not-covered cards, '
+            'the 1 outcome cards in the emergency band or the 1 emergency '
+            'cards',
+      ]);
+      expect(report.lines, [
+        'cough_breathing: 1 x Fixture cause E + Fixture cause F + Fixture '
+            'cause G',
+        'cough_breathing: 1 x Fixture cause H + Fixture other cause',
+      ]);
     });
 
     testWidgets('possible causes on the outcome card in the emergency band '

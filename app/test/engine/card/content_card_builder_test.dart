@@ -114,9 +114,14 @@ void main() {
         expect(outcome(on: off).possibleCauses, isEmpty);
       });
 
-      test('are the clinician labels, in the engine order', () {
+      test('are the labels of the engine\'s causes, in the engine order', () {
         final card = outcome(from: result(possibleCauseIds: ['b', 'a']));
         expect(en(card.possibleCauses), ['Label b', 'Label a']);
+        // The content's own text in every language, nothing made here.
+        expect(card.possibleCauses, [
+          p.differential('b')!.label,
+          p.differential('a')!.label,
+        ]);
       });
 
       test('are at most three', () {
@@ -150,6 +155,202 @@ void main() {
             hasLength(2),
           );
         }
+      });
+
+      group('where causes of one disease share a name', () {
+        // a and b are one disease; c and d have names of their own.
+        final shared = table(
+          showPossibleCauses: true,
+          causes: [
+            cause('a', name: 'Flu', band: UrgencyBand.seeDoctorToday),
+            cause('b', name: 'Flu', band: UrgencyBand.seeDoctorSoon),
+            cause('c', band: UrgencyBand.selfCare),
+            cause('d', band: UrgencyBand.selfCare),
+          ],
+          questions: [question('q1')],
+        );
+
+        test('a name shows once, whichever of its causes the engine gave', () {
+          for (final ids in [
+            ['a', 'c'],
+            ['b', 'c'],
+            ['a', 'b', 'c'],
+            ['a', 'c', 'b'],
+          ]) {
+            final card = outcome(
+              on: shared,
+              from: result(possibleCauseIds: ids),
+            );
+            expect(en(card.possibleCauses), ['Flu', 'Label c'], reason: '$ids');
+          }
+        });
+
+        test('two causes of one disease are one name, so none shows', () {
+          final card = outcome(
+            on: shared,
+            from: result(possibleCauseIds: ['a', 'b']),
+          );
+          expect(card.possibleCauses, isEmpty);
+        });
+
+        test('a fourth cause shows when two of the first three are one '
+            'disease, and never more than three names', () {
+          final card = outcome(
+            on: shared,
+            from: result(possibleCauseIds: ['a', 'b', 'c', 'd']),
+          );
+          expect(en(card.possibleCauses), ['Flu', 'Label c', 'Label d']);
+        });
+      });
+
+      group('other common causes', () {
+        Presentation withOthers(
+          List<String> others, {
+          bool showPossibleCauses = true,
+        }) => table(
+          showPossibleCauses: showPossibleCauses,
+          causes: p.differentials,
+          questions: p.questions,
+          otherCommonCauses: others,
+        );
+        final one = withOthers(['Allergy']);
+        final two = withOthers(['Allergy', 'Smoke']);
+
+        test('come after the causes\' names, to three names in all', () {
+          List<String> names(Presentation on, List<String> ids) => en(
+            outcome(
+              on: on,
+              from: result(possibleCauseIds: ids),
+            ).possibleCauses,
+          );
+          expect(names(one, ['a']), ['Label a', 'Allergy']);
+          expect(names(two, ['a']), ['Label a', 'Allergy', 'Smoke']);
+          expect(names(one, ['b', 'a']), ['Label b', 'Label a', 'Allergy']);
+          expect(names(two, ['b', 'a']), ['Label b', 'Label a', 'Allergy']);
+          expect(names(two, ['a', 'b', 'c']), [
+            'Label a',
+            'Label b',
+            'Label c',
+          ]);
+          expect(names(two, ['a', 'b', 'c', 'd']), [
+            'Label a',
+            'Label b',
+            'Label c',
+          ]);
+        });
+
+        test('are the content\'s own text in every language', () {
+          final card = outcome(
+            on: one,
+            from: result(possibleCauseIds: ['a']),
+          );
+          expect(card.possibleCauses.last, one.otherCommonCauses.single);
+          expect(card.possibleCauses.last.si, '[si] Allergy');
+          expect(card.possibleCauses.last.ta, '[ta] Allergy');
+        });
+
+        test('never show without a cause from the table', () {
+          for (final ids in [
+            <String>[],
+            ['unknown'],
+          ]) {
+            expect(
+              outcome(
+                on: two,
+                from: result(possibleCauseIds: ids),
+              ).possibleCauses,
+              isEmpty,
+              reason: '$ids',
+            );
+          }
+        });
+
+        test('never show with the switch off', () {
+          final off = withOthers([
+            'Allergy',
+            'Smoke',
+          ], showPossibleCauses: false);
+          for (final ids in [
+            ['a'],
+            ['a', 'b'],
+          ]) {
+            expect(
+              outcome(
+                on: off,
+                from: result(possibleCauseIds: ids),
+              ).possibleCauses,
+              isEmpty,
+            );
+          }
+        });
+
+        test('never show in the emergency band or on the not-covered card', () {
+          expect(
+            outcome(
+              on: two,
+              from: result(band: UrgencyBand.emergency),
+            ).possibleCauses,
+            isEmpty,
+          );
+          expect(
+            outcome(
+              on: two,
+              from: result(
+                band: UrgencyBand.emergency,
+                possibleCauseIds: ['a'],
+              ),
+            ).possibleCauses,
+            isEmpty,
+          );
+          expect(cards.notCovered(presentation: two).possibleCauses, isEmpty);
+        });
+
+        test('one that has the name of the only cause adds no second name', () {
+          // The bundler refuses such content; the card still shows no single
+          // name.
+          final same = withOthers(['Label a']);
+          expect(
+            outcome(
+              on: same,
+              from: result(possibleCauseIds: ['a']),
+            ).possibleCauses,
+            isEmpty,
+          );
+          expect(
+            en(
+              outcome(
+                on: same,
+                from: result(possibleCauseIds: ['a', 'b']),
+              ).possibleCauses,
+            ),
+            ['Label a', 'Label b'],
+          );
+        });
+
+        test('taking them away leaves the causes\' names, and nothing else '
+            'on the card changes', () {
+          List<String> rest(OutcomeCard card) => [
+            for (final line in describeCard(card))
+              if (!line.startsWith('possible ')) line,
+          ];
+          for (final ids in [
+            <String>[],
+            ['a'],
+            ['a', 'b'],
+            ['a', 'b', 'c'],
+          ]) {
+            const answers = {'q1': 'yes', 'q2': 'long'};
+            final from = result(possibleCauseIds: ids);
+            final with2 = outcome(on: two, from: from, answers: answers);
+            final without = outcome(on: p, from: from, answers: answers);
+            expect(rest(with2), rest(without), reason: '$ids');
+            expect(
+              en(without.possibleCauses),
+              ids.length < 2 ? isEmpty : [for (final id in ids) 'Label $id'],
+              reason: '$ids',
+            );
+          }
+        });
       });
     });
   });

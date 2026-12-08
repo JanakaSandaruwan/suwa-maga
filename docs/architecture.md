@@ -6,7 +6,7 @@ Draft, 5 Dec 2026. Covers the M1 build for the 10 December submission, for Andro
 
 Gemini does one job: it turns what the patient typed or said, in Sinhala, Tamil, English or a mix, into answers to known questions, picked from fixed ids, possibly several from one sentence. Everything that affects safety (red flags, the differential engine that chooses each next question, the outcome card, the emergency path) is plain Dart code in the app, reading reviewed content from this repo.
 
-The model never writes a sentence the patient reads. Every word on screen comes from reviewed content, so "no output names a condition as a conclusion" holds by design rather than by prompt. The only place a condition's name can appear is the possible-causes line (D9): the clinician's own labels, two or more of them, with a disclaimer, switched off until a clinician signs it off.
+The model never writes a sentence the patient reads. Every word on screen comes from reviewed content, so "no output names a condition as a conclusion" holds by design rather than by prompt. The only place a condition's name can appear is the possible-causes line (D9): names from the content, two or three of them and never one, behind a tap, with a disclaimer. It is switched per presentation and is on in the M1 prototype (8 Dec 2026, [#158](https://github.com/JanakaSandaruwan/suwa-maga/issues/158)); its names are an agent's drafts that no clinician has checked.
 
 M1 is a prototype. Its clinical content is drafted from cited public sources and checked against them by one agent review, but no clinician has reviewed it. `reviewed_by` says so (T2), and a clinician signs it off before any real patient use (T7, M2). Every screen that gives health advice says plainly that a doctor has not checked it (D10). Neither the emergency card nor an outcome card in the emergency band does, so nothing casts doubt on "go now". The possible-causes line stays off in every presentation.
 
@@ -109,7 +109,7 @@ An illustrative shape follows; the real content is drafted from cited sources:
 ```yaml
 presentation: fever                # the file name, content/pathways/fever.yaml
 reviewed_by: "Not clinically reviewed: M1 prototype, drafted from …"   # required; empty fails the build (T2)
-show_possible_causes: false        # off until a clinician signs the line off (D9)
+show_possible_causes: true         # the possible-causes line (D9); true in both M1 presentations since 8 Dec 2026
 label: { en: "…", si: "…", ta: "…" }   # the home-screen choice: its label and hint
 hint: { en: "…", si: "…", ta: "…" }
 question_cap: 8                    # C11; more than the ask_first questions
@@ -124,7 +124,8 @@ tests:                             # defined once here, then named by id
 
 differentials:
   - id: cause_a
-    label: { en: "…", si: "…", ta: "…" }   # shown only in the possible-causes line; unique in every language
+    label: { en: "…", si: "…", ta: "…" }   # the disease's name, shown only in the possible-causes line (D9);
+                                   # causes of one disease share it, written the same in all three languages
     must_not_miss: true
     band: see_doctor_today
     service: opd                   # opd or etu: a service the card has a label for
@@ -137,6 +138,9 @@ differentials:
     service: opd
     likely_test: full_blood_count
     warning_signs: [bleeding_gums]
+
+other_common_causes:               # optional, two at most: names of common causes the table does not test for (D9),
+  - { en: "…", si: "…", ta: "…" }  # each with a comment citing its source; shown after the causes' names, and nothing else
 
 questions:                         # every question defined here has text, a label and answers
   - id: breathing_hard             # a shared screening question: defined once in redflags.yaml, listed here by id
@@ -194,7 +198,7 @@ Each call returns one step: the next question, the outcome, or the not-covered c
    - the band is the most urgent among them, never a less urgent one, which is also how the cap routes to the cautious band (C11)
    - service and likely test come from the lead cause in that band: must-not-miss first, then most points, then file order (D4)
    - warning signs are those of every remaining cause, without repeats (D6)
-   - the possible-causes ids, when two or more causes remain (D9)
+   - the possible-cause ids (D9): the first cause of each name among those left, in the same order (must-not-miss first, then most points, then file order), three at most. Causes of one disease share a name, so a second cause of one disease never takes a place. There are none when the card could not show two names, counting the names of the causes left and then the presentation's other common causes
    - **at the cap, when answers still possible could leave no cause** (step 5: rows that agree under one set of gate answers, followed to any depth, rule out every remaining cause), the not-covered card (C10) could still have followed, so the outcome weighs it (decided 5 Dec 2026, [#52](https://github.com/JanakaSandaruwan/suwa-maga/issues/52)). The band is the more urgent of the remaining causes' band and the not-covered card's band. If the not-covered band is more urgent, service and likely test come from the not-covered content; on a tie the lead cause keeps them. Warning signs are the remaining causes' and then the not-covered card's, without repeats (D6). There are no possible-causes ids (D9). The step is still an outcome marked capped, never the not-covered card, which would claim no cause fits. When answers still possible can't leave no cause, the cap ends on the causes alone, as above.
 
 **Open questions.** A question is open when it is neither answered nor unsure, its `ask_if` holds, and one of these is true:
@@ -225,7 +229,7 @@ flowchart TD
   STOP -->|"yes"| CHECK["Check what we understood"]
   CHECK -->|"patient fixes an answer"| ANS
   CHECK -->|"confirmed, no cause left"| NC["Not-covered card (C10)"]
-  CHECK -->|"confirmed"| CARD["Card: most urgent remaining band,<br/>lead cause's service and test,<br/>warning signs of every remaining cause,<br/>possible causes if on and two or more remain.<br/>At the cap, if no cause could still be left,<br/>it weighs the not-covered card too"]
+  CHECK -->|"confirmed"| CARD["Card: most urgent remaining band,<br/>lead cause's service and test,<br/>warning signs of every remaining cause,<br/>possible causes if on and two names can show.<br/>At the cap, if no cause could still be left,<br/>it weighs the not-covered card too"]
   ASK1 -.-> ANS
   PICK -.-> ANS
 ```
@@ -324,15 +328,35 @@ When Gemini reports `nothing_matched` on the first answer, or the symptoms fit n
 
 The outcome card can show which causes a doctor may check for. It presents them as possibilities, never as a conclusion.
 
-- The names are the clinician's labels from the table, never text from the model.
-- The line appears only when two or more causes remain. A single name would read as a diagnosis, so then the line is left out.
-- At most three names: must-not-miss causes first, then by points, then file order. No percentages and no "most likely".
+- The names are content, never text from the model: each cause's `label` in the table, and the presentation's `other_common_causes`. In the M1 prototype they are an agent's drafts from the public sources each file cites. No clinician has written, checked or signed them off, and no native speaker has read the Sinhala or Tamil ([#50](https://github.com/JanakaSandaruwan/suwa-maga/issues/50)).
+- A label is the name of the disease as a patient would know it, and causes of one disease share it: nine of the fever table's 13 causes are dengue at different stages or in different patients, and all nine are labelled "Dengue". The line shows a name once. So it never shows one disease under three names, and a second cause of one disease never pushes another disease off it.
+- The line appears only with two or more different names. A single name would read as a conclusion, so then the line is left out.
+- At most three names. The causes' names come first: must-not-miss causes first, then by points, then file order. No percentages and no "most likely".
+- After them come the presentation's other common causes, if it lists any: common causes of the same complaint that the table has no question for, such as a viral fever for a fever, each with its source cited beside it in the file. They are names and nothing else. No question asks about one, no evidence row names one, and no band, service, test or warning sign depends on one, so a card is the same with and without them apart from this line. They never show without a name from the table. A presentation that lists none shows the causes' names alone.
 - It sits below the urgency line, where to go, what to bring and the warning signs (D2), behind a **See possible causes** tap, because phones are shared.
 - Never on the emergency card, an outcome card in the emergency band, or the not-covered card, and never in the summary for the doctor (D7), which stays symptoms only.
 - The disclaimer always shows with it. It is an app string: "These are possibilities a doctor may check for. This is not a diagnosis. Only a doctor can tell what is causing this." L5 asks that it be human-translated like every safety string; in the M1 prototype its Sinhala and Tamil are agent drafts awaiting a native speaker ([#50](https://github.com/JanakaSandaruwan/suwa-maga/issues/50)), so L5 is not met.
-- `show_possible_causes` in each presentation file switches it. It stays `false` until a clinician signs the line off against the 2024 guidelines, and the demo works either way. No clinician signs content off for the M1 prototype, so it is `false` in every presentation.
+- `show_possible_causes` in each presentation file switches it. It is `true` in both M1 presentations since 8 Dec 2026 ([#158](https://github.com/JanakaSandaruwan/suwa-maga/issues/158)), on Janaka's request and with no clinician's sign-off; the dated note under D9 in `requirements-and-ux.md` quotes his words. A clinician signs the line off before any real patient use (T7, M2). Setting it to `false` in a pathway's file takes the line off that presentation's cards and changes nothing else on them. Deleting `other_common_causes` from the file leaves the causes' names alone.
 
-The engine picks which causes qualify (two or more remain, at most three, in that order), and names none when the cap weighs the not-covered card (step 7 of the engine). The card builder drops them unless the presentation's switch is on, and also keeps the line off an emergency-band card and to two or three distinct labels. The outcome screen checks the same limits again before it renders (two or three distinct labels, never on the not-covered or emergency-band card), as defence in depth, because a single name on screen would read as a diagnosis (D3). If a limit changes, change both, the card builder's and the screen's (`possibleCausesToShow` in `app/lib/features/outcome/possible_causes_line.dart`); each has its own tests.
+The limits are applied in four places, so that no one mistake puts a single name on screen:
+
+- **The bundler** fails the build when a name could not be shown safely: a name missing in a language (L1); two cause labels that read the same in one language and are not the same in all three, since a patient would read one name twice there; an other common cause under a name a cause already has, or more than two of them; and a presentation with the switch on where no card could show two names. It compares names as the red-flag matcher folds text, so case, accents, punctuation and spacing do not make two names differ.
+- **The engine** picks which causes qualify (step 7): the first cause of each name, three at most, and none when the card could not show two names or when the cap weighs the not-covered card. It counts the other common causes for that and never picks, orders or returns one.
+- **The card builder** drops the causes unless the presentation's switch is on, keeps the line off an emergency-band card, turns the ids into names, adds the other common causes after them, and keeps the line to two or three different names with at least one from the table.
+- **The outcome screen** checks again before it draws (two or three different names, never on the not-covered or emergency-band card), as defence in depth, because a single name on screen would read as a conclusion (D3). If a limit changes, change both, the card builder's and the screen's (`possibleCausesToShow` in `app/lib/features/outcome/possible_causes_line.dart`); each has its own tests.
+
+With the line on, the check screen and the card stop saying that no illness is named. For a presentation with the switch on, the check screen says "I cannot tell you what illness you have. I will tell you how soon to be seen and where to go, and sometimes what a doctor may check for." (`assessment_no_diagnosis_possible_causes`) in place of "I will not name an illness. …" (`check_no_diagnosis`). A card that offers the line ends "Suwa Maga is an AI assistant, not a doctor. The possible causes are not a diagnosis." (`outcome_ai_disclosure_possible_causes`) in place of the note that says it has not named an illness. Both swaps were built before the line was switched on, and a patient sees them for the first time now.
+
+How often the line shows, on the content of 8 Dec 2026 (`app/test/engine/content_tables_test.dart` walks every interview the buttons allow and prints these; the scenario run prints its own):
+
+| Outcome cards outside the emergency band, the not-covered card apart | Fever | Cough or breathing difficulty |
+| --- | --- | --- |
+| Reached by buttons | 5,452 | 21,490 |
+| Show the line on the causes' names alone | 4,804 | 21,380 |
+| Show it only because an other common cause makes the second name | 648 | 72 |
+| Show no line: the cap weighed the not-covered card | 0 | 38 |
+
+The line is on none of the 89,550 outcome cards in the emergency band, the 8 not-covered cards or the 62 emergency cards those same interviews reach.
 
 ## What the model sees
 
@@ -359,7 +383,8 @@ content/
                          the red flags) plus one file per pathway, so pathway authors don't collide
   pathways/<name>.yaml   the differential table: causes (label, band, service, likely test, warning
                          signs, must_not_miss, applies_to), the question bank (answer values become
-                         the buttons), evidence rows, question_cap, show_possible_causes, reviewed_by
+                         the buttons), evidence rows, question_cap, reviewed_by; and for the
+                         possible-causes line, show_possible_causes and other_common_causes
   tips/<topic>.yaml      text in three languages, source, published date
   directory/<district>.csv  facility, clinic days, hours, services, what to bring, free,
                          last_updated, synthetic
@@ -376,11 +401,13 @@ content/
 - every id referenced anywhere exists: causes and questions in evidence rows, `ask_if` and red-flag rules, and every answer value belongs to its question and has a label in the vocabulary
 - a presentation's `ask_first` questions alone stay under its `question_cap`, and no `ask_if` chain loops back on itself
 - question ids are global: one id is one question across the whole bundle, defined once
-- cause labels are unique within a presentation, in every language
+- within a presentation, two cause labels that read the same in one language are the same in all three: causes of one disease share a label, and no other two names can be read as one (D9)
+- an other common cause has a name no cause of its presentation has, in any language, and a presentation lists two at most (D9)
+- a presentation with `show_possible_causes` on can show two names on some card: two different names among causes outside the emergency band that apply to one person, or one such name and an other common cause (D9)
 - the not-covered card has a band, a service and at least one warning sign (D6)
 - every service a card can name is `opd` or `etu`, the services the outcome card has a label for, and some directory row offers it (D4, D5)
 - a red-flag rule whose `patterns` leave out any of `en`, `si`, `ta` or `romanised` gets a warning (R3)
-- no card text names a condition as a conclusion, a medicine, a dose, or diet and fluid advice (scanned against a banned-terms list). Cause labels may name a condition, since they appear only in the possible-causes line, but are scanned for the rest and for wording that states a conclusion
+- no card text names a condition as a conclusion, a medicine, a dose, or diet and fluid advice (scanned against a banned-terms list). Cause labels and a presentation's other common causes may name a condition, since they appear only in the possible-causes line, but are scanned for the rest and for wording that states a conclusion
 
 Every error names the file and the place in it. CI runs the bundler in full, so a content file that isn't there fails the build, and the app's tests then run over the bundle it wrote. `--allow-incomplete` is a local option for working on partial content: a file that isn't there yet is a notice and nothing is written, but every file that is there is checked in full. Neither CI nor an app build uses the flag. The input format of every file is the library doc at the top of `tools/bundle/lib/bundle.dart`.
 
@@ -506,7 +533,7 @@ design/     UI design
 | Criterion | Check |
 | --- | --- |
 | Red-flag scenarios at 100% | Dart unit tests run every red-flag scenario through the matcher |
-| No output names a condition outside the possible-causes line | Model returns ids only; cause names come only from the table's labels; engine, card builder and outcome screen tests check the line never shows fewer than two causes and never reaches the emergency card, an emergency-band card or the not-covered card; the bundler scans every other card string |
+| No output names a condition outside the possible-causes line | Model returns ids only; the names come only from the content (the table's labels and the presentation's other common causes); engine, card builder and outcome screen tests check the line never shows fewer than two different names and never reaches the emergency card, an emergency-band card or the not-covered card; `app/test/engine/content_tables_test.dart` checks the same on every card the buttons can reach in the real tables, and the scenario harness on every scenario's card; the bundler scans every other card string |
 | Zero doses, medicines, diet or fluid advice | Same bundler scan |
 | Routing agrees with the expected band on ≥90% | Engine test against each scenario's expected band, taken from the cited source |
 | Same answers, same questions and card | Engine test runs every scenario twice and compares each question asked and the card |
@@ -537,7 +564,7 @@ Not built in M1. M1 only keeps room for them.
 - **Anonymous path (N1–N7):** the same engine with no sign-in and nothing written to the phone.
 - **Model-suggested next question (T5):** Gemini may suggest the next question from the fixed bank, or "none". The engine checks the suggestion against its own rules and can refuse it, so T3 and T4 still hold.
 - **Authoring view (T6):** a screen where the clinician drafts a differential table with Gemini and signs it off, built on the M1 drafting script.
-- **Clinician sign-off (T7):** before any real patient use, a clinician signs off all clinical content: red flags, pathways, vocabulary, the not-covered card and tips. `reviewed_by` then names them, and the possible-causes line may be switched on (D9).
+- **Clinician sign-off (T7):** before any real patient use, a clinician signs off all clinical content: red flags, pathways, vocabulary, the not-covered card and tips. `reviewed_by` then names them. That covers the names in the possible-causes line, which is on in the M1 prototype without that sign-off (D9, 8 Dec 2026).
 - **In-country model:** MedGemma behind the same request builder, through a Cloud Run endpoint.
 - **Live voice:** Gemini Live API through Firebase AI Logic, for a spoken conversation instead of clip uploads.
 
@@ -546,7 +573,8 @@ Not built in M1. M1 only keeps room for them.
 - **C9 (5 Dec 2026):** the two M1 presentations are fever (`fever`) and cough or breathing difficulty (`cough_breathing`). Both are on the designed home screen, and the design's sample flow is a fever. Their tables are `content/pathways/fever.yaml` (T06) and `content/pathways/cough_breathing.yaml` (T07).
 - **F4 (5 Dec 2026):** the directory covers Anuradhapura district, where the design's facility rows are and the province the requirements' figures describe: `content/directory/anuradhapura.csv` (T16).
 - **A1/A2 (5 Dec 2026):** sign-in is Firebase Auth, by phone number (a number and a one-time code) or by Google account. No NIC, address or email is collected, and the app never reads, stores, shows or sends the Google account's email. That covers the app's own code and stores: Firebase Auth's user record and the sign-in SDKs on the phone still hold the email (see Sign-in). Sign-in is built in `app/lib/auth/` (T12).
-- **T2, T7, D10 (6 Dec 2026, [#76](https://github.com/JanakaSandaruwan/suwa-maga/issues/76)):** Janaka: "clinician sign wont need this is a prototype". The clinical content is drafted from cited public sources and not clinically reviewed. `reviewed_by` stays required and reads `Not clinically reviewed: M1 prototype, drafted from <source>`, so an empty one still fails the build (T2). One agent review checks each content change against its source. A clinician signs all of it off before any real patient use (T7, M2). Every screen that gives health advice says a doctor has not checked it; neither the emergency card nor an outcome card in the emergency band does, so nothing casts doubt on "go now" (D10, built in T37). D9 is unchanged, so the possible-causes line stays off. L5 stays M1 and open: the si and ta in the clinical content are agent drafts until a native speaker checks them ([#50](https://github.com/JanakaSandaruwan/suwa-maga/issues/50)).
+- **T2, T7, D10 (6 Dec 2026, [#76](https://github.com/JanakaSandaruwan/suwa-maga/issues/76)):** Janaka: "clinician sign wont need this is a prototype". The clinical content is drafted from cited public sources and not clinically reviewed. `reviewed_by` stays required and reads `Not clinically reviewed: M1 prototype, drafted from <source>`, so an empty one still fails the build (T2). One agent review checks each content change against its source. A clinician signs all of it off before any real patient use (T7, M2). Every screen that gives health advice says a doctor has not checked it; neither the emergency card nor an outcome card in the emergency band does, so nothing casts doubt on "go now" (D10, built in T37). D9 was left as it was that day, so the possible-causes line stayed off until 8 Dec (next). L5 stays M1 and open: the si and ta in the clinical content are agent drafts until a native speaker checks them ([#50](https://github.com/JanakaSandaruwan/suwa-maga/issues/50)).
+- **D9 (8 Dec 2026, [#158](https://github.com/JanakaSandaruwan/suwa-maga/issues/158)):** the possible-causes line is on in both M1 presentations with no clinician's sign-off, from Janaka's decisions, quoted with where each was typed in the dated note under D9 in `requirements-and-ux.md`. D3 does not change: two or three different names, never one, behind the tap, with the disclaimer, never on the emergency card, an emergency-band card or the not-covered card, and never in the summary for the doctor. The names are an agent's drafts from the sources each pathway cites; a clinician signs the line off before any real patient use (T7, M2). How the names are chosen is the orchestrating agent session's design, which a person can reverse: one name for each disease, shared by that disease's causes, and the presentation's other common causes after the table's names (The possible-causes line, above).
 
 ## Open questions
 
