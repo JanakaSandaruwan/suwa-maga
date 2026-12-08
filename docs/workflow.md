@@ -79,6 +79,27 @@ Task keys go in issue and PR titles. Owned paths never overlap between tasks tha
 | T20 | Translation review and grade-5 reading check | L6, H4 | none; fixes go in `proposed` issues | T13, T16 |
 | T21 | Submission: demo video, write-up (saying plainly that the clinical content is an unreviewed prototype drafted from cited public sources, and that its si and ta text are agent drafts until a native speaker checks them, L5; T36), AI tool list from merged PR descriptions and `docs/ai-tools/`, repo made public | V4 | `docs/submission/` | T18, T19 |
 
+### After the waves: the Gemini-written tree and report reading (8 and 9 Dec)
+
+Each row is taken from its issue, and the State column is as of 9 Dec 2026, `main` at `5ac2d76`. All of it is behind the `AI_TREE` build switch, off by default (`docs/architecture.md`, "Behind the `AI_TREE` switch"), apart from T69. Tasks T28 to T68 that are not in the tables above were never added here; their issues and pull requests are the record.
+
+| Key | Task | Requirements | Owned paths | After | State |
+| --- | --- | --- | --- | --- | --- |
+| T69 | Possible-causes line: disease names, and on in the M1 prototype ([#158](https://github.com/JanakaSandaruwan/suwa-maga/issues/158)) | D9, D3, D10, L1, T4 | `content/pathways/`, `tools/bundle/`, `app/lib/engine/differential/`, `app/lib/engine/card/`, `app/lib/core/contracts/`, `app/lib/features/outcome/`, `app/test/engine/`, `app/test/features/outcome/`, `app/test/scenarios/`, `app/test/core/`, `app/test/features/language/real_font_fit_test.dart`, `docs/requirements-and-ux.md`, `docs/review-checklist.md`, `docs/workflow.md`, `docs/submission/write-up.md`, `AGENTS.md`, `docs/architecture.md` | T68, T67 | Merged, PR #172 |
+| T70 | Gemini-written differential table: request, safety check and conversion, not wired in ([#160](https://github.com/JanakaSandaruwan/suwa-maga/issues/160)) | C5, C10, T3, T4, D3, L5, E3, X1, X2 | `app/lib/gemini/`, `app/test/gemini/` | — | Merged, PR #166 |
+| T71 | A Gemini-written tree for any problem with no table, behind a switch ([#161](https://github.com/JanakaSandaruwan/suwa-maga/issues/161)) | C10, T3, C5, T4, D3, D9, D10, E1, E2, E3, X1, X2 | `app/lib/flow/`, `app/lib/features/assessment/`, `app/lib/features/outcome/`, `app/lib/engine/card/`, `app/lib/core/contracts/`, `app/lib/main.dart`, `tools/bundle/`, and the matching test folders | T69, T76, T77 | Merged, PR #179 |
+| T72 | Fever: ask for a blood test report and use its results, tapped, no photo ([#162](https://github.com/JanakaSandaruwan/suwa-maga/issues/162)) | C7, C11, T1, T2, T4, D3, D4, D6, L1, E2, X1, X2 | `content/pathways/fever.yaml`, `content/vocabulary/fever.yaml`, `content/scenarios/fever/`, `content/scenarios/extraction/`, `app/test/scenarios/` | T69 | Open, `blocked`: paused on 8 Dec, not started. Report values go to Gemini with the tree request instead (T73, T74) |
+| T73 | Read a photo of a test report with Gemini: cropped on the phone, values confirmed by the patient ([#163](https://github.com/JanakaSandaruwan/suwa-maga/issues/163)) | X1, X2, X3, C5, C7, E1, E2, E3, Q3 | `app/lib/flow/`, `app/lib/features/assessment/`, `app/lib/features/report/`, `app/lib/main.dart`, `app/test/flow/`, `app/test/features/assessment/`, `app/test/features/report/` | T78; built on T75, T74, T71 | Open, claimed, not merged. Until it merges nothing opens the report photo screen |
+| T74 | Report photo, the Gemini half: a cropped image, a numbers-only reply, numbers to standard values, not wired in ([#164](https://github.com/JanakaSandaruwan/suwa-maga/issues/164)) | X1, X2, X3, C5, C7, E3 | `app/lib/gemini/`, `app/test/gemini/` | T70, T75 | Merged, PR #181 |
+| T75 | Report photo, the phone half: take a photo, frame the results, make the crop, not wired in ([#165](https://github.com/JanakaSandaruwan/suwa-maga/issues/165)) | X1, X2, X3, E1, Q8, L1 | `app/lib/report/`, `app/lib/features/report/`, `app/test/report/`, `app/test/features/report/`, `app/ios/Runner/Info.plist`, the three `InfoPlist.strings`, `app/android/app/src/main/AndroidManifest.xml` | — | Merged, PR #170 |
+| T76 | An evaluator for Gemini-written tables: ask its questions, raise only on support, never below the floor ([#169](https://github.com/JanakaSandaruwan/suwa-maga/issues/169)) | T3, T4, C10, C11, D3, D9, E3 | `app/lib/generated/`, `app/test/generated/` | T70 | Merged, PR #177 |
+| T77 | Table request: its own model and thinking level, a prompt for fuller trees, one second try ([#174](https://github.com/JanakaSandaruwan/suwa-maga/issues/174)) | C5, T3, L5, E1, E3, X1, X2 | `app/lib/gemini/`, `app/test/gemini/` | T70 | Merged, PR #178 |
+| T78 | Fever and cough from a Gemini-written tree: danger check from the hard-coded table, fall-back to it ([#176](https://github.com/JanakaSandaruwan/suwa-maga/issues/176)) | T3, C5, C9, T4, D3, D9, E1, E2, E3, Q3, X1, X2 | `app/lib/flow/`, `app/lib/features/assessment/`, `app/lib/features/outcome/`, `app/lib/engine/card/`, `app/lib/core/contracts/`, `app/lib/main.dart`, and the matching test folders | T71, T74 | Merged, PR #186 |
+| T79 | Evaluator: the emergency card needs two answers that point to one cause ([#180](https://github.com/JanakaSandaruwan/suwa-maga/issues/180)) | T3, T4, C10, D9, E3 | `app/lib/generated/`, `app/test/generated/` | T76 | Merged, PR #182 |
+| T80 | Tree prompt: two danger-sign questions per emergency cause, and absence supports nothing ([#184](https://github.com/JanakaSandaruwan/suwa-maga/issues/184)) | T3, D3, C5 | `app/lib/gemini/`, `app/test/gemini/` | T74, T79 | Merged, PR #185 |
+| T81 | Docs catch-up for the AI tree and report reading ([#187](https://github.com/JanakaSandaruwan/suwa-maga/issues/187)) | C5, C9, C10, T1, T2, T3, T4, D3, D9, E1, X1, X2, X3, V4 | `AGENTS.md`, `README.md`, `app/README.md`, `docs/requirements-and-ux.md`, `docs/architecture.md`, `docs/review-checklist.md`, `docs/workflow.md`, `docs/submission/` | T78 | This pull request |
+| T82 | Evaluator: name possible causes when no answer points at one ([#188](https://github.com/JanakaSandaruwan/suwa-maga/issues/188)) | D9, D3, T3, T4 | `app/lib/generated/`, `app/test/generated/` | T79 | Open, claimed, not merged |
+
 ## App layout
 
 T02 creates this; each folder then belongs to the task named.
@@ -98,6 +119,8 @@ app/lib/
   features/outcome/, features/emergency/                       T15
   features/tips/, features/directory/                          T16
   flow/                                                        T17
+  generated/                       runs a Gemini-written table T76
+  report/, features/report/        report photo: crop, screen  T75
   l10n/                            ARB files, shared           see AGENTS.md
 app/test/                          mirrors lib/
   app/                             router and shell tests      contract-change PRs only
