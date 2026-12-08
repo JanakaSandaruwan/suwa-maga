@@ -46,11 +46,11 @@ Question choices are rendered from the question's declared answer values in the 
 ## Commands
 
 - **Content bundle**, before every app build: `cd tools/bundle && flutter pub get && dart run bin/bundle.dart`. It checks `content/` and writes `app/assets/content.json` (never committed); it exits 1 on any error. `--allow-incomplete` makes content that isn't there yet a notice and writes nothing, while every file that is there is still checked in full. It is a local option for working on partial content. CI runs the full bundle, so a missing file fails it; before an app build, run the full bundle too, never `--allow-incomplete`. `--help` lists the other options.
-- **App checks:** `flutter analyze` and `flutter test`, from `app/`. The tools have their own: the same two commands from `tools/bundle/` and `tools/eval/`.
+- **App checks:** `flutter pub get`, then `flutter analyze` and `flutter test`, from `app/`. The tools have their own: the same three commands from `tools/bundle/` and `tools/eval/`.
 - **Extraction eval:** `cd tools/eval && flutter pub get && dart run bin/eval.dart --project=<Google Cloud project id>`, after the bundle is written. It sends each extraction scenario in `content/scenarios/` to Gemini on Vertex AI with the app's request builder, prompt and schema, and reports question and answer agreement. Every scenario is one paid Gemini call; the access token comes from `VERTEX_ACCESS_TOKEN` or `gcloud auth print-access-token`.
-- **Builds:** `flutter build apk` for Android; iPhone builds go through Xcode on a Mac.
-- **Firebase:** `flutterfire configure` registers the Android and iOS apps and writes the Firebase config files (T03).
-- **CI:** `cloudbuild.yaml` runs on every push: the bundler's analyze, tests and `bundle.dart`, then the app's `flutter analyze` and `flutter test`. T03 sets up the Cloud Build trigger.
+- **Builds:** from `app/`, after the content bundle: `flutter build apk` for Android; iPhone builds go through Xcode on a Mac, and `flutter build ios --simulator --debug` builds for the iPhone simulator with no code signing. Only the simulator build has been run so far (8 Dec 2026); nobody has run an Android build yet (#4).
+- **Firebase:** the config is not in the repo and is never committed. Each machine that builds the app supplies its own `google-services.json` and `GoogleService-Info.plist`, both git-ignored, and passes the App Check debug token by name when building (`--dart-define=APP_CHECK_DEBUG_TOKEN_ANDROID=<token>` or `--dart-define=APP_CHECK_DEBUG_TOKEN_IOS=<token>`). Do not run `flutterfire configure` in the repo. Without the two files the checks pass and Firebase is not started. Where the files go, and the rest of the steps: `docs/architecture.md`, One-time setup.
+- **CI:** `cloudbuild.yaml` holds the checks for every push: the bundler's analyze, tests and `bundle.dart`, then the app's `flutter analyze` and `flutter test`, on the Flutter version it pins. The Cloud Build trigger is not connected yet, so no push runs them today; connecting it is left on #4, for a person.
 
 ## Working in parallel
 
