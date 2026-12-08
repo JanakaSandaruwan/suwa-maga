@@ -1,0 +1,68 @@
+/// How big a Gemini-written table may be. `parseGeneratedTable` rejects a
+/// table outside any of these, and `tablePrompt` states the same numbers, so
+/// the two can't drift apart.
+///
+/// None of them is a clinical number. They keep a table small enough to ask
+/// in one sitting, to fit a phone screen, and for the engine to walk at once.
+/// For scale, the two recorded replies (`test/gemini/fixtures/`) have 6
+/// causes, 6 questions of 2 answers, 6 evidence rows and 3 or 4 warning signs
+/// a cause. Their longest strings, in code points: cause label 44, warning
+/// sign 59, question 68, answer label 23.
+abstract final class GeneratedTableLimits {
+  /// One cause is not a differential: no answer could tell anything apart.
+  static const minCauses = 2;
+
+  /// Above the recorded 6, below the 12 and 13 of the reviewed tables: a
+  /// first, unreviewed table should be short.
+  static const maxCauses = 8;
+
+  static const minQuestions = 1;
+
+  /// The generated questions come after the reviewed screening questions (up
+  /// to 9 in `content/`), so 8 keeps the whole interview within the 17 and 18
+  /// the reviewed tables allow (C11).
+  static const maxQuestions = 8;
+
+  /// One answer tells nothing.
+  static const minAnswers = 2;
+
+  /// The most any reviewed question has; each is a button on one screen (C2).
+  static const maxAnswers = 4;
+
+  /// The card's warning signs are never empty (D6).
+  static const minWarningSigns = 1;
+
+  /// The card lists every remaining cause's signs, so up to
+  /// [maxCauses] × this.
+  static const maxWarningSigns = 4;
+
+  /// A table with no row gives the engine nothing to ask.
+  static const minEvidenceRows = 1;
+
+  /// One row for each answer of each question.
+  static const maxEvidenceRows = maxQuestions * maxAnswers;
+
+  /// The longest recorded id has 25 characters.
+  static const maxIdLength = 40;
+
+  // Text lengths, in code points. Each is at least twice the longest string
+  // of its kind in the recorded replies. Against the two reviewed tables,
+  // where Tamil runs longest: every cause label (longest 72), warning sign
+  // (90) and answer label (43) fits. Of their 35 questions, 1 in English, 1
+  // in Sinhala and 3 in Tamil are over 200 (longest 386), and of the 35 short
+  // labels, 1 in English and 2 in Tamil are over 50 (longest 61): a generated
+  // question is to ask one thing, and its short label is two to four words.
+  // Tamil has no recorded reply, so it is where these are least certain.
+  static const maxCauseLabel = 80;
+  static const maxWarningSign = 120;
+  static const maxQuestionText = 200;
+  static const maxQuestionLabel = 50;
+  static const maxAnswerLabel = 50;
+
+  /// Latin letters a Sinhala or Tamil string may hold: room for one
+  /// abbreviation such as "DVT", "X-ray" or "HbA1c", or two short ones, which
+  /// are often written in Latin letters in Sri Lanka, and too few for most
+  /// English phrases. A count cannot tell an abbreviation from a short
+  /// English word, so one or two of those still pass.
+  static const maxLatinLetters = 6;
+}

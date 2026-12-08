@@ -1,0 +1,231 @@
+{
+ "covered": true,
+ "causes": [
+  {
+   "id": "dvt",
+   "label": "පාදයේ රුධිර කැටි ගැසීමක් (ඩී.වී.ටී)",
+   "band": "emergency",
+   "must_not_miss": true,
+   "warning_signs": [
+    "එක පාදයක් පමණක් තදින් ඉදිමීම",
+    "පාදය ස්පර්ශ කරන විට උණුසුම් වීම සහ තද වේදනාවක්",
+    "පාදයේ සම රතු වීම හෝ පාට වෙනස් වීම",
+    "හුස්ම ගැනීමේ අපහසුතා ඇති වීම"
+   ]
+  },
+  {
+   "id": "cellulitis",
+   "label": "පාදයේ සමේ සහ යට පටකවල ආසාදනයක් (සෙලුලයිටිස්)",
+   "band": "see_doctor_today",
+   "must_not_miss": true,
+   "warning_signs": [
+    "වේදනාව සමඟ සම මත රතු පැහැති ප්‍රදේශයක් වේගයෙන් පැතිරීම",
+    "ස්ථානය උණුසුම් වී දැවිල්ල ඇති වීම",
+    "උණ සහ සීතල ගතිය දැනීම",
+    "මඳක් තද කළ විට වේදනාව අධික වීම"
+   ]
+  },
+  {
+   "id": "sciatica",
+   "label": "පිටුපස සිට පාදයට විහිදෙන ස්නායු වේදනාවක්",
+   "band": "see_doctor_soon",
+   "must_not_miss": false,
+   "warning_signs": [
+    "පිටුපස සිට පහළට විදුලි සැප an ගතියක් හෝ දැඩි වේදනාවක් දැනීම",
+    "පාදය හිරිවැටීම හෝ ඉඳිකටු අනිනවා මෙන් වීම",
+    "දිගු වේරයක් වාඩි වී සිටින විට වේදනාව වැඩි වීම",
+    "පාදය පාලනය කිරීමට අපහසු වීම"
+   ]
+  },
+  {
+   "id": "muscle_strain",
+   "label": "මාංශ පේශි තැලීමක් හෝ වැඩිපුර වෙහෙස වීමක්",
+   "band": "self_care",
+   "must_not_miss": false,
+   "warning_signs": [
+    "ව්‍යායාමයකින් හෝ බරක් ඉස්සීමෙන් පසු වේදනාව ඇති වීම",
+    "ස්පර්ශ කරන විට මස්පිළිවල වේදනාවක් දැනීම",
+    "විවේක ගැනීමෙන් පසු වේදනාව අඩුවීම",
+    "ඉදිමීමක් හෝ රතු වීමක් නොමැති වීම"
+   ]
+  },
+  {
+   "id": "peripheral_artery_disease",
+   "label": "පාදවල රුධිර නාල අවහිර වීමක්",
+   "band": "see_doctor_soon",
+   "must_not_miss": true,
+   "warning_signs": [
+    "ඇවිදින විට පාදවල තද වේදනාවක් ඇති වී විවේක ගත් විට අඩුවීම",
+    "පාදවල සම සීතල වීම සහ පාට මැකී යාම",
+    "පාදවල නියපොතු සෙමින් වැඩීම හෝ රෝම වැටීම",
+    "පාදයේ තුවාල සුව වීමට කල් ගත වීම"
+   ]
+  },
+  {
+   "id": "joint_arthritis",
+   "label": "දණහිසේ හෝ වළලුකරේ සන්ධි ආබාධයක්",
+   "band": "see_doctor_soon",
+   "must_not_miss": false,
+   "warning_signs": [
+    "උදෑසනට සන්ධි තද වී තිබීම",
+    "පඩි නගින විට හෝ බර දරන විට සන්ධිය අවට වේදනාව",
+    "සන්ධිය නැමීමේදී ශබ්දයක් ඇසීම",
+    "සන්ධිය වටා මඳක් ඉදිමීම"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "q_breathing",
+   "text": "ඔබට හදිසියේ හුස්ම ගැනීමේ අපහසුතාවයක් හෝ පපුවේ වේදනාවක් තිබේද?",
+   "answers": [
+    {
+     "id": "yes",
+     "label": "ඔව්, තිබේ"
+    },
+    {
+     "id": "no",
+     "label": "නැත"
+    }
+   ]
+  },
+  {
+   "id": "q_swelling_redness",
+   "text": "ඔබේ පාදය හදිසියේ ඉදිමී, රතු වී හෝ ස්පර්ශ කරන විට උණුසුම් වී තිබේද?",
+   "answers": [
+    {
+     "id": "yes",
+     "label": "ඔව්, එ렇මයි"
+    },
+    {
+     "id": "no",
+     "label": "නැත"
+    }
+   ]
+  },
+  {
+   "id": "q_fever",
+   "text": "ඔබට උණ සහ සීතල ගතියක් දැනෙනවාද?",
+   "answers": [
+    {
+     "id": "yes",
+     "label": "ඔව්, උණ තිබේ"
+    },
+    {
+     "id": "no",
+     "label": "නැත"
+    }
+   ]
+  },
+  {
+   "id": "q_numbness_shooting",
+   "text": "වේදනාව පිටුපස සිට පහළට විදුලි සැප an ගතියකට හෝ හිරිවැටීමකට සමානද?",
+   "answers": [
+    {
+     "id": "yes",
+     "label": "ඔව්, එ렇මයි"
+    },
+    {
+     "id": "no",
+     "label": "නැත"
+    }
+   ]
+  },
+  {
+   "id": "q_injury",
+   "text": "මෑතකදී වැටීමක්, තැලීමක් හෝ බරක් ඉස්සීමක් සිදු වූීද?",
+   "answers": [
+    {
+     "id": "yes",
+     "label": "ඔව්, සිදු විය"
+    },
+    {
+     "id": "no",
+     "label": "නැත"
+    }
+   ]
+  },
+  {
+   "id": "q_walking_pain",
+   "text": "ඇවිදින විට පාදවල තද වේදනාවක් ඇති වී, විවේක ගත් විට අඩුවෙනවාද?",
+   "answers": [
+    {
+     "id": "yes",
+     "label": "ඔව්, එ렇මයි"
+    },
+    {
+     "id": "no",
+     "label": "නැත"
+    }
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "question": "q_breathing",
+   "answer": "yes",
+   "supports": [
+    "dvt"
+   ],
+   "rules_out": [
+    "muscle_strain",
+    "joint_arthritis"
+   ]
+  },
+  {
+   "question": "q_swelling_redness",
+   "answer": "yes",
+   "supports": [
+    "dvt",
+    "cellulitis"
+   ],
+   "rules_out": [
+    "muscle_strain"
+   ]
+  },
+  {
+   "question": "q_fever",
+   "answer": "yes",
+   "supports": [
+    "cellulitis"
+   ],
+   "rules_out": [
+    "muscle_strain",
+    "peripheral_artery_disease"
+   ]
+  },
+  {
+   "question": "q_numbness_shooting",
+   "answer": "yes",
+   "supports": [
+    "sciatica"
+   ],
+   "rules_out": [
+    "cellulitis",
+    "muscle_strain"
+   ]
+  },
+  {
+   "question": "q_injury",
+   "answer": "yes",
+   "supports": [
+    "muscle_strain"
+   ],
+   "rules_out": [
+    "dvt",
+    "peripheral_artery_disease"
+   ]
+  },
+  {
+   "question": "q_walking_pain",
+   "answer": "yes",
+   "supports": [
+    "peripheral_artery_disease",
+    "joint_arthritis"
+   ],
+   "rules_out": [
+    "muscle_strain"
+   ]
+  }
+ ]
+}
