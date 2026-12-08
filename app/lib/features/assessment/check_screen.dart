@@ -176,6 +176,10 @@ class _CheckViewState extends State<CheckView> {
             // #161: some of the questions below are Gemini's words.
             if (model.presentation.aiWritten)
               AiNotice(text: l10n.assessment_ai_check_notice),
+            // #163: the confirmed test values were not used, and no question
+            // came after that to say it on.
+            if (model.reportNotUsed)
+              NoticeBox(text: l10n.assessment_notice_report_not_used),
             if (_choosing) NoticeBox(text: l10n.assessment_change_prompt),
             Material(
               color: AppColors.card,

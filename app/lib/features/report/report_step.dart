@@ -8,7 +8,7 @@
 ///
 /// 1. [ReportAsk]: does the patient have a recent test report? Photograph
 ///    it, type the values, or no.
-/// 2. [ReportReading]: the framed part of the photo is being read. Nothing
+/// 2. [ReportReadWait]: the framed part of the photo is being read. Nothing
 ///    to answer, and a way to leave.
 /// 3. [ReportCheck]: every value, as it is on the paper and as the app will
 ///    use it, for the patient to confirm, change or remove (C7). The same
@@ -62,8 +62,11 @@ final class ReportAsk extends ReportStep {
 
 /// The wait while the framed part of the photo is read. The 1990 button
 /// never waits on it (E1, E3).
-final class ReportReading extends ReportStep {
-  const ReportReading({required this.onStop});
+///
+/// Not named `ReportReading`: that is what the reader's reply is called in
+/// `lib/gemini/report_reading.dart`.
+final class ReportReadWait extends ReportStep {
+  const ReportReadWait({required this.onStop});
 
   /// The button, the back link and the phone's back: all leave the wait.
   /// The flow drops the reply when it comes and opens the values screen for
@@ -82,16 +85,24 @@ final class ReportCheck extends ReportStep {
     required this.onUse,
     required this.onSkip,
     this.values,
+    this.fromPhoto = false,
     this.notRead = false,
     this.onBack,
   });
 
-  /// What the screen opens with: the results read from the photo, or the
-  /// ones the patient confirmed before going back to this screen. Null for
-  /// typing, and after a photo that could not be read.
+  /// What the screen opens with: the results read from the photo, or what
+  /// was on the screen when the patient confirmed, before going back to it.
+  /// Null for typing, and after a photo that could not be read, until the
+  /// patient has confirmed something.
   ///
   /// Its `refused` tests are named on the screen as not read.
   final ReportValues? values;
+
+  /// True when the screen opened with what was read from a photo: its title
+  /// then says to check the values. False when the patient types them, also
+  /// after a photo that was not read: the title says to type them. It stays
+  /// as it was when the patient comes back to the screen.
+  final bool fromPhoto;
 
   /// True when a photo was taken and nothing came of it: the read failed,
   /// was late, found nothing to use, or the patient left the wait. The
@@ -100,8 +111,11 @@ final class ReportCheck extends ReportStep {
   final bool notRead;
 
   /// "Use these values", with what is on the screen now: each result made
-  /// by `standardValue`, so in its standard unit and inside its bounds.
-  /// Never empty: with nothing on the screen the button is off.
+  /// by `standardValue`, so in its standard unit and inside its bounds, and
+  /// the dengue NS1 result. Never without a result: with nothing on the
+  /// screen the button is off. Its `refused` holds the tests the screen
+  /// still names as not read, so that the screen can open with them again;
+  /// they are never sent.
   final void Function(BuildContext context, ReportValues values) onUse;
 
   /// "Go on without a report": the check goes on as if the patient had

@@ -230,11 +230,22 @@ import 'patient.dart';
 ///    asked for, with the values and the screening answers, and used in
 ///    place of the first. When that fails, or the patient leaves its wait,
 ///    the first goes on. "No report" makes no call.
-/// 5. **The answer is part of the state** ([_State.report]): a fix, a new
+/// 5. **When the tree that would carry the values does not come,** because
+///    the request fails or the patient leaves its wait, the check goes on
+///    without them: from the hard-coded table, or with the first tree of a
+///    problem that has no table. From then on no request can carry a value,
+///    so no report is asked for in that check and no photo is read: the
+///    report question and the values screen are taken off the steps, and
+///    Back cannot return to them. If the patient had confirmed values, the
+///    next screen says once that the app could not use them and to show the
+///    report to the doctor ([AssessmentNotice.reportNotUsed]): the next
+///    question, or the check screen when no question is left. Never the
+///    card.
+/// 6. **The answer is part of the state** ([_State.report]): a fix, a new
 ///    age band or a change of table keeps it, so the question is asked once
 ///    in a check, and Back to before it undoes it. It is dropped with the
 ///    interview, like every answer, and stored nowhere (P4, X3).
-/// 6. **A report never lowers the urgency,** and no rule here reads a value:
+/// 7. **A report never lowers the urgency,** and no rule here reads a value:
 ///    the red-flag rules, the danger check, the evaluator and its floor are
 ///    as they were. The values only go to Gemini, to write the questions.
 ///
@@ -570,6 +581,13 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     final interview = _current(step);
     final reader = _reports;
     if (interview == null || reader == null) return;
+    // No photo goes to the reader for values no request can carry. The
+    // report question is taken off the steps when that becomes so
+    // ([_Interview.withoutReport]), so this is a second guard: nothing is
+    // read, and the check goes on as after "no".
+    if (interview.noTreeToCome(step.state.presentation!)) {
+      return _advance(context, interview, step.state.reported(null));
+    }
     // As in [_writeTable]: the router's navigator outlives the screen
     // [context] belongs to.
     final navigator = GoRouter.of(context).routerDelegate.navigatorKey;
@@ -615,14 +633,19 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   void _onUseValues(_Values step, BuildContext context, ReportValues values) {
     final interview = _current(step);
     if (interview == null) return;
-    // Back returns to this screen as the patient left it.
-    step
-      ..values = values
-      ..notRead = false;
+    // Back returns to this screen as the patient left it: with the tests
+    // still named as not read ([ReportValues.refused]), under the title and
+    // the lines it had.
+    step.values = values;
+    // The answers hold what was confirmed and nothing else: no refused test.
     _advance(
       context,
       interview,
-      step.state.reported(values.isEmpty ? null : values),
+      step.state.reported(
+        values.isEmpty
+            ? null
+            : ReportValues(values: values.values, ns1: values.ns1),
+      ),
     );
   }
 
@@ -647,26 +670,37 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     if (step is _Wait && step.afterDangerCheck) {
       interview.hardCoded = true;
       // #163: with no tree to come there is nothing a report could go into,
-      // so the report screens under the wait go with it, and the patient is
-      // back on the last question, as before there was a report question.
-      while (interview.top is _Report || interview.top is _Values) {
-        interview.steps.removeLast();
-      }
+      // so the report screens go from the steps, and the patient is back on
+      // the last question, as before there was a report question. If they
+      // had confirmed values for this tree, that screen says they were not
+      // used.
+      interview.withoutReport(confirmed: step.withValues);
     }
     // #163, a problem with no table: the patient left the wait for the tree
     // written with their test values. The early tree goes on from their next
-    // answer, and no tree with values is asked for again.
-    if (step is _Wait && step.afterReport) interview.earlyTreeOnly = true;
+    // answer, no tree with values is asked for again, and the report screens
+    // go as above: the patient is back on the last screening question, which
+    // says the values were not used.
+    if (step is _Wait && step.afterReport) {
+      interview.earlyTreeOnly = true;
+      interview.withoutReport(confirmed: true);
+    }
     final previous = interview.top;
     if (previous == null) {
       _finish();
       context.go(Routes.home);
       return;
     }
+    // #163: said once, on the first screen after the values were not used.
+    // On any other Back there is nothing to say, and a notice the screen had
+    // goes, as always.
+    final unused = interview.takeValuesNotUsed();
     if (previous is _Ask) {
       previous
         ..busy = false
-        ..notice = null;
+        ..notice = unused ? AssessmentNotice.reportNotUsed : null;
+    } else if (previous is _Check) {
+      previous.reportNotUsed = unused;
     }
     _show(context, interview, previous, from: step);
   }
@@ -798,9 +832,11 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
       final report = state.report;
       if (report == null) {
         // The report question, once: after the reviewed screening questions
-        // and before the first question Gemini wrote.
+        // and before the first question Gemini wrote. Not once the early
+        // tree goes on alone: no request could carry the values.
         if (next case AskQuestion(:final questionId)
-            when questionId.startsWith(generatedIdPrefix)) {
+            when !interview.earlyTreeOnly &&
+                questionId.startsWith(generatedIdPrefix)) {
           return _push(context, interview, _Report(state));
         }
       } else {
@@ -879,6 +915,14 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
             presentation.question(questionId) ??
             (throw StateError('The engine asked $questionId, not in the bank'));
         final shown = state.shown + 1;
+        // C6 first: a question asked again says so. Otherwise, once, that
+        // the confirmed test values were not used (#163), on the first
+        // question after the tree that would have carried them did not come.
+        final notice = questionId == from
+            ? AssessmentNotice.askAgain
+            : interview.takeValuesNotUsed()
+            ? AssessmentNotice.reportNotUsed
+            : null;
         _push(
           context,
           interview,
@@ -886,7 +930,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
             state.showing(questionId),
             question: question,
             number: shown,
-            notice: questionId == from ? AssessmentNotice.askAgain : null,
+            notice: notice,
           ),
         );
       case EngineOutcome(band: UrgencyBand.emergency)
@@ -923,10 +967,13 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
       case EngineOutcome() || NotCovered():
         // C7: every answer is played back before any outcome. A fix that
         // leaves the engine stopped replaces the check screen.
+        //
+        // #163: when no question was left to ask after the confirmed test
+        // values were not used, this screen is the one that says so.
         _push(
           context,
           interview,
-          _Check(state),
+          _Check(state, reportNotUsed: interview.takeValuesNotUsed()),
           replace: interview.top is _Check,
         );
     }
@@ -1050,7 +1097,10 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     // As in [_writeTable]: the router's navigator outlives the screen
     // [context] belongs to.
     final navigator = GoRouter.of(context).routerDelegate.navigatorKey;
-    final wait = _Wait(afterDangerCheck: true);
+    final wait = _Wait(
+      afterDangerCheck: true,
+      withValues: request.testValues != null,
+    );
     _push(context, interview, wait);
 
     GeneratedTree? tree;
@@ -1082,6 +1132,10 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     // rest.
     if (tree == null || languageOf(here) != request.language) {
       interview.hardCoded = true;
+      // #163: the hard-coded table has no place for test values. The report
+      // screens go from the steps, and the next screen says, once, that the
+      // values the patient confirmed were not used.
+      interview.withoutReport(confirmed: wait.withValues);
       return _advance(here, interview, state, from: from);
     }
     interview.written.add(_Written(reviewed, request, tree));
@@ -1101,12 +1155,15 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// a unit. No question Gemini wrote is in it: none has been asked yet, and
   /// only the reviewed questions of the table are read.
   ///
-  /// **Any failure goes on with the early tree,** as if the patient had no
-  /// report: offline, a failed or late call, `covered: false`, a table the
-  /// safety check rejects or that cannot be converted, or a reply that comes
-  /// after the patient changed the app's language. So does leaving the wait
-  /// ([_onBack]). No tree with values is asked for again in this interview,
-  /// and nothing is shown or logged.
+  /// **Any failure goes on with the early tree,** without the values:
+  /// offline, a failed or late call, `covered: false`, a table the safety
+  /// check rejects or that cannot be converted, or a reply that comes after
+  /// the patient changed the app's language. So does leaving the wait
+  /// ([_onBack]). No tree with values is asked for again in this interview
+  /// and no report is asked for: the report question and the values screen
+  /// go from the steps ([_Interview.withoutReport]), and the next screen
+  /// says, once, that the values were not used. No error is shown, and
+  /// nothing is logged.
   Future<void> _withValues(
     BuildContext context,
     _Interview interview,
@@ -1116,7 +1173,9 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   }) async {
     final tables = _tables;
     if (tables == null) {
-      interview.earlyTreeOnly = true;
+      interview
+        ..earlyTreeOnly = true
+        ..withoutReport(confirmed: true);
       return _advance(context, interview, state, from: from);
     }
     final language = languageOf(context);
@@ -1161,7 +1220,9 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     final here = navigator.currentContext;
     if (here == null || !here.mounted) return;
     if (tree == null || languageOf(here) != request.language) {
-      interview.earlyTreeOnly = true;
+      interview
+        ..earlyTreeOnly = true
+        ..withoutReport(confirmed: true);
       return _advance(here, interview, state, from: from);
     }
     interview.withValues.add(_WithValues(values, tree));
@@ -1580,12 +1641,13 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
         );
       case _Reading():
         _question = QuestionModel.report(
-          ReportReading(onStop: (context) => _onStopReading(step, context)),
+          ReportReadWait(onStop: (context) => _onStopReading(step, context)),
         );
       case _Values():
         _question = QuestionModel.report(
           ReportCheck(
             values: step.values,
+            fromPhoto: step.fromPhoto,
             notRead: step.notRead,
             onUse: (context, values) => _onUseValues(step, context, values),
             onSkip: (context) => _onSkipValues(step, context),
@@ -1643,6 +1705,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
       unsure: step.state.unsure,
       age: patient.age,
       sex: patient.age == null ? null : patient.sex,
+      reportNotUsed: step.reportNotUsed,
       onConfirm: (context) => _onConfirm(step, context),
       onFix: (context, id, answer) => _onFix(step, context, id, answer),
       onFixNotSure: (context, id) => _onFixNotSure(step, context, id),
@@ -1784,6 +1847,38 @@ class _Interview {
   /// interview already has goes on with it while the request is the one it
   /// was written for: that needs no call.
   bool hardCoded = false;
+
+  /// Whether no tree request is still to come that could carry test values
+  /// for a check on [presentation] (#163): a problem with no reviewed table
+  /// that goes on with its early tree only ([earlyTreeOnly]), or any other
+  /// once the interview goes on from the hard-coded table ([hardCoded]).
+  /// Then no report is asked for and no photo is read.
+  bool noTreeToCome(Presentation presentation) =>
+      treeOf(presentation) != null ? earlyTreeOnly : hardCoded;
+
+  /// Whether the patient is still to be told that the test values they
+  /// confirmed were not used (#163): set by [withoutReport], and unset when
+  /// the next screen says so ([takeValuesNotUsed]).
+  bool valuesNotUsed = false;
+
+  /// [hardCoded] or [earlyTreeOnly] has just been set: no tree request is to
+  /// come that could carry test values (#163). The report question and the
+  /// values screen go from the steps, wherever they are, so Back cannot
+  /// return to a screen that says the values are used, or to one that can
+  /// start a read. With [confirmed], the patient had confirmed values for
+  /// the tree that did not come, and is told so on the next screen.
+  void withoutReport({required bool confirmed}) {
+    steps.removeWhere((step) => step is _Report || step is _Values);
+    if (confirmed) valuesNotUsed = true;
+  }
+
+  /// Whether the screen about to be shown says that the confirmed test
+  /// values were not used. True once for each time they were not.
+  bool takeValuesNotUsed() {
+    final tell = valuesNotUsed;
+    valuesNotUsed = false;
+    return tell;
+  }
 
   final List<_Step> steps = [];
 
@@ -2005,8 +2100,11 @@ final class _Ask extends _Step {
 /// The waiting screen, while Gemini writes a table (#161, #176, #163). On the
 /// question route, and never left in the steps once the reply has come.
 final class _Wait extends _Step {
-  _Wait({this.afterDangerCheck = false, this.afterReport = false})
-    : super(const _State());
+  _Wait({
+    this.afterDangerCheck = false,
+    this.afterReport = false,
+    this.withValues = false,
+  }) : super(const _State());
 
   /// Whether the table is one asked for after a reviewed table's danger
   /// check (#176). A patient who leaves such a wait goes on from the
@@ -2020,12 +2118,22 @@ final class _Wait extends _Step {
   /// ([_Interview.earlyTreeOnly]).
   final bool afterReport;
 
+  /// With [afterDangerCheck]: whether the request carries test values the
+  /// patient confirmed (#163). When this tree does not come, the patient is
+  /// told that the values were not used.
+  final bool withValues;
+
   @override
   String get route => Routes.question;
 }
 
 final class _Check extends _Step {
-  _Check(super.state);
+  _Check(super.state, {this.reportNotUsed = false});
+
+  /// Whether the screen says that the confirmed test values were not used
+  /// (#163): only when it is the first screen after the tree that would
+  /// have carried them did not come, with no question left to say it on.
+  bool reportNotUsed;
 
   @override
   String get route => Routes.check;
@@ -2054,16 +2162,24 @@ final class _Reading extends _Step {
 /// The values screen (#163): the test values for the patient to confirm,
 /// change, remove or add to. On the question route.
 final class _Values extends _Step {
-  _Values(super.state, {this.values, this.notRead = false});
+  _Values(super.state, {this.values, this.notRead = false})
+    : fromPhoto = values != null;
 
   /// What the screen opens with: what was read from the photo, and once the
-  /// patient has confirmed, what they confirmed, so that Back returns to the
-  /// screen as they left it. Null for typing, and after a photo that was
-  /// not read. In memory only, and gone with the interview (X3).
+  /// patient has confirmed, what is on the screen then, so that Back returns
+  /// to the screen as they left it: the values they confirmed, and the tests
+  /// still named as not read. Null for typing, and after a photo that was
+  /// not read, until the patient confirms. In memory only, and gone with
+  /// the interview (X3).
   ReportValues? values;
 
+  /// Whether the screen opened with what was read from a photo. Its title
+  /// then says to check the values, and otherwise to type them, also when
+  /// Back returns to it.
+  final bool fromPhoto;
+
   /// Whether the screen says that the photo was not read.
-  bool notRead;
+  final bool notRead;
 
   @override
   String get route => Routes.question;

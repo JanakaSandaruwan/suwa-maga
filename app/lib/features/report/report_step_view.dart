@@ -20,7 +20,7 @@ class ReportStepView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (step) {
     final ReportAsk step => ReportAskView(step: step),
-    final ReportReading step => ReportReadingView(step: step),
+    final ReportReadWait step => ReportReadingView(step: step),
     final ReportCheck step => ReportValuesView(step: step),
   };
 }
@@ -98,7 +98,7 @@ class ReportAskView extends StatelessWidget {
 class ReportReadingView extends StatelessWidget {
   const ReportReadingView({super.key, required this.step});
 
-  final ReportReading step;
+  final ReportReadWait step;
 
   @override
   Widget build(BuildContext context) {

@@ -56,8 +56,10 @@ class _ReportValuesViewState extends State<ReportValuesView> {
   /// The values on the screen, one for a test at most.
   final Map<ReportTest, ReportValue> _values = {};
 
-  /// The tests the reader refused, until the patient gives a value for one.
-  final Set<ReportTest> _notRead = {};
+  /// The tests the reader refused, and why, until the patient gives a value
+  /// for one. Handed back with "Use these values", so that the screen names
+  /// them again when the patient comes back to it.
+  final Map<ReportTest, ReportRefusal> _notRead = {};
   DengueNs1? _ns1;
 
   /// Whether the boxes for one value are open; then [_changing] is the value
@@ -79,7 +81,7 @@ class _ReportValuesViewState extends State<ReportValuesView> {
       for (final value in values.values) {
         _values[value.test] = value;
       }
-      _notRead.addAll(values.refused.keys);
+      _notRead.addAll(values.refused);
       _ns1 = values.ns1;
     }
     // Typing, or a photo that gave nothing: the boxes are open already.
@@ -165,7 +167,10 @@ class _ReportValuesViewState extends State<ReportValuesView> {
 
   void _use() {
     if (_halfTyped || _nothing) return;
-    widget.step.onUse(context, ReportValues(values: _values.values, ns1: _ns1));
+    widget.step.onUse(
+      context,
+      ReportValues(values: _values.values, ns1: _ns1, refused: _notRead),
+    );
   }
 
   @override
@@ -178,7 +183,7 @@ class _ReportValuesViewState extends State<ReportValuesView> {
     final shown = [for (final test in ReportTest.values) ?_values[test]];
     final notRead = [
       for (final test in ReportTest.values)
-        if (_notRead.contains(test)) reportTestName(l10n, test),
+        if (_notRead.containsKey(test)) reportTestName(l10n, test),
     ];
     return BackHandler(
       onBack: onBack == null ? null : back,
@@ -188,9 +193,10 @@ class _ReportValuesViewState extends State<ReportValuesView> {
             if (onBack != null && needsBackLink(context))
               BackLink(onPressed: back),
             Text(
-              step.values == null
-                  ? l10n.report_values_type_title
-                  : l10n.report_values_title,
+              // The way the patient came in, also after Back to this screen.
+              step.fromPhoto
+                  ? l10n.report_values_title
+                  : l10n.report_values_type_title,
               style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
             ),
             if (step.notRead) NoticeBox(text: l10n.report_values_not_read),
@@ -221,15 +227,23 @@ class _ReportValuesViewState extends State<ReportValuesView> {
                 icon: const Icon(Icons.add),
                 label: Text(l10n.report_values_add),
               ),
-            _Choices<DengueNs1?>(
-              label: l10n.report_values_ns1,
-              chosen: _ns1,
-              choices: {
-                DengueNs1.positive: l10n.report_values_ns1_positive,
-                DengueNs1.negative: l10n.report_values_ns1_negative,
-                null: l10n.report_values_ns1_absent,
-              },
-              onChosen: (ns1) => setState(() => _ns1 = ns1),
+            // Buttons whose words wrap, as for the tests: a chip's label is
+            // one line that fades, and in Tamil at large text it cut "not"
+            // off "Not on the report".
+            _Card(
+              children: [
+                _Label(l10n.report_values_ns1),
+                for (final (ns1, words) in [
+                  (DengueNs1.positive, l10n.report_values_ns1_positive),
+                  (DengueNs1.negative, l10n.report_values_ns1_negative),
+                  (null, l10n.report_values_ns1_absent),
+                ])
+                  ChoiceButton(
+                    label: words,
+                    selected: ns1 == _ns1,
+                    onPressed: () => setState(() => _ns1 = ns1),
+                  ),
+              ],
             ),
           ],
           bottom: [
@@ -406,9 +420,13 @@ class _Label extends StatelessWidget {
   );
 }
 
-/// A few choices of which one is held, as chips that wrap: the units of a
-/// test, and the dengue NS1 result. Each chip is a tap target of 48dp, and
-/// the one held carries a tick as well as its colour (Q7, Q8).
+/// A few choices of which one is held, as chips, with the row of chips
+/// wrapping: the units of a test. Each chip is a tap target of 48dp, and the
+/// one held carries a tick as well as its colour (Q7, Q8).
+///
+/// For short symbols only, the same in every language (`x10^9/L`): a chip's
+/// label is one line and is cut off when it is too long, so words that are
+/// translated go on a [ChoiceButton], which wraps.
 class _Choices<T> extends StatelessWidget {
   const _Choices({
     required this.label,

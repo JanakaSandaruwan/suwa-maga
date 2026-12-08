@@ -27,6 +27,12 @@ enum AssessmentNotice {
   /// The model call failed or timed out: tap or type instead, and no answer
   /// from that call is used (E3).
   tapOrType,
+
+  /// The patient confirmed test values from a report, and the questions
+  /// that would have used them could not be written, or the patient left
+  /// that wait (#163): the questions go on without the values, and the
+  /// patient should show the report to the doctor. Said once.
+  reportNotUsed,
 }
 
 /// The home screen: how do you feel (C1).
@@ -195,6 +201,7 @@ class CheckModel {
     this.unsure = const {},
     this.age,
     this.sex,
+    this.reportNotUsed = false,
     this.onChangeProblem,
     this.onProfileClosed,
     this.onBack,
@@ -203,6 +210,11 @@ class CheckModel {
   /// When it is `Presentation.aiWritten` (#161), the screen says that AI
   /// wrote some of the questions and no doctor has checked them.
   final Presentation presentation;
+
+  /// True when the screen says what [AssessmentNotice.reportNotUsed] says
+  /// (#163): the confirmed test values were not used. Only when this screen
+  /// is the first after that happened, with no question left to say it on.
+  final bool reportNotUsed;
 
   /// Every answer held, tapped or extracted: question id to answer id. Shown
   /// in the table's question order with the question's short label and the
