@@ -289,6 +289,57 @@ void main() {
       );
     });
 
+    // From the review of PR #170 (finding 4). The type says where the
+    // bytes came from, not how much of the photo they are: the crop
+    // function takes any frame, the whole photo's too.
+    test('is of the whole photo when the frame is the whole photo', () async {
+      final photo = jpegWithOwnData(grid(columns: 4, rows: 3));
+
+      final crop = await cropReportPhoto(
+        photo,
+        ReportFrame(left: 0, top: 0, right: 1, bottom: 1),
+      );
+
+      // Every cell of the photo is in it, corner to corner.
+      expect((crop.width, crop.height), (400, 300));
+      final pixels = await Pixels.of(crop.bytes);
+      expect(pixels.at(50, 50), near(cellColour(0, 0)));
+      expect(pixels.at(350, 50), near(cellColour(3, 0)));
+      expect(pixels.at(50, 250), near(cellColour(0, 2)));
+      expect(pixels.at(350, 250), near(cellColour(3, 2)));
+      // It is still the function's own output: a new file, not the photo's.
+      expect(crop.bytes, isNot(photo));
+      expect(holds(crop.bytes, device), isFalse);
+      expect(holds(crop.bytes, note), isFalse);
+      expect(jpegSegments(crop.bytes), isNot(contains(0xE1)));
+    });
+
+    // So what keeps the rest of the photo out is the frame, and that it is
+    // the patient's. One place in the app makes a crop, the screen where the
+    // patient sets the frame and sees the result. A second caller would
+    // have to change this test, and say whose frame it passes.
+    test('is made in one place in the app, the report photo screen', () {
+      final callers = [
+        for (final file
+            in Directory('lib')
+                .listSync(recursive: true)
+                .whereType<File>()
+                .where((file) => file.path.endsWith('.dart')))
+          if (file.readAsStringSync().contains(RegExp(r'cropReportPhoto\s*\(')))
+            file.path,
+      ]..sort();
+
+      expect(callers, [
+        'lib/features/report/report_photo_screen.dart',
+        'lib/report/report_crop.dart',
+      ]);
+      // And there it is given the frame the patient set, by name.
+      final screen = File('lib/features/report/report_photo_screen.dart')
+          .readAsStringSync();
+      expect(RegExp(r'cropReportPhoto\s*\(').allMatches(screen), hasLength(1));
+      expect(screen, contains('cropReportPhoto(photo, _frame)'));
+    });
+
     // The compiler keeps other files from building one: the constructor is
     // private and the class is final. This pins both in the source, with the
     // one place that calls the constructor, so a change that opened a second

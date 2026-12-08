@@ -11,13 +11,24 @@ import 'report_frame.dart';
 /// model in place of the photo (X1, #163).
 ///
 /// There is one way to make one: [cropReportPhoto], from a photo's bytes and
-/// the patient's frame. The constructor is private to this file and the
-/// class is final, so no other file can build, extend or implement it. Code
-/// that takes a [ReportCrop] therefore cannot be handed the whole photo, or
-/// bytes that carry the photo's own data.
+/// a frame. The constructor is private to this file and the class is final,
+/// so no other file can build, extend or implement it.
 ///
-/// The frame is the patient's. A name the patient leaves inside it is in the
-/// crop: this type keeps out what is outside the frame, nothing more.
+/// What the type guarantees is where its bytes came from. They are that
+/// function's output: a JPEG newly encoded from pixels, at most [maxSide] a
+/// side, carrying none of the photo file's own data. Code that takes a
+/// [ReportCrop] cannot be handed the photo's file.
+///
+/// What it does not guarantee is how much of the photo those pixels are.
+/// [cropReportPhoto] is public and takes any frame, and a frame of the whole
+/// photo gives a crop of the whole photo, scaled down. What keeps the rest
+/// of the photo out is the frame: it has to be the one the patient set and
+/// then saw the result of. The report photo screen is the one place in the
+/// app that calls [cropReportPhoto], with that frame, and a test holds it
+/// to that; whoever sends a crop sends the one that screen handed back, and
+/// makes none of their own.
+///
+/// A name the patient leaves inside the frame is in the crop too.
 final class ReportCrop {
   ReportCrop._(Uint8List bytes, this.width, this.height)
     : bytes = bytes.asUnmodifiableView();
