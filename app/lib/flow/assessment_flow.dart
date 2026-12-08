@@ -5,11 +5,16 @@ import 'package:go_router/go_router.dart';
 
 import '../app/routes.dart';
 import '../core/contracts/contracts.dart';
-import '../features/assessment/assessment_layout.dart' show languageOf;
+import '../features/assessment/assessment_layout.dart'
+    show aiProblemLabel, languageOf;
 import '../features/assessment/assessment_models.dart';
 import '../features/assessment/assessment_scope.dart';
 import '../features/emergency/emergency_screen.dart';
 import '../features/outcome/outcome_screen.dart';
+import '../gemini/gemini_table_generator.dart' show TableGenerator;
+import '../gemini/generated_presentation.dart' show generatedIdPrefix;
+import '../gemini/table_request.dart';
+import 'generated_tree.dart';
 import 'patient.dart';
 
 /// One assessment, from "how do you feel" to the outcome card (T17): drives
@@ -107,9 +112,39 @@ import 'patient.dart';
 /// before the model call (E3). A new age in the same band only
 /// changes the profile line; a new name changes nothing. Confirm waits for
 /// the read.
+///
+/// **A problem with no reviewed table (#161).** Only with a [TableGenerator],
+/// which `main.dart` makes behind a build switch that is off by default;
+/// without one, everything above is all there is. With one, an opening that a
+/// reading says names no problem the bundle has a table for gets questions
+/// Gemini writes for it, where it got the not-covered card.
+///
+/// 1. The words have been through the red-flag matcher by then, and so have
+///    the answers the reading filled (E3, R1). The table request holds those
+///    words, the language, the age band and the sex, and nothing else
+///    (X1, X2).
+/// 2. A waiting screen shows meanwhile, with the 1990 button and a way to
+///    leave (E1). Leaving drops the reply when it comes.
+/// 3. Any failure ends on the not-covered card, as before: offline, a failed
+///    or late call, `covered: false`, a table the safety check rejects, or
+///    one that cannot be converted. No error is shown.
+/// 4. Otherwise the interview runs through the same loop as any other, with
+///    the table's own evaluator as its engine ([GeneratedTree]): the reviewed
+///    screening questions, then Gemini's. The red-flag rules run on every
+///    answer as always. A question Gemini wrote is answered by tapping only,
+///    and no request to the model ever lists one, so none of Gemini's words
+///    goes back to it.
+/// 5. After the check screen, an outcome in the emergency band is the
+///    emergency card, which holds reviewed words only. Any other is the
+///    card builder's card for a Gemini-written table.
+///
+/// A reading that failed is not a reading that named no problem: the open
+/// prompt's two tries and the not-covered card after them are unchanged.
+/// A choice tapped on home still runs its reviewed table.
 class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// Callers name the private parameters without the underscore:
-  /// `content:`, `redFlags:`, `engine:`, `cards:`, `extractor:`, `profiles:`.
+  /// `content:`, `redFlags:`, `engine:`, `cards:`, `extractor:`, `profiles:`,
+  /// `tables:`.
   AssessmentFlow({
     required this._content,
     required this._redFlags,
@@ -117,6 +152,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     required this._cards,
     required this._extractor,
     this._profiles,
+    this._tables,
     this.voice = false,
     this.timeout = defaultTimeout,
     int Function()? year,
@@ -137,6 +173,11 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// starts on the profile screen (A3). Null only until T12 (#13) is wired
   /// into `main.dart`; meanwhile every patient is [Patient.fallback].
   final ProfileStore? _profiles;
+
+  /// Writes a table for a problem no reviewed table covers (#161). Null
+  /// unless `main.dart` made one: such a problem then gets the not-covered
+  /// card, and no table request is ever built.
+  final TableGenerator? _tables;
 
   /// Whether the home and question screens offer the speak button.
   final bool voice;
@@ -160,6 +201,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     onSpoken: voice ? _onHomeSpoken : null,
     busy: _homeBusy,
     notice: _homeNotice,
+    anyProblem: _tables != null,
   );
 
   @override
@@ -239,7 +281,8 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
 
   Future<void> _onTyped(_Ask step, BuildContext context, String text) async {
     final interview = _current(step);
-    if (interview == null || step.busy) return;
+    // #161: a question Gemini wrote takes taps only.
+    if (interview == null || step.busy || step.generated) return;
     // E3: red flags on the raw text, before any model call.
     if (_textHit(context, interview, text)) return;
     if (_recheckHit(context, interview, step)) return;
@@ -254,7 +297,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     SpokenAnswer clip,
   ) async {
     final interview = _current(step);
-    if (interview == null || step.busy) return _wipe(clip);
+    if (interview == null || step.busy || step.generated) return _wipe(clip);
     // E3: what is known before the call is checked before it.
     if (_recheckHit(context, interview, step)) return _wipe(clip);
     final result = await _read(context, interview, step, clip);
@@ -390,7 +433,13 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     final rule = _redFlagIn(interview, state.answers);
     if (rule != null) return _emergency(context, _cards.emergency(rule));
 
-    final next = _engine.next(
+    // #161: a Gemini-written table has an evaluator of its own. Every other
+    // presentation runs on the reviewed engine.
+    final tree = interview.tree;
+    final engine = tree != null && identical(tree.presentation, presentation)
+        ? tree.engine
+        : _engine;
+    final next = engine.next(
       EngineInput(
         presentationId: presentation.id,
         answers: state.answers,
@@ -416,6 +465,11 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
             notice: questionId == from ? AssessmentNotice.askAgain : null,
           ),
         );
+      case EngineOutcome(band: UrgencyBand.emergency)
+          when confirmed && presentation.aiWritten:
+        // #161: the emergency card, which holds reviewed words only. The
+        // table gave no reviewed reason to show, so the card has none.
+        _emergency(context, _cards.emergency(null));
       case EngineOutcome() when confirmed:
         _finish();
         OutcomeScreen.open(
@@ -481,7 +535,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     if (result.nothingMatched ||
         (presentation == null && (step?.lastTry ?? false))) {
       // C10: the first answer fits no presentation.
-      return _notCovered(context);
+      return _noTable(context, interview, answers);
     }
     if (presentation == null) {
       // C6: something was said, but nothing that tells us the problem.
@@ -517,6 +571,91 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   void _notCovered(BuildContext context) {
     _finish();
     OutcomeScreen.open(context, _cards.notCovered());
+  }
+
+  /// An opening that names no problem a reviewed table covers (C10), as a
+  /// reading said: [answers] are what it filled. With no generator that is
+  /// the not-covered card. With one (#161), Gemini is asked to write a table
+  /// for the patient's words.
+  void _noTable(
+    BuildContext context,
+    _Interview interview,
+    Map<String, String> answers,
+  ) {
+    final tables = _tables;
+    if (tables == null) return _notCovered(context);
+    unawaited(_writeTable(context, interview, tables, answers));
+  }
+
+  /// Asks [tables] for a table, with the waiting screen up meanwhile, then
+  /// starts the interview from it. Any failure gives the not-covered card.
+  ///
+  /// E3 holds: every text in [_Interview.said] went through
+  /// [RedFlagMatcher.matchText] when it was typed, or when its transcript
+  /// came back, and [answers] went through [RedFlagMatcher.matchAnswers] in
+  /// [_useOpening]. Neither the 1990 button nor Back waits on the call.
+  Future<void> _writeTable(
+    BuildContext context,
+    _Interview interview,
+    TableGenerator tables,
+    Map<String, String> answers,
+  ) async {
+    // X1, X2: the patient's own words, the language, the age band and the
+    // sex. Nothing else exists on a TableRequest. The words are everything
+    // typed or said on the open prompt in this interview, oldest first: no
+    // question from a table has been asked yet.
+    final request = TableRequest(
+      problem: interview.said.join('\n'),
+      language: languageOf(context),
+      ageBand: interview.patient.ageBand,
+      sex: interview.patient.sex,
+    );
+    // The waiting screen takes the place of the screen [context] belongs to,
+    // which is gone by the time the reply comes. The router's navigator
+    // outlives both.
+    final navigator = GoRouter.of(context).routerDelegate.navigatorKey;
+    final wait = _Wait();
+    _push(context, interview, wait);
+
+    GeneratedTree? tree;
+    try {
+      final table = await tables.generate(request);
+      tree = GeneratedTree.from(
+        table,
+        content: _content,
+        label: aiProblemLabel(),
+      );
+    } catch (_) {
+      // Offline, a failed or late call, `covered: false`, a table the safety
+      // check rejects, or one that cannot be converted: all alike to the
+      // patient. Nothing is logged: an error may hold their words.
+      tree = null;
+    }
+
+    // The patient left the waiting screen, or the interview ended: drop the
+    // reply.
+    if (!identical(_interview, interview) || !identical(interview.top, wait)) {
+      return;
+    }
+    final here = navigator.currentContext;
+    if (here == null || !here.mounted) return;
+    if (tree == null) return _notCovered(here);
+
+    // The waiting screen is not a step to come back to: Back from the first
+    // question goes to the open prompt, or home.
+    interview.steps.removeLast();
+    interview.tree = tree;
+    // The reading's answers to the screening questions carry over, as they
+    // do into a reviewed presentation. It cannot have answered a question
+    // Gemini wrote: none is ever in a request.
+    _advance(
+      here,
+      interview,
+      _State(
+        presentation: tree.presentation,
+        answers: _inBank(answers, _bank([tree.presentation])),
+      ),
+    );
   }
 
   /// The presentation whose own questions [answers] fill most, ties to
@@ -673,8 +812,9 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   }
 
   /// Shows [step]: its model first, then the route, unless the screen it
-  /// replaces is on the same route (question to question): the new model
-  /// swaps it in place.
+  /// replaces is on the same route (question to question, or to and from the
+  /// waiting screen, which the question route shows): the new model swaps it
+  /// in place.
   void _show(
     BuildContext context,
     _Interview interview,
@@ -684,12 +824,16 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     switch (step) {
       case _Ask():
         _question = _questionModel(step);
+      case _Wait():
+        _question = QuestionModel.preparing(
+          onBack: (context) => _onBack(step, context),
+        );
       case _Check():
         _check = _checkModel(interview, step);
     }
     notifyListeners();
-    if (from.runtimeType == step.runtimeType) return;
-    context.go(step is _Ask ? Routes.question : Routes.check);
+    if (from?.route == step.route) return;
+    context.go(step.route);
   }
 
   void _setBusy(
@@ -714,10 +858,12 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     number: step.number,
     busy: step.busy,
     notice: step.notice,
+    // #161: the screen says who wrote the question, and takes taps only.
+    aiWritten: step.generated,
     onAnswer: (context, id, answer) => _onAnswer(step, context, id, answer),
     onNotSure: (context, id) => _onNotSure(step, context, id),
     onTyped: (context, text) => unawaited(_onTyped(step, context, text)),
-    onSpoken: voice
+    onSpoken: voice && !step.generated
         ? (context, clip) => unawaited(_onSpoken(step, context, clip))
         : null,
     onWarningSign: _onWarningSign,
@@ -747,10 +893,15 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
 
   /// The questions the model may answer: question id to answer ids, from
   /// [presentations] in bundle order. Question ids are global.
+  ///
+  /// Never a question Gemini wrote (#161): those take taps only. So of a
+  /// Gemini-written table, only its reviewed screening questions are here,
+  /// and no request to the model lists an id or a word the model wrote.
   static Map<String, List<String>> _bank(Iterable<Presentation> presentations) {
     final bank = <String, List<String>>{};
     for (final p in presentations) {
       for (final q in p.questions) {
+        if (q.id.startsWith(generatedIdPrefix)) continue;
         bank.putIfAbsent(q.id, () => [for (final a in q.answers) a.id]);
       }
     }
@@ -795,6 +946,10 @@ class _Interview {
   /// Whether [said] is matched again, with the current patient, before the
   /// next answers are used: set by a fix and by a new age band or sex.
   bool recheck = false;
+
+  /// The table Gemini wrote for this interview's problem, once it has
+  /// (#161). Its evaluator runs its presentation and no other.
+  GeneratedTree? tree;
 
   final List<_Step> steps = [];
 
@@ -871,6 +1026,9 @@ sealed class _Step {
   _Step(this.state);
 
   final _State state;
+
+  /// The route that shows this step.
+  String get route;
 }
 
 /// A question screen; the open prompt when [question] is null.
@@ -888,12 +1046,31 @@ final class _Ask extends _Step {
   AssessmentNotice? notice;
   bool busy = false;
 
+  /// Whether Gemini wrote [question] (#161): then it takes taps only, and
+  /// its screen says who wrote it. A reviewed id never has this prefix.
+  bool get generated => question?.id.startsWith(generatedIdPrefix) ?? false;
+
+  @override
+  String get route => Routes.question;
+
   /// The open prompt gets two tries in all, whether a reading named no
   /// problem or failed. On its last try, the next such reading gives the
   /// not-covered card.
   bool lastTry;
 }
 
+/// The waiting screen, while Gemini writes a table (#161). On the question
+/// route, and never left in the steps once the reply has come.
+final class _Wait extends _Step {
+  _Wait() : super(const _State());
+
+  @override
+  String get route => Routes.question;
+}
+
 final class _Check extends _Step {
   _Check(super.state);
+
+  @override
+  String get route => Routes.check;
 }

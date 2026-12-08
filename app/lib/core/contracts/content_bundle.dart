@@ -49,9 +49,16 @@
 ///                  "clinic_days": text, "hours": text, "services": text, "bring": text,
 ///                  "free": bool, "maps_url": string?, "last_updated": "YYYY-MM-DD",
 ///                  "synthetic": bool}],
-///   "model": {"version", "prompt", "response_schema": {…}}   // optional until T10
+///   "model": {"version", "prompt", "response_schema": {…}},  // optional until T10
+///   "banned_terms": {                           // content/banned-terms.yaml (D3), as written there
+///     "conditions"|"conclusions"|"medicines"|"doses"|"diet_and_fluids":
+///       {"terms": [string], "patterns": [string]}   // all five lists, or no "banned_terms" at all
+///   }
 /// }
 /// ```
+///
+/// A presentation in the bundle is never [Presentation.aiWritten]: no key
+/// sets it.
 ///
 /// Change this file only in a PR labelled `contract-change`.
 library;
@@ -68,6 +75,7 @@ class ContentBundle {
     this.tips = const [],
     this.directory = const [],
     this.model,
+    this.bannedTerms,
   });
 
   /// Throws [FormatException] when a required field is missing or malformed.
@@ -82,6 +90,9 @@ class ContentBundle {
     model: json['model'] == null
         ? null
         : ModelSpec.fromJson(_object(json['model'])),
+    bannedTerms: json['banned_terms'] == null
+        ? null
+        : BannedTermLists.fromJson(_object(json['banned_terms'])),
   );
 
   final String contentVersion;
@@ -94,6 +105,13 @@ class ContentBundle {
   final List<Tip> tips;
   final List<Facility> directory;
   final ModelSpec? model;
+
+  /// The lists of `content/banned-terms.yaml` (D3), which `tools/bundle`
+  /// scans reviewed card text with. The app scans a Gemini-written table
+  /// with the same lists before any word of it is shown (#161, #167). Null
+  /// when the bundle has none: then no such table is asked for, because a
+  /// missing list must not pass for an empty one.
+  final BannedTermLists? bannedTerms;
 
   Presentation? presentation(String id) {
     for (final p in presentations) {
@@ -173,8 +191,10 @@ class Presentation {
     required this.evidence,
     this.showPossibleCauses = false,
     this.otherCommonCauses = const [],
+    this.aiWritten = false,
   });
 
+  /// Never [aiWritten]: no key in the bundle sets it.
   factory Presentation.fromJson(Object? json) {
     final j = _object(json);
     return Presentation(
@@ -209,6 +229,17 @@ class Presentation {
   /// language, from every cause's [Differential.label]. Empty by default,
   /// and then the line shows the causes' names alone.
   final List<LocalizedText> otherCommonCauses;
+
+  /// True only for a table Gemini wrote for one patient's problem (#161).
+  /// Its questions that are not `ask_first`, every cause's label and every
+  /// cause's warning signs are then a model's words, in one language, which
+  /// no clinician and no translator has read; its `ask_first` questions are
+  /// still the reviewed screening questions. Wherever such words show, the
+  /// screen says that AI wrote them and no doctor has checked them, and the
+  /// card builder keeps them apart from reviewed text
+  /// (`OutcomeCard.aiWarningSigns`). False for every presentation in the
+  /// bundle.
+  final bool aiWritten;
 
   /// The home screen choice, e.g. "Fever or chills".
   final LocalizedText label;
@@ -551,6 +582,68 @@ class ModelSpec {
   final String version;
   final String prompt;
   final Map<String, Object?> responseSchema;
+}
+
+/// The five lists of `content/banned-terms.yaml` (D3), each as that file
+/// writes it. The file's header says how a term and a pattern match.
+class BannedTermLists {
+  const BannedTermLists({
+    required this.conditions,
+    required this.conclusions,
+    required this.medicines,
+    required this.doses,
+    required this.dietAndFluids,
+  });
+
+  /// Every list must be there, and no other: a list left out, or one this
+  /// class does not know, would turn its check off in silence.
+  factory BannedTermLists.fromJson(Map<String, Object?> json) {
+    const keys = {
+      'conditions',
+      'conclusions',
+      'medicines',
+      'doses',
+      'diet_and_fluids',
+    };
+    for (final key in json.keys) {
+      if (!keys.contains(key)) {
+        throw FormatException('Unknown banned-terms list', key);
+      }
+    }
+    BannedTermList list(String key) =>
+        BannedTermList.fromJson(_object(json[key]));
+    return BannedTermLists(
+      conditions: list('conditions'),
+      conclusions: list('conclusions'),
+      medicines: list('medicines'),
+      doses: list('doses'),
+      dietAndFluids: list('diet_and_fluids'),
+    );
+  }
+
+  /// Names of conditions. Card text never holds one; only the names in the
+  /// possible-causes line may (D3, D9).
+  final BannedTermList conditions;
+
+  /// Wording that states a conclusion, such as "diagnosis" or a percentage.
+  final BannedTermList conclusions;
+  final BannedTermList medicines;
+  final BannedTermList doses;
+  final BannedTermList dietAndFluids;
+}
+
+/// One list of `content/banned-terms.yaml`: its terms and its patterns
+/// (regular expressions), both as written there.
+class BannedTermList {
+  const BannedTermList({this.terms = const [], this.patterns = const []});
+
+  factory BannedTermList.fromJson(Map<String, Object?> json) => BannedTermList(
+    terms: _list(json['terms'], _asString),
+    patterns: _list(json['patterns'], _asString),
+  );
+
+  final List<String> terms;
+  final List<String> patterns;
 }
 
 Map<String, Object?> _object(Object? json) => json is Map<String, Object?>

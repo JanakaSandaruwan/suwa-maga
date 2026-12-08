@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
 import 'app/bootstrap.dart';
+import 'auth/firebase_auth_service.dart' show firebaseStarted;
 import 'core/content/content_loader.dart';
 import 'core/contracts/contracts.dart';
 import 'engine/card/content_card_builder.dart';
@@ -10,7 +11,18 @@ import 'engine/redflags/content_red_flag_matcher.dart';
 import 'features/assessment/assessment_scope.dart';
 import 'flow/assessment_flow.dart';
 import 'gemini/firebase_gemini_transport.dart';
+import 'gemini/gemini_table_generator.dart';
+import 'gemini/table_banned_terms.dart';
 import 'storage/stores.dart';
+
+/// The switch for the Gemini-written tree (#161), read here and nowhere else.
+/// Off unless the app is built with `--dart-define=AI_TREE=true`.
+///
+/// Off, the app asks Gemini for nothing but answer extraction, and a problem
+/// with no reviewed table gets the not-covered card. On, such a problem gets
+/// questions and possible causes that Gemini writes on the spot and no
+/// doctor has checked: see [tableGeneratorFor].
+const aiTree = bool.fromEnvironment('AI_TREE');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,9 +61,68 @@ Future<AssessmentFlow?> loadAssessmentFlow({AssetBundle? assets}) async {
     // the patient to tap or type instead.
     extractor: firebaseAnswerExtractor(content),
     profiles: createProfileStore(),
+    tables: tableGeneratorFor(content),
     // Voice stays off until a person decides L8 (#12): whether Gemini
     // handles spoken Sinhala well enough. The microphone permission is
     // declared on both platforms (T52, PR #118), so voice no longer waits
     // for that.
   );
 }
+
+/// The app's one generator of Gemini-written tables (#161), or null, which
+/// leaves every path as it was before there was one. Null when:
+///
+/// - the switch is off ([aiTree]), which is the default;
+/// - Firebase is not started, so no call could be made;
+/// - the bundle carries no banned-terms lists, or one that cannot be read.
+///   The generator scans every reply with them (D3), and a missing list must
+///   not pass for an empty one.
+///
+/// Which list scans which text, as `tools/bundle` scans reviewed content
+/// (`Scan` in its `banned_terms.dart`): `conclusions`, `medicines`, `doses`
+/// and `diet_and_fluids` scan every text of a reply, as they do a cause's
+/// label. `conditions` scans its warning signs only: they are card text,
+/// which never names a condition, while a cause's label is the one place a
+/// condition may be named (D9). One difference: the bundler does not scan
+/// reviewed question text or answer labels at all, and here Gemini's are
+/// scanned with the first four lists.
+///
+/// [enabled] and [started] are for tests; the app passes neither.
+TableGenerator? tableGeneratorFor(
+  ContentBundle content, {
+  bool enabled = aiTree,
+  bool Function() started = firebaseStarted,
+}) {
+  final lists = content.bannedTerms;
+  if (!enabled || lists == null || !started()) return null;
+  try {
+    return GeminiTableGenerator(
+      content: content,
+      transport: FirebaseGeminiTransport(),
+      banned: _terms([
+        lists.conclusions,
+        lists.medicines,
+        lists.doses,
+        lists.dietAndFluids,
+      ]),
+      bannedOnCard: _terms([lists.conditions]),
+    );
+  } catch (error, stack) {
+    // A term or pattern the app cannot read: no generator, so nothing is
+    // ever scanned with half a list.
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'suwa_maga',
+        context: ErrorDescription('reading the banned-terms lists'),
+      ),
+    );
+    return null;
+  }
+}
+
+TableBannedTerms _terms(List<BannedTermList> lists) => TableBannedTerms(
+  terms: [for (final list in lists) ...list.terms],
+  patterns: [for (final list in lists) ...list.patterns],
+);

@@ -223,6 +223,10 @@ class _Builder {
       'tips': tips,
       'directory': directory,
       'model': model,
+      // Never null here: a list that is missing or cannot be read is an
+      // error, reported above. The app scans a Gemini-written table with
+      // these, the same lists [_scan] has just applied to the content (#161).
+      'banned_terms': banned!.toJson(),
     };
     final bundle = {'content_version': contentVersion(body), ...body};
     try {

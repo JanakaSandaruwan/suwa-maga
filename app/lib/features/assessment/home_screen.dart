@@ -117,6 +117,13 @@ class _HomeViewState extends State<HomeView> with VoiceScreen {
                 l10n.home_subtitle,
                 style: text.bodyMedium?.copyWith(color: AppColors.muted),
               ),
+              // #161: any health problem can be brought, and the choices
+              // below are shortcuts. No list of problems, here or anywhere.
+              if (model.anyProblem)
+                Text(
+                  l10n.assessment_ai_any_problem(l10n.home_something_else),
+                  style: text.bodyMedium?.copyWith(color: AppColors.ink),
+                ),
               if (model.notice case final notice?)
                 NoticeBox(text: noticeText(l10n, notice)),
               for (final p in model.presentations)

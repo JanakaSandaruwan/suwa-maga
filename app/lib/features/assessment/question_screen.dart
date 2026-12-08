@@ -9,6 +9,7 @@ import '../../l10n/gen/app_localizations.dart';
 import 'assessment_layout.dart';
 import 'assessment_models.dart';
 import 'assessment_scope.dart';
+import 'preparing_view.dart';
 import 'voice_input.dart';
 import 'voice_recorder.dart';
 
@@ -27,6 +28,8 @@ class QuestionScreen extends StatelessWidget {
         links: {'Next': Routes.check},
       );
     }
+    // #161: Gemini is writing the questions. Nothing to answer yet.
+    if (model.preparing) return PreparingView(model: model);
     // A new question or a re-ask is a fresh screen: typed text is cleared and
     // any recording in progress is thrown away.
     return QuestionView(
@@ -39,6 +42,11 @@ class QuestionScreen extends StatelessWidget {
 /// One question (C8): its declared answers as buttons, "I am not sure", its
 /// warning signs, and typing and voice underneath (C2, C3). The buttons come
 /// from the question in the content bundle, never from the model.
+///
+/// The one exception (#161) is a question Gemini wrote
+/// ([QuestionModel.aiWritten]): the question and its buttons are the model's
+/// words, the screen says so under the question, and there is no typing and
+/// no voice, so it is answered by tapping only.
 class QuestionView extends StatefulWidget {
   const QuestionView({super.key, required this.model, this.recorder});
 
@@ -129,6 +137,8 @@ class _QuestionViewState extends State<QuestionView> with VoiceScreen {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (model.aiWritten)
+                  AiNotice(text: l10n.assessment_ai_question_notice),
                 if (model.notice case final notice?)
                   NoticeBox(
                     text: noticeText(
@@ -166,7 +176,8 @@ class _QuestionViewState extends State<QuestionView> with VoiceScreen {
                 if (model.busy) const BusyLine(),
                 if (_voice.active)
                   VoicePanel(voice: _voice)
-                else
+                // A question Gemini wrote is answered by tapping only.
+                else if (!model.aiWritten)
                   _AnswerField(
                     controller: _text,
                     enabled: enabled,

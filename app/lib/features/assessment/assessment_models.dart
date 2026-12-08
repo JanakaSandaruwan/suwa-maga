@@ -1,6 +1,9 @@
 /// What each assessment screen shows and where its taps go. The flow (T17)
 /// builds these; the screens only render them and report back. Every word on
 /// screen comes from the content bundle or the ARB files, never from the model.
+/// The one exception is a Gemini-written table (#161,
+/// `Presentation.aiWritten`): its questions and answers are a model's words,
+/// and each screen that shows them says so.
 ///
 /// Every callback gets the screen's [BuildContext] first, so the flow can
 /// navigate from it: `context.go(Routes.check)`,
@@ -34,10 +37,17 @@ class HomeModel {
     this.onSpoken,
     this.busy = false,
     this.notice,
+    this.anyProblem = false,
   });
 
   /// One choice each, in bundle order, with its reviewed label and hint.
   final List<Presentation> presentations;
+
+  /// True when the app can ask Gemini to write questions for a problem no
+  /// reviewed table covers (#161). The screen then says the patient can bring
+  /// any health problem, and that the choices are shortcuts, not the limit.
+  /// It lists no problems.
+  final bool anyProblem;
 
   /// The patient tapped a presentation.
   final void Function(BuildContext context, String presentationId) onChoose;
@@ -72,7 +82,40 @@ class QuestionModel {
     this.onBack,
     this.busy = false,
     this.notice,
-  });
+    this.aiWritten = false,
+  }) : preparing = false;
+
+  /// The waiting screen (#161): Gemini is writing questions for a problem no
+  /// reviewed table covers. There is nothing to answer. [onBack] leaves, and
+  /// the flow then drops the reply when it comes.
+  const QuestionModel.preparing({
+    required void Function(BuildContext context) this.onBack,
+  }) : question = null,
+       number = 0,
+       onAnswer = _noAnswer,
+       onNotSure = _noQuestion,
+       onTyped = _noText,
+       onWarningSign = _noSign,
+       onSpoken = null,
+       busy = false,
+       notice = null,
+       aiWritten = false,
+       preparing = true;
+
+  static void _noAnswer(BuildContext _, String _, String _) {}
+  static void _noQuestion(BuildContext _, String _) {}
+  static void _noText(BuildContext _, String _) {}
+  static void _noSign(BuildContext _, LocalizedText _) {}
+
+  /// True on the waiting screen and nowhere else: see
+  /// [QuestionModel.preparing].
+  final bool preparing;
+
+  /// True when Gemini wrote [question] and its answers (#161). The screen
+  /// says that AI wrote the question and no doctor has checked it, and offers
+  /// no typing and no voice: such a question is answered by tapping, so no
+  /// request to the model ever carries its words.
+  final bool aiWritten;
 
   /// The question from the presentation's table. Its buttons are its declared
   /// answers and nothing else. Null for the open prompt after "Something else",
@@ -131,6 +174,8 @@ class CheckModel {
     this.onBack,
   });
 
+  /// When it is `Presentation.aiWritten` (#161), the screen says that AI
+  /// wrote some of the questions and no doctor has checked them.
   final Presentation presentation;
 
   /// Every answer held, tapped or extracted: question id to answer id. Shown

@@ -6,7 +6,9 @@ import '../../app/shell.dart';
 import '../../app/theme.dart';
 import '../../core/contracts/contracts.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../assessment/assessment_layout.dart' show AiNotice;
 import '../emergency/card_parts.dart';
+import 'ai_warning_signs.dart';
 import 'doctor_summary_screen.dart';
 import 'possible_causes_line.dart';
 import 'prototype_notice.dart';
@@ -20,6 +22,12 @@ import 'urgency_banner.dart';
 ///
 /// Every word is an app string or reviewed text from the card; facility
 /// details come from directory rows (D3, D5). Nothing here calls a model.
+///
+/// The one exception (#161) is a card that is [OutcomeCard.aiWritten]: after
+/// the reviewed warning signs it says that AI wrote the questions, then
+/// offers the warning signs Gemini wrote behind a tap of their own, and the
+/// possible-causes line says AI wrote its names. The urgency, where to go
+/// and the reviewed warning signs above them are as on any other card.
 class OutcomeScreen extends StatelessWidget {
   const OutcomeScreen({super.key, this.card});
 
@@ -118,15 +126,33 @@ class _Card extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           _WarningSigns(card.warningSigns),
+          // #161: everything above is reviewed content. From here to the
+          // buttons, what Gemini wrote, each part saying so. Never on a card
+          // in the emergency band, which shows none of it.
+          if (card.aiWritten && card.band != UrgencyBand.emergency) ...[
+            const SizedBox(height: 16),
+            AiNotice(
+              text: causes.isEmpty
+                  ? l10n.outcome_ai_notice
+                  : l10n.outcome_ai_notice_possible_causes,
+            ),
+            if (card.aiWarningSigns.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              AiWarningSigns(signs: card.aiWarningSigns),
+            ],
+          ],
           if (causes.isNotEmpty) ...[
             const SizedBox(height: 16),
-            PossibleCausesLine(causes: causes),
+            PossibleCausesLine(causes: causes, aiWritten: card.aiWritten),
           ],
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => DoctorSummaryScreen(summary: card.summary),
+                builder: (_) => DoctorSummaryScreen(
+                  summary: card.summary,
+                  aiWritten: card.aiWritten,
+                ),
               ),
             ),
             icon: const Icon(Icons.description_outlined),

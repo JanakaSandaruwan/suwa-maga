@@ -873,11 +873,21 @@ void main() {
     });
 
     test('only the request builder talks to Gemini: the flow reaches the '
-        'model through AnswerExtractor alone', () {
+        'model through AnswerExtractor and, for a Gemini-written table '
+        '(#161), TableGenerator alone', () {
+      // #161: the table generator's interface, its request and the table it
+      // gives back are declared in lib/gemini/, so the flow imports those
+      // four files and no other from there: not the transport, the request
+      // builder or the prompt. It is handed its generator and never makes
+      // one.
+      final tableTypes = RegExp(
+        r"^import '\.\./gemini/(gemini_table_generator|generated_presentation|"
+        r"generated_table|table_request)\.dart'",
+      );
       for (final file in Directory('lib/flow').listSync().whereType<File>()) {
         final imports = file
             .readAsLinesSync()
-            .where((l) => l.startsWith('import '))
+            .where((l) => l.startsWith('import ') && !tableTypes.hasMatch(l))
             .join('\n');
         for (final banned in [
           'firebase_ai',
@@ -887,6 +897,11 @@ void main() {
         ]) {
           expect(imports, isNot(contains(banned)), reason: file.path);
         }
+        expect(
+          file.readAsStringSync(),
+          isNot(contains('GeminiTableGenerator')),
+          reason: file.path,
+        );
       }
     });
   });
