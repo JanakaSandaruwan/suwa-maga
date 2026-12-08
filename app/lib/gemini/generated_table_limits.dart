@@ -45,14 +45,15 @@ abstract final class GeneratedTableLimits {
   /// The longest recorded id has 25 characters.
   static const maxIdLength = 40;
 
-  // Text lengths, in code points. Each is at least twice the longest string
-  // of its kind in the recorded replies. Against the two reviewed tables,
-  // where Tamil runs longest: every cause label (longest 72), warning sign
-  // (90) and answer label (43) fits. Of their 35 questions, 1 in English, 1
-  // in Sinhala and 3 in Tamil are over 200 (longest 386), and of the 35 short
-  // labels, 1 in English and 2 in Tamil are over 50 (longest 61): a generated
-  // question is to ask one thing, and its short label is two to four words.
-  // Tamil has no recorded reply, so it is where these are least certain.
+  // Text lengths, in code points, each well above the longest string of its
+  // kind in the recorded replies: 80 against 44, 120 against 59, 200 against
+  // 68, 50 against 23. Against the two reviewed tables, where Tamil runs
+  // longest: every cause label (longest 72), warning sign (90) and answer
+  // label (43) fits. Of their 35 questions, 1 in English, 1 in Sinhala and 3
+  // in Tamil are over 200 (longest 386), and of the 35 short labels, 1 in
+  // English and 2 in Tamil are over 50 (longest 61): a generated question is
+  // to ask one thing, and its short label is two to four words. Tamil has no
+  // recorded reply, so it is where these are least certain.
   static const maxCauseLabel = 80;
   static const maxWarningSign = 120;
   static const maxQuestionText = 200;
