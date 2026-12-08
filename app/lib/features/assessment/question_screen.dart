@@ -6,6 +6,7 @@ import '../../app/shell.dart';
 import '../../app/theme.dart';
 import '../../core/contracts/contracts.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../report/report_step_view.dart';
 import 'assessment_layout.dart';
 import 'assessment_models.dart';
 import 'assessment_scope.dart';
@@ -30,6 +31,11 @@ class QuestionScreen extends StatelessWidget {
     }
     // #161: Gemini is writing the questions. Nothing to answer yet.
     if (model.preparing) return PreparingView(model: model);
+    // #163: a screen of the test report. A new step is a fresh screen, so
+    // the values screen starts from what its own step holds.
+    if (model.report case final report?) {
+      return ReportStepView(key: ObjectKey(report), step: report);
+    }
     // A new question or a re-ask is a fresh screen: typed text is cleared and
     // any recording in progress is thrown away.
     return QuestionView(
