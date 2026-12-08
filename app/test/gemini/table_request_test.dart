@@ -356,14 +356,16 @@ void main() {
           'that cause more likely, and the result is as urgent as the most '
           'urgent cause an answer supports. But the emergency result needs '
           'two answers, to two different questions, that support the same '
-          'emergency cause. One answer is enough only when the table asks a '
-          'single question about that cause. One answer out of two gives '
+          'emergency cause. Every row that lists an emergency cause in '
+          'supports counts for this, whatever its question is about. One '
+          'answer is enough only when all the rows that support that cause '
+          'belong to one question. Otherwise one answer gives '
           'see_doctor_today, not emergency.\n'
           '\n'
-          'So for each emergency cause, where the problem allows, ask two '
-          'questions, each about a different danger sign of that cause, and '
-          'for each write a row in which the answer that reports the sign '
-          'supports that cause.',
+          'So for each emergency cause, when one danger sign alone means the '
+          'person must be seen now, ask one question about that sign, write '
+          'a row in which the answer that reports it supports that cause, '
+          'and list that cause in supports in no row of another question.',
         ),
       );
       // It comes after the evidence rows are described, and before the rules
