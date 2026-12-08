@@ -21,7 +21,7 @@ What every PR review checks, by an agent or a person. Requirement ids refer to [
 - In the app, only `app/lib/gemini/` calls Gemini, and its request builder assembles every request.
 - A request carries only the answer, language, age band, sex, the current question as a hint, the bank's question ids and answer values, and the bank's reviewed question text, answer labels and synonyms (X1, X2, C4). Never name, phone, email, uid, the Firebase ID token, profile id, device id, year of birth or history. The header allowlist in `app/lib/gemini/header_filter.dart` drops the ID token the SDK attaches; a change that lets it through is a blocker.
 - Profile and sessions stay on the phone (P4, X3); no new network calls, analytics or logs that could carry them. Voice clips are deleted after the call.
-- No secrets committed (the two Firebase config files are fine).
+- No secrets committed, and the two Firebase config files count as secrets: no API key, token, `google-services.json`, `GoogleService-Info.plist`, or `firebase_options.dart` or `firebase.json` with values, in any commit of the branch (Janaka, 8 Dec 2026: "dont commit keys", [#4](https://github.com/JanakaSandaruwan/suwa-maga/issues/4)). One in an earlier commit is a blocker even if a later commit removes it.
 
 ## 3. Scope
 

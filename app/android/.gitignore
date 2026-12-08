@@ -12,3 +12,7 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# The Firebase config holds an API key. Each machine supplies its own copy
+# and it is never committed (docs/architecture.md, One-time setup).
+google-services.json
