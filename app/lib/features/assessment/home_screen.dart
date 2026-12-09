@@ -7,6 +7,7 @@ import '../../app/shell.dart';
 import '../../app/theme.dart';
 import '../../core/contracts/contracts.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../onboarding/profile_screen.dart';
 import 'assessment_layout.dart';
 import 'assessment_models.dart';
 import 'assessment_scope.dart';
@@ -163,7 +164,10 @@ class _HomeViewState extends State<HomeView> with VoiceScreen {
                   LinkRow(
                     icon: Icons.person_outline,
                     label: l10n.home_profile,
-                    onTap: () => context.push(Routes.profile),
+                    onTap: () => context.push(
+                      Routes.profile,
+                      extra: ProfileScreen.fromHome,
+                    ),
                   ),
                 ],
               ),
