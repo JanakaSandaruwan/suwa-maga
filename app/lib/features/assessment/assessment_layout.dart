@@ -136,9 +136,6 @@ String noticeText(
   (AssessmentNotice.askAgain, true) => l10n.assessment_notice_open_ask_again,
   (AssessmentNotice.tapOrType, false) => l10n.assessment_notice_tap_or_type,
   (AssessmentNotice.tapOrType, true) => l10n.assessment_notice_open_tap_or_type,
-  // The same words with or without buttons: it asks the patient for nothing
-  // on this screen.
-  (AssessmentNotice.reportNotUsed, _) => l10n.assessment_notice_report_not_used,
 };
 
 /// Shown while the flow waits on the model. Nothing else waits with it: the

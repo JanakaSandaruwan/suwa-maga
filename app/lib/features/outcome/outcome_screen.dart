@@ -5,6 +5,7 @@ import '../../app/routes.dart';
 import '../../app/shell.dart';
 import '../../app/theme.dart';
 import '../../core/contracts/contracts.dart';
+import '../../gemini/report_values.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../assessment/assessment_layout.dart' show AiNotice;
 import '../emergency/card_parts.dart';
@@ -29,35 +30,47 @@ import 'urgency_banner.dart';
 /// possible-causes line says AI wrote its names. The urgency, where to go
 /// and the reviewed warning signs above them are as on any other card.
 class OutcomeScreen extends StatelessWidget {
-  const OutcomeScreen({super.key, this.card});
+  const OutcomeScreen({super.key, this.card, this.report});
 
   /// The card to show. When null, the card the route was opened with (see
   /// [open]).
   final OutcomeCard? card;
 
+  /// The test values the patient confirmed (#205), for the summary for the
+  /// doctor. When null with [card] null, those the route was opened with.
+  final ReportValues? report;
+
   /// Shows [card], from [CardBuilder.outcome] or [CardBuilder.notCovered].
   /// It replaces the interview, so the card ends with its own way home.
-  static void open(BuildContext context, OutcomeCard card) =>
-      context.go(Routes.outcome, extra: card);
+  /// [report] is listed on the summary for the doctor, and nowhere else.
+  static void open(
+    BuildContext context,
+    OutcomeCard card, {
+    ReportValues? report,
+  }) =>
+      context.go(Routes.outcome, extra: report == null ? card : (card, report));
 
   @override
   Widget build(BuildContext context) {
-    final shown = card ?? routeExtra<OutcomeCard>(context);
+    final withReport = routeExtra<(OutcomeCard, ReportValues)>(context);
+    final shown = card ?? withReport?.$1 ?? routeExtra<OutcomeCard>(context);
+    final values = card != null ? report : withReport?.$2;
     return AppShell(
       // A card in the emergency band gets the full-width 1990 bar, as the
       // emergency card does.
       callButton: shown?.band == UrgencyBand.emergency
           ? CallButtonStyle.full
           : CallButtonStyle.pill,
-      body: shown == null ? const _NoCard() : _Card(shown),
+      body: shown == null ? const _NoCard() : _Card(shown, report: values),
     );
   }
 }
 
 class _Card extends StatelessWidget {
-  const _Card(this.card);
+  const _Card(this.card, {this.report});
 
   final OutcomeCard card;
+  final ReportValues? report;
 
   /// The service's name, e.g. "Outpatient department (OPD)" (D4).
   static String serviceLabel(AppLocalizations l10n, String service) =>
@@ -152,6 +165,7 @@ class _Card extends StatelessWidget {
                 builder: (_) => DoctorSummaryScreen(
                   summary: card.summary,
                   aiWritten: card.aiWritten,
+                  report: report,
                 ),
               ),
             ),

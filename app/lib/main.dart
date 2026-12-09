@@ -36,8 +36,9 @@ import 'storage/stores.dart';
 /// a problem with no table with no reviewed question before them (#203, see
 /// [tableGeneratorFor]), fever and cough after their own table's danger
 /// check (see [dangerCheckFor]). On, the patient is also asked for a recent
-/// test report before those questions, and can photograph it or type its
-/// values (#163, see [reportReaderFor]).
+/// test report as the last question, and can photograph it or type its
+/// values, which go on the summary for the doctor (#163, #205, see
+/// [reportReaderFor]).
 const aiTree = bool.fromEnvironment('AI_TREE');
 
 Future<void> main() async {
