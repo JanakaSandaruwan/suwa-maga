@@ -8,6 +8,8 @@
 
 > **A ninth pass, 9 Dec 2026 (T90, #212).** With the switch on, fever and cough now start with Gemini's questions, at Janaka's request ("Does this cough and fever hard code? make it dynamic as well"). The pass changed the sentences that said the app's own danger-sign questions come first for fever and cough, and nothing else.
 
+> **A tenth pass, 9 Dec 2026 (T91, #215).** Colombo's hospitals are in the directory, and "where to go" puts the nearest place first when the phone gives its location, at Janaka's request ("Add hospitals in colombo"; "Yes, add it", to "Do you want "Where to go" sorted by the phone's location?"). The pass changed the sentences that said the directory lists Anuradhapura only, and the two field counts that changed with them.
+
 **How to read the references.** File paths are in this repo. Ids such as C5 or E3 are requirements in `docs/requirements-and-ux.md`. M1 is the hackathon submission and M2 is what comes after it. `#4` is an issue or pull request in the GitHub repo. "The challenge page" is https://hack.devfest.lk/challenge/, as read on 8 Dec 2026. "The page's script" is the script file that page loads, which holds the form's definition; it was read the same day.
 
 **How this file is laid out.** The sections and fields below are the template's, with its names and in its order (the challenge page, "What you submit"). Under each section heading is the criterion the page says that section is scored on. Under each field heading is the kind of field and its limit, as the page's script gives them. Each field has two parts:
@@ -55,9 +57,9 @@ Two sections are not scored: "Bonus points" and "How you built it". The page say
 | Project name | Text | 3 to 80 | 9 |
 | One-line pitch | Text | 10 to 140 | 135 |
 | Track | One of the four tracks | | Left to the team |
-| The problem and who it affects | Text | 50 to 1500 | 724 |
+| The problem and who it affects | Text | 50 to 1500 | 723 |
 | Impact in your track | Text | 30 to 1000 | 927 for Government Digitalisation, 985 for Language and Local Knowledge |
-| What you built | Text | 50 to 2000 | 1990 |
+| What you built | Text | 50 to 2000 | 1993 |
 | Google AI products used | A tick list of 14 products; at least one | | Left to a person |
 | How you use Google AI | Text | 50 to 1500 | 1476 |
 | Architecture | Text | 30 to 1500 | 1467 |
@@ -160,13 +162,13 @@ Prototype app, not clinically reviewed: asks an unwell person in Sri Lanka how t
 
 **For the field:**
 
-Someone in Sri Lanka who feels unwell has to decide how soon to be seen and where to go. Suwa Maga is for that person, on their own phone, in Sinhala, Tamil or English; the Sinhala and Tamil are an AI agent's unchecked drafts. This first version has one user: an adult checking their own symptoms. It covers two kinds of problem, fever, and cough or difficult breathing, and it lists hospitals in one district, Anuradhapura. The project's requirements assume that in rural Sri Lanka the person holding the phone is often a son, a daughter or a midwife, not the patient; they name no source. That path is designed and not built. The repo holds no record of the problem being measured, or of the app being tried with patients. `[confirm before submitting]`
+Someone in Sri Lanka who feels unwell has to decide how soon to be seen and where to go. Suwa Maga is for that person, on their own phone, in Sinhala, Tamil or English; the Sinhala and Tamil are an AI agent's unchecked drafts. This first version has one user: an adult checking their own symptoms. It covers two kinds of problem, fever, and cough or difficult breathing, and it lists hospitals in Anuradhapura and Colombo. The project's requirements assume that in rural Sri Lanka the person holding the phone is often a son, a daughter or a midwife, not the patient; they name no source. That path is designed and not built. The repo holds no record of the problem being measured, or of the app being tried with patients. `[confirm before submitting]`
 
 **Behind it.**
 
 - **Who it is for.** M1 has one user: an adult checking their own symptoms on their own phone (`docs/requirements-and-ux.md`, "Who uses it, and in what state"). The same document says that in rural Sri Lanka the person holding the phone is often a son, a daughter or a midwife. It names no source for that, so the field text gives it as what the requirements assume, not as a fact. That path is designed for M2 and is not built.
 - **The state that user is in,** from the same table: unwell, often anxious, sometimes in a queue. That is why the requirements ask for few questions, large buttons and no jargon. "Few" is the requirement's aim, not a count: the demo path is 12 question screens (`demo-script.md`, shot 3), and the two tables cap at 18 and 17 ("Architecture", Behind it).
-- **What M1 covers.** Two kinds of problem: fever, and cough or difficult breathing (C9). One district in the directory: Anuradhapura (F4).
+- **What M1 covers.** Two kinds of problem: fever, and cough or difficult breathing (C9). Two districts in the directory: Anuradhapura (F4) and, since #215, Colombo, nearest first when the phone gives its location.
 - **The languages.** The field text says "in Sinhala, Tamil or English" and, in the same sentence, that the Sinhala and Tamil are an AI agent's unchecked drafts ("What you built", Read this first, point 2).
 - **Evidence.** The form asks for it. The repo holds none: no record of anyone spoken to, no measurement, and no trial with patients. The field text says so. If the team has evidence of its own, a person adds it. `[confirm before submitting]`
 - **Figures.** `docs/requirements-and-ux.md` gives three: computer literacy in North Central Province is 24.2%, 17.8% of people aged 60 to 69 use the internet, and about 40% of the country is offline. The document names no source for any of them, and none is in the repo. This draft did not look for one elsewhere. Do not put a figure in the form without its source. `[confirm before submitting]`
@@ -201,7 +203,7 @@ What the limit cut from the second text, kept here in full. The quality was chec
 
 Suwa Maga is a phone app: one Flutter codebase for Android and iPhone.
 
-It opens with a question, "How do you feel today?", not an empty chat box. It asks one question at a time, with buttons for the answers. An answer can also be typed. Typed words are checked for danger signs by code. Turning them into an answer is Gemini's one job, and no record shows the app making that call. Before any result the app shows what it understood, and the patient can fix it. It ends on a card that says how urgent it is, where to go, what to bring, which test a doctor is likely to ask for, and which signs mean "go to the emergency unit now". Behind a tap it can list two or three possible causes, never one. It never names an illness as its conclusion, and never gives a medicine, a dose, or diet or fluid advice. A 1990 ambulance button is on every screen. It covers fever, and cough or difficult breathing, and lists hospitals in Anuradhapura district.
+It opens with a question, "How do you feel today?", not an empty chat box. It asks one question at a time, with buttons for the answers. An answer can also be typed. Typed words are checked for danger signs by code. Turning them into an answer is Gemini's one job, and no record shows the app making that call. Before any result the app shows what it understood, and the patient can fix it. It ends on a card that says how urgent it is, where to go, what to bring, which test a doctor is likely to ask for, and which signs mean "go to the emergency unit now". Behind a tap it can list two or three possible causes, never one. It never names an illness as its conclusion, and never gives a medicine, a dose, or diet or fluid advice. A 1990 ambulance button is on every screen. It covers fever, and cough or difficult breathing, and lists hospitals in Anuradhapura and Colombo.
 
 It is a prototype, and four things are true of all of it.
 
@@ -499,7 +501,7 @@ The clinical content is not clinically reviewed. The Sinhala and Tamil are an AI
 | "I cannot check this kind of problem yet" card, with warning signs and the OPD | Works. |
 | Emergency card and the 1990 button | Works in tests. No record shows 1990 dialled from the app on a real phone. `[confirm before submitting]` |
 | Health tips: 11 tips in two topics, each with its source and the date it was published | Works, with no network. |
-| Directory: 10 listings for 9 hospitals in Anuradhapura district, each with a last-updated date | Works, with no network. Every row is an example. |
+| Directory: 18 listings for 16 hospitals in Anuradhapura and Colombo districts, each with a last-updated date, nearest first when the phone gives its location (#215) | Works, with no network. Every row is an example. The sort by distance was tried only in a browser with a made-up position; not on a phone. |
 | "This is a test version. A doctor has not checked this advice yet." on the outcome card, the not-covered card and the tips screen | Works, in the three languages. The Sinhala and Tamil of the notice are agent drafts no native speaker has read. `[confirm before submitting]` |
 | Past assessments | Not kept at all. |
 

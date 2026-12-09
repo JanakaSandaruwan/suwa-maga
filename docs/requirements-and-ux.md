@@ -216,6 +216,8 @@ Scope: a working prototype, on video, by 10 December.
 | W5 | The page shows what was published and when, so a clerk can see it worked | M2 |
 | W6 | A regional office can publish on behalf of facilities that will not do it themselves | M2 |
 
+* **Note, 9 Dec 2026 (#215), for F4.** Janaka typed "Add hospitals in colombo" and "Yes, add it", to "Do you want "Where to go" sorted by the phone's location?", in the Claude Code session that keeps the browser try-out. The directory now lists two districts, Anuradhapura and Colombo, each with example rows (F3). F4's sentence is unchanged; that a second district is listed is his request. "Where to go" puts the place nearest the phone first once its position is known. The position stays on the phone, in memory, and no request carries it (P4, X1). Which hospitals, the coordinates and how the app asks are the agent session's choices.
+
 - Pushing subscriptions and the publisher to M2 takes the retention story with them: without alerts there is no reason to open the app a second time
 - Acceptable for a prototype judged on a video, but it changes what the demo may claim
 - Show the alert flow as the next milestone rather than implying it already works

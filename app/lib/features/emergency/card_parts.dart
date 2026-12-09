@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../core/contracts/contracts.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../directory/nearest.dart';
 import 'url_opener.dart';
 
 /// The language the screen is shown in, for picking a [LocalizedText].
@@ -84,11 +85,15 @@ class Bullet extends StatelessWidget {
 
 /// One directory row: name, when it is open, whether it is free, when the
 /// row was last checked (F2), a label on a synthetic row (F3) and its maps
-/// link. Every detail comes from the row itself (D5).
+/// link. Every detail comes from the row itself (D5). With [km], how far it
+/// is from the phone (#215).
 class FacilityDetails extends StatelessWidget {
-  const FacilityDetails(this.facility, {super.key});
+  const FacilityDetails(this.facility, {super.key, this.km});
 
   final Facility facility;
+
+  /// The distance from the phone, when its position is known ([Nearest]).
+  final double? km;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +109,11 @@ class FacilityDetails extends StatelessWidget {
           f.name.of(language),
           style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
+        if (km case final km?)
+          Text(
+            distanceText(l10n, km),
+            style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
         const SizedBox(height: 2),
         Text(
           [

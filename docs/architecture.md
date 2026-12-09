@@ -394,7 +394,7 @@ content/
                          possible-causes line, show_possible_causes and other_common_causes
   tips/<topic>.yaml      text in three languages, source, published date
   directory/<district>.csv  facility, clinic days, hours, services, what to bring, free,
-                         last_updated, synthetic
+                         last_updated, synthetic, and optional lat and lng (#215)
   model/                 prompt and response schema
   scenarios/             test cases: red flags, routing, romanised and code-mixed input
   banned-terms.yaml      the terms card text must not contain (D3), scanned by the bundler; its
@@ -791,6 +791,13 @@ Not built in M1. M1 only keeps room for them.
 ## Decisions
 
 - **C9 (5 Dec 2026):** the two M1 presentations are fever (`fever`) and cough or breathing difficulty (`cough_breathing`). Both are on the designed home screen, and the design's sample flow is a fever. Their tables are `content/pathways/fever.yaml` (T06) and `content/pathways/cough_breathing.yaml` (T07).
+- **F4, Colombo and nearest first (9 Dec 2026, [#215](https://github.com/JanakaSandaruwan/suwa-maga/issues/215)):** Janaka typed "Add hospitals in colombo" and "Yes, add it", to "Do you want "Where to go" sorted by the phone's location?".
+  - **Colombo.** `content/directory/colombo.csv`: 8 example listings at 7 public hospitals.
+  - **Coordinates.** Every row of both files has `lat` and `lng`. They come from OpenStreetMap: the hospital's point for Teaching Hospital Anuradhapura, Padaviya, Mihintale and every Colombo hospital, and the town's centre for the other Anuradhapura places. Rounded to 3 decimals, and not checked on the ground. The bundler takes both or neither, inside Sri Lanka.
+  - **Nearest first.** `app/lib/features/directory/nearest.dart` holds the phone's position in memory and sorts places by straight-line distance. It is used by "where to go" on an outcome card, the emergency card's list and the directory screen. Places with no coordinates come last, and with no position the order is the files'.
+  - **Asking.** Only on a tap of "Show the nearest first". If the phone allowed it before, the position is read at start without asking. Nothing waits for it.
+  - **Privacy.** No store holds the position, and no request carries it (P4, X1).
+  - **Whose choices.** Which hospitals, the coordinates and the asking are the agent session's choices.
 - **F4 (5 Dec 2026):** the directory covers Anuradhapura district, where the design's facility rows are and the province the requirements' figures describe: `content/directory/anuradhapura.csv` (T16).
 - **A1/A2 (5 Dec 2026):** sign-in is Firebase Auth, by phone number (a number and a one-time code) or by Google account. No NIC, address or email is collected, and the app never reads, stores, shows or sends the Google account's email. That covers the app's own code and stores: Firebase Auth's user record and the sign-in SDKs on the phone still hold the email (see Sign-in). Sign-in is built in `app/lib/auth/` (T12).
 - **T2, T7, D10 (6 Dec 2026, [#76](https://github.com/JanakaSandaruwan/suwa-maga/issues/76)):** Janaka: "clinician sign wont need this is a prototype". The clinical content is drafted from cited public sources and not clinically reviewed. `reviewed_by` stays required and reads `Not clinically reviewed: M1 prototype, drafted from <source>`, so an empty one still fails the build (T2). One agent review checks each content change against its source. A clinician signs all of it off before any real patient use (T7, M2). Every screen that gives health advice says a doctor has not checked it; neither the emergency card nor an outcome card in the emergency band does, so nothing casts doubt on "go now" (D10, built in T37). D9 was left as it was that day, so the possible-causes line stayed off until 8 Dec (next). L5 stays M1 and open: the si and ta in the clinical content are agent drafts until a native speaker checks them ([#50](https://github.com/JanakaSandaruwan/suwa-maga/issues/50)).

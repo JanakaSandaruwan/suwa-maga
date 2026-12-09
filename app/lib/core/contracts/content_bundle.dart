@@ -528,6 +528,8 @@ class Facility {
     required this.lastUpdated,
     required this.synthetic,
     this.mapsUrl,
+    this.lat,
+    this.lng,
   });
 
   factory Facility.fromJson(Object? json) {
@@ -545,6 +547,8 @@ class Facility {
       mapsUrl: _optionalString(j, 'maps_url'),
       lastUpdated: _date(j, 'last_updated'),
       synthetic: _bool(j, 'synthetic'),
+      lat: _optionalDouble(j, 'lat'),
+      lng: _optionalDouble(j, 'lng'),
     );
   }
 
@@ -564,6 +568,12 @@ class Facility {
 
   /// Synthetic rows are labelled as such on screen (F3).
   final bool synthetic;
+
+  /// Where the place is, in decimal degrees, or both null (#215). Only the
+  /// app reads them, to put the place nearest the phone first; they are
+  /// from OpenStreetMap and not checked on the ground.
+  final double? lat;
+  final double? lng;
 }
 
 /// The extraction prompt and response schema (C5), from `content/model/`.
@@ -697,6 +707,15 @@ String? _optionalString(Map<String, Object?> json, String key) =>
       null => null,
       final String s => s,
       final v => throw FormatException('Expected "$key" to be a string', v),
+    };
+
+double? _optionalDouble(Map<String, Object?> json, String key) =>
+    switch (json[key]) {
+      null => null,
+      final num n => n.toDouble(),
+      final other => throw FormatException(
+        '"$key": expected a number, got $other',
+      ),
     };
 
 int _int(Map<String, Object?> json, String key) => switch (json[key]) {

@@ -141,8 +141,10 @@
 /// `name_en`, `name_si`, `name_ta`, `service_types` (separated by `;`, e.g.
 /// `opd;etu`), `clinic_days_*`, `hours_*`, `services_*`, `bring_*` (each in
 /// en, si and ta), `free` and `synthetic` (`true` or `false`), `last_updated`
-/// (YYYY-MM-DD), and an optional `maps_url` (https). Emergency units have
-/// the service type `etu`.
+/// (YYYY-MM-DD), an optional `maps_url` (https), and optional `lat` and
+/// `lng` (decimal degrees, both or neither, inside Sri Lanka) by which the
+/// app puts the nearest place first (#215). Emergency units have the service
+/// type `etu`.
 ///
 /// **`model/model.yaml`**: copied unchanged into the bundle's `model`; it
 /// needs `version`, `prompt` and `response_schema`.

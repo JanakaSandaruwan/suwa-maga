@@ -6,6 +6,7 @@ import '../../app/shell.dart';
 import '../../app/theme.dart';
 import '../../core/contracts/contracts.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../directory/nearest.dart';
 import 'card_parts.dart';
 
 /// The emergency card, "Go to hospital now" (R2): the 1990 button, why, the
@@ -59,15 +60,21 @@ class EmergencyScreen extends StatelessWidget {
             ],
             if (shown.facilities.isNotEmpty) ...[
               const SizedBox(height: 16),
-              CardBox(
-                children: [
-                  SectionLabel(l10n.emergency_or_go_to),
-                  const SizedBox(height: 4),
-                  for (final (i, facility) in shown.facilities.indexed) ...[
-                    if (i > 0) const Divider(height: 24),
-                    FacilityDetails(facility),
+              // #215: the nearest first once the phone's position is known.
+              // The list shows at once; nothing here waits for a position.
+              NearestPlaces(
+                places: shown.facilities,
+                builder: (context, places, here) => CardBox(
+                  children: [
+                    SectionLabel(l10n.emergency_or_go_to),
+                    const SizedBox(height: 4),
+                    const NearestButton(),
+                    for (final (i, facility) in places.indexed) ...[
+                      if (i > 0) const Divider(height: 24),
+                      FacilityDetails(facility, km: kmFrom(here, facility)),
+                    ],
                   ],
-                ],
+                ),
               ),
             ],
             const SizedBox(height: 16),
