@@ -60,16 +60,21 @@ class EmergencyScreen extends StatelessWidget {
             ],
             if (shown.facilities.isNotEmpty) ...[
               const SizedBox(height: 16),
-              // #215: the nearest first once the phone's position is known.
-              // The list shows at once; nothing here waits for a position.
+              // #215: the nearest first once the phone's position is known,
+              // and then only the three nearest. The list shows at once and
+              // nothing here waits for a position. No "Show the nearest
+              // first" here: the phone's location prompt would cover this
+              // card and its 1990 button (E1). The position is read only if
+              // the phone allowed it before.
               NearestPlaces(
                 places: shown.facilities,
                 builder: (context, places, here) => CardBox(
                   children: [
                     SectionLabel(l10n.emergency_or_go_to),
                     const SizedBox(height: 4),
-                    const NearestButton(),
-                    for (final (i, facility) in places.indexed) ...[
+                    for (final (i, facility)
+                        in (here == null ? places : places.take(3))
+                            .indexed) ...[
                       if (i > 0) const Divider(height: 24),
                       FacilityDetails(facility, km: kmFrom(here, facility)),
                     ],

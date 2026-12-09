@@ -19,7 +19,9 @@ typedef Here = ({double lat, double lng});
 /// a list shows at once in the directory's order and is sorted again when a
 /// position comes. The app asks for location only when the patient taps
 /// [NearestButton]; with permission given before, it reads the position at
-/// start without asking.
+/// start, and again each time a list of places is shown ([refresh]), without
+/// asking. A position older than [stale] is dropped when a new one cannot be
+/// read, so an app left open does not sort by where the phone used to be.
 class Nearest {
   Nearest._();
 
@@ -36,6 +38,15 @@ class Nearest {
 
   /// The phone's last position, or null.
   final position = ValueNotifier<Here?>(null);
+
+  /// When [position] was read.
+  DateTime? _readAt;
+
+  /// How old a position may be before it is dropped, if no new one comes.
+  static const stale = Duration(minutes: 10);
+
+  /// How soon after a read [refresh] reads again.
+  static const _fresh = Duration(minutes: 1);
 
   /// True while a tap on [NearestButton] waits for a position.
   final finding = ValueNotifier<bool>(false);
@@ -54,6 +65,29 @@ class Nearest {
     } on Object {
       // No position: the order stays the directory's.
     }
+    _dropIfStale();
+  }
+
+  /// A list of places is being shown: read the position again if the phone
+  /// allows it and the last read is not fresh, and start again on a failed
+  /// line from another screen. Never asks, never throws, and nothing waits
+  /// for it.
+  void refresh() {
+    failed.value = false;
+    final at = _readAt;
+    if (finding.value ||
+        (at != null && DateTime.now().difference(at) < _fresh)) {
+      return;
+    }
+    unawaited(_withoutAsking());
+  }
+
+  void _dropIfStale() {
+    final at = _readAt;
+    if (at != null && DateTime.now().difference(at) > stale) {
+      position.value = null;
+      _readAt = null;
+    }
   }
 
   /// The patient asked for the nearest place first: ask for permission if
@@ -63,13 +97,22 @@ class Nearest {
     finding.value = true;
     failed.value = false;
     try {
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
+      LocationPermission? permission;
+      try {
+        permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
+      } on Object {
+        // A browser with no Permissions API: asking for the position itself
+        // brings up its prompt.
+        permission = null;
       }
-      if (permission == LocationPermission.whileInUse ||
+      if (permission == null ||
+          permission == LocationPermission.whileInUse ||
           permission == LocationPermission.always) {
-        await _read();
+        // A prompt left unanswered ends here too, not in a stuck line.
+        await _read().timeout(const Duration(seconds: 30));
       }
     } on Object {
       // Handled below: no position.
@@ -87,6 +130,7 @@ class Nearest {
       ),
     );
     position.value = (lat: now.latitude, lng: now.longitude);
+    _readAt = DateTime.now();
   }
 }
 
@@ -131,7 +175,8 @@ String distanceText(AppLocalizations l10n, double km) => km < 1
 
 /// Builds with [places] nearest first once the phone's position is known
 /// ([Nearest]), and in their own order before that or without [Nearest].
-class NearestPlaces extends StatelessWidget {
+/// When it is first shown it asks [Nearest] to read the position again.
+class NearestPlaces extends StatefulWidget {
   const NearestPlaces({super.key, required this.places, required this.builder});
 
   final List<Facility> places;
@@ -139,7 +184,20 @@ class NearestPlaces extends StatelessWidget {
   builder;
 
   @override
+  State<NearestPlaces> createState() => _NearestPlacesState();
+}
+
+class _NearestPlacesState extends State<NearestPlaces> {
+  @override
+  void initState() {
+    super.initState();
+    Nearest.instance?.refresh();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final places = widget.places;
+    final builder = widget.builder;
     final nearest = Nearest.instance;
     if (nearest == null) return builder(context, places, null);
     return ValueListenableBuilder<Here?>(

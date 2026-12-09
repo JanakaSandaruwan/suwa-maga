@@ -1673,7 +1673,7 @@ class _Builder {
     }
     double? read(String value, String key, double min, double max) {
       final number = double.tryParse(value);
-      if (number == null || number < min || number > max) {
+      if (number == null || !number.isFinite || number < min || number > max) {
         report.error(
           rowAt.key(key),
           'expected a number from $min to $max (Sri Lanka), got "$value"',

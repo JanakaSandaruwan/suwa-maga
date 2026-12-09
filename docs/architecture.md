@@ -440,6 +440,7 @@ That is the app with the `AI_TREE` switch off. With it on, a fever or cough chec
 ## Privacy
 
 - The profile and every session stay on the phone (P4, X3).
+- The phone's position, for putting the nearest place first, stays in memory on the phone: no store holds it, and no request carries it (#215; P4, X1). The app asks for it only when the patient taps "Show the nearest first", which is not on the emergency card. If the phone allowed it before, the app reads it without asking, at start and each time a list of places is shown, and drops a position older than ten minutes if no new one comes.
 - Firebase holds only the sign-in record: a phone number, or a Google account's email, name and photo URL. M1 cannot delete it (A8 is M2).
 - On the phone, the Firebase Auth SDK, and on iPhone Google Sign-In, keep the signed-in account, email included, in their own storage until sign-out. The app's own code never reads it, and nothing the app writes holds it (see Sign-in).
 - A typed or spoken answer goes to Gemini at Google's `global` location, and Google gives no guarantee of where it is processed: it may be any Google Cloud location (decided 8 Dec 2026, [#136](https://github.com/JanakaSandaruwan/suwa-maga/issues/136); see The Gemini call). Nothing the app adds identifies the patient (X1, X2), but the answer is the patient's own words about their health. The submission's privacy section has to say this plainly.
@@ -795,7 +796,7 @@ Not built in M1. M1 only keeps room for them.
   - **Colombo.** `content/directory/colombo.csv`: 8 example listings at 7 public hospitals.
   - **Coordinates.** Every row of both files has `lat` and `lng`. They come from OpenStreetMap: the hospital's point for Teaching Hospital Anuradhapura, Padaviya, Mihintale and every Colombo hospital, and the town's centre for the other Anuradhapura places. Rounded to 3 decimals, and not checked on the ground. The bundler takes both or neither, inside Sri Lanka.
   - **Nearest first.** `app/lib/features/directory/nearest.dart` holds the phone's position in memory and sorts places by straight-line distance. It is used by "where to go" on an outcome card, the emergency card's list and the directory screen. Places with no coordinates come last, and with no position the order is the files'.
-  - **Asking.** Only on a tap of "Show the nearest first". If the phone allowed it before, the position is read at start without asking. Nothing waits for it.
+  - **Asking.** Only on a tap of "Show the nearest first", on "where to go" and the directory screen. Not on the emergency card, where the phone's prompt would cover the 1990 button; there the three nearest emergency units are listed once a position is known. If the phone allowed it before, the position is read without asking, at start and each time a list is shown, and one older than ten minutes is dropped. Nothing waits for it. The distance is a straight line; for six Anuradhapura places it is to the town's centre.
   - **Privacy.** No store holds the position, and no request carries it (P4, X1).
   - **Whose choices.** Which hospitals, the coordinates and the asking are the agent session's choices.
 - **F4 (5 Dec 2026):** the directory covers Anuradhapura district, where the design's facility rows are and the province the requirements' figures describe: `content/directory/anuradhapura.csv` (T16).
