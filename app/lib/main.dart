@@ -36,8 +36,9 @@ import 'storage/stores.dart';
 /// a problem with no table with no reviewed question before them (#203, see
 /// [tableGeneratorFor]), fever and cough after their own table's danger
 /// check (see [dangerCheckFor]). On, the patient is also asked for a recent
-/// test report before those questions, and can photograph it or type its
-/// values (#163, see [reportReaderFor]).
+/// test report as the last question, and can photograph it or type its
+/// values, which go on the summary for the doctor (#163, #205, see
+/// [reportReaderFor]).
 const aiTree = bool.fromEnvironment('AI_TREE');
 
 Future<void> main() async {
@@ -179,9 +180,9 @@ DifferentialEngine? dangerCheckFor(
 
 /// The app's one reader of report photos (#163), or null, which leaves
 /// every check without a report question. Null exactly when [tables] is, so
-/// with the switch off: a report's values go into the request for a
-/// Gemini-written tree and nowhere else, and with no generator there is no
-/// such request to put them in.
+/// with the switch off. With one, the report question is a check's last
+/// question, and the values the patient confirms go on the summary for the
+/// doctor and into no request (#205).
 ///
 /// Whether Firebase has started is asked at each read, as for a table
 /// ([ReadsWhenFirebaseStarted]). The transport touches Firebase only when it
