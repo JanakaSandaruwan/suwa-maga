@@ -2,7 +2,7 @@
   "@@locale": "si",
   "@@x-status": "Agent draft: every value is a draft written by an AI tool, not checked by a native speaker or a clinician. L5 (human translation of the safety strings) and L6 (a native-speaker clinician's review) are open; #50 is the human translation and check of these drafts. Five keys are meant to read the same in every language and are not drafts: common_app_name, common_call_1990, language_english, language_sinhala, language_tamil (sameInEveryLanguage in test/features/language/translations.dart). A value equal to app_en.arb is an English copy still to draft: list any from app/ with: dart run test/features/language/translations.dart. Keys must match app_en.arb (L1).",
   "assessment_ai_any_problem": "ඕනෑම සෞඛ්‍ය ගැටලුවක් ගැන ඔබට අහන්න පුළුවන්: {choice} ඔබලා, ඔබේම වචනවලින් අපට කියන්න.",
-  "assessment_ai_check_notice": "මේ ප්‍රශ්නවලින් සමහරක් ලිව්වේ AI. වෛද්‍යවරයෙක් ඒවා පරීක්ෂා කරලා නැහැ.",
+  "assessment_ai_check_notice": "මේ ප්‍රශ්නවලින් සමහරක් හෝ සියල්ල ලිව්වේ AI. වෛද්‍යවරයෙක් ඒවා පරීක්ෂා කරලා නැහැ.",
   "assessment_ai_preparing_body": "AI මේ ප්‍රශ්න දැන් ලියනවා, ඒ නිසා වෛද්‍යවරයෙක් ඒවා පරීක්ෂා කරලා නැහැ. මෙයට විනාඩි භාගයක් දක්වා කාලයක් යන්න පුළුවන්.",
   "assessment_ai_preparing_stop": "නවත්වලා ආපසු යන්න",
   "assessment_ai_preparing_title": "ඔබේ ගැටලුව ගැන ප්‍රශ්න සූදානම් කරනවා",

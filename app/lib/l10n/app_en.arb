@@ -6,8 +6,8 @@
     "description": "Home screen, only when the app can ask Gemini to write questions for a problem that has no reviewed table (#161): the patient can bring any health problem, and the choices above 'Something else' are shortcuts, not the limit. It lists no problems. {choice} is the label of that button, home_something_else.",
     "placeholders": {"choice": {"type": "String"}}
   },
-  "assessment_ai_check_notice": "AI wrote some of these questions. No doctor has checked them.",
-  "@assessment_ai_check_notice": {"description": "Check screen, after questions Gemini wrote for this patient's problem (#161): who wrote the questions that are not the reviewed screening questions. Plain words, grade 5. Safety string: L5 asks for a human translation; the si and ta are agent drafts until a native speaker checks them (#50)."},
+  "assessment_ai_check_notice": "AI wrote some or all of these questions. No doctor has checked them.",
+  "@assessment_ai_check_notice": {"description": "Check screen, after questions Gemini wrote for this patient's problem (#161): who wrote the questions. For fever and cough some are Gemini's; for a typed problem with no table all are (#203), so it says 'some or all'. Plain words, grade 5. Safety string: L5 asks for a human translation; the si and ta are agent drafts until a native speaker checks them (#50)."},
   "assessment_ai_preparing_body": "AI is writing these questions now, so no doctor has checked them. This can take up to half a minute.",
   "@assessment_ai_preparing_body": {"description": "Waiting screen (#161), under assessment_ai_preparing_title: who is writing the questions, and how long the wait may be (the call is given up after 30 seconds). Plain words, grade 5. Safety string: L5 asks for a human translation; the si and ta are agent drafts until a native speaker checks them (#50)."},
   "assessment_ai_preparing_stop": "Stop and go back",

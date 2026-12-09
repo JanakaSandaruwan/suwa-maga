@@ -2106,7 +2106,8 @@ final class _Wait extends _Step {
     this.afterReport = false,
     this.withValues = false,
     this.resume,
-  }) : super(const _State());
+  }) : assert(!afterReport || resume != null),
+       super(const _State());
 
   /// Whether the table is one asked for after a reviewed table's danger
   /// check (#176). A patient who leaves such a wait goes on from the
