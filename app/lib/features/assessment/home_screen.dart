@@ -171,6 +171,21 @@ class _HomeViewState extends State<HomeView> with VoiceScreen {
                   ),
                 ],
               ),
+              // #217: the way to the profile, and to "Sign out" on it.
+              TextButton(
+                onPressed: () =>
+                    context.push(Routes.profile, extra: ProfileScreen.fromHome),
+                style: TextButton.styleFrom(
+                  alignment: AlignmentDirectional.centerStart,
+                  padding: EdgeInsets.zero,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(l10n.home_profile)),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
               Text(
                 l10n.common_ai_disclosure,
                 style: text.bodySmall?.copyWith(color: AppColors.muted),
