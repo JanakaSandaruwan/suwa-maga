@@ -289,6 +289,15 @@ Eight rules. Each one settles a class of argument, so cite the number instead of
 - Tone, both milestones: calm, never alarming. Even the emergency card uses direct, unexcited language, because panic does not help anyone reach a hospital
 - Tone, both milestones: honest about being software. The AI disclosure appears on first run and on every outcome card, and every card ends by naming a person to see
 
+**A fresher look (#219).** On 9 Dec 2026 Janaka saw the profile and "Sign out" and typed "update the UX for sign out. this looks old school app? update other ux as well" in the Claude Code session that keeps the browser try-out. The app keeps the design's colours, every word and every screen's order, and changes its look:
+- rounder buttons, fields and cards;
+- cards on a soft shadow;
+- bolder headings, and a centred app-bar title;
+- on home, the presentations as cards with round icon badges, and "Health tips" and "Your profile" as one card of rows;
+- on the profile, a round initial and the details as one card of rows, with "Sign out" in its own "Account" card.
+
+Red stays the emergency's colour alone (Q8): "Yes, sign out" is dark. The look is that agent session's choice, made under his standing instruction to take the recommended option; he can overrule it. `design/m1-app-ui.html` is not updated: it still shows the earlier look.
+
 ## Key screens
 
 &#91;embedded content: wireframe · 3 screens, main path\]

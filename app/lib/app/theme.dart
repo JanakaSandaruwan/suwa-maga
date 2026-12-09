@@ -124,30 +124,31 @@ class LinkRow extends StatelessWidget {
   final Color surface;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 60),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 10, 10),
-        child: Row(
-          children: [
-            IconBadge(icon, color: color, surface: surface, size: 38),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.ink,
-                ),
-              ),
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onTap,
+    style: TextButton.styleFrom(
+      foregroundColor: AppColors.ink,
+      alignment: AlignmentDirectional.centerStart,
+      minimumSize: const Size.fromHeight(60),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 10, 10),
+      shape: const RoundedRectangleBorder(),
+    ),
+    child: Row(
+      children: [
+        IconBadge(icon, color: color, surface: surface, size: 38),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
             ),
-            const Icon(Icons.chevron_right, color: AppColors.muted),
-          ],
+          ),
         ),
-      ),
+        const Icon(Icons.chevron_right, color: AppColors.muted),
+      ],
     ),
   );
 }
@@ -164,9 +165,10 @@ ThemeData buildTheme() {
     borderRadius: BorderRadius.circular(controlRadius),
   );
   const buttonSize = Size(minTapTarget, 56);
-  const buttonText = TextStyle(fontWeight: FontWeight.w600);
-  final base = ThemeData(colorScheme: scheme);
-  final text = base.textTheme;
+  // The fallback fonts go into every style built here, so Sinhala and
+  // Tamil keep the bundled Noto fonts (L1).
+  final text = ThemeData(colorScheme: scheme).textTheme
+      .apply(fontFamilyFallback: scriptFonts);
   OutlineInputBorder field(Color color, [double width = 1]) =>
       OutlineInputBorder(
         borderRadius: BorderRadius.circular(controlRadius),
@@ -202,7 +204,6 @@ ThemeData buildTheme() {
       style: FilledButton.styleFrom(
         minimumSize: buttonSize,
         shape: control,
-        textStyle: buttonText,
         elevation: 0,
       ),
     ),
@@ -212,20 +213,17 @@ ThemeData buildTheme() {
         shape: control,
         backgroundColor: AppColors.card,
         side: const BorderSide(color: AppColors.border),
-        textStyle: buttonText,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         minimumSize: const Size(minTapTarget, minTapTarget),
         shape: control,
-        textStyle: buttonText,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.card,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
       border: field(AppColors.border),
       enabledBorder: field(AppColors.border),
       focusedBorder: field(AppColors.primary, 2),
@@ -243,7 +241,6 @@ ThemeData buildTheme() {
     chipTheme: ChipThemeData(
       shape: const StadiumBorder(),
       side: const BorderSide(color: AppColors.border),
-      labelStyle: const TextStyle(fontWeight: FontWeight.w500),
     ),
     listTileTheme: ListTileThemeData(
       shape: RoundedRectangleBorder(

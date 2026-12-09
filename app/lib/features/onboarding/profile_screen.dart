@@ -400,14 +400,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final saved = _saved!;
     final text = Theme.of(context).textTheme;
     return [
-      // #219: who this is, at a glance.
+      // #219: a round initial beside the heading.
       _Header(
         name: saved.name,
-        line: '${saved.birthYear} · ${_sexLabel(l10n, saved.sex)}',
+        title: l10n.profile_title,
+        hint: l10n.profile_edit_hint,
       ),
-      const SizedBox(height: 20),
-      StepNote(l10n.profile_edit_hint, muted: true),
-      const SizedBox(height: 10),
+      const SizedBox(height: 16),
       GroupedCard(
         indent: 18,
         children: [
@@ -573,13 +572,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       answer ? l10n.profile_yes : l10n.profile_no;
 }
 
-/// The summary's top: a round initial, the name, and the year of birth and
-/// sex (#219).
+/// The summary's top: a round initial, the heading and the hint (#219).
 class _Header extends StatelessWidget {
-  const _Header({required this.name, required this.line});
+  const _Header({required this.name, required this.title, required this.hint});
 
   final String name;
-  final String line;
+  final String title;
+  final String hint;
 
   @override
   Widget build(BuildContext context) {
@@ -598,8 +597,11 @@ class _Header extends StatelessWidget {
           child: initial == null
               ? const Icon(Icons.person_outline, color: AppColors.primary)
               : ExcludeSemantics(
+                  // Decorative, and inside a fixed circle: not scaled
+                  // with the text size, so it is never cut.
                   child: Text(
                     initial,
+                    textScaler: TextScaler.noScaling,
                     style: const TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
@@ -613,13 +615,10 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Semantics(
-                header: true,
-                child: Text(name, style: text.headlineSmall),
-              ),
+              StepHeading(title),
               const SizedBox(height: 2),
               Text(
-                line,
+                hint,
                 style: text.bodyMedium?.copyWith(color: AppColors.muted),
               ),
             ],
