@@ -152,6 +152,7 @@
   "outcome_updated": "අලුත් කළේ {date}",
   "outcome_warning_signs": "මේවායින් එකක් හරි වුණොත් දැන්ම හදිසි ප්‍රතිකාර ඒකකයට යන්න",
   "outcome_where_to_go": "යන්න ඕන තැන",
+  "profile_account": "ගිණුම",
   "profile_birth_year_hint": "උදා: 1980",
   "profile_birth_year_invalid": "කරුණාකර {first} සිට {last} දක්වා අවුරුද්දක් ටයිප් කරන්න.",
   "profile_birth_year_title": "ඔබ ඉපදුණේ මොන අවුරුද්දේද?",

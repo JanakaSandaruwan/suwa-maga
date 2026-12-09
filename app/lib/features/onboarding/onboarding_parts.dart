@@ -11,11 +11,7 @@ class StepHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(
-      text,
-      style: Theme.of(context).textTheme.headlineSmall
-          ?.copyWith(fontWeight: FontWeight.w600),
-    ),
+    child: Text(text, style: Theme.of(context).textTheme.headlineSmall),
   );
 }
 

@@ -398,34 +398,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   List<Widget> _summary(AppLocalizations l10n) {
     final saved = _saved!;
+    final text = Theme.of(context).textTheme;
     return [
-      StepHeading(l10n.profile_title),
-      const SizedBox(height: 8),
-      StepNote(l10n.profile_edit_hint),
-      // True once #4 turns backup off; see _nameStep.
-      StepNote(l10n.profile_stays_on_phone, muted: true),
+      // #219: a round initial beside the heading.
+      _Header(
+        name: saved.name,
+        title: l10n.profile_title,
+        hint: l10n.profile_edit_hint,
+      ),
       const SizedBox(height: 16),
-      _SummaryLine(
-        label: l10n.profile_row_name,
-        value: saved.name,
-        onTap: () => _edit(_Step.name),
+      GroupedCard(
+        indent: 18,
+        children: [
+          _SummaryLine(
+            label: l10n.profile_row_name,
+            value: saved.name,
+            onTap: () => _edit(_Step.name),
+          ),
+          _SummaryLine(
+            label: l10n.profile_row_birth_year,
+            value: '${saved.birthYear}',
+            onTap: () => _edit(_Step.birthYear),
+          ),
+          _SummaryLine(
+            label: l10n.profile_row_sex,
+            value: _sexLabel(l10n, saved.sex),
+            onTap: () => _edit(_Step.sex),
+          ),
+          if (saved.pregnant case final pregnant?)
+            _SummaryLine(
+              label: l10n.profile_row_pregnant,
+              value: _yesNo(l10n, pregnant),
+              onTap: () => _edit(_Step.pregnant),
+            ),
+        ],
       ),
-      _SummaryLine(
-        label: l10n.profile_row_birth_year,
-        value: '${saved.birthYear}',
-        onTap: () => _edit(_Step.birthYear),
+      const SizedBox(height: 12),
+      // True once #4 turns backup off; see _nameStep.
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(Icons.lock_outline, size: 18, color: AppColors.muted),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              l10n.profile_stays_on_phone,
+              style: text.bodyMedium?.copyWith(color: AppColors.muted),
+            ),
+          ),
+        ],
       ),
-      _SummaryLine(
-        label: l10n.profile_row_sex,
-        value: _sexLabel(l10n, saved.sex),
-        onTap: () => _edit(_Step.sex),
-      ),
-      if (saved.pregnant case final pregnant?)
-        _SummaryLine(
-          label: l10n.profile_row_pregnant,
-          value: _yesNo(l10n, pregnant),
-          onTap: () => _edit(_Step.pregnant),
-        ),
       const SizedBox(height: 24),
       FilledButton(
         onPressed: _busy ? null : _done,
@@ -433,36 +458,91 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       if (_canSignOut) ...[
         const SizedBox(height: 32),
-        if (!_confirmSignOut)
-          OutlinedButton.icon(
-            onPressed: _busy
-                ? null
-                : () => setState(() {
-                    _confirmSignOut = true;
-                    _problem = null;
-                  }),
-            icon: const Icon(Icons.logout),
-            label: Text(l10n.profile_sign_out),
-          )
-        else ...[
-          StepNote(l10n.profile_sign_out_confirm),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _signOut,
-            icon: const Icon(Icons.logout),
-            label: Text(l10n.profile_sign_out_yes),
+        _SectionLabel(l10n.profile_account),
+        const SizedBox(height: 10),
+        // #217, #219: asks in place, never in a dialog over the 1990 button
+        // (E1). Dark, not red: red is the emergency's colour alone (Q8).
+        Container(
+          decoration: cardDecoration(),
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            type: MaterialType.transparency,
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              alignment: Alignment.topCenter,
+              child: _confirmSignOut
+                  ? _confirmSignOutView(l10n)
+                  : LinkRow(
+                      icon: Icons.logout,
+                      label: l10n.profile_sign_out,
+                      color: AppColors.ink,
+                      surface: AppColors.background,
+                      onTap: _busy
+                          ? null
+                          : () => setState(() {
+                              _confirmSignOut = true;
+                              _problem = null;
+                            }),
+                    ),
+            ),
           ),
-          const SizedBox(height: 8),
-          TextButton(
-            onPressed: _busy
-                ? null
-                : () => setState(() => _confirmSignOut = false),
-            child: Text(l10n.profile_sign_out_cancel),
-          ),
-        ],
+        ),
       ],
     ];
   }
+
+  Widget _confirmSignOutView(AppLocalizations l10n) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const IconBadge(
+              Icons.logout,
+              color: AppColors.ink,
+              surface: AppColors.background,
+              size: 38,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                l10n.profile_sign_out,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          l10n.profile_sign_out_confirm,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: AppColors.ink, height: 1.4),
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.ink,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _busy ? null : _signOut,
+          icon: const Icon(Icons.logout),
+          label: Text(l10n.profile_sign_out_yes),
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: _busy
+              ? null
+              : () => setState(() => _confirmSignOut = false),
+          child: Text(l10n.profile_sign_out_cancel),
+        ),
+      ],
+    ),
+  );
 
   Widget _nextButton(AppLocalizations l10n) => FilledButton(
     onPressed: _busy ? null : _next,
@@ -492,7 +572,89 @@ class _ProfileScreenState extends State<ProfileScreen> {
       answer ? l10n.profile_yes : l10n.profile_no;
 }
 
-/// One saved answer on the summary; a tap changes it (P3).
+/// The summary's top: a round initial, the heading and the hint (#219).
+class _Header extends StatelessWidget {
+  const _Header({required this.name, required this.title, required this.hint});
+
+  final String name;
+  final String title;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final initial = name.trim().characters.firstOrNull?.toUpperCase();
+    return Row(
+      children: [
+        Container(
+          width: 64,
+          height: 64,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: AppColors.primarySurface,
+            shape: BoxShape.circle,
+          ),
+          child: initial == null
+              ? const Icon(Icons.person_outline, color: AppColors.primary)
+              : ExcludeSemantics(
+                  // Decorative, and inside a fixed circle: not scaled
+                  // with the text size, so it is never cut.
+                  child: Text(
+                    initial,
+                    textScaler: TextScaler.noScaling,
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StepHeading(title),
+              const SizedBox(height: 2),
+              Text(
+                hint,
+                style: text.bodyMedium?.copyWith(color: AppColors.muted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A small heading over a card (#219).
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(start: 4),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.3,
+          color: AppColors.muted,
+        ),
+      ),
+    ),
+  );
+}
+
+/// One saved answer on the summary; a tap changes it (P3). A row of the
+/// details card (#219).
 class _SummaryLine extends StatelessWidget {
   const _SummaryLine({
     required this.label,
@@ -507,26 +669,49 @@ class _SummaryLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      color: AppColors.card,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        side: const BorderSide(color: AppColors.border),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: ListTile(
-        minTileHeight: 64,
-        onTap: onTap,
-        title: Text(
-          label,
-          style: text.bodyMedium?.copyWith(color: AppColors.muted),
+    // A button to screen readers, as the ListTile it replaces was.
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 14, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: text.bodySmall?.copyWith(
+                            color: AppColors.muted,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          value,
+                          style: text.titleMedium?.copyWith(
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.edit_outlined,
+                    size: 20,
+                    color: AppColors.primary,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        subtitle: Text(
-          value,
-          style: text.titleMedium?.copyWith(color: AppColors.ink),
-        ),
-        trailing: const Icon(Icons.edit_outlined),
       ),
     );
   }

@@ -152,6 +152,7 @@
   "outcome_updated": "புதுப்பித்தது {date}",
   "outcome_warning_signs": "இவற்றில் ஏதாவது இருந்தால் இப்போதே அவசர சிகிச்சைப் பிரிவுக்குச் செல்லுங்கள்",
   "outcome_where_to_go": "எங்கே செல்ல வேண்டும்",
+  "profile_account": "கணக்கு",
   "profile_birth_year_hint": "உதாரணமாக, 1980",
   "profile_birth_year_invalid": "தயவுசெய்து {first} முதல் {last} வரையான ஒரு ஆண்டை டைப் செய்யுங்கள்.",
   "profile_birth_year_title": "நீங்கள் எந்த ஆண்டு பிறந்தீர்கள்?",

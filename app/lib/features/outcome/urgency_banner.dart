@@ -77,7 +77,7 @@ class UrgencyBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: surface,
         border: Border.all(color: border, width: 1.5),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(cardRadius),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
