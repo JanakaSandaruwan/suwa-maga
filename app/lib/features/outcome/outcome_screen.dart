@@ -47,14 +47,23 @@ class OutcomeScreen extends StatelessWidget {
     BuildContext context,
     OutcomeCard card, {
     DoctorNotes notes = const DoctorNotes(),
-  }) => context.go(Routes.outcome, extra: (card, notes));
+  }) {
+    _notesOf[card] = notes;
+    context.go(Routes.outcome, extra: card);
+  }
+
+  /// The notes [open] was given for each card. They go with the card object
+  /// rather than in the route's extra, so the extra stays the card alone and
+  /// whatever reads the shown card from the route still finds it there.
+  static final _notesOf = Expando<DoctorNotes>('doctor notes');
 
   @override
   Widget build(BuildContext context) {
-    final withNotes = routeExtra<(OutcomeCard, DoctorNotes)>(context);
-    final shown = card ?? withNotes?.$1 ?? routeExtra<OutcomeCard>(context);
+    final shown = card ?? routeExtra<OutcomeCard>(context);
     final values =
-        (card != null ? notes : withNotes?.$2) ?? const DoctorNotes();
+        (card != null ? notes : null) ??
+        (shown == null ? null : _notesOf[shown]) ??
+        const DoctorNotes();
     return AppShell(
       // A card in the emergency band gets the full-width 1990 bar, as the
       // emergency card does.
