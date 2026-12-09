@@ -36,8 +36,8 @@ class OutcomeScreen extends StatelessWidget {
   final OutcomeCard? card;
 
   /// For the summary for the doctor: the main problem, the patient's age and
-  /// sex (#208) and the confirmed test values (#205). When null with [card]
-  /// null, those the route was opened with.
+  /// sex (#208) and the confirmed test values (#205). When null, those
+  /// [open] stored for the card shown.
   final DoctorNotes? notes;
 
   /// Shows [card], from [CardBuilder.outcome] or [CardBuilder.notCovered].
