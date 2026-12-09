@@ -1624,7 +1624,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   }) {
     switch (step) {
       case _Ask():
-        _question = _questionModel(step);
+        _question = _questionModel(interview, step);
       case _Wait():
         _question = QuestionModel.preparing(
           onBack: (context) => _onBack(step, context),
@@ -1674,27 +1674,46 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     } else {
       step.busy = busy;
       if (!busy) step.notice = notice ?? step.notice;
-      _question = _questionModel(step);
+      _question = _questionModel(interview, step);
     }
     notifyListeners();
   }
 
-  QuestionModel _questionModel(_Ask step) => QuestionModel(
-    question: step.question,
-    number: step.number,
-    busy: step.busy,
-    notice: step.notice,
-    // #161: the screen says who wrote the question, and takes taps only.
-    aiWritten: step.generated,
-    onAnswer: (context, id, answer) => _onAnswer(step, context, id, answer),
-    onNotSure: (context, id) => _onNotSure(step, context, id),
-    onTyped: (context, text) => unawaited(_onTyped(step, context, text)),
-    onSpoken: voice && !step.generated
-        ? (context, clip) => unawaited(_onSpoken(step, context, clip))
-        : null,
-    onWarningSign: _onWarningSign,
-    onBack: (context) => _onBack(step, context),
-  );
+  QuestionModel _questionModel(_Interview interview, _Ask step) =>
+      QuestionModel(
+        question: step.question,
+        number: step.number,
+        busy: step.busy,
+        notice: step.notice,
+        // #161: the screen says who wrote the question, and takes taps only.
+        aiWritten: step.generated,
+        // #200: the screen says why these questions are the same whatever the
+        // problem is.
+        safetyQuestion: _safetyQuestion(interview, step),
+        onAnswer: (context, id, answer) => _onAnswer(step, context, id, answer),
+        onNotSure: (context, id) => _onNotSure(step, context, id),
+        onTyped: (context, text) => unawaited(_onTyped(step, context, text)),
+        onSpoken: voice && !step.generated
+            ? (context, clip) => unawaited(_onSpoken(step, context, clip))
+            : null,
+        onWarningSign: _onWarningSign,
+        onBack: (context) => _onBack(step, context),
+      );
+
+  /// Whether [step] asks one of the reviewed screening questions that come
+  /// before the questions Gemini wrote for a problem with no reviewed table
+  /// (#161). Such a tree's presentation holds those questions and Gemini's
+  /// and no other ([GeneratedTree.from]), so it is every question of it that
+  /// Gemini did not write. Never the open prompt, and never a question of a
+  /// reviewed table, on its danger check or after it (#176):
+  /// [_Interview.treeOf] knows no tree written after a danger check.
+  static bool _safetyQuestion(_Interview interview, _Ask step) {
+    final presentation = step.state.presentation;
+    return step.question != null &&
+        !step.generated &&
+        presentation != null &&
+        interview.treeOf(presentation) != null;
+  }
 
   CheckModel _checkModel(_Interview interview, _Check step) {
     final patient = interview.patient;
