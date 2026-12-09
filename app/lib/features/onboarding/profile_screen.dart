@@ -669,39 +669,47 @@ class _SummaryLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 64),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 14, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: text.bodySmall?.copyWith(
-                        color: AppColors.muted,
-                        fontWeight: FontWeight.w500,
-                      ),
+    // A button to screen readers, as the ListTile it replaces was.
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 14, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: text.bodySmall?.copyWith(
+                            color: AppColors.muted,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          value,
+                          style: text.titleMedium?.copyWith(
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      value,
-                      style: text.titleMedium?.copyWith(color: AppColors.ink),
-                    ),
-                  ],
-                ),
+                  ),
+                  const Icon(
+                    Icons.edit_outlined,
+                    size: 20,
+                    color: AppColors.primary,
+                  ),
+                ],
               ),
-              const Icon(
-                Icons.edit_outlined,
-                size: 20,
-                color: AppColors.primary,
-              ),
-            ],
+            ),
           ),
         ),
       ),

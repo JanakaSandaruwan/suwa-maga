@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Colours from design/m1-app-ui.html. Urgency is never carried by colour
-/// alone (Q8): pair these with a word and an icon. Red ([emergency]) is the
-/// emergency's colour alone: nothing else, sign-out included, uses it.
+/// alone (Q8): pair these with a word and an icon. Red ([emergency]) marks
+/// the emergency, and errors and problems; nothing the refresh adds (#219)
+/// uses it, and "Yes, sign out" is dark.
 abstract final class AppColors {
   static const primary = Color(0xFF15605E);
   static const emergency = Color(0xFFA8321A);
@@ -227,6 +228,7 @@ ThemeData buildTheme() {
       border: field(AppColors.border),
       enabledBorder: field(AppColors.border),
       focusedBorder: field(AppColors.primary, 2),
+      disabledBorder: field(AppColors.border),
       errorBorder: field(AppColors.emergency),
       focusedErrorBorder: field(AppColors.emergency, 2),
     ),
