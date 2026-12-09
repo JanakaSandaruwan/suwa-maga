@@ -33,9 +33,9 @@ import 'storage/stores.dart';
 /// with no reviewed table gets the not-covered card, and fever and cough run
 /// whole from their reviewed tables. On, every check gets questions and
 /// possible causes that Gemini writes on the spot and no doctor has checked:
-/// a problem with no table with no reviewed question before them (#203, see
-/// [tableGeneratorFor]), fever and cough after their own table's danger
-/// check (see [dangerCheckFor]). On, the patient is also asked for a recent
+/// with no reviewed question before them, for a problem with no table
+/// (#203, see [tableGeneratorFor]) and for fever and cough (#212, see
+/// [dangerCheckFor]). On, the patient is also asked for a recent
 /// test report as the last question, and can photograph it or type its
 /// values, which go on the summary for the doctor (#163, #205, see
 /// [reportReaderFor]).
@@ -168,9 +168,10 @@ TableGenerator? tableGeneratorFor(
 /// It is the reviewed engine, the same class that runs the tables whole,
 /// over a copy of the bundle in which each table has only the emergency
 /// band left to settle (`dangerCheckContent`). With it, a fever or cough
-/// check asks the table's screening questions and what can settle "go to
-/// hospital now" from the reviewed table, then questions Gemini writes; a
-/// tree that fails leaves the check going on from the hard-coded table.
+/// check asks Gemini's questions from the first, and the danger check only
+/// reads the reviewed answers the patient's words filled, for an emergency
+/// they already settle (#212). A tree that fails leaves the check going on
+/// from the hard-coded table, whole.
 DifferentialEngine? dangerCheckFor(
   ContentBundle content,
   TableGenerator? tables,

@@ -11,7 +11,9 @@ const dangerCheckBand = UrgencyBand.seeDoctorToday;
 ///
 /// The reviewed engine over this bundle is the danger check. No rule of the
 /// engine is changed, and nothing under `lib/engine/` is: it walks a table
-/// that asks for less.
+/// that asks for less. Since #212 the flow asks none of the questions it
+/// would ask: it runs it only on the reviewed answers there are, for an
+/// emergency they already settle.
 ContentBundle dangerCheckContent(ContentBundle content) => ContentBundle(
   contentVersion: content.contentVersion,
   redFlags: content.redFlags,
