@@ -156,32 +156,41 @@ import 'patient.dart';
 /// A reading that failed is not a reading that named no problem: the open
 /// prompt's two tries and the not-covered card after them are unchanged.
 ///
-/// **A problem that has a reviewed table (#176).** Only with a
+/// **A problem that has a reviewed table (#176, #212).** Only with a
 /// [TableGenerator] and a danger check, which `main.dart` makes together
 /// behind the same switch; without both, a choice tapped on home, or words
 /// read as one, runs its reviewed table whole, as above. With both, the
 /// reviewed table keeps two jobs and Gemini writes the rest.
 ///
-/// 1. **The danger check first.** The reviewed engine on a copy of the
-///    table in which only the emergency band is left to settle
-///    (`dangerCheckTable`): the table's screening questions, then only the
-///    questions that can rule an emergency cause out. The red-flag rules run
-///    on every answer, as on any reviewed question.
-/// 2. **An emergency there is today's.** When the danger check's outcome is
-///    in the emergency band, the reviewed engine takes the answers and goes
-///    on from the reviewed table: its questions where the card is not yet
-///    settled, the check screen, and the card the table gives today.
+/// 1. **The danger check reads, and asks nothing (#212).** The reviewed
+///    engine on a copy of the table in which only the emergency band is
+///    left to settle (`dangerCheckTable`), run on the reviewed answers there
+///    are: those a reading filled from the patient's own words. It asks
+///    none of its questions. Until #212 it asked the table's screening
+///    questions, then the questions that can rule an emergency cause out,
+///    before any of Gemini's; Janaka, 9 Dec 2026: "Does this cough and fever
+///    hard code? make it dynamic as well". The red-flag rules run on every
+///    answer, as always. The engine asks while any screening question has no
+///    answer and keeps an emergency cause until an answer rules it out, so
+///    on the words alone it rarely settles anything: in practice the
+///    red-flag rules on the patient's words are the only hard-coded check
+///    before Gemini's questions.
+/// 2. **An emergency there is today's.** When the answers there are already
+///    put the danger check's outcome in the emergency band, the reviewed
+///    engine takes them and goes on from the reviewed table: its questions
+///    where the card is not yet settled, the check screen, and the card the
+///    table gives today.
 /// 3. **Otherwise a tree request,** holding the patient's own words from
 ///    the open prompt, or the reviewed label of the problem they tapped; the
 ///    language, the age band and the sex; and every reviewed question that
 ///    has an answer, with that answer, as reviewed text (X1, X2). The
 ///    waiting screen shows meanwhile, as in 2 above.
-/// 4. **Then Gemini's questions,** answered by tapping only and marked. The
-///    reviewed questions are not asked again and their answers are kept:
-///    the check screen plays them back with the rest and each can be fixed
-///    there. After every answer and every fix the red-flag rules and the
-///    danger check run again on the reviewed answers, so a fix can still
-///    lead to a reviewed question or to today's emergency card.
+/// 4. **Then Gemini's questions,** answered by tapping only and marked.
+///    Reviewed answers there are kept: the check screen plays them back
+///    with the rest and each can be fixed there. After every answer and
+///    every fix the red-flag rules and the danger check run again on the
+///    reviewed answers, so a fix can still lead to today's emergency card.
+///    No reviewed question is asked while a tree is in use.
 /// 5. **A tree is used only for the request it was written for.** A fix to
 ///    a reviewed answer, or a new age band, sex or language, makes another
 ///    request: a second wait, a second call and new questions. When fixes
@@ -189,15 +198,22 @@ import 'patient.dart';
 ///    again, with the answers already given to its questions.
 /// 6. **The card** is the card after a Gemini-written table, never below
 ///    "see a doctor today". Its reviewed warning signs are the reviewed
-///    table's, whole and first, and then those of the not-covered card that
-///    the table's list lacks.
-/// 7. **A tree that fails goes on from the hard-coded table,** with every
-///    answer to it kept and none asked again, and the interview stays there:
+///    table's, whole and first: those of every cause of it that applies to
+///    the patient, since no reviewed question took any off (D6, #212). Then
+///    those of the not-covered card that the table's list lacks.
+/// 7. **A tree that fails goes on from the hard-coded table,** whole, with
+///    its danger questions, every answer to it kept and none asked again,
+///    and the interview stays there:
 ///    the failures of 3 above, and a table the evaluator refuses. Never the
 ///    not-covered card and never an error.
-/// 8. **So does leaving the waiting screen.** The reply is dropped, and from
-///    the patient's next answer the check goes on from the hard-coded table
-///    and asks for no tree again: nobody has to wait out a call to carry on.
+/// 8. **So does leaving the waiting screen,** when there is a step before
+///    it. The reply is dropped, and from the patient's next answer the check
+///    goes on from the hard-coded table and asks for no tree again. Since
+///    #212 the wait is the first step of a check that starts from a choice
+///    tapped on home, or words said there: "Stop and go back" then goes
+///    home, the flag goes with the interview, and the same choice asks for a
+///    tree again. On a slow connection the patient reaches the hard-coded
+///    questions only once the call fails or runs out of time.
 ///
 /// **A test report (#163, #205).** Only with a [ReportReader], which
 /// `main.dart` makes with the table generator, behind the same switch;
@@ -281,8 +297,10 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   final TableGenerator? _tables;
 
   /// The danger check of the reviewed tables (#176): the reviewed engine
-  /// over `dangerCheckContent`, which asks a table's screening questions and
-  /// then only what can settle the emergency band. Null unless `main.dart`
+  /// over `dangerCheckContent`, which would ask a table's screening
+  /// questions and then only what can settle the emergency band. Since #212
+  /// none is asked: the flow reads only its outcome on the answers there
+  /// are. Null unless `main.dart`
   /// made one, which it does only with [_tables]. Without both, a reviewed
   /// table runs whole on [_engine], as it always has.
   final DifferentialEngine? _dangerCheck;
@@ -646,7 +664,9 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     // They must not have to sit through a call to carry on (Q3), so this
     // check goes on from the hard-coded table from their next answer and
     // asks for no tree again. Set here, not when the late reply comes: an
-    // answer given before it cannot start a second request.
+    // answer given before it cannot start a second request. Since #212 the
+    // wait is often the check's first step: then Back goes home below, the
+    // flag goes with the interview, and the same choice asks again.
     if (step is _Wait && step.afterDangerCheck) {
       interview.hardCoded = true;
     }
@@ -678,8 +698,9 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   ///   this interview goes on from the hard-coded table: the reviewed engine,
   ///   as always;
   /// - a reviewed table otherwise, and the questions Gemini wrote after one:
-  ///   that table's danger check first. A question it asks is asked. An
-  ///   outcome in the emergency band hands the answers to the reviewed
+  ///   that table's danger check first, on the answers there are. A question
+  ///   it would ask is not asked (#212). An outcome in the emergency band
+  ///   hands the answers to the reviewed
   ///   engine on the reviewed table, which gives today's questions, check
   ///   screen and card. Otherwise Gemini's questions follow. The tree in use
   ///   picks the next one with its evaluator if it was written for the
@@ -707,7 +728,8 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     if (rule != null) return _emergency(context, _cards.emergency(rule));
 
     // #176: the danger check of the reviewed table, before any question
-    // Gemini wrote for it and again after each of them.
+    // Gemini wrote for it and again after each of them. Since #212 it only
+    // reads the answers there are and asks nothing.
     final written = interview.writtenAs(presentation);
     final reviewed = written != null
         ? written.reviewed
@@ -718,7 +740,12 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
       final danger = dangerCheck.next(_input(interview, state, reviewed));
       switch (danger) {
         case AskQuestion():
-          return _take(context, interview, state, danger, from: from);
+          // #212: Gemini's questions first, with no reviewed question before
+          // them (Janaka, 9 Dec 2026: "make it dynamic as well"). The answers
+          // there are settle no emergency yet. The card's reviewed signs are
+          // every applicable cause's, as if no answer had ruled one out: more
+          // signs, never fewer (D6).
+          reviewedSigns = _everyReviewedSign(interview, reviewed);
         case EngineOutcome(band: UrgencyBand.emergency):
           // Today's emergency card: the reviewed engine on the reviewed
           // table, with every answer to it kept. It may ask on where the
@@ -811,7 +838,9 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   ///
   /// [reviewedSigns] are the warning signs of the reviewed table whose
   /// danger check ran before the questions Gemini wrote (#176), as that
-  /// check's outcome gives them; null on every other path.
+  /// check's outcome gives them, or, when it would ask a question, every
+  /// applicable cause's ([_everyReviewedSign], #212); null on every other
+  /// path.
   void _take(
     BuildContext context,
     _Interview interview,
@@ -913,6 +942,27 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
         : null;
   }
 
+  /// The reviewed warning signs of a check that asked no question of the
+  /// reviewed table [reviewed] (#212): those of every cause of it that
+  /// applies to the patient, whole, in file order, each once. As the
+  /// reviewed engine gives every cause still left its signs (D6). An answer
+  /// taken from the patient's words may have ruled a cause out; its signs
+  /// are kept, so the card has more signs, never fewer.
+  static List<LocalizedText> _everyReviewedSign(
+    _Interview interview,
+    Presentation reviewed,
+  ) {
+    final patient = interview.patient;
+    final signs = <LocalizedText>[];
+    for (final cause in reviewed.differentials) {
+      if (!cause.appliesTo(patient.ageBand, patient.sex)) continue;
+      for (final sign in cause.warningSigns) {
+        if (!signs.contains(sign)) signs.add(sign);
+      }
+    }
+    return signs;
+  }
+
   /// The tree request for [state], which holds the answers to the reviewed
   /// table [reviewed] (#176), in [language].
   ///
@@ -957,9 +1007,9 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// next.
   ///
   /// - **A tree this interview already has for the same request is used
-  ///   again,** with no wait and no call: after Back to a reviewed question
-  ///   and the same answer, or after fixes that lead back to the answers it
-  ///   was written for. The answers the patient gave to its questions before
+  ///   again,** with no wait and no call: after fixes that lead back to
+  ///   the answers it was written for (before #212, also after Back to a
+  ///   reviewed question and the same answer). The answers the patient gave to its questions before
   ///   an answer took the check off that tree come back with it
   ///   ([_State.onto]), so none of them is asked twice.
   /// - **Otherwise a tree is asked for,** with the waiting screen up
@@ -981,7 +1031,9 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// **Leaving the waiting screen does the same** ([_onBack]): the reply is
   /// dropped when it comes, and the patient's next answer goes on from the
   /// hard-coded table. A patient with no signal does not have to sit through
-  /// a failed call to carry on (Q3).
+  /// a failed call to carry on (Q3). When the wait is the check's first step
+  /// (#212), there is no next answer: Back goes home, and the same choice
+  /// asks for a tree again.
   Future<void> _afterDangerCheck(
     BuildContext context,
     _Interview interview,

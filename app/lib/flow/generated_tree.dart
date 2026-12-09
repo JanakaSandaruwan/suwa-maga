@@ -78,21 +78,25 @@ class GeneratedTree {
   /// Converts [table], written for a problem that has the reviewed table
   /// [reviewed], after that table's danger check has run (#176).
   ///
-  /// - **No screening round.** The danger check has asked [reviewed]'s
-  ///   screening questions, so the evaluator is given Gemini's questions and
-  ///   no others, and asks none of the reviewed ones again.
+  /// - **No screening round.** The evaluator is given Gemini's questions
+  ///   and no others, and asks none of [reviewed]'s. Since #212 the danger
+  ///   check asks none of them either: it reads only the reviewed answers
+  ///   the patient's words filled.
   /// - **The answers are carried.** [presentation] is what the screens and
   ///   the card builder read: every question of [reviewed] as it is, then
   ///   Gemini's. So the check screen plays back the reviewed answers with
   ///   the rest, each can be fixed there, the doctor summary lists them, and
-  ///   a reviewed question the danger check asks after a fix is in the bank.
+  ///   every reviewed question the danger check reads is in the bank.
   ///   A question is Gemini's when its id starts with `generatedIdPrefix`,
   ///   which no reviewed id does.
   /// - **Floor:** "see a doctor today", or the not-covered card's band if
-  ///   that is more urgent. The danger check has given every emergency
-  ///   [reviewed] can give, and no cause of a reviewed table outside the
-  ///   emergency band is more urgent than this, so no outcome is less urgent
-  ///   than [reviewed]'s would have been.
+  ///   that is more urgent. No cause of a reviewed table outside the
+  ///   emergency band is more urgent than this. An emergency comes from the
+  ///   red-flag rules, from the danger check on the reviewed answers the
+  ///   patient's words filled (rarely: it settles an emergency only once
+  ///   every screening question has an answer), or from Gemini's own rows:
+  ///   since #212 the danger check asks no question, so an emergency of
+  ///   [reviewed] that none of those finds is missed.
   /// - **Service, the marks and the possible causes:** as in
   ///   [GeneratedTree.from].
   /// - **The label and the hint** are [reviewed]'s: the patient chose that
