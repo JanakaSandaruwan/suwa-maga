@@ -24,6 +24,7 @@ import 'gemini/report_values.dart';
 import 'gemini/table_banned_terms.dart';
 import 'gemini/table_request.dart';
 import 'report/report_crop.dart';
+import 'features/directory/nearest.dart';
 import 'storage/stores.dart';
 
 /// The switch for the Gemini-written tree (#161, #176), read here and nowhere
@@ -54,6 +55,11 @@ Future<void> main() async {
   // screen is next opened (X3). Never throws. Only with the switch on: with
   // it off no photo is ever taken, and nothing at launch changes.
   if (aiTree) unawaited(ReportPhotoSource().deleteStale());
+  // #215: the nearest place first in "where to go". Reads the phone's
+  // position now only if the phone already allows it; otherwise nothing is
+  // asked until the patient taps "Show the nearest first". Kept in memory,
+  // never stored or sent (P4, X1).
+  Nearest.start();
 }
 
 /// The assessment over the content bundle shipped inside the app, so the

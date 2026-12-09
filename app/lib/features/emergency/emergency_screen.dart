@@ -6,6 +6,7 @@ import '../../app/shell.dart';
 import '../../app/theme.dart';
 import '../../core/contracts/contracts.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../directory/nearest.dart';
 import 'card_parts.dart';
 
 /// The emergency card, "Go to hospital now" (R2): the 1990 button, why, the
@@ -59,15 +60,26 @@ class EmergencyScreen extends StatelessWidget {
             ],
             if (shown.facilities.isNotEmpty) ...[
               const SizedBox(height: 16),
-              CardBox(
-                children: [
-                  SectionLabel(l10n.emergency_or_go_to),
-                  const SizedBox(height: 4),
-                  for (final (i, facility) in shown.facilities.indexed) ...[
-                    if (i > 0) const Divider(height: 24),
-                    FacilityDetails(facility),
+              // #215: the nearest first once the phone's position is known,
+              // and then only the three nearest. The list shows at once and
+              // nothing here waits for a position. No "Show the nearest
+              // first" here: the phone's location prompt would cover this
+              // card and its 1990 button (E1). The position is read only if
+              // the phone allowed it before.
+              NearestPlaces(
+                places: shown.facilities,
+                builder: (context, places, here) => CardBox(
+                  children: [
+                    SectionLabel(l10n.emergency_or_go_to),
+                    const SizedBox(height: 4),
+                    for (final (i, facility)
+                        in (here == null ? places : places.take(3))
+                            .indexed) ...[
+                      if (i > 0) const Divider(height: 24),
+                      FacilityDetails(facility, km: kmFrom(here, facility)),
+                    ],
                   ],
-                ],
+                ),
               ),
             ],
             const SizedBox(height: 16),

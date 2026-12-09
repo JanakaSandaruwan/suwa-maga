@@ -1553,7 +1553,7 @@ class _Builder {
       'last_updated',
       'synthetic',
     ];
-    const optional = ['maps_url'];
+    const optional = ['maps_url', 'lat', 'lng'];
     final rows = <Map<String, Object?>>[];
     final ids = <String>{};
     final files = docsIn('directory').toList();
@@ -1631,6 +1631,7 @@ class _Builder {
         if (mapsUrl.isNotEmpty && !mapsUrl.startsWith('https://')) {
           report.error(rowAt.key('maps_url'), 'expected an https:// link');
         }
+        final (lat, lng) = _coordinates(row, rowAt);
         rows.add({
           'id': id,
           'district': district,
@@ -1648,10 +1649,43 @@ class _Builder {
             report,
           ),
           'synthetic': _csvBool(row['synthetic']!, rowAt.key('synthetic')),
+          'lat': ?lat,
+          'lng': ?lng,
         });
       }
     }
     return rows;
+  }
+
+  /// A directory row's `lat` and `lng` (#215): decimal degrees, both or
+  /// neither, inside Sri Lanka's bounds. The app sorts places by distance
+  /// from the phone with them; a row with neither comes after the rest.
+  (double?, double?) _coordinates(Map<String, String> row, Loc rowAt) {
+    final lat = row['lat']?.trim() ?? '';
+    final lng = row['lng']?.trim() ?? '';
+    if (lat.isEmpty && lng.isEmpty) return (null, null);
+    if (lat.isEmpty || lng.isEmpty) {
+      report.error(
+        rowAt.key(lat.isEmpty ? 'lat' : 'lng'),
+        'give both lat and lng, or neither',
+      );
+      return (null, null);
+    }
+    double? read(String value, String key, double min, double max) {
+      final number = double.tryParse(value);
+      if (number == null || !number.isFinite || number < min || number > max) {
+        report.error(
+          rowAt.key(key),
+          'expected a number from $min to $max (Sri Lanka), got "$value"',
+        );
+        return null;
+      }
+      return number;
+    }
+
+    final a = read(lat, 'lat', 5.8, 9.9);
+    final b = read(lng, 'lng', 79.5, 82.0);
+    return a == null || b == null ? (null, null) : (a, b);
   }
 
   bool? _csvBool(String value, Loc at) {

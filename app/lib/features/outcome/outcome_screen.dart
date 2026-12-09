@@ -8,6 +8,7 @@ import '../../core/contracts/contracts.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../assessment/assessment_layout.dart' show AiNotice;
 import '../emergency/card_parts.dart';
+import '../directory/nearest.dart';
 import 'ai_warning_signs.dart';
 import 'doctor_summary_screen.dart';
 import 'possible_causes_line.dart';
@@ -94,7 +95,6 @@ class _Card extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final language = cardLanguage(context);
     final text = Theme.of(context).textTheme;
-    final place = card.facilities.firstOrNull;
     final likelyTest = card.likelyTest;
     final causes = possibleCausesToShow(card);
 
@@ -109,42 +109,50 @@ class _Card extends StatelessWidget {
             Text(l10n.outcome_not_covered, style: text.bodyLarge),
           ],
           const SizedBox(height: 14),
-          CardBox(
-            children: [
-              SectionLabel(l10n.outcome_where_to_go),
-              const SizedBox(height: 4),
-              Text(serviceLabel(l10n, card.service), style: text.bodyLarge),
-              if (place != null) ...[
-                const SizedBox(height: 8),
-                FacilityDetails(place),
-              ],
-              if (card.facilities.length > 1)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(
-                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                    onPressed: () => context.push(Routes.directory),
-                    child: Text(l10n.outcome_other_places),
-                  ),
-                ),
-              if (place != null) ...[
-                const Divider(height: 24),
-                SectionLabel(l10n.outcome_bring),
-                const SizedBox(height: 4),
-                Text(place.bring.of(language), style: text.bodyLarge),
-              ],
-              if (likelyTest != null) ...[
-                const Divider(height: 24),
-                SectionLabel(l10n.outcome_likely_test),
-                const SizedBox(height: 4),
-                Text(
-                  likelyTest.of(language),
-                  style: text.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ],
+          // #215: the nearest place first once the phone's position is known.
+          NearestPlaces(
+            places: card.facilities,
+            builder: (context, places, here) {
+              final place = places.firstOrNull;
+              return CardBox(
+                children: [
+                  SectionLabel(l10n.outcome_where_to_go),
+                  const SizedBox(height: 4),
+                  Text(serviceLabel(l10n, card.service), style: text.bodyLarge),
+                  if (place != null) ...[
+                    const SizedBox(height: 8),
+                    FacilityDetails(place, km: kmFrom(here, place)),
+                    const NearestButton(),
+                  ],
+                  if (card.facilities.length > 1)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton(
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                        onPressed: () => context.push(Routes.directory),
+                        child: Text(l10n.outcome_other_places),
+                      ),
+                    ),
+                  if (place != null) ...[
+                    const Divider(height: 24),
+                    SectionLabel(l10n.outcome_bring),
+                    const SizedBox(height: 4),
+                    Text(place.bring.of(language), style: text.bodyLarge),
+                  ],
+                  if (likelyTest != null) ...[
+                    const Divider(height: 24),
+                    SectionLabel(l10n.outcome_likely_test),
+                    const SizedBox(height: 4),
+                    Text(
+                      likelyTest.of(language),
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
           const SizedBox(height: 16),
           _WarningSigns(card.warningSigns),

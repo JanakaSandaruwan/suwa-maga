@@ -14,3 +14,9 @@
    the app deletes the photo's file as soon as it has been read
    (report_photo_source.dart). */
 "NSCameraUsageDescription" = "Suwa Maga takes a photo of your test report. Only the part you put inside the frame is sent to Google's Gemini service, to read the numbers. The app does not keep the photo.";
+
+/* What iOS shows when the app first asks for the location, to put the
+   nearest hospital first (#215). The same sentence is the fallback in
+   Info.plist. It has to stay true: the position stays in memory on the
+   phone, and no request carries it (app/lib/features/directory/nearest.dart). */
+"NSLocationWhenInUseUsageDescription" = "Suwa Maga uses your location only on this phone, to show the nearest hospital first. It does not send or keep your location.";

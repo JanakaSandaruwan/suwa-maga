@@ -7,3 +7,8 @@
    test report (#163, T75). Tamil for the sentence in
    en.lproj/InfoPlist.strings. Agent draft awaiting a native speaker (#50). */
 "NSCameraUsageDescription" = "Suwa Maga உங்கள் பரிசோதனை அறிக்கையைப் புகைப்படம் எடுக்கிறது. எண்களை வாசிக்க, நீங்கள் சட்டகத்துக்குள் வைக்கும் பகுதி மட்டுமே Google நிறுவனத்தின் Gemini சேவைக்கு அனுப்பப்படும். இந்தச் செயலி புகைப்படத்தை வைத்திருப்பதில்லை.";
+
+/* What iOS shows when the app first asks for the location (#215).
+   Tamil for the sentence in en.lproj/InfoPlist.strings. Agent draft
+   awaiting a native speaker (#50). */
+"NSLocationWhenInUseUsageDescription" = "அருகிலுள்ள வைத்தியசாலையை முதலில் காட்ட Suwa Maga உங்கள் இருப்பிடத்தை இந்தத் தொலைபேசியில் மட்டுமே பயன்படுத்துகிறது. உங்கள் இருப்பிடத்தை அது அனுப்புவதோ வைத்திருப்பதோ இல்லை.";
