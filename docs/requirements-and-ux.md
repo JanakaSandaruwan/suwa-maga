@@ -87,6 +87,8 @@ Scope: a working prototype, on video, by 10 December.
 - Firebase Auth's user record on Google's servers holds the Google account's email, name and photo URL, or the number for a phone sign-in; it stays in the team's Firebase project, with no deletion in M1 (A8 is M2)
 - On the phone, the Firebase Auth SDK keeps the signed-in user, email included, until sign-out; on iPhone, Google Sign-In also keeps the account in the keychain
 
+**Signing out (#217).** On 9 Dec 2026 Janaka typed "No logout option in the app" in the Claude Code session that keeps the browser try-out. Home now has a "Your profile" link (P3), and the profile summary opened from it has "Sign out" while sign-in is on. The profile a check opens mid-assessment does not, so a sign-out never leaves an interview behind it. It asks first, on the screen itself and not in a dialog over the 1990 button (E1). Then it signs out of Firebase and the Google account picker, removes the profile from the phone, and opens the sign-in screen. If signing out fails, nothing is removed. Removing the profile, so the next person to sign in on a shared phone does not see it, is that agent session's choice, made under his standing instruction to take the recommended option; he can overrule it. This is not A8: the Firebase sign-in record stays on Google's servers.
+
 ## Assessment, red flags and routing
 
 | Id | Requirement | Milestone |

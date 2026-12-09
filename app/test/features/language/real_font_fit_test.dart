@@ -67,6 +67,7 @@ const labels = {
   'directory_open_in_maps',
   'emergency_back_to_app',
   'home_health_tips',
+  'home_profile',
   'language_english',
   'language_sinhala',
   'language_tamil',

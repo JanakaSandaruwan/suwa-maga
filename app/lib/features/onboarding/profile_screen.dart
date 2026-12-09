@@ -20,8 +20,17 @@ import 'onboarding_parts.dart';
 ///
 /// Nothing else is asked: no NIC, address or email (A2). The 1990 button is
 /// on every step (E1).
+///
+/// The summary also offers "Sign out" (#217) while sign-in is on. It asks on
+/// the screen itself, not in a dialog over the 1990 button, then signs out,
+/// removes the profile from the phone and opens the sign-in screen.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  /// The route `extra` home opens the profile with. Only that profile
+  /// offers "Sign out" (#217): the one a check opens mid-assessment does
+  /// not, so a sign-out never leaves an interview behind it.
+  static const fromHome = 'profile-from-home';
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -29,7 +38,7 @@ class ProfileScreen extends StatefulWidget {
 
 enum _Step { name, birthYear, sex, pregnant, summary }
 
-enum _Problem { name, birthYear, save }
+enum _Problem { name, birthYear, save, signOut }
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final _name = TextEditingController();
@@ -43,6 +52,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _loading = true;
   bool _busy = false;
   _Problem? _problem;
+
+  /// Whether the summary is asking "Sign out?" (#217).
+  bool _confirmSignOut = false;
 
   /// This year, for the age band rules and the years of birth accepted.
   final int _year = DateTime.now().year;
@@ -202,6 +214,62 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (created) router.go(Routes.home);
   }
 
+  /// Whether the summary offers "Sign out": only on the profile opened from
+  /// home ([ProfileScreen.fromHome]), while sign-in is on and a patient is
+  /// signed in.
+  bool get _canSignOut {
+    final onboarding = OnboardingScope.of(context);
+    return _openedFromHome &&
+        onboarding != null &&
+        onboarding.requireSignIn &&
+        onboarding.auth.currentUser != null;
+  }
+
+  bool get _openedFromHome {
+    try {
+      return GoRouterState.of(context).extra == ProfileScreen.fromHome;
+    } catch (_) {
+      // Built outside a route: no "Sign out".
+      return false;
+    }
+  }
+
+  /// Signs out, then removes the profile from the phone and opens the
+  /// sign-in screen. If signing out fails, nothing is removed.
+  Future<void> _signOut() async {
+    final onboarding = OnboardingScope.of(context);
+    final router = GoRouter.of(context);
+    if (onboarding == null) return;
+    setState(() {
+      _busy = true;
+      _problem = null;
+    });
+    try {
+      await onboarding.auth.signOut();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _problem = _Problem.signOut;
+        });
+      }
+      return;
+    }
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        await onboarding.profiles.clear();
+        break;
+      } catch (_) {
+        // Signed out already. Tried once more; if that fails too, the
+        // profile stays and the next sign-in on this phone goes home with
+        // it. Removing a shared-preferences key almost never fails.
+      }
+    }
+    // The router captured before the awaits: it opens sign-in even if the
+    // screen has gone meanwhile.
+    router.go(Routes.signIn);
+  }
+
   void _done() {
     final router = GoRouter.of(context);
     if (router.canPop()) {
@@ -217,7 +285,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final onFirstStep = !_editing && _step == _Step.name;
     return PopScope(
       // Back goes to the step before, not out of the profile.
-      canPop: _step == _Step.summary || onFirstStep,
+      canPop: !_busy && (_step == _Step.summary || onFirstStep),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_busy) _back();
       },
@@ -359,7 +427,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onTap: () => _edit(_Step.pregnant),
         ),
       const SizedBox(height: 24),
-      FilledButton(onPressed: _done, child: Text(l10n.profile_done)),
+      FilledButton(
+        onPressed: _busy ? null : _done,
+        child: Text(l10n.profile_done),
+      ),
+      if (_canSignOut) ...[
+        const SizedBox(height: 32),
+        if (!_confirmSignOut)
+          OutlinedButton.icon(
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                    _confirmSignOut = true;
+                    _problem = null;
+                  }),
+            icon: const Icon(Icons.logout),
+            label: Text(l10n.profile_sign_out),
+          )
+        else ...[
+          StepNote(l10n.profile_sign_out_confirm),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _signOut,
+            icon: const Icon(Icons.logout),
+            label: Text(l10n.profile_sign_out_yes),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => setState(() => _confirmSignOut = false),
+            child: Text(l10n.profile_sign_out_cancel),
+          ),
+        ],
+      ],
     ];
   }
 
@@ -378,6 +479,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         '${range.last}',
       ),
       _Problem.save => l10n.profile_save_failed,
+      _Problem.signOut => l10n.profile_sign_out_failed,
     };
   }
 

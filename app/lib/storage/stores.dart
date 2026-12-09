@@ -42,6 +42,12 @@ class OnDeviceProfileStore implements ProfileStore {
   @override
   Future<void> save(Profile profile) =>
       _write(key, jsonEncode(profileToJson(profile)));
+
+  @override
+  Future<void> clear() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!await prefs.remove(key)) throw StateError('Could not clear $key');
+  }
 }
 
 class OnDeviceSessionStore implements SessionStore {
