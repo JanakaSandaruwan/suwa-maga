@@ -120,6 +120,8 @@
   "outcome_doctor_disclosure": "AI உதவியாளரான Suwa Maga சேகரித்தது. இவை நோயாளியின் சொந்தப் பதில்கள், நோய் கண்டறிதல் அல்ல.",
   "outcome_doctor_empty": "எந்தப் பதிலும் பதிவாகவில்லை.",
   "outcome_doctor_intro": "நோயாளி Suwa Maga விடம் சொன்னவை",
+  "outcome_doctor_patient": "நோயாளி",
+  "outcome_doctor_problem": "முக்கிய பிரச்சினை",
   "outcome_doctor_report": "ஒரு பரிசோதனை அறிக்கையிலிருந்து. நோயாளர் இந்த முடிவுகளைத் தாளுடன் ஒப்பிட்டுப் பார்த்தார்.",
   "outcome_doctor_title": "வைத்தியருக்கு",
   "outcome_free": "இலவசம்",

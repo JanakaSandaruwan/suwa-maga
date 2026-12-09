@@ -5,7 +5,6 @@ import '../../app/routes.dart';
 import '../../app/shell.dart';
 import '../../app/theme.dart';
 import '../../core/contracts/contracts.dart';
-import '../../gemini/report_values.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../assessment/assessment_layout.dart' show AiNotice;
 import '../emergency/card_parts.dart';
@@ -30,47 +29,57 @@ import 'urgency_banner.dart';
 /// possible-causes line says AI wrote its names. The urgency, where to go
 /// and the reviewed warning signs above them are as on any other card.
 class OutcomeScreen extends StatelessWidget {
-  const OutcomeScreen({super.key, this.card, this.report});
+  const OutcomeScreen({super.key, this.card, this.notes});
 
   /// The card to show. When null, the card the route was opened with (see
   /// [open]).
   final OutcomeCard? card;
 
-  /// The test values the patient confirmed (#205), for the summary for the
-  /// doctor. When null with [card] null, those the route was opened with.
-  final ReportValues? report;
+  /// For the summary for the doctor: the main problem, the patient's age and
+  /// sex (#208) and the confirmed test values (#205). When null, those
+  /// [open] stored for the card shown.
+  final DoctorNotes? notes;
 
   /// Shows [card], from [CardBuilder.outcome] or [CardBuilder.notCovered].
   /// It replaces the interview, so the card ends with its own way home.
-  /// [report] is listed on the summary for the doctor, and nowhere else.
+  /// [notes] are shown on the summary for the doctor, and nowhere else.
   static void open(
     BuildContext context,
     OutcomeCard card, {
-    ReportValues? report,
-  }) =>
-      context.go(Routes.outcome, extra: report == null ? card : (card, report));
+    DoctorNotes notes = const DoctorNotes(),
+  }) {
+    _notesOf[card] = notes;
+    context.go(Routes.outcome, extra: card);
+  }
+
+  /// The notes [open] was given for each card. They go with the card object
+  /// rather than in the route's extra, so the extra stays the card alone and
+  /// whatever reads the shown card from the route still finds it there.
+  static final _notesOf = Expando<DoctorNotes>('doctor notes');
 
   @override
   Widget build(BuildContext context) {
-    final withReport = routeExtra<(OutcomeCard, ReportValues)>(context);
-    final shown = card ?? withReport?.$1 ?? routeExtra<OutcomeCard>(context);
-    final values = card != null ? report : withReport?.$2;
+    final shown = card ?? routeExtra<OutcomeCard>(context);
+    final values =
+        (card != null ? notes : null) ??
+        (shown == null ? null : _notesOf[shown]) ??
+        const DoctorNotes();
     return AppShell(
       // A card in the emergency band gets the full-width 1990 bar, as the
       // emergency card does.
       callButton: shown?.band == UrgencyBand.emergency
           ? CallButtonStyle.full
           : CallButtonStyle.pill,
-      body: shown == null ? const _NoCard() : _Card(shown, report: values),
+      body: shown == null ? const _NoCard() : _Card(shown, notes: values),
     );
   }
 }
 
 class _Card extends StatelessWidget {
-  const _Card(this.card, {this.report});
+  const _Card(this.card, {required this.notes});
 
   final OutcomeCard card;
-  final ReportValues? report;
+  final DoctorNotes notes;
 
   /// The service's name, e.g. "Outpatient department (OPD)" (D4).
   static String serviceLabel(AppLocalizations l10n, String service) =>
@@ -165,7 +174,7 @@ class _Card extends StatelessWidget {
                 builder: (_) => DoctorSummaryScreen(
                   summary: card.summary,
                   aiWritten: card.aiWritten,
-                  report: report,
+                  notes: notes,
                 ),
               ),
             ),
