@@ -33,7 +33,7 @@ import 'storage/stores.dart';
 /// with no reviewed table gets the not-covered card, and fever and cough run
 /// whole from their reviewed tables. On, every check gets questions and
 /// possible causes that Gemini writes on the spot and no doctor has checked:
-/// a problem with no table after every reviewed screening question (see
+/// a problem with no table with no reviewed question before them (#203, see
 /// [tableGeneratorFor]), fever and cough after their own table's danger
 /// check (see [dangerCheckFor]). On, the patient is also asked for a recent
 /// test report before those questions, and can photograph it or type its

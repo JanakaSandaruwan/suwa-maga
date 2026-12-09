@@ -16,9 +16,13 @@ class GeneratedTree {
 
   /// Converts [table] and gives it its evaluator.
   ///
-  /// - **Screening first:** [reviewedScreening] of [content], unchanged, so
-  ///   every reviewed screening question is asked before any of Gemini's and
-  ///   the red-flag rules still see their reviewed ids.
+  /// - **No screening questions** (#203): the table holds Gemini's questions
+  ///   and no others, so none of the reviewed screening questions is asked.
+  ///   Janaka, 9 Dec 2026: "Remove asking safety questions. no need to ask
+  ///   them". The red-flag rules have run on the patient's words, and on the
+  ///   answers the reading of them filled, before the tree was asked for;
+  ///   from here on they have no reviewed id to fire on, so a danger sign
+  ///   reaches the emergency card only through the evaluator's rows.
   /// - **The table keeps its own bands:** it is converted with the least
   ///   urgent band as the floor, which changes none. The floor that counts is
   ///   the evaluator's, the not-covered card's band: no outcome is less
@@ -32,9 +36,8 @@ class GeneratedTree {
   /// [label] is what the check screen's "Main problem" line shows: app text,
   /// never the model's.
   ///
-  /// The evaluator (`GeneratedTableEvaluator`, #169) asks the screening
-  /// questions first and then Gemini's, with no question cap, and never ends
-  /// below its floor. Its class doc says when it gives the emergency band.
+  /// The evaluator (`GeneratedTableEvaluator`, #169) asks Gemini's questions,
+  /// with no question cap, and never ends below its floor. Its class doc says when it gives the emergency band.
   ///
   /// Throws [ArgumentError] when the content gives the conversion nothing to
   /// work with, such as a blank not-covered service, or when the evaluator
@@ -50,7 +53,7 @@ class GeneratedTree {
       table,
       floor: UrgencyBand.selfCare,
       service: notCovered.service,
-      screening: reviewedScreening(content),
+      screening: const [],
       label: label,
     );
     final presentation = Presentation(
@@ -137,48 +140,11 @@ class GeneratedTree {
     );
   }
 
-  /// What the screens and the card builder read: the reviewed questions
-  /// asked before Gemini's, then Gemini's.
+  /// What the screens and the card builder read: after a danger check, the
+  /// reviewed table's questions, then Gemini's; for a problem with no
+  /// reviewed table, Gemini's alone.
   final Presentation presentation;
 
   /// Runs the questions Gemini wrote, and no other table.
   final DifferentialEngine engine;
-}
-
-/// The reviewed screening questions asked before a Gemini-written table's
-/// own (#161): every one the bundle carries.
-///
-/// The bundle carries screening questions only inside each presentation, as
-/// that presentation's `ask_first` questions, and the presentations differ:
-/// in M1 the cough table asks seven and the fever table nine, ten different
-/// ones between them. The app does not know what a problem with no table
-/// is, so it asks every reviewed danger question: each `ask_first` question
-/// of each presentation, in bundle order, each id once, as the first
-/// presentation that asks it first has it. A Gemini-written table cannot be
-/// relied on to ask about a danger sign, or to end on the emergency card
-/// for one answer about it; the reviewed questions and the red-flag rules
-/// on their answers carry that.
-///
-/// A question that waits (`ask_if`) on a question outside this list is left
-/// out, and so is one that waits on it, since neither could ever be asked.
-///
-/// Empty when the bundle has no presentation. The red-flag rules do not
-/// depend on this list, and they are no net for what it leaves out: they run
-/// on the answers to reviewed questions and on typed or spoken words, never
-/// on a tap on a question Gemini wrote, whose id no rule names.
-List<Question> reviewedScreening(ContentBundle content) {
-  final byId = <String, Question>{};
-  for (final presentation in content.presentations) {
-    for (final question in presentation.questions) {
-      if (question.askFirst) byId.putIfAbsent(question.id, () => question);
-    }
-  }
-  final screening = byId.values.toList();
-  // Until nothing more goes: a question may wait on one that went.
-  while (true) {
-    final ids = {for (final question in screening) question.id};
-    final before = screening.length;
-    screening.removeWhere((q) => !q.askIf.keys.every(ids.contains));
-    if (screening.length == before) return screening;
-  }
 }

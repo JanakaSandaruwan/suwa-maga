@@ -173,7 +173,8 @@ class _CheckViewState extends State<CheckView> {
               l10n.check_subtitle,
               style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
-            // #161: some of the questions below are Gemini's words.
+            // #161: some of the questions below are Gemini's words, or all of them
+            // for a problem with no reviewed table (#203).
             if (model.presentation.aiWritten)
               AiNotice(text: l10n.assessment_ai_check_notice),
             // #163: the confirmed test values were not used, and no question

@@ -141,11 +141,13 @@ import 'patient.dart';
 ///    safety check rejects, one that cannot be converted, or a reply that
 ///    comes after the patient changed the app's language. No error is shown.
 /// 4. Otherwise the interview runs through the same loop as any other, with
-///    the table's own evaluator as its engine ([GeneratedTree]): every
-///    reviewed screening question, then Gemini's. The red-flag rules run on
-///    the answer set as always. A question Gemini wrote is answered by
-///    tapping only, and no request to the model ever lists one, so none of
-///    Gemini's words goes back to it.
+///    the table's own evaluator as its engine ([GeneratedTree]): Gemini's
+///    questions, and none of the reviewed screening questions (#203). The
+///    red-flag rules run on the answer set as always, but no rule names a
+///    question Gemini wrote, so on this path they fire only on the words in
+///    1 and the answers the reading filled. A question Gemini wrote is
+///    answered by tapping only, and no request to the model ever lists one,
+///    so none of Gemini's words goes back to it.
 /// 5. After the check screen, an outcome in the emergency band is the
 ///    emergency card, which holds reviewed words only. Any other is the
 ///    card builder's card for a Gemini-written table.
@@ -204,9 +206,9 @@ import 'patient.dart';
 ///
 /// 1. **When.** For a problem with a reviewed table: when the danger check
 ///    has found no emergency, before the tree request. For a problem with
-///    none: after the reviewed screening questions, before the first question
-///    Gemini wrote. So never before the danger check, and never on the way
-///    to today's emergency card.
+///    none: once the tree has come, before the first question Gemini wrote,
+///    since no reviewed question is asked there (#203). So never before the
+///    danger check, and never on the way to today's emergency card.
 /// 2. **Three choices:** a photo, typing, or no report. The screen opens the
 ///    photo screen itself and hands the flow the framed crop and nothing
 ///    else. The flow passes that crop to the reader, keeps no reference to it
@@ -226,9 +228,8 @@ import 'patient.dart';
 ///    X2). With a reviewed table that is the one request after the danger
 ///    check, so no extra call; the comparison of requests reads the values,
 ///    so other values make another request (5 above). With no reviewed table
-///    the tree was written before the screening questions: a second tree is
-///    asked for, with the values and the screening answers, and used in
-///    place of the first. When that fails, or the patient leaves its wait,
+///    the tree was written before the report question: a second tree is
+///    asked for, with the values, and used in place of the first. When that fails, or the patient leaves its wait,
 ///    the first goes on. "No report" makes no call.
 /// 5. **When the tree that would carry the values does not come,** because
 ///    the request fails or the patient leaves its wait, the check goes on
@@ -677,13 +678,18 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
       interview.withoutReport(confirmed: step.withValues);
     }
     // #163, a problem with no table: the patient left the wait for the tree
-    // written with their test values. The early tree goes on from their next
-    // answer, no tree with values is asked for again, and the report screens
-    // go as above: the patient is back on the last screening question, which
-    // says the values were not used.
+    // written with their test values. The early tree goes on, no tree with
+    // values is asked for again, and the report screens go as above. No
+    // reviewed question comes before them on this path (#203), so the
+    // screen before them is the open prompt, and going back there would drop
+    // the tree: the early tree's first question is shown instead, and says
+    // the values were not used.
     if (step is _Wait && step.afterReport) {
       interview.earlyTreeOnly = true;
       interview.withoutReport(confirmed: true);
+      if (step.resume case final resume?) {
+        return _advance(context, interview, resume);
+      }
     }
     final previous = interview.top;
     if (previous == null) {
@@ -827,13 +833,14 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     );
 
     // #163, a problem with no reviewed table. Its tree was asked for before
-    // the screening questions, so it was written without any test value.
+    // the report question, so it was written without any test value.
     if (written == null && tree != null && _reports != null) {
       final report = state.report;
       if (report == null) {
-        // The report question, once: after the reviewed screening questions
-        // and before the first question Gemini wrote. Not once the early
-        // tree goes on alone: no request could carry the values.
+        // The report question, once, before the first question Gemini
+        // wrote: with no reviewed question on this path (#203), the first
+        // screen after the tree comes. Not once the early tree goes on
+        // alone: no request could carry the values.
         if (next case AskQuestion(:final questionId)
             when !interview.earlyTreeOnly &&
                 questionId.startsWith(generatedIdPrefix)) {
@@ -1144,16 +1151,14 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
 
   /// A problem with no reviewed table, and the patient has confirmed the
   /// test values [values] (#163). The tree in use was asked for before the
-  /// screening questions, without them, so a new one is asked for, with the
+  /// report question, without them, so a new one is asked for, with the
   /// waiting screen up meanwhile, and used in its place.
   ///
   /// **The request** (X1, X2) holds what the first one did, the words typed
   /// or said on the open prompt, the language, the age band and the sex;
-  /// and two things more: every reviewed screening question that has an
-  /// answer, with that answer, as the reviewed text the patient read
-  /// ([KnownAnswer.of]); and the confirmed values, each a test, a number and
-  /// a unit. No question Gemini wrote is in it: none has been asked yet, and
-  /// only the reviewed questions of the table are read.
+  /// and one thing more: the confirmed values, each a test, a number and a
+  /// unit. No answer is in it: the tree asks no reviewed question (#203),
+  /// and no question Gemini wrote has been asked yet.
   ///
   /// **Any failure goes on with the early tree,** without the values:
   /// offline, a failed or late call, `covered: false`, a table the safety
@@ -1184,19 +1189,13 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
       language: language,
       ageBand: interview.patient.ageBand,
       sex: interview.patient.sex,
-      known: [
-        for (final question in state.presentation!.questions)
-          if (!question.id.startsWith(generatedIdPrefix))
-            if (state.answers[question.id] case final id?)
-              if (question.answer(id) case final answer?)
-                KnownAnswer.of(question, answer, language),
-      ],
+      known: const [],
       testValues: values,
     );
     // As in [_writeTable]: the router's navigator outlives the screen
     // [context] belongs to.
     final navigator = GoRouter.of(context).routerDelegate.navigatorKey;
-    final wait = _Wait(afterReport: true);
+    final wait = _Wait(afterReport: true, resume: state);
     _push(context, interview, wait);
 
     GeneratedTree? tree;
@@ -1425,9 +1424,11 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     // question goes to the open prompt, or home.
     interview.steps.removeLast();
     interview.tree = tree;
-    // The reading's answers to the screening questions carry over, as they
-    // do into a reviewed presentation. It cannot have answered a question
-    // Gemini wrote: none is ever in a request.
+    // The reading's answers carry over to the reviewed questions the tree
+    // holds, as they do into a reviewed presentation. Since #203 it holds
+    // none, so none carries: the red-flag rules ran on them in
+    // [_useOpening], before the request. The reading cannot have answered a
+    // question Gemini wrote: none is ever in a request.
     _advance(
       here,
       interview,
@@ -1624,7 +1625,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   }) {
     switch (step) {
       case _Ask():
-        _question = _questionModel(interview, step);
+        _question = _questionModel(step);
       case _Wait():
         _question = QuestionModel.preparing(
           onBack: (context) => _onBack(step, context),
@@ -1674,46 +1675,27 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     } else {
       step.busy = busy;
       if (!busy) step.notice = notice ?? step.notice;
-      _question = _questionModel(interview, step);
+      _question = _questionModel(step);
     }
     notifyListeners();
   }
 
-  QuestionModel _questionModel(_Interview interview, _Ask step) =>
-      QuestionModel(
-        question: step.question,
-        number: step.number,
-        busy: step.busy,
-        notice: step.notice,
-        // #161: the screen says who wrote the question, and takes taps only.
-        aiWritten: step.generated,
-        // #200: the screen says why these questions are the same whatever the
-        // problem is.
-        safetyQuestion: _safetyQuestion(interview, step),
-        onAnswer: (context, id, answer) => _onAnswer(step, context, id, answer),
-        onNotSure: (context, id) => _onNotSure(step, context, id),
-        onTyped: (context, text) => unawaited(_onTyped(step, context, text)),
-        onSpoken: voice && !step.generated
-            ? (context, clip) => unawaited(_onSpoken(step, context, clip))
-            : null,
-        onWarningSign: _onWarningSign,
-        onBack: (context) => _onBack(step, context),
-      );
-
-  /// Whether [step] asks one of the reviewed screening questions that come
-  /// before the questions Gemini wrote for a problem with no reviewed table
-  /// (#161). Such a tree's presentation holds those questions and Gemini's
-  /// and no other ([GeneratedTree.from]), so it is every question of it that
-  /// Gemini did not write. Never the open prompt, and never a question of a
-  /// reviewed table, on its danger check or after it (#176):
-  /// [_Interview.treeOf] knows no tree written after a danger check.
-  static bool _safetyQuestion(_Interview interview, _Ask step) {
-    final presentation = step.state.presentation;
-    return step.question != null &&
-        !step.generated &&
-        presentation != null &&
-        interview.treeOf(presentation) != null;
-  }
+  QuestionModel _questionModel(_Ask step) => QuestionModel(
+    question: step.question,
+    number: step.number,
+    busy: step.busy,
+    notice: step.notice,
+    // #161: the screen says who wrote the question, and takes taps only.
+    aiWritten: step.generated,
+    onAnswer: (context, id, answer) => _onAnswer(step, context, id, answer),
+    onNotSure: (context, id) => _onNotSure(step, context, id),
+    onTyped: (context, text) => unawaited(_onTyped(step, context, text)),
+    onSpoken: voice && !step.generated
+        ? (context, clip) => unawaited(_onSpoken(step, context, clip))
+        : null,
+    onWarningSign: _onWarningSign,
+    onBack: (context) => _onBack(step, context),
+  );
 
   CheckModel _checkModel(_Interview interview, _Check step) {
     final patient = interview.patient;
@@ -1741,8 +1723,9 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
   /// [presentations] in bundle order. Question ids are global.
   ///
   /// Never a question Gemini wrote (#161): those take taps only. So of a
-  /// Gemini-written table, only its reviewed screening questions are here,
-  /// and no request to the model lists an id or a word the model wrote.
+  /// Gemini-written table, only the reviewed questions it holds are here
+  /// (none, for a problem with no reviewed table: #203), and no request to
+  /// the model lists an id or a word the model wrote.
   static Map<String, List<String>> _bank(Iterable<Presentation> presentations) {
     final bank = <String, List<String>>{};
     for (final p in presentations) {
@@ -1807,8 +1790,7 @@ class _Interview {
 
   /// The table Gemini wrote for this interview's problem, once it has
   /// (#161). Its evaluator runs its presentation and no other. It was asked
-  /// for before the screening questions, so with no test value: the early
-  /// tree.
+  /// for before the report question, so with no test value: the early tree.
   GeneratedTree? tree;
 
   /// The trees Gemini wrote for this interview's problem with the patient's
@@ -2123,7 +2105,9 @@ final class _Wait extends _Step {
     this.afterDangerCheck = false,
     this.afterReport = false,
     this.withValues = false,
-  }) : super(const _State());
+    this.resume,
+  }) : assert(!afterReport || resume != null),
+       super(const _State());
 
   /// Whether the table is one asked for after a reviewed table's danger
   /// check (#176). A patient who leaves such a wait goes on from the
@@ -2141,6 +2125,12 @@ final class _Wait extends _Step {
   /// patient confirmed (#163). When this tree does not come, the patient is
   /// told that the values were not used.
   final bool withValues;
+
+  /// With [afterReport]: the state the early tree goes on from when the
+  /// patient leaves this wait (#203), the one the request was made from.
+  /// The screen before the report question is the open prompt, so Back
+  /// cannot go on with the tree; [_onBack] goes on from here instead.
+  final _State? resume;
 
   @override
   String get route => Routes.question;
