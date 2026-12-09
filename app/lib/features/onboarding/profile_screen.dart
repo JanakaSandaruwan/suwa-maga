@@ -27,6 +27,11 @@ import 'onboarding_parts.dart';
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
+  /// The route `extra` home opens the profile with. Only that profile
+  /// offers "Sign out" (#217): the one a check opens mid-assessment does
+  /// not, so a sign-out never leaves an interview behind it.
+  static const fromHome = 'profile-from-home';
+
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -209,13 +214,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (created) router.go(Routes.home);
   }
 
-  /// Whether the summary offers "Sign out": only while sign-in is on and a
-  /// patient is signed in.
+  /// Whether the summary offers "Sign out": only on the profile opened from
+  /// home ([ProfileScreen.fromHome]), while sign-in is on and a patient is
+  /// signed in.
   bool get _canSignOut {
     final onboarding = OnboardingScope.of(context);
-    return onboarding != null &&
+    return _openedFromHome &&
+        onboarding != null &&
         onboarding.requireSignIn &&
         onboarding.auth.currentUser != null;
+  }
+
+  bool get _openedFromHome {
+    try {
+      return GoRouterState.of(context).extra == ProfileScreen.fromHome;
+    } catch (_) {
+      // Built outside a route: no "Sign out".
+      return false;
+    }
   }
 
   /// Signs out, then removes the profile from the phone and opens the
@@ -239,13 +255,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
       return;
     }
-    try {
-      await onboarding.profiles.clear();
-    } catch (_) {
-      // Signed out already. The profile stays, and the next sign-in on this
-      // phone goes home with it; nothing better is left to do here.
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        await onboarding.profiles.clear();
+        break;
+      } catch (_) {
+        // Signed out already. Tried once more; if that fails too, the
+        // profile stays and the next sign-in on this phone goes home with
+        // it. Removing a shared-preferences key almost never fails.
+      }
     }
-    if (mounted) router.go(Routes.signIn);
+    // The router captured before the awaits: it opens sign-in even if the
+    // screen has gone meanwhile.
+    router.go(Routes.signIn);
   }
 
   void _done() {
@@ -263,7 +285,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final onFirstStep = !_editing && _step == _Step.name;
     return PopScope(
       // Back goes to the step before, not out of the profile.
-      canPop: _step == _Step.summary || onFirstStep,
+      canPop: !_busy && (_step == _Step.summary || onFirstStep),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_busy) _back();
       },
@@ -405,7 +427,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onTap: () => _edit(_Step.pregnant),
         ),
       const SizedBox(height: 24),
-      FilledButton(onPressed: _done, child: Text(l10n.profile_done)),
+      FilledButton(
+        onPressed: _busy ? null : _done,
+        child: Text(l10n.profile_done),
+      ),
       if (_canSignOut) ...[
         const SizedBox(height: 32),
         if (!_confirmSignOut)

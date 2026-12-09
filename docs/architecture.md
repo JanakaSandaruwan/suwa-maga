@@ -70,7 +70,7 @@ One screen, two buttons: **Continue with phone number** and **Continue with Goog
 - **Google account:** one tap with the account already on the phone. On iPhone it opens Google's account sheet.
 - Both give the same kind of Firebase user, so the rest of the app doesn't care which was used.
 - The profile still lives only on the phone (P4). On Google's servers, Firebase holds the sign-in record and nothing else. What that record and the sign-in SDKs on the phone keep is below.
-- **Signing out (#217):** "Your profile" on home, then "Sign out" on the profile summary, shown while sign-in is on. It asks on the screen, not in a dialog over the 1990 button. Then `AuthService.signOut()` signs out of Firebase and the Google account picker, `ProfileStore.clear()` removes the profile from the phone, and the app opens the sign-in screen. If signing out fails, nothing is removed. The Firebase sign-in record stays on Google's servers: deleting it is A8, M2.
+- **Signing out (#217):** "Your profile" on home, then "Sign out" on that profile summary, shown while sign-in is on. The profile a check opens mid-assessment has no "Sign out", so a sign-out never leaves an interview behind it. It asks on the screen, not in a dialog over the 1990 button. Then `AuthService.signOut()` signs out of Firebase and the Google account picker, `ProfileStore.clear()` removes the profile from the phone, and the app opens the sign-in screen. If signing out fails, nothing is removed. The Firebase sign-in record stays on Google's servers: deleting it is A8, M2.
 
 **Decided on 5 Dec 2026 (A1, A2):**
 - A1: sign-in is Firebase Auth, by phone number (a number and a one-time code) or by Google account.

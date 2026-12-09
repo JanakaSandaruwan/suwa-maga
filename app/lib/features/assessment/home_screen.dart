@@ -7,6 +7,7 @@ import '../../app/shell.dart';
 import '../../app/theme.dart';
 import '../../core/contracts/contracts.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../onboarding/profile_screen.dart';
 import 'assessment_layout.dart';
 import 'assessment_models.dart';
 import 'assessment_scope.dart';
@@ -171,7 +172,8 @@ class _HomeViewState extends State<HomeView> with VoiceScreen {
               ),
               // #217: the way to the profile, and to "Sign out" on it.
               TextButton(
-                onPressed: () => context.push(Routes.profile),
+                onPressed: () =>
+                    context.push(Routes.profile, extra: ProfileScreen.fromHome),
                 style: TextButton.styleFrom(
                   alignment: AlignmentDirectional.centerStart,
                   padding: EdgeInsets.zero,
