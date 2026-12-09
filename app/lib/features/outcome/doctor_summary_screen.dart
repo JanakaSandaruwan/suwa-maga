@@ -10,8 +10,10 @@ import '../emergency/card_parts.dart';
 import '../report/report_values_view.dart' show reportTestName;
 
 /// "Show this to the doctor" (D7): what the patient answered, each question's
-/// short label and the answer's label. Symptoms only: no band, service, test,
-/// warning sign or possible cause.
+/// short label and the answer's label. No band, service, recommended test,
+/// warning sign or possible cause. The one thing besides the answers is the
+/// test values the patient confirmed from a report, behind the `AI_TREE`
+/// switch (#205).
 ///
 /// After questions Gemini wrote ([aiWritten], #161), some of the labels are
 /// a model's words, so the screen tells the doctor that AI wrote some of the

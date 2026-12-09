@@ -288,9 +288,9 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
 
   /// Reads the framed part of a report photo (#163). Null unless `main.dart`
   /// made one, which it does only with [_tables]: then the patient is never
-  /// asked about a test report, and no request carries a test value. With
-  /// one, the report question is asked before any question Gemini writes,
-  /// and a patient who types the values needs no call of it at all.
+  /// asked about a test report. With one, the report question is the last
+  /// question of a check (#205), and a patient who types the values needs no
+  /// call of it at all. No request carries a test value either way.
   final ReportReader? _reports;
 
   /// Whether the home and question screens offer the speak button.

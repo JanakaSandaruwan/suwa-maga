@@ -180,9 +180,9 @@ DifferentialEngine? dangerCheckFor(
 
 /// The app's one reader of report photos (#163), or null, which leaves
 /// every check without a report question. Null exactly when [tables] is, so
-/// with the switch off: a report's values go into the request for a
-/// Gemini-written tree and nowhere else, and with no generator there is no
-/// such request to put them in.
+/// with the switch off. With one, the report question is a check's last
+/// question, and the values the patient confirms go on the summary for the
+/// doctor and into no request (#205).
 ///
 /// Whether Firebase has started is asked at each read, as for a table
 /// ([ReadsWhenFirebaseStarted]). The transport touches Firebase only when it
