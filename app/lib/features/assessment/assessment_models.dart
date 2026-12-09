@@ -90,6 +90,7 @@ class QuestionModel {
     this.busy = false,
     this.notice,
     this.aiWritten = false,
+    this.safetyQuestion = false,
   }) : preparing = false,
        report = null;
 
@@ -109,6 +110,7 @@ class QuestionModel {
        busy = false,
        notice = null,
        aiWritten = false,
+       safetyQuestion = false,
        preparing = true,
        report = null;
 
@@ -128,6 +130,7 @@ class QuestionModel {
       busy = false,
       notice = null,
       aiWritten = false,
+      safetyQuestion = false,
       preparing = false;
 
   static void _noAnswer(BuildContext _, String _, String _) {}
@@ -148,6 +151,15 @@ class QuestionModel {
   /// no typing and no voice: such a question is answered by tapping, so no
   /// request to the model ever carries its words.
   final bool aiWritten;
+
+  /// True when [question] is one of the reviewed screening questions asked
+  /// before the questions Gemini wrote for a problem with no reviewed table
+  /// (#161). They are the same whatever the problem is, so the screen says,
+  /// above the question, that these are safety questions asked before the
+  /// questions about the patient's problem (#200). False on every other
+  /// screen: the open prompt, a question Gemini wrote, and any question of a
+  /// reviewed table.
+  final bool safetyQuestion;
 
   /// The question from the presentation's table. Its buttons are its declared
   /// answers and nothing else. Null for the open prompt after "Something else",

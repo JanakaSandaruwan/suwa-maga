@@ -50,6 +50,8 @@
   "@assessment_report_question": {"description": "Report question (#163), only in a build with the AI_TREE switch on: asked once in a check, in the app's own words, after the danger check has found no emergency and before any question Gemini wrote. Plain words, grade 5."},
   "assessment_report_type": "Yes, I will type the values",
   "@assessment_report_type": {"description": "Report question (#163): the second choice. Opens the values screen, empty. The si and ta say 'results', the word the report photo screen already uses for what a report prints."},
+  "assessment_safety_first": "First, safety questions. We ask these before the questions about your problem.",
+  "@assessment_safety_first": {"description": "Question screen (#200), only in a build with the AI_TREE switch on: one line above each hard-coded screening question asked before the questions Gemini wrote for a typed problem with no hard-coded table (#161). Those questions are the same whatever the problem is; the line says what they are and that the questions about the problem come after them. Not on the open prompt, a question Gemini wrote, or a question of the fever or cough check. It gives no advice, so its key is not on the #50 list."},
   "assessment_send": "Send",
   "@assessment_send": {"description": "Question screen: tooltip for the button that sends a typed answer."},
   "assessment_speak": "Speak your answer",

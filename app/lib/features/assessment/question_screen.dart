@@ -49,6 +49,10 @@ class QuestionScreen extends StatelessWidget {
 /// warning signs, and typing and voice underneath (C2, C3). The buttons come
 /// from the question in the content bundle, never from the model.
 ///
+/// Above a reviewed screening question asked before Gemini's
+/// ([QuestionModel.safetyQuestion]), one line says that these are safety
+/// questions asked before the questions about the patient's problem (#200).
+///
 /// The one exception (#161) is a question Gemini wrote
 /// ([QuestionModel.aiWritten]): the question and its buttons are the model's
 /// words, the screen says so under the question, and there is no typing and
@@ -137,6 +141,13 @@ class _QuestionViewState extends State<QuestionView> with VoiceScreen {
               top: [
                 if (backLink) BackLink(onPressed: _back),
                 if (question != null) _Progress(number: model.number),
+                // #200: the reviewed screening questions before Gemini's
+                // are the same whatever the problem is. Say what they are.
+                if (model.safetyQuestion)
+                  Text(
+                    l10n.assessment_safety_first,
+                    style: text.bodyMedium?.copyWith(color: AppColors.ink),
+                  ),
                 Text(
                   question?.text.of(language) ?? l10n.assessment_describe_title,
                   style: text.headlineSmall?.copyWith(
