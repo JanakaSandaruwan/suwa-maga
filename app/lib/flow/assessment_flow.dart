@@ -11,6 +11,7 @@ import '../features/assessment/assessment_layout.dart'
 import '../features/assessment/assessment_models.dart';
 import '../features/assessment/assessment_scope.dart';
 import '../features/emergency/emergency_screen.dart';
+import '../features/outcome/doctor_summary_screen.dart' show DoctorNotes;
 import '../features/outcome/outcome_screen.dart';
 import '../features/report/report_step.dart';
 import '../gemini/gemini_report_reader.dart' show ReportReader;
@@ -863,15 +864,15 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
                   reviewed: reviewedSigns,
                   written: next.warningSigns,
                 ),
-          // #205: the confirmed test values, for the summary for the doctor.
-          report: state.report?.values,
+          // #205, #208: for the summary for the doctor.
+          notes: _doctorNotes(interview, presentation, state.report?.values),
         );
       case NotCovered() when confirmed:
         _finish();
         OutcomeScreen.open(
           context,
           _cards.notCovered(presentation: presentation, answers: state.answers),
-          report: state.report?.values,
+          notes: _doctorNotes(interview, presentation, state.report?.values),
         );
       case EngineOutcome() || NotCovered():
         // #163, #205: the report question, once, as the last question of
@@ -1140,9 +1141,32 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
 
   /// The not-covered card, for an opening that names no problem we cover
   /// (C10, D1). Offline content: the OPD and the warning signs.
-  void _notCovered(BuildContext context) {
+  void _notCovered(BuildContext context, _Interview interview) {
     _finish();
-    OutcomeScreen.open(context, _cards.notCovered());
+    OutcomeScreen.open(
+      context,
+      _cards.notCovered(),
+      notes: _doctorNotes(interview, null, null),
+    );
+  }
+
+  /// What the summary for the doctor shows besides the answers (D7): the
+  /// main problem and the patient's age and sex, as the check screen shows
+  /// them (#208), and the test values the patient confirmed (#205). They go
+  /// to that screen only, never into a request.
+  static DoctorNotes _doctorNotes(
+    _Interview interview,
+    Presentation? presentation,
+    ReportValues? report,
+  ) {
+    final patient = interview.patient;
+    return DoctorNotes(
+      problem: presentation?.label,
+      age: patient.age,
+      // As on the check screen: without an age there is no profile to show.
+      sex: patient.age == null ? null : patient.sex,
+      report: report,
+    );
   }
 
   /// An opening that names no problem a reviewed table covers (C10), as a
@@ -1155,7 +1179,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     Map<String, String> answers,
   ) {
     final tables = _tables;
-    if (tables == null) return _notCovered(context);
+    if (tables == null) return _notCovered(context, interview);
     unawaited(_writeTable(context, interview, tables, answers));
   }
 
@@ -1219,7 +1243,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     // in the language it was asked for in, and its questions would stand in
     // one language among reviewed text in another. A failure like the rest.
     if (languageOf(here) != request.language) tree = null;
-    if (tree == null) return _notCovered(here);
+    if (tree == null) return _notCovered(here, interview);
 
     // The waiting screen is not a step to come back to: Back from the first
     // question goes to the open prompt, or home.
@@ -1309,7 +1333,7 @@ class AssessmentFlow extends ChangeNotifier implements AssessmentDriver {
     }
     if (step != null && step.question == null && context.mounted) {
       if (step.lastTry) {
-        _notCovered(context);
+        _notCovered(context, interview);
         return null;
       }
       step.lastTry = true;
