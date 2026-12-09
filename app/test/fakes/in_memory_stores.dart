@@ -10,6 +10,9 @@ class InMemoryProfileStore implements ProfileStore {
 
   @override
   Future<void> save(Profile profile) async => this.profile = profile;
+
+  @override
+  Future<void> clear() async => profile = null;
 }
 
 class InMemorySessionStore implements SessionStore {

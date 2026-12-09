@@ -6,6 +6,10 @@ abstract interface class ProfileStore {
   Future<Profile?> load();
 
   Future<void> save(Profile profile);
+
+  /// Removes the profile from the phone, when the patient signs out (#217),
+  /// so the next person to sign in on a shared phone does not see it.
+  Future<void> clear();
 }
 
 class Profile {
