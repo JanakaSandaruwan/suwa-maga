@@ -55,7 +55,7 @@ class _AiWarningSignsState extends State<AiWarningSigns> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               border: Border.all(color: AppColors.border),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(controlRadius),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

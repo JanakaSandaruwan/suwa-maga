@@ -107,12 +107,7 @@ class _HomeViewState extends State<HomeView> with VoiceScreen {
           final enabled = !model.busy;
           return AssessmentBody(
             top: [
-              Text(
-                l10n.home_title,
-                style: text.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              Text(l10n.home_title, style: text.headlineSmall),
               Text(
                 l10n.home_subtitle,
                 style: text.bodyMedium?.copyWith(color: AppColors.muted),
@@ -156,32 +151,21 @@ class _HomeViewState extends State<HomeView> with VoiceScreen {
                   icon: const Icon(Icons.mic_none),
                   label: Text(l10n.assessment_speak_instead),
                 ),
-              TextButton(
-                onPressed: () => context.push(Routes.tips),
-                style: TextButton.styleFrom(
-                  alignment: AlignmentDirectional.centerStart,
-                  padding: EdgeInsets.zero,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(l10n.home_health_tips)),
-                    const Icon(Icons.chevron_right),
-                  ],
-                ),
-              ),
-              // #217: the way to the profile, and to "Sign out" on it.
-              TextButton(
-                onPressed: () => context.push(Routes.profile),
-                style: TextButton.styleFrom(
-                  alignment: AlignmentDirectional.centerStart,
-                  padding: EdgeInsets.zero,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(l10n.home_profile)),
-                    const Icon(Icons.chevron_right),
-                  ],
-                ),
+              // #219: the tips and the profile, one card of rows. #217: the
+              // profile is the way to "Sign out".
+              GroupedCard(
+                children: [
+                  LinkRow(
+                    icon: Icons.lightbulb_outline,
+                    label: l10n.home_health_tips,
+                    onTap: () => context.push(Routes.tips),
+                  ),
+                  LinkRow(
+                    icon: Icons.person_outline,
+                    label: l10n.home_profile,
+                    onTap: () => context.push(Routes.profile),
+                  ),
+                ],
               ),
               Text(
                 l10n.common_ai_disclosure,
@@ -210,43 +194,54 @@ class _PresentationButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        alignment: AlignmentDirectional.centerStart,
-        backgroundColor: AppColors.card,
-        foregroundColor: AppColors.ink,
-        minimumSize: const Size.fromHeight(64),
-        padding: const EdgeInsets.all(16),
+    // #219: a card with the icon in a round badge and a chevron.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(cardRadius),
+        boxShadow: cardShadow,
       ),
-      child: Row(
-        spacing: 14,
-        children: [
-          Icon(icon, color: AppColors.primary),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 2,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  hint,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    color: AppColors.muted,
-                  ),
-                ),
-              ],
-            ),
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          alignment: AlignmentDirectional.centerStart,
+          backgroundColor: AppColors.card,
+          foregroundColor: AppColors.ink,
+          minimumSize: const Size.fromHeight(72),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 10, 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(cardRadius),
           ),
-        ],
+        ),
+        child: Row(
+          spacing: 14,
+          children: [
+            IconBadge(icon, size: 44),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    hint,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: AppColors.muted),
+          ],
+        ),
       ),
     );
   }

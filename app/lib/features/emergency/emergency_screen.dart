@@ -139,7 +139,7 @@ class _EmergencyBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: _surface,
         border: Border.all(color: AppColors.emergency, width: 2),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(cardRadius),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

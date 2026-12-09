@@ -391,11 +391,7 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: AppColors.card,
-      border: Border.all(color: AppColors.border),
-      borderRadius: BorderRadius.circular(12),
-    ),
+    decoration: cardDecoration(),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,

@@ -66,7 +66,7 @@ class NoticeBox extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.todaySurface,
           border: Border.all(color: AppColors.today),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(controlRadius),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,11 +94,7 @@ class AiNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: AppColors.card,
-      border: Border.all(color: AppColors.border),
-      borderRadius: BorderRadius.circular(12),
-    ),
+    decoration: cardDecoration(),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 10,

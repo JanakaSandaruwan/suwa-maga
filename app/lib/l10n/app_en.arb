@@ -331,6 +331,8 @@
   "outcome_where_to_go": "Where to go",
   "@outcome_where_to_go": {"description": "Outcome card: heading for the facility (D5)."},
 
+  "profile_account": "Account",
+  "@profile_account": {"description": "Profile summary: small heading over the card with \"Sign out\" (#219)."},
   "profile_birth_year_hint": "For example, 1980",
   "@profile_birth_year_hint": {"description": "Profile screen: example inside the year of birth field."},
   "profile_birth_year_invalid": "Please type a year from {first} to {last}.",

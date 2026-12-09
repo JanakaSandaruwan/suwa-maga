@@ -176,7 +176,7 @@ class _TipCard extends StatelessWidget {
 
   static final _shape = RoundedRectangleBorder(
     side: const BorderSide(color: AppColors.border),
-    borderRadius: BorderRadius.circular(14),
+    borderRadius: BorderRadius.circular(cardRadius),
   );
 
   @override
@@ -212,20 +212,26 @@ class _TipCard extends StatelessWidget {
 
     final body = tip.body;
     if (body == null) return CardBox(children: [heading]);
-    return Material(
-      color: AppColors.card,
-      shape: _shape,
-      clipBehavior: Clip.antiAlias,
-      child: ExpansionTile(
-        shape: const Border(),
-        collapsedShape: const Border(),
-        iconColor: AppColors.ink,
-        collapsedIconColor: AppColors.ink,
-        tilePadding: const EdgeInsetsDirectional.fromSTEB(16, 8, 12, 8),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-        title: heading,
-        children: [Text(body.of(language), style: text.bodyLarge)],
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(cardRadius),
+        boxShadow: cardShadow,
+      ),
+      child: Material(
+        color: AppColors.card,
+        shape: _shape,
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          shape: const Border(),
+          collapsedShape: const Border(),
+          iconColor: AppColors.ink,
+          collapsedIconColor: AppColors.ink,
+          tilePadding: const EdgeInsetsDirectional.fromSTEB(16, 8, 12, 8),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          title: heading,
+          children: [Text(body.of(language), style: text.bodyLarge)],
+        ),
       ),
     );
   }
